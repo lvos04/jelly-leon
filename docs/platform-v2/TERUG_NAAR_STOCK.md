@@ -79,3 +79,12 @@ zet iedere uitgeschakelde module aan en leest de standen terug. Het rapport
 noemt de actieve modules en de aantallen gemeten gebruikers en items. Een lege
 bibliotheek, een ontbrekende proefgebruiker of een lege modulelijst breekt deze
 meting af.
+
+## Aanbevelingen
+
+Aanbevelingen (B03-033) heeft een eigen database, kopieën en exports onder de eigen module- en cachemap.
+Heeft de beheerder Jelly Leon bovenaan de Similar-volgorde gezet, voer dan eerst
+`POST /media/v1/recommendations/admin/prepare-removal` uit. Dat zet de oude `TypeOptions` byte-gelijk terug en
+maakt een export. Controleer dat `pending` leeg is. Wis daarna eventueel de kopieën met
+`POST /media/v1/recommendations/admin/copies/purge`. Kijkgegevens en media zijn nooit door F2 gewijzigd.
+[Werking](B03-033_AANBEVELINGEN_OPSLAG.md)

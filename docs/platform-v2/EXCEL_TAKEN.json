@@ -514,7 +514,15 @@
   "Prioriteit": "P1",
   "Afhankelijkheid": "B03-031; gemeenschappelijk: pluginlaag (register persoonsgegevens, UserDeleted, analyzer verboden API's), Hub-koppeling (alleen B12-dekking); Δ-HUB-3; B03-013 (terugkeer upstream, ongewijzigd); gemeenschappelijk: B03-017",
   "Bron": "https://github.com/jellyfin/jellyfin",
-  "Document": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md"
+  "Document": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md",
+  "id": "B03-033",
+  "status": "Bezig",
+  "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
+  "bewijs": "Eigen SQLite recommendations.db met voorwaartse migratie op een werkkopie, pre-migratiekopie met sha256 en byte-gelijk origineel bij een mislukte migratie. Vergeten (me/forget) en UserDeleted wissen alleen de vier F2-accounttabellen, ook in kopieën, en de antwoordcache; een strikte mock bewijst dat de kijkdata van Jellyfin niet worden aangeroepen. Export zonder rec_interaction met manifest en sha256; herstel van het exportbestand geeft dezelfde feedback en instellingen. Bewaartermijn hooguit 3 kopieën en 30 dagen, copies/purge. Heraankoppelen op provider-ID's, stroomonderbreker bij een ontkoppelde bibliotheek (degraded/orphan_surge, event met alleen een aantal, geen wezen). Zet bovenaan en Verwijderen voorbereiden geven byte-gelijke TypeOptions. Analyzer: CollectionFolder.UpdateLibraryOptions alleen in ProviderOrderService (ADR-0032). Volledige plugin-suite 569 tests groen. B03-033_AANBEVELINGEN_OPSLAG.md.",
+  "blokkade": "NIET GEVALIDEERD (echte NAS): echte bibliotheek; de B12-dekking van de exports (Δ-HUB-3) bestaat nog niet.",
+  "opmerking": "module uit geeft 404 volgens ADR-0030 en besluit Z-19; WP-JSON B03-033 zegt 501. De differentiële controle-run in containers (JLT-16, JLT-17) en de image-proef zijn nog niet gedraaid. De beheerwis (data/purge) laat rec_interaction staan; de log is in deze stap nog leeg en standaard uit.",
+  "repo": "jelly-leon",
+  "bijgewerkt": "2026-11-28"
  },
  {
   "ID": "B03-034",
@@ -1408,7 +1416,15 @@
   "Prioriteit": "P1",
   "Afhankelijkheid": "Testrij (blad Testmatrix); startstatus Niet gestart; bewijs bij B03-033",
   "Bron": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md",
-  "Document": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md"
+  "Document": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md",
+  "id": "JLT-16",
+  "status": "Bezig",
+  "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS)",
+  "bewijs": "Plugintests op een tijdelijke datamap: vergeten, UserDeleted (0 F2-rijen), export zonder rec_interaction en herstel, verkorte bewaartermijn, migratie n naar n+1 met kopie en sha256, opzettelijk mislukte migratie (origineel byte-gelijk), ontkoppelde bibliotheek zonder wezen met degraded/orphan_surge, byte-gelijke TypeOptions na herstel. RecommendationsOpslagTests.",
+  "blokkade": "NIET GEVALIDEERD (echte NAS): echte bibliotheek en echte historie (JLT-15).",
+  "opmerking": "Alleen het unitdeel is uitgevoerd. NIET GEDRAAID: het gescripte scenario op stock en op de fork-image met dumps van de 12.4-tabellen en options.xml, export en herstel in een nieuwe container en sha256sum -c van het corpus.",
+  "repo": "jelly-leon",
+  "bijgewerkt": "2026-11-28"
  },
  {
   "ID": "JLT-17",
@@ -1422,7 +1438,15 @@
   "Prioriteit": "P1",
   "Afhankelijkheid": "Testrij (blad Testmatrix); startstatus Niet gestart; bewijs bij B03-033, B03-013",
   "Bron": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md",
-  "Document": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md"
+  "Document": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md",
+  "id": "JLT-17",
+  "status": "Bezig",
+  "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS)",
+  "bewijs": "Plugintests: met de module uit geeft me/forget 404 not_found; Verwijderen voorbereiden zet de providervolgorde terug en maakt een export; export, kopieën wissen en voorbereiden blijven beschikbaar na het uitzetten. B03-033_AANBEVELINGEN_OPSLAG.md en TERUG_NAAR_STOCK.md.",
+  "blokkade": "NIET GEVALIDEERD (echte NAS): echte bibliotheek en echte apparaten.",
+  "opmerking": "module uit geeft 404 volgens ADR-0030 en besluit Z-19; WP-JSON B03-033 zegt 501. Alleen het unitdeel is uitgevoerd. NIET GEDRAAID: vergrendelde of corrupte eigen db, time-out in de provider, /home (volgt in S-G2-28), plugin verwijderen en terug naar de stock-image op een wegwerpserver.",
+  "repo": "jelly-leon",
+  "bijgewerkt": "2026-11-28"
  },
  {
   "ID": "JLT-18",

@@ -14,7 +14,7 @@ De engine maakt TF-IDF-vectoren uit onder meer genres, tags, studio’s, persone
 
 MMR gebruikt λ = 0,7 en kiest hooguit twee items uit dezelfde serie of collectie. Het kijkverleden bepaalt de verdeling over film, serie en anime. Per tien persoonlijke resultaten is één plek bestemd voor exploratie. Bij een gelijkspel beslist de item-ID. De klok en het profiel bepalen de exploratiekeuze. Elke aanbeveling bevat uitleg uit eigen kijkgedrag of zichtbare metadata.
 
-Bij minder dan drie positieve titels gaan gekozen onboardinggenres en de kenmerken van zichtbare onboardingtitels voor. Het huishoudsignaal vereist opt-in van de volwassen ontvanger én voldoende andere volwassen delers in hetzelfde huishouden. Standaard is het minimum drie. De engine heeft hiervoor invoerpunten. De huidige Similar-adapter leest de eigen Jellyfin-toestand. Opslag van persoonlijke feedback, het regelen van opt-ins en de publieke thuisrij volgen in latere stappen.
+Bij minder dan drie positieve titels gaan gekozen onboardinggenres en de kenmerken van zichtbare onboardingtitels voor. Het huishoudsignaal vereist opt-in van de volwassen ontvanger én voldoende andere volwassen delers in hetzelfde huishouden. Standaard is het minimum drie. De engine heeft hiervoor invoerpunten. De huidige Similar-adapter leest de eigen Jellyfin-toestand. De eigen opslag voor feedback, opt-ins en onboarding staat in [B03-033](B03-033_AANBEVELINGEN_OPSLAG.md). Het regelen van opt-ins en de publieke thuisrij volgen in latere stappen.
 
 ## Validatie en meetlat
 
