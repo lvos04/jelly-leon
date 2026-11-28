@@ -8830,6 +8830,7 @@
           "sleutels",
           "bezig",
           "laatste",
+          "doel_gestopt",
           "runs",
           "mag",
           "overstap_toegestaan"
@@ -8943,6 +8944,10 @@
                 "format": "date-time"
               }
             }
+          },
+          "doel_gestopt": {
+            "type": "boolean",
+            "description": "Een stap eindigde met exitcode 9. Overzetten en delta blijven dicht tot een nieuwe proefrun slaagt."
           },
           "runs": {
             "type": "array",

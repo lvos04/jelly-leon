@@ -159,6 +159,10 @@
                     pagina.querySelector('#jloGebruikers').value = s.instellingen.gebruikers.join('\n');
                 }
 
+                if (s.doel_gestopt) {
+                    status.textContent += ' Overzetten en delta blijven dicht na een gestopte run (doel niet bevestigd) tot een nieuwe proefrun slaagt.';
+                }
+
                 pagina.querySelector('#jloSleutelStand').textContent = 'Emby-sleutel: ' + (s.sleutels.emby ? 'ingesteld' : 'niet ingesteld') +
                     ' · Jelly Leon-sleutel: ' + (s.sleutels.jelly_leon ? 'ingesteld' : 'niet ingesteld') + '. De waarden worden nooit getoond.';
                 pagina.querySelector('#jloInventaris').disabled = !!s.bezig;

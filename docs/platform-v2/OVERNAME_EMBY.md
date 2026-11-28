@@ -81,8 +81,10 @@ proefrun is gelukt. U kunt het scherm sluiten terwijl een stap loopt; bij terugk
 
 - D07 meten (wizard of TrueNAS-API): Emby-versie en -digest, gebruikers, bibliotheken, mountpaden; daarna de proefrun
   herhalen met precies die Emby-versie op vaste digest.
-- Het scherm **Overname uit Emby** staat in de plugin (S-P40-82, Unit-getest). De overnametool zit nog niet in de
-  image: die stap van S-P40-82 wacht op het herstel van de installatie (ketens/INSTALLATIE-V1-HERSTEL). Tot dan meldt het
-  scherm bij een start "De tool stopte onverwacht". [Ontwerp van de overname-assistent (ADR-0036)](../adr/ADR-0036-b03-015-overname-assistent-in-het-beheer.md)
-- S-P40-30 heeft de tool tegen de Jelly Leon-testimage beproefd. De proef via de beheerpagina volgt in S-P40-82.
+- Het scherm **Overname uit Emby** staat in de plugin en de overnametool zit in de image (S-P40-82). De keten via de
+  beheerroutes is Sim-getest met `tools/emby-overname/e2e/assistent.py` (lokaal, synthetische testgegevens, echte
+  Emby-testcontainer achter een loggende proxy die alleen GET doorlaat). [Ontwerp van de overname-assistent (ADR-0036)](../adr/ADR-0036-b03-015-overname-assistent-in-het-beheer.md)
+- Na exitcode 9 (doel niet bevestigd) blijven overzetten en delta dicht, ook na een volgende stap, tot een nieuwe
+  proefrun slaagt.
+- S-P40-30 heeft de tool tegen de Jelly Leon-testimage beproefd.
   De echte overname en de controlelijst **Emby verwijderen** vallen onder JLT-74.

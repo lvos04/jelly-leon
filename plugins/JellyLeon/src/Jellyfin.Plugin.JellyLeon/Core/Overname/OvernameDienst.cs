@@ -63,7 +63,8 @@ internal sealed partial class OvernameDienst : IDisposable
     {
         var bestand = LeesAssistent();
         var laatste = bestand["laatste"] as JsonObject;
-        var gestopt = (int?)laatste?["exitcode"] == 9;
+        // Blijvend: na exitcode 9 blijven overzetten en delta dicht, ook na andere stappen, tot een nieuwe proefrun slaagt.
+        var gestopt = (bool?)bestand["doel_gestopt"] == true || (int?)laatste?["exitcode"] == 9;
         var runs = new JsonArray();
         string? overzetbaar = null;
         var overzet = false;
@@ -112,6 +113,7 @@ internal sealed partial class OvernameDienst : IDisposable
             ["sleutels"] = new JsonObject { ["emby"] = Ingesteld(EmbySleutel), ["jelly_leon"] = Ingesteld(JlSleutel) },
             ["bezig"] = bezig,
             ["laatste"] = laatste?.DeepClone(),
+            ["doel_gestopt"] = gestopt,
             ["runs"] = runs,
             ["mag"] = new JsonObject
             {
@@ -155,23 +157,6 @@ internal sealed partial class OvernameDienst : IDisposable
     public JsonObject Start(string stap, string jlUrl, string? run = null)
     {
         run = run is null ? null : Canoniek(run);
-        var stand = Stand();
-        var gestopt = (int?)stand["laatste"]?["exitcode"] == 9;
-        if (stap is "delta" or "overzetten" && gestopt)
-        {
-            throw Fouten.Conflict("doel_niet_bevestigd");
-        }
-
-        if (stap == "delta" && stand["mag"]!["delta"]!.GetValue<bool>() is false)
-        {
-            throw Fouten.Conflict("geen_overzetting");
-        }
-
-        if (stap == "overzetten" && (run is null || (string?)stand["mag"]!["overzetten"] != run))
-        {
-            throw Fouten.Conflict("akkoord_onvolledig");
-        }
-
         if (!_slot.Wait(0))
         {
             throw Fouten.Conflict("overname_bezig");
@@ -179,6 +164,23 @@ internal sealed partial class OvernameDienst : IDisposable
 
         try
         {
+            // Binnen het slot: een run die net eindigde telt mee in de controles.
+            var stand = Stand();
+            if (stap is "delta" or "overzetten" && stand["doel_gestopt"]!.GetValue<bool>())
+            {
+                throw Fouten.Conflict("doel_niet_bevestigd");
+            }
+
+            if (stap == "delta" && stand["mag"]!["delta"]!.GetValue<bool>() is false)
+            {
+                throw Fouten.Conflict("geen_overzetting");
+            }
+
+            if (stap == "overzetten" && (run is null || (string?)stand["mag"]!["overzetten"] != run))
+            {
+                throw Fouten.Conflict("akkoord_onvolledig");
+            }
+
             _bestanden.MaakMap(_werkmap);
             lock (_stand)
             {
@@ -329,6 +331,15 @@ internal sealed partial class OvernameDienst : IDisposable
             try
             {
                 var bestand = LeesAssistent();
+                if (code == 9)
+                {
+                    bestand["doel_gestopt"] = true;
+                }
+                else if (stap == "proefrun" && code == 0)
+                {
+                    bestand.Remove("doel_gestopt");
+                }
+
                 bestand["laatste"] = new JsonObject
                 {
                     ["stap"] = stap,

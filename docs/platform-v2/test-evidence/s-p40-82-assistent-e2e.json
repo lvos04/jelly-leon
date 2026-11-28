@@ -1,0 +1,695 @@
+{
+  "schema": "jelly-leon/b03-015-assistent-bewijs/1",
+  "modus": "synthetisch",
+  "begin": "2026-11-28T22:15:44Z",
+  "images": {
+    "emby": "docker.io/emby/embyserver:4.10.2.0@sha256:7082c63b10a2fcb3805a7eaebba407d5723bc57c085c9f0b29b7d0a702765cc1",
+    "jellyfin": "jelly-leon:s-p40-82b"
+  },
+  "validatie": "Sim (echte containers op de ontwikkelmachine; NIET GEVALIDEERD op de echte NAS)",
+  "controles": [
+    {
+      "test": "JLT-70",
+      "naam": "bibliotheken gescand (alle testbestanden aanwezig)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "JLT-70",
+      "naam": "≥ 5 Emby-gebruikers met kijkgeschiedenis",
+      "ok": true,
+      "detail": {
+        "beheerder": 13,
+        "Anna": 6,
+        "Bram": 10,
+        "Kim": 5,
+        "Gast": 2
+      }
+    },
+    {
+      "test": "ASSISTENT",
+      "naam": "instellingen opgeslagen",
+      "ok": true,
+      "detail": [
+        200,
+        null
+      ]
+    },
+    {
+      "test": "ASSISTENT",
+      "naam": "sleutels ingesteld (stand toont alleen ja/nee)",
+      "ok": true,
+      "detail": [
+        200,
+        null
+      ]
+    },
+    {
+      "test": "ASSISTENT",
+      "naam": "overzetten vóór een proefrun geweigerd (409 akkoord_onvolledig)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "JLT-73",
+      "naam": "Emby-kijkgegevens identiek vóór en na: inventaris",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "JLT-70",
+      "naam": "inventaris via de assistent: exit 0 en exportarchief",
+      "ok": true,
+      "detail": {
+        "stap": "inventaris",
+        "exitcode": 0,
+        "melding": "Stap voltooid. Bekijk de uitkomst.",
+        "run": "20261128T221626205807Z-inventaris",
+        "tijd": "2026-11-28T22:16:26.8045498+00:00"
+      }
+    },
+    {
+      "test": "JLT-73",
+      "naam": "Emby-kijkgegevens identiek vóór en na: proefrun",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "JLT-70",
+      "naam": "proefrun via de assistent: exit 0, Jelly Leon ongewijzigd",
+      "ok": true,
+      "detail": {
+        "stap": "proefrun",
+        "exitcode": 0,
+        "melding": "Stap voltooid. Bekijk de uitkomst.",
+        "run": "20261128T221628374965Z-proefrun",
+        "tijd": "2026-11-28T22:16:29.0032255+00:00"
+      }
+    },
+    {
+      "test": "JLT-72",
+      "naam": "proefrun: alle Emby-kijkgegevens verantwoord",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "ASSISTENT",
+      "naam": "rapport van de assistent gelijk aan de CLI-proefrun (inhoud, plan, verschillen)",
+      "ok": true,
+      "detail": {
+        "inhoud_sha256": true,
+        "plan_sha256": true,
+        "plan_schrijfacties": true,
+        "verschillen": true
+      }
+    },
+    {
+      "test": "ASSISTENT",
+      "naam": "overzetten zonder akkoord geweigerd (409 akkoord_onvolledig)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "ASSISTENT",
+      "naam": "gedeeltelijk akkoord geweigerd (422) en niet opgeslagen",
+      "ok": true,
+      "detail": "39 verschillen"
+    },
+    {
+      "test": "ASSISTENT",
+      "naam": "Jelly Leon ongewijzigd na de weigeringen",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "ASSISTENT",
+      "naam": "volledig akkoord opgeslagen",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "ASSISTENT",
+      "naam": "stand: overzetten mag alleen voor deze proefrun",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "JLT-73",
+      "naam": "Emby-kijkgegevens identiek vóór en na: overzetten",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "JLT-70",
+      "naam": "overzetten via de assistent: exit 0",
+      "ok": true,
+      "detail": {
+        "stap": "overzetten",
+        "exitcode": 0,
+        "melding": "Stap voltooid. Bekijk de uitkomst.",
+        "run": "20261128T221631333658Z-overzetting",
+        "tijd": "2026-11-28T22:16:33.4389079+00:00"
+      }
+    },
+    {
+      "test": "JLT-70",
+      "naam": "gezien (datum, aantal), hervatpunten (ticks exact), favorieten: 100 % van de koppelbare items",
+      "ok": true,
+      "detail": {
+        "stats": {
+          "exact_overgezet": 31,
+          "afhandellijst": 5
+        },
+        "emby_items_met_kijkgegevens": 36,
+        "fouten": []
+      }
+    },
+    {
+      "test": "JLT-72",
+      "naam": "0 stil weggelaten: overgezet + afhandellijst = alle Emby-items met kijkgegevens",
+      "ok": true,
+      "detail": {
+        "som": 36,
+        "totaal": 36
+      }
+    },
+    {
+      "test": "JLT-70",
+      "naam": "kind: bibliotheken, leeftijdsgrens, geblokkeerde tag, geen toegang buitenshuis en geen downloads",
+      "ok": true,
+      "detail": {
+        "EnableAllFolders": false,
+        "MaxParentalRating": 10,
+        "BlockedTags": [
+          "Horror"
+        ],
+        "EnableRemoteAccess": false,
+        "EnableContentDownloading": false
+      }
+    },
+    {
+      "test": "JLT-70",
+      "naam": "gast: alleen Films",
+      "ok": true,
+      "detail": [
+        "db4c1708cbb5dd1676284a40f2950aba"
+      ]
+    },
+    {
+      "test": "JLT-70",
+      "naam": "taal- en ondertitelvoorkeuren overgezet (Anna)",
+      "ok": true,
+      "detail": {
+        "AudioLanguagePreference": "eng",
+        "SubtitleLanguagePreference": "dut",
+        "SubtitleMode": "Always"
+      }
+    },
+    {
+      "test": "JLT-70",
+      "naam": "beheerder blijft beheerder; overige gebruikers geen beheerder",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "JLT-70",
+      "naam": "geen gebruiker (ook het kind niet) ziet in Jelly Leon iets wat hij of zij in Emby niet mocht zien",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "test": "JLT-70",
+      "naam": "wachtwoorden niet overgezet (Emby-wachtwoord en leeg wachtwoord geweigerd)",
+      "ok": true,
+      "detail": {
+        "emby_wachtwoord": 401,
+        "leeg": 401
+      }
+    },
+    {
+      "test": "JLT-73",
+      "naam": "eindakkoord: overstap toegestaan (akkoord-controle exit 0)",
+      "ok": true,
+      "detail": {
+        "overstap_toegestaan": true,
+        "exitcode": 0,
+        "melding": "Stap voltooid. Bekijk de uitkomst.",
+        "tijd": "2026-11-28T22:16:36.0820501+00:00"
+      }
+    },
+    {
+      "test": "JLT-73",
+      "naam": "Emby-kijkgegevens identiek vóór en na: delta",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "JLT-71",
+      "naam": "delta zonder wijziging in Emby: 0 schrijfacties gepland",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "test": "JLT-73",
+      "naam": "Emby-kijkgegevens identiek vóór en na: delta",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "JLT-73",
+      "naam": "Emby-kijkgegevens identiek vóór en na: overzetten",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "JLT-73",
+      "naam": "delta overgezet: de nieuwe Emby-kijkstatus staat in Jelly Leon",
+      "ok": true,
+      "detail": {
+        "gepland": 1,
+        "exit": 0
+      }
+    },
+    {
+      "test": "JLT-73",
+      "naam": "Emby-kijkgegevens identiek vóór en na: proefrun",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "ASSISTENT",
+      "naam": "doel = bron: exitcode 9 en doel_gestopt",
+      "ok": true,
+      "detail": {
+        "stap": "proefrun",
+        "exitcode": 9,
+        "melding": "Overname gestopt. Het doel is niet bevestigd als Jellyfin of is gelijk aan de bron. Er is niets in de mediaservers geschreven. Controleer de doelinstelling.",
+        "run": null,
+        "tijd": "2026-11-28T22:16:43.1254449+00:00"
+      }
+    },
+    {
+      "test": "JLT-73",
+      "naam": "Emby-kijkgegevens identiek vóór en na: inventaris",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "ASSISTENT",
+      "naam": "na een volgende stap blijft het dicht (doel_gestopt)",
+      "ok": true,
+      "detail": {
+        "stap": "inventaris",
+        "exitcode": 5,
+        "melding": "De verbinding met een mediaserver is mislukt. Controleer de verbinding en de stand van de run voordat u hervat.",
+        "run": null,
+        "tijd": "2026-11-28T22:16:45.2357068+00:00"
+      }
+    },
+    {
+      "test": "ASSISTENT",
+      "naam": "overzetten en delta geweigerd (409 doel_niet_bevestigd)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "ASSISTENT",
+      "naam": "0 schrijfacties in Jelly Leon na exitcode 9",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "JLT-73",
+      "naam": "Emby-kijkgegevens identiek vóór en na: proefrun",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "ASSISTENT",
+      "naam": "nieuwe geslaagde proefrun heft doel_gestopt op",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "test": "ASSISTENT",
+      "naam": "anoniem 401; API-sleutel en gewone gebruiker 403",
+      "ok": true,
+      "detail": {
+        "anoniem": 401,
+        "api_sleutel": 403,
+        "gewoon": 403,
+        "gewoon_proefrun": 403
+      }
+    },
+    {
+      "test": "JLT-73",
+      "naam": "0 verzoeken anders dan GET naar Emby (assistent en CLI)",
+      "ok": true,
+      "detail": {
+        "GET": 593
+      }
+    },
+    {
+      "test": "JLT-73",
+      "naam": "alleen routes van de witte lijst; geen sleutel in een URL",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "test": "JLT-73",
+      "naam": "geen sleutel in werkmap, rapporten, logs, proxylog of antwoorden",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "loadavg_begin": [
+    1.8154296875,
+    1.78759765625,
+    1.93798828125
+  ],
+  "testbibliotheek": {
+    "modus": "synthetisch",
+    "bestanden": [
+      {
+        "boom": "emby",
+        "pad": "Films/Sintel (2010)/Sintel (2010).mkv",
+        "bron": "synthetisch (90 s, audio eng, ondertitels ger,eng,dut)",
+        "grootte": 1619294
+      },
+      {
+        "boom": "jl",
+        "pad": "Films/Sintel (2010)/Sintel (2010).mkv",
+        "bron": "synthetisch (90 s, audio eng, ondertitels ger,eng,dut)",
+        "grootte": 1619294
+      },
+      {
+        "boom": "emby",
+        "pad": "Films/Big Buck Bunny (2008)/Big Buck Bunny (2008).mp4",
+        "bron": "synthetisch (60 s, audio eng,eng, ondertitels )",
+        "grootte": 1336827
+      },
+      {
+        "boom": "jl",
+        "pad": "Films/Big Buck Bunny/Big Buck Bunny (2008).mp4",
+        "bron": "synthetisch (60 s, audio eng,eng, ondertitels )",
+        "grootte": 1336827
+      },
+      {
+        "boom": "emby",
+        "pad": "Films/Elephants Dream (2006)/Elephants Dream (2006).mov",
+        "bron": "synthetisch (70 s, audio eng, ondertitels )",
+        "grootte": 1263035
+      },
+      {
+        "boom": "jl",
+        "pad": "Films/Elephants Dream (2006)/Elephants Dream (2006).mov",
+        "bron": "synthetisch (70 s, audio eng, ondertitels )",
+        "grootte": 1263035
+      },
+      {
+        "boom": "emby",
+        "pad": "Films/Tears of Steel (2012)/Tears of Steel (2012).mov",
+        "bron": "synthetisch (65 s, audio eng, ondertitels )",
+        "grootte": 1173012
+      },
+      {
+        "boom": "jl",
+        "pad": "Films/Tears of Steel (2012)/Tears of Steel (2012).mov",
+        "bron": "synthetisch (65 s, audio eng, ondertitels )",
+        "grootte": 1173012
+      },
+      {
+        "boom": "emby",
+        "pad": "Films/Tears of Steel Multiaudio (2012)/Tears of Steel Multiaudio (2012).mkv",
+        "bron": "synthetisch (66 s, audio eng,eng,zxx, ondertitels nld,eng)",
+        "grootte": 1740439
+      },
+      {
+        "boom": "jl",
+        "pad": "Films/Tears of Steel Multiaudio (2012)/Tears of Steel Multiaudio (2012).mkv",
+        "bron": "synthetisch (66 s, audio eng,eng,zxx, ondertitels nld,eng)",
+        "grootte": 1740439
+      },
+      {
+        "boom": "emby",
+        "pad": "Films/Cosmos Laundromat (2015)/Cosmos Laundromat (2015).mp4",
+        "bron": "synthetisch (80 s, audio eng, ondertitels )",
+        "grootte": 1445777
+      },
+      {
+        "boom": "emby",
+        "pad": "Films/Caminandes Llama Drama (2013)/Caminandes Llama Drama (2013).mp4",
+        "bron": "synthetisch (45 s, audio eng, ondertitels )",
+        "grootte": 814337
+      },
+      {
+        "boom": "jl",
+        "pad": "Films/Caminandes Llama Drama (2013)/Caminandes Llama Drama (2013).mp4",
+        "bron": "synthetisch (45 s, audio eng, ondertitels )",
+        "grootte": 814337
+      },
+      {
+        "boom": "emby",
+        "pad": "Films/Hero (2018)/Hero (2018).mp4",
+        "bron": "synthetisch (50 s, audio eng, ondertitels )",
+        "grootte": 898952
+      },
+      {
+        "boom": "jl",
+        "pad": "Films/Hero Blender Studio (2018)/Hero Blender Studio (2018).mp4",
+        "bron": "synthetisch (50 s, audio eng, ondertitels )",
+        "grootte": 898952
+      },
+      {
+        "boom": "emby",
+        "pad": "Films/Spring (2019)/Spring (2019).mkv",
+        "bron": "synthetisch (55 s, audio eng, ondertitels )",
+        "grootte": 993261
+      },
+      {
+        "boom": "jl",
+        "pad": "Films/Spring A (2019)/Spring A (2019).mkv",
+        "bron": "synthetisch (55 s, audio eng, ondertitels )",
+        "grootte": 993261
+      },
+      {
+        "boom": "jl",
+        "pad": "Films/Spring B (2019)/Spring B (2019).mkv",
+        "bron": "synthetisch (55 s, audio eng, ondertitels )",
+        "grootte": 993261
+      },
+      {
+        "boom": "emby",
+        "pad": "Films/Sintel Kort (2010)/Sintel Kort (2010).mkv",
+        "bron": "synthetisch (60 s, audio eng, ondertitels nld,eng)",
+        "grootte": 1082510
+      },
+      {
+        "boom": "jl",
+        "pad": "Films/Sintel Kort (2010)/Sintel Kort (2010).mkv",
+        "bron": "synthetisch (42 s, audio eng, ondertitels nld,eng)",
+        "grootte": 757960
+      },
+      {
+        "boom": "emby",
+        "pad": "Series/B03 Testserie/Season 01/B03 Testserie S01E01.mkv",
+        "bron": "synthetisch (36 s, audio eng, ondertitels )",
+        "grootte": 650047
+      },
+      {
+        "boom": "jl",
+        "pad": "Series/B03 Testserie/Season 01/B03 Testserie S01E01.mkv",
+        "bron": "synthetisch (36 s, audio eng, ondertitels )",
+        "grootte": 650047
+      },
+      {
+        "boom": "emby",
+        "pad": "Series/B03 Testserie/Season 01/B03 Testserie S01E02.mkv",
+        "bron": "synthetisch (37 s, audio eng, ondertitels )",
+        "grootte": 666349
+      },
+      {
+        "boom": "jl",
+        "pad": "Series/B03 Testserie/Season 01/B03 Testserie S01E02.mkv",
+        "bron": "synthetisch (37 s, audio eng, ondertitels )",
+        "grootte": 666349
+      },
+      {
+        "boom": "emby",
+        "pad": "Series/B03 Testserie/Season 01/B03 Testserie S01E03.mkv",
+        "bron": "synthetisch (38 s, audio eng, ondertitels )",
+        "grootte": 682873
+      },
+      {
+        "boom": "jl",
+        "pad": "Series/B03 Testserie/Season 01/B03 Testserie S01E03.mkv",
+        "bron": "synthetisch (38 s, audio eng, ondertitels )",
+        "grootte": 682873
+      },
+      {
+        "boom": "emby",
+        "pad": "Series/B03 Testserie/Season 02/B03 Testserie S02E01.mkv",
+        "bron": "synthetisch (41 s, audio eng, ondertitels )",
+        "grootte": 739665
+      },
+      {
+        "boom": "jl",
+        "pad": "Series/B03 Testserie/Season 02/B03 Testserie S02E01.mkv",
+        "bron": "synthetisch (41 s, audio eng, ondertitels )",
+        "grootte": 739665
+      },
+      {
+        "boom": "emby",
+        "pad": "Series/B03 Testserie/Season 02/B03 Testserie S02E02.mkv",
+        "bron": "synthetisch (42 s, audio eng, ondertitels )",
+        "grootte": 757401
+      },
+      {
+        "boom": "jl",
+        "pad": "Series/B03 Testserie/Season 02/B03 Testserie S02E02.mkv",
+        "bron": "synthetisch (42 s, audio eng, ondertitels )",
+        "grootte": 757401
+      },
+      {
+        "boom": "emby",
+        "pad": "Series/B03 Anime/B03 Anime - 01.mkv",
+        "bron": "synthetisch (26 s, audio jpn, ondertitels eng)",
+        "grootte": 468844
+      },
+      {
+        "boom": "jl",
+        "pad": "Series/B03 Anime/Season 01/B03 Anime S01E01.mkv",
+        "bron": "synthetisch (26 s, audio jpn, ondertitels eng)",
+        "grootte": 468844
+      },
+      {
+        "boom": "emby",
+        "pad": "Series/B03 Anime/B03 Anime - 02.mkv",
+        "bron": "synthetisch (27 s, audio jpn, ondertitels eng)",
+        "grootte": 487084
+      },
+      {
+        "boom": "jl",
+        "pad": "Series/B03 Anime/Season 01/B03 Anime S01E02.mkv",
+        "bron": "synthetisch (27 s, audio jpn, ondertitels eng)",
+        "grootte": 487084
+      },
+      {
+        "boom": "emby",
+        "pad": "Series/B03 Anime/B03 Anime - 03.mkv",
+        "bron": "synthetisch (28 s, audio jpn, ondertitels eng)",
+        "grootte": 507301
+      },
+      {
+        "boom": "jl",
+        "pad": "Series/B03 Anime/Season 02/B03 Anime S02E01.mkv",
+        "bron": "synthetisch (28 s, audio jpn, ondertitels eng)",
+        "grootte": 507301
+      },
+      {
+        "boom": "emby",
+        "pad": "Series/Pioneer One/Season 01/Pioneer One S01E01.mp4",
+        "bron": "synthetisch (41 s, audio eng, ondertitels )",
+        "grootte": 740970
+      },
+      {
+        "boom": "jl",
+        "pad": "Series/Pioneer One/Season 01/Pioneer One S01E01.mp4",
+        "bron": "synthetisch (41 s, audio eng, ondertitels )",
+        "grootte": 740970
+      },
+      {
+        "boom": "emby",
+        "pad": "Series/Pioneer One/Season 01/Pioneer One S01E02.mp4",
+        "bron": "synthetisch (42 s, audio eng, ondertitels )",
+        "grootte": 758758
+      },
+      {
+        "boom": "jl",
+        "pad": "Series/Pioneer One/Season 01/Pioneer One S01E02.mp4",
+        "bron": "synthetisch (42 s, audio eng, ondertitels )",
+        "grootte": 758758
+      },
+      {
+        "boom": "emby",
+        "pad": "Series/Pioneer One/Season 01/Pioneer One S01E03.mp4",
+        "bron": "synthetisch (43 s, audio eng, ondertitels )",
+        "grootte": 777394
+      },
+      {
+        "boom": "jl",
+        "pad": "Series/Pioneer One/Season 01/Pioneer One S01E03.mp4",
+        "bron": "synthetisch (43 s, audio eng, ondertitels )",
+        "grootte": 777394
+      },
+      {
+        "boom": "emby",
+        "pad": "Series/Pioneer One/Season 01/Pioneer One S01E04.mp4",
+        "bron": "synthetisch (44 s, audio eng, ondertitels )",
+        "grootte": 796752
+      },
+      {
+        "boom": "jl",
+        "pad": "Series/Pioneer One/Season 01/Pioneer One S01E04.mp4",
+        "bron": "synthetisch (44 s, audio eng, ondertitels )",
+        "grootte": 796752
+      },
+      {
+        "boom": "emby",
+        "pad": "Series/Pioneer One/Season 01/Pioneer One S01E05.mp4",
+        "bron": "synthetisch (45 s, audio eng, ondertitels )",
+        "grootte": 813934
+      },
+      {
+        "boom": "jl",
+        "pad": "Series/Pioneer One/Season 01/Pioneer One S01E05.mp4",
+        "bron": "synthetisch (45 s, audio eng, ondertitels )",
+        "grootte": 813934
+      },
+      {
+        "boom": "emby",
+        "pad": "Series/Pioneer One/Season 01/Pioneer One S01E06.mp4",
+        "bron": "synthetisch (46 s, audio eng, ondertitels )",
+        "grootte": 830679
+      },
+      {
+        "boom": "jl",
+        "pad": "Series/Pioneer One/Season 01/Pioneer One S01E06.mp4",
+        "bron": "synthetisch (46 s, audio eng, ondertitels )",
+        "grootte": 830679
+      }
+    ],
+    "corpuscontrole": []
+  },
+  "servers": {
+    "emby": "4.10.2.0",
+    "jelly_leon": {
+      "versie": "12.4.0",
+      "product": "Jellyfin Server"
+    }
+  },
+  "verkeer_emby": {
+    "verzoeken": 593,
+    "methodes": {
+      "GET": 593
+    }
+  },
+  "einde": "2026-11-28T22:16:51Z",
+  "loadavg_einde": [
+    1.58251953125,
+    1.748046875,
+    1.9140625
+  ],
+  "samenvatting": {
+    "controles": 44,
+    "geslaagd": 44,
+    "mislukt": 0
+  },
+  "per_test": {
+    "ASSISTENT": "Sim-geslaagd (15/15)",
+    "JLT-70": "Sim-geslaagd (12/12)",
+    "JLT-71": "Sim-geslaagd (1/1)",
+    "JLT-72": "Sim-geslaagd (2/2)",
+    "JLT-73": "Sim-geslaagd (14/14)"
+  }
+}

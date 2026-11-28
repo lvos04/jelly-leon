@@ -636,13 +636,14 @@ internal static partial class OpenApiBouwer
       },
       "OvernameStand": {
         "type": "object", "additionalProperties": false,
-        "required": ["instellingen", "sleutels", "bezig", "laatste", "runs", "mag", "overstap_toegestaan"],
+        "required": ["instellingen", "sleutels", "bezig", "laatste", "doel_gestopt", "runs", "mag", "overstap_toegestaan"],
         "description": "Stand van de overname-assistent (ADR-0036). Het doel is altijd deze installatie zelf.",
         "properties": {
           "instellingen": {"type": "object", "additionalProperties": false, "required": ["emby_url", "paden", "gebruikers"], "properties": {"emby_url": {"type": "string", "nullable": true}, "paden": {"type": "array", "items": {"type": "string"}}, "gebruikers": {"type": "array", "items": {"type": "string"}}}},
           "sleutels": {"type": "object", "additionalProperties": false, "required": ["emby", "jelly_leon"], "description": "Alleen of elke sleutel is ingesteld, nooit de waarde.", "properties": {"emby": {"type": "boolean"}, "jelly_leon": {"type": "boolean"}}},
           "bezig": {"type": "object", "nullable": true, "additionalProperties": false, "required": ["stap", "gestart"], "properties": {"stap": {"type": "string", "enum": ["inventaris", "proefrun", "delta", "overzetten"]}, "gestart": {"type": "string", "format": "date-time"}}},
           "laatste": {"type": "object", "nullable": true, "additionalProperties": false, "required": ["stap", "exitcode", "melding", "run", "tijd"], "properties": {"stap": {"type": "string", "enum": ["inventaris", "proefrun", "delta", "overzetten"]}, "exitcode": {"type": "integer", "nullable": true, "description": "null bij een tijdslimiet"}, "melding": {"type": "string", "description": "Vaste Nederlandse melding per exitcode"}, "run": {"type": "string", "nullable": true}, "tijd": {"type": "string", "format": "date-time"}}},
+          "doel_gestopt": {"type": "boolean", "description": "Een stap eindigde met exitcode 9. Overzetten en delta blijven dicht tot een nieuwe proefrun slaagt."},
           "runs": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "soort", "rapport", "akkoord", "overstap_toegestaan"], "properties": {"id": {"type": "string", "pattern": "^[0-9]{8}T[0-9]{12}Z-(inventaris|proefrun|overzetting)$"}, "soort": {"type": "string", "enum": ["inventaris", "proefrun", "overzetting"]}, "rapport": {"type": "boolean"}, "akkoord": {"type": "boolean"}, "overstap_toegestaan": {"type": "boolean"}}}},
           "mag": {"type": "object", "additionalProperties": false, "required": ["overzetten", "delta"], "properties": {"overzetten": {"type": "string", "nullable": true, "description": "De proefrun met volledig akkoord die nu overgezet mag worden"}, "delta": {"type": "boolean"}}},
           "overstap_toegestaan": {"type": "boolean"}

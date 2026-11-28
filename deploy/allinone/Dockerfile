@@ -40,6 +40,8 @@ RUN --mount=type=secret,id=ca_bundle,required=false \
     rm -rf "$p/lib/python3.12/ensurepip/_bundled"; \
     find "$p" -name __pycache__ -type d -prune -exec rm -rf {} +
 COPY tools/analysewerker/jl_werker/ /opt/jelly-leon/python/lib/python3.12/site-packages/jl_werker/
+# Overnametool (B03-015, ADR-0036): alleen standaardbibliotheek; de overname-assistent start hem als de app-gebruiker.
+COPY tools/emby-overname/emby_overname/ /opt/jelly-leon/python/lib/python3.12/site-packages/emby_overname/
 COPY tools/analysewerker/requirements.lock tools/analysewerker/licenties.json /opt/jelly-leon/
 
 # Zelfde bovenlaag op de vaste of de kandidaat-upstream-runtime. Los bouwbaar voor upstream-sync.

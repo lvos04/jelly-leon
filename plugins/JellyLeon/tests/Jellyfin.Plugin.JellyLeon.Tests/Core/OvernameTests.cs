@@ -54,6 +54,8 @@ public sealed class OvernameTests : IDisposable
 
     private static Dictionary<string, string> Pad(string id) => new() { ["id"] = id };
 
+    private static (int, string?) Reden(Antwoord a) => (a.Status, a.Reden);
+
     private OvernameDienst Dienst => _h.Dienst<OvernameDienst>();
 
     [Fact]
@@ -132,6 +134,42 @@ public sealed class OvernameTests : IDisposable
         Assert.Equal(200, (await _h.Roep("overname.inventaris", null, Sleutel())).Status);
         await Dienst.Lopend;
         Assert.Equal(["proefrun", "inventaris"], _tool.Aanroepen.Select(a => a[0]));
+    }
+
+    /// <summary>R-HARDE-EIS-1: de sluiting na exitcode 9 blijft dicht na een andere stap en gaat pas open na een geslaagde proefrun.</summary>
+    [Fact]
+    public async Task Exitcode9_BlijftDichtNaEenAndereStap_TotEenNieuweProefrunSlaagt()
+    {
+        await Instellen();
+        _tool.Rapport("proefrun", ["V-00000000000a"]);
+        Assert.Equal(200, (await _h.Roep("overname.proefrun", null, Sleutel())).Status);
+        await Dienst.Lopend;
+        var a = (string)(await _h.Roep("overname.stand")).Json!["laatste"]!["run"]!;
+        Assert.Equal(200, (await _h.Roep("overname.akkoord", "{\"verschillen\":[\"V-00000000000a\"]}", Sleutel(), Pad(a))).Status);
+
+        _tool.Antwoord["proefrun"] = (9, null);
+        Assert.Equal(200, (await _h.Roep("overname.proefrun", null, Sleutel())).Status);
+        await Dienst.Lopend;
+        _tool.Antwoord["inventaris"] = (5, null);
+        Assert.Equal(200, (await _h.Roep("overname.inventaris", null, Sleutel())).Status);
+        await Dienst.Lopend;
+
+        var stand = (await _h.Roep("overname.stand")).Json!;
+        Assert.Empty(SchemaControle.Afwijkingen(_openapi, "OvernameStand", stand));
+        Assert.True((bool?)stand["doel_gestopt"]);
+        Assert.Null(stand["mag"]!["overzetten"]);
+        var over = await _h.Roep("overname.overzetten", "{\"run\":\"" + a + "\"}", Sleutel());
+        Assert.Equal((409, "doel_niet_bevestigd"), (over.Status, over.Reden));
+        Assert.Equal(["proefrun", "proefrun", "inventaris"], _tool.Aanroepen.Select(x => x[0]));
+
+        // Een nieuwe geslaagde proefrun heft de sluiting op; overzetten vraagt dan een akkoord op die nieuwe proefrun.
+        _tool.Antwoord.Remove("proefrun");
+        Assert.Equal(200, (await _h.Roep("overname.proefrun", null, Sleutel())).Status);
+        await Dienst.Lopend;
+        stand = (await _h.Roep("overname.stand")).Json!;
+        Assert.False((bool?)stand["doel_gestopt"]);
+        Assert.Null(stand["mag"]!["overzetten"]);
+        Assert.Equal((409, "akkoord_onvolledig"), Reden(await _h.Roep("overname.overzetten", "{\"run\":\"" + a + "\"}", Sleutel())));
     }
 
     [Fact]

@@ -22,7 +22,8 @@ DOORGEEF_HEADERS_WEG = {"connection", "keep-alive", "proxy-connection", "transfe
 
 
 class LoggendeProxy:
-    def __init__(self, doel_host: str, doel_poort: int, naam: str, *, alleen_get: bool = False) -> None:
+    def __init__(self, doel_host: str, doel_poort: int, naam: str, *, alleen_get: bool = False, luister: str = "127.0.0.1",
+                 poort: int = 0) -> None:
         self.doel = (doel_host, doel_poort)
         self.naam = naam
         self.regels: list[dict[str, Any]] = []
@@ -88,7 +89,7 @@ class LoggendeProxy:
                     return self._stuur
                 raise AttributeError(naam)
 
-        self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.httpd = ThreadingHTTPServer((luister, poort), Handler)
         self.poort = self.httpd.server_address[1]
         self.url = f"http://127.0.0.1:{self.poort}"
         self._thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
@@ -110,3 +111,26 @@ class LoggendeProxy:
         with self._lock, open(pad, "w", encoding="utf-8") as f:
             for r in self.regels:
                 f.write(json.dumps(r, ensure_ascii=False, sort_keys=True) + "\n")
+
+
+def main() -> None:
+    """Als losse dienst (zijcontainer in assistent.py): alleen GET naar het doel, log bij SIGTERM naar een JSONL-bestand."""
+    import argparse
+    import signal
+
+    p = argparse.ArgumentParser()
+    p.add_argument("--doel", required=True, help="host:poort")
+    p.add_argument("--poort", type=int, default=8096)
+    p.add_argument("--log", required=True)
+    args = p.parse_args()
+    host, _, poort = args.doel.rpartition(":")
+    proxy = LoggendeProxy(host, int(poort), "emby", alleen_get=True, luister="0.0.0.0", poort=args.poort)  # noqa: S104 - privé testnetwerk
+    klaar = threading.Event()
+    signal.signal(signal.SIGTERM, lambda *_: klaar.set())
+    klaar.wait()
+    proxy.stop()
+    proxy.schrijf(args.log)
+
+
+if __name__ == "__main__":
+    main()
