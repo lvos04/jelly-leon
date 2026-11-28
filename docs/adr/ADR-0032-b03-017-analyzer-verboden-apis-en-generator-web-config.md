@@ -142,7 +142,7 @@ elke regel in deze tabel staat):
 | Type | Lid | Klasse (onder `Jellyfin.Plugin.JellyLeon`) | Motivatie |
 |---|---|---|---|
 | `BasePlugin` (met `T` = `PluginConfiguration`) | `new` (de basisconstructor) | `Plugin` | De server maakt de plugin; de constructor slaat de paden en de serializer op en zet de eigen attributen in het geheugen. |
-| `PluginPageInfo` | `new`, met `Name`, `DisplayName` en `EmbeddedResourcePath` in de objectinitialisatie | `Plugin` | De configuratiepagina (`IHasWebPages.GetPages`): een nieuw object dat de server alleen leest om de ingebedde pagina te tonen. |
+| `PluginPageInfo` | `new`, met `Name`, `DisplayName`, `EmbeddedResourcePath` en `EnableInMainMenu` in de objectinitialisatie | `Plugin` | De configuratiepagina en de pagina van de overname-assistent (`IHasWebPages.GetPages`, ADR-0036): een nieuw object dat de server alleen leest om de ingebedde pagina te tonen; `EnableInMainMenu` zet de assistent in het beheermenu. |
 | `IApplicationPaths` | `DataPath`, `CachePath` | `PluginServiceRegistrator` | Twee paden lezen om de eigen schrijfmappen (`JlPaths`) te bepalen. |
 | `IApplicationHost` | `ApplicationVersionString`, `Name` | `Api.JellyLeonVersionController` | Versie en naam van de server tonen (B03-001); twee getters. |
 | `ILibraryManager` | `GetVirtualFolders` | `Core.BibliotheekMappen` | De mediamappen voor de alleen-lezencontrole van de mount. Niet zuiver lezen: maakt de hoofdmap van de server aan als die ontbreekt, net als elke opvraging van een gewone client (zie "Grenzen"); raakt geen kijkgegevens. |
@@ -686,7 +686,7 @@ herreview 7 en de varianten, buiten en binnen `Core.Storage`). Ook die gebruikt 
 `TypeDescriptor`, `DispatchProxy`, `System.Linq.Expressions` en `Unsafe` in `plugins/JellyLeon/src`, en de pluginbouw).
 
 **De browser als tussenpersoon** (sinds herstelronde 9, herreview 8, R-HARDE-EIS-18). Niet alle plugincode draait in het
-serverproces. Een ingebedde webbron (nu alleen `Configuration/configPage.html`, via `PluginPageInfo.EmbeddedResourcePath`) draait
+serverproces. Een ingebedde webbron (nu `Configuration/configPage.html` en `Configuration/overnamePage.html`, via `PluginPageInfo.EmbeddedResourcePath`) draait
 in de browser van de beheerder, en `ApiClient.fetch` zet daar het token van de beheerder op elk verzoek; met `?userId=` kan dat ook
 een andere gebruiker raken. Ook een antwoord van een eigen actie kan de browser laten handelen: een browser volgt een 301, 302, 307
 of 308 met dezelfde methode en hetzelfde token naar elke route van de server (bijvoorbeeld `DELETE /UserPlayedItems/<bibliotheek>`,
@@ -1304,10 +1304,13 @@ Stand golf 1: geen eigen webplugins; de `config.json` van de image is byte-gelij
   grens 1): een bestand waar dan ook in de plugin met `namespace …Core.Storage` (of `Core.Secrets`, `Core.Werker`) krijgt de
   vrijstelling. Daarom legt `PluginGrensTests.VrijgesteldeNamespaces_BevattenPreciesDeOpslaglaagEnDeWerkerinterface` de typen
   in die drie namespaces vast (`JlDatabase`, `CoreDatabase`, `JlPaths`, `InternalWriteScope`, `SecretStore`, `IWerker`,
-  `GeenWerker`); een nieuw type faalt die test tot het in een review is bekeken.
+  `GeenWerker`, en sinds S-P40-82 `IOvernameProces`, `OvernameProces`, `ProcesUitkomst`); een nieuw type faalt die test tot
+  het in een review is bekeken.
 - **Kindproces uit `Core.Werker`** (herreview 6, nieuwe grens 2): JL0004 staat processen alleen in `Core.Werker` toe. Zo'n
   proces valt buiten de bestandsregel en de padgrens en schrijft waar zijn argumenten zeggen (bijvoorbeeld `-y <pad>`). Nu
-  start `Core.Werker` niets (alleen `GeenWerker`). De werkerbewaker van B03-018 moet dit bij het draaien dragen: zie ADR-0035,
+  start `Core.Werker` alleen de overnametool (`OvernameProces`, S-P40-82, ADR-0036): vast interpreterpad uit de alleen-lezen
+  image, een argumentlijst zonder shell die de server zelf opbouwt, vaste werkmap `<data>/jelly-leon/overname` en een
+  tijdslimiet; de tool schrijft alleen in die werkmap en in Jellyfin uitsluitend via de HTTP-API. De werkerbewaker van B03-018 moet dit bij het draaien dragen: zie ADR-0035,
   kop "Grens: een kindproces schrijft buiten de analyzer om".
 - Hij bewaakt methoden **en** het schrijven van eigenschappen: `item.Name = …` op een `BaseItem` is JL0001 (proefregels in
   `VerbodenAanroepen.cs`), omdat een `BaseItem` gedeeld is met de cache van de server en de server het item later zelf kan

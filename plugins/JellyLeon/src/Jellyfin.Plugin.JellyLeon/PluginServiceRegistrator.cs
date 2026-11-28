@@ -109,6 +109,8 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
 
         // De ene planner en de ene budgetbeslisser (B03-018, ADR-0035). Zonder werker draait er geen zwaar werk.
         serviceCollection.TryAddSingleton<IWerker, GeenWerker>();
+        serviceCollection.TryAddSingleton<IOvernameProces>(sp => new OvernameProces(sp.GetRequiredService<JlPaths>().OvernameDir));
+        serviceCollection.AddSingleton<Core.Overname.OvernameDienst>();
         serviceCollection.AddSingleton<ISessieBron, ServerSessies>();
         serviceCollection.AddSingleton<LeesfoutBreker>();
         serviceCollection.AddSingleton<BudgetBeslisser>();

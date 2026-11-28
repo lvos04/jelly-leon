@@ -148,6 +148,15 @@ internal static class RouteTable
         new("quality.status", "GET", "/media/v1/quality/status", JlAuth.SessieBeheerder, "quality", JlIdem.Geen, "Quality: status (aantallen)", "ModuleStatus"),
         new("quality.settings.get", "GET", "/media/v1/quality/settings", JlAuth.SessieBeheerder, "quality", JlIdem.Geen, "Quality: instellingen van de module", "ModuleInstellingen"),
         new("quality.settings.put", "PUT", "/media/v1/quality/settings", JlAuth.SessieBeheerder, "quality", JlIdem.Verplicht, "Quality: instellingen wijzigen", "ModuleInstellingen", "ModuleInstellingenVerzoek", IfMatch: true),
+        new("overname.stand", "GET", "/media/v1/overname", JlAuth.PersoonlijkeBeheerder, null, JlIdem.Geen, "Overname uit Emby: stand, instellingen zonder sleutelwaarden, lopende run en runs", "OvernameStand"),
+        new("overname.run", "GET", "/media/v1/overname/runs/{id}", JlAuth.PersoonlijkeBeheerder, null, JlIdem.Geen, "Overname uit Emby: rapport met afhandellijst per gebruiker en het opgeslagen akkoord", "OvernameRun"),
+        new("overname.instellingen", "PUT", "/media/v1/overname/instellingen", JlAuth.PersoonlijkeBeheerder, null, JlIdem.Verplicht, "Overname uit Emby: Emby-adres, padvertalingen en gebruikerskoppelingen opslaan", "OvernameStand", "OvernameInstellingen"),
+        new("overname.sleutels", "PUT", "/media/v1/overname/sleutels", JlAuth.PersoonlijkeBeheerder, null, JlIdem.Verplicht, "Overname uit Emby: sleutels in de geheimenmap zetten (teruglezen toont alleen of ze zijn ingesteld)", "OvernameStand", "OvernameSleutels"),
+        new("overname.inventaris", "POST", "/media/v1/overname/inventaris", JlAuth.PersoonlijkeBeheerder, null, JlIdem.Verplicht, "Overname uit Emby: inventaris lezen en het blijvende exportarchief maken", "OvernameStand"),
+        new("overname.proefrun", "POST", "/media/v1/overname/proefrun", JlAuth.PersoonlijkeBeheerder, null, JlIdem.Verplicht, "Overname uit Emby: droge proefrun starten (beide servers alleen gelezen)", "OvernameStand"),
+        new("overname.delta", "POST", "/media/v1/overname/delta", JlAuth.PersoonlijkeBeheerder, null, JlIdem.Verplicht, "Overname uit Emby: laatste delta voorbereiden (nieuwe proefrun na een overzetting)", "OvernameStand"),
+        new("overname.akkoord", "POST", "/media/v1/overname/runs/{id}/akkoord", JlAuth.PersoonlijkeBeheerder, null, JlIdem.Verplicht, "Overname uit Emby: akkoord op elk verschil van een run opslaan", "OvernameRun", "OvernameAkkoord"),
+        new("overname.overzetten", "POST", "/media/v1/overname/overzetten", JlAuth.PersoonlijkeBeheerder, null, JlIdem.Verplicht, "Overname uit Emby: overzetten na volledig akkoord op het plan", "OvernameStand", "OvernameOverzetten"),
     ];
 
     public static RouteSpec Zoek(string id) =>

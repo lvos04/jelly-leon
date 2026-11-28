@@ -197,7 +197,7 @@ public class ServerAbiWitteLijstTests
             public System.Collections.Generic.IEnumerable<MediaBrowser.Model.Plugins.PluginPageInfo> GetPages(MediaBrowser.Controller.Session.SessionInfo s)
             {
                 var pagina = new MediaBrowser.Model.Plugins.PluginPageInfo { Name = "x", DisplayName = "x", EmbeddedResourcePath = "x" }; // WIT-INIT
-                var anders = new MediaBrowser.Model.Plugins.PluginPageInfo { EnableInMainMenu = true }; // AANMAAK-OK JL0001
+                var anders = new MediaBrowser.Model.Plugins.PluginPageInfo { MenuIcon = "x" }; // AANMAAK-OK JL0001
                 pagina.Name = "y"; // JL0001
                 s.NowPlayingItem = null; // JL0001
                 s.PlayState.PositionTicks++; // JL0001
@@ -215,9 +215,9 @@ public class ServerAbiWitteLijstTests
         var gevondenElders = await AnalyzerHarnas.AnalyseerAsync(elders, null, TestContext.Current.CancellationToken);
         var gevondenOpslag = await AnalyzerHarnas.AnalyseerAsync(opslag, null, TestContext.Current.CancellationToken);
 
-        // In de pluginklasse: alleen de verboden toewijzingen en de eigenschap buiten de genoemde (EnableInMainMenu).
+        // In de pluginklasse: alleen de verboden toewijzingen en de eigenschap buiten de genoemde (MenuIcon).
         Assert.Equal(Verwacht(inPlugin), gevondenIn.Select(b => (b.Regel, b.Id)).ToHashSet());
-        Assert.Contains(gevondenIn, b => b.Tekst.Contains("PluginPageInfo.EnableInMainMenu' zet een eigenschap", StringComparison.Ordinal));
+        Assert.Contains(gevondenIn, b => b.Tekst.Contains("PluginPageInfo.MenuIcon' zet een eigenschap", StringComparison.Ordinal));
         Assert.Contains(gevondenIn, b => b.Tekst.Contains("SessionInfo.NowPlayingItem' zet een eigenschap", StringComparison.Ordinal));
         Assert.Contains(gevondenIn, b => b.Tekst.Contains("PlayerStateInfo.PositionTicks' zet een eigenschap", StringComparison.Ordinal));
         Assert.Contains(gevondenIn, b => b.Tekst.Contains("SessionInfo.DeviceId' zet een eigenschap", StringComparison.Ordinal));

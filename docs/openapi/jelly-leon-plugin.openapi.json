@@ -4434,6 +4434,974 @@
           }
         }
       }
+    },
+    "/media/v1/overname": {
+      "get": {
+        "operationId": "JlOvernameStand",
+        "summary": "Overname uit Emby: stand, instellingen zonder sleutelwaarden, lopende run en runs",
+        "tags": [
+          "beheer"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie van een volwassen beheerder.",
+        "responses": {
+          "200": {
+            "description": "Overname uit Emby: stand, instellingen zonder sleutelwaarden, lopende run en runs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OvernameStand"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/overname/runs/{id}": {
+      "get": {
+        "operationId": "JlOvernameRun",
+        "summary": "Overname uit Emby: rapport met afhandellijst per gebruiker en het opgeslagen akkoord",
+        "tags": [
+          "beheer"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie van een volwassen beheerder.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Overname uit Emby: rapport met afhandellijst per gebruiker en het opgeslagen akkoord",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OvernameRun"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/overname/instellingen": {
+      "put": {
+        "operationId": "JlOvernameInstellingen",
+        "summary": "Overname uit Emby: Emby-adres, padvertalingen en gebruikerskoppelingen opslaan",
+        "tags": [
+          "beheer"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie van een volwassen beheerder.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OvernameInstellingen"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Overname uit Emby: Emby-adres, padvertalingen en gebruikerskoppelingen opslaan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OvernameStand"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Een verzoek met dezelfde Idempotency-Key wordt nog verwerkt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/overname/sleutels": {
+      "put": {
+        "operationId": "JlOvernameSleutels",
+        "summary": "Overname uit Emby: sleutels in de geheimenmap zetten (teruglezen toont alleen of ze zijn ingesteld)",
+        "tags": [
+          "beheer"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie van een volwassen beheerder.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OvernameSleutels"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Overname uit Emby: sleutels in de geheimenmap zetten (teruglezen toont alleen of ze zijn ingesteld)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OvernameStand"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Een verzoek met dezelfde Idempotency-Key wordt nog verwerkt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/overname/inventaris": {
+      "post": {
+        "operationId": "JlOvernameInventaris",
+        "summary": "Overname uit Emby: inventaris lezen en het blijvende exportarchief maken",
+        "tags": [
+          "beheer"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie van een volwassen beheerder.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Overname uit Emby: inventaris lezen en het blijvende exportarchief maken",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OvernameStand"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Een verzoek met dezelfde Idempotency-Key wordt nog verwerkt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/overname/proefrun": {
+      "post": {
+        "operationId": "JlOvernameProefrun",
+        "summary": "Overname uit Emby: droge proefrun starten (beide servers alleen gelezen)",
+        "tags": [
+          "beheer"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie van een volwassen beheerder.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Overname uit Emby: droge proefrun starten (beide servers alleen gelezen)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OvernameStand"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Een verzoek met dezelfde Idempotency-Key wordt nog verwerkt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/overname/delta": {
+      "post": {
+        "operationId": "JlOvernameDelta",
+        "summary": "Overname uit Emby: laatste delta voorbereiden (nieuwe proefrun na een overzetting)",
+        "tags": [
+          "beheer"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie van een volwassen beheerder.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Overname uit Emby: laatste delta voorbereiden (nieuwe proefrun na een overzetting)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OvernameStand"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Een verzoek met dezelfde Idempotency-Key wordt nog verwerkt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/overname/runs/{id}/akkoord": {
+      "post": {
+        "operationId": "JlOvernameAkkoord",
+        "summary": "Overname uit Emby: akkoord op elk verschil van een run opslaan",
+        "tags": [
+          "beheer"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie van een volwassen beheerder.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OvernameAkkoord"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Overname uit Emby: akkoord op elk verschil van een run opslaan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OvernameRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Een verzoek met dezelfde Idempotency-Key wordt nog verwerkt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/overname/overzetten": {
+      "post": {
+        "operationId": "JlOvernameOverzetten",
+        "summary": "Overname uit Emby: overzetten na volledig akkoord op het plan",
+        "tags": [
+          "beheer"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie van een volwassen beheerder.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OvernameOverzetten"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Overname uit Emby: overzetten na volledig akkoord op het plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OvernameStand"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Een verzoek met dezelfde Idempotency-Key wordt nog verwerkt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6444,6 +7412,330 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 365
+          }
+        }
+      },
+      "OvernameStand": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "instellingen",
+          "sleutels",
+          "bezig",
+          "laatste",
+          "runs",
+          "mag",
+          "overstap_toegestaan"
+        ],
+        "description": "Stand van de overname-assistent (ADR-0036). Het doel is altijd deze installatie zelf.",
+        "properties": {
+          "instellingen": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "emby_url",
+              "paden",
+              "gebruikers"
+            ],
+            "properties": {
+              "emby_url": {
+                "type": "string",
+                "nullable": true
+              },
+              "paden": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "gebruikers": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "sleutels": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "emby",
+              "jelly_leon"
+            ],
+            "description": "Alleen of elke sleutel is ingesteld, nooit de waarde.",
+            "properties": {
+              "emby": {
+                "type": "boolean"
+              },
+              "jelly_leon": {
+                "type": "boolean"
+              }
+            }
+          },
+          "bezig": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": false,
+            "required": [
+              "stap",
+              "gestart"
+            ],
+            "properties": {
+              "stap": {
+                "type": "string",
+                "enum": [
+                  "inventaris",
+                  "proefrun",
+                  "delta",
+                  "overzetten"
+                ]
+              },
+              "gestart": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          },
+          "laatste": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": false,
+            "required": [
+              "stap",
+              "exitcode",
+              "melding",
+              "run",
+              "tijd"
+            ],
+            "properties": {
+              "stap": {
+                "type": "string",
+                "enum": [
+                  "inventaris",
+                  "proefrun",
+                  "delta",
+                  "overzetten"
+                ]
+              },
+              "exitcode": {
+                "type": "integer",
+                "nullable": true,
+                "description": "null bij een tijdslimiet"
+              },
+              "melding": {
+                "type": "string",
+                "description": "Vaste Nederlandse melding per exitcode"
+              },
+              "run": {
+                "type": "string",
+                "nullable": true
+              },
+              "tijd": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          },
+          "runs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "soort",
+                "rapport",
+                "akkoord",
+                "overstap_toegestaan"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[0-9]{8}T[0-9]{12}Z-(inventaris|proefrun|overzetting)$"
+                },
+                "soort": {
+                  "type": "string",
+                  "enum": [
+                    "inventaris",
+                    "proefrun",
+                    "overzetting"
+                  ]
+                },
+                "rapport": {
+                  "type": "boolean"
+                },
+                "akkoord": {
+                  "type": "boolean"
+                },
+                "overstap_toegestaan": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "mag": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "overzetten",
+              "delta"
+            ],
+            "properties": {
+              "overzetten": {
+                "type": "string",
+                "nullable": true,
+                "description": "De proefrun met volledig akkoord die nu overgezet mag worden"
+              },
+              "delta": {
+                "type": "boolean"
+              }
+            }
+          },
+          "overstap_toegestaan": {
+            "type": "boolean"
+          }
+        }
+      },
+      "OvernameRun": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "soort",
+          "rapport",
+          "akkoord",
+          "akkoord_volledig",
+          "controle"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "soort": {
+            "type": "string",
+            "enum": [
+              "inventaris",
+              "proefrun",
+              "overzetting"
+            ]
+          },
+          "rapport": {
+            "type": "object",
+            "description": "rapport.json van de tool (jelly-leon/emby-overname-rapport/1) met toestand.gebruikers[].afhandellijst, of inventaris.json"
+          },
+          "akkoord": {
+            "type": "object",
+            "nullable": true,
+            "description": "Opgeslagen akkoord (jelly-leon/emby-overname-akkoord/1)"
+          },
+          "akkoord_volledig": {
+            "type": "boolean"
+          },
+          "controle": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": false,
+            "required": [
+              "overstap_toegestaan",
+              "exitcode",
+              "melding",
+              "tijd"
+            ],
+            "properties": {
+              "overstap_toegestaan": {
+                "type": "boolean"
+              },
+              "exitcode": {
+                "type": "integer",
+                "nullable": true
+              },
+              "melding": {
+                "type": "string"
+              },
+              "tijd": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        }
+      },
+      "OvernameInstellingen": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "emby_url"
+        ],
+        "properties": {
+          "emby_url": {
+            "type": "string",
+            "maxLength": 2048,
+            "description": "http(s)-adres van Emby; alleen GET"
+          },
+          "paden": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "maxLength": 1024
+            },
+            "description": "<emby-pad>=<jelly-leon-pad>"
+          },
+          "gebruikers": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "string",
+              "maxLength": 512
+            },
+            "description": "<emby-naam>=<jelly-leon-naam>"
+          }
+        }
+      },
+      "OvernameSleutels": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "emby_api_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._~-]{16,256}$",
+            "writeOnly": true
+          },
+          "jelly_leon_api_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._~-]{16,256}$",
+            "writeOnly": true
+          }
+        }
+      },
+      "OvernameAkkoord": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "verschillen"
+        ],
+        "properties": {
+          "verschillen": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^V-[0-9a-f]{12}$"
+            },
+            "description": "Elk verschil uit het rapport, afzonderlijk bevestigd"
+          }
+        }
+      },
+      "OvernameOverzetten": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "run"
+        ],
+        "properties": {
+          "run": {
+            "type": "string",
+            "description": "De proefrun met volledig akkoord"
           }
         }
       }

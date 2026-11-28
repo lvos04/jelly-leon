@@ -222,7 +222,10 @@ public class PluginGrensTests
                 "Jellyfin.Plugin.JellyLeon.Core.Storage.JlDatabase",
                 "Jellyfin.Plugin.JellyLeon.Core.Storage.JlPaths",
                 "Jellyfin.Plugin.JellyLeon.Core.Werker.GeenWerker",
+                "Jellyfin.Plugin.JellyLeon.Core.Werker.IOvernameProces",
                 "Jellyfin.Plugin.JellyLeon.Core.Werker.IWerker",
+                "Jellyfin.Plugin.JellyLeon.Core.Werker.OvernameProces",
+                "Jellyfin.Plugin.JellyLeon.Core.Werker.ProcesUitkomst",
             },
             typen);
     }

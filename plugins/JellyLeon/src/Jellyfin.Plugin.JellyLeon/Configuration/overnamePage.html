@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <title>Overname uit Emby</title>
+</head>
+<body>
+<div id="JellyLeonOvernamePage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox">
+    <div data-role="content">
+        <div class="content-primary">
+            <h2 class="sectionTitle">Overname uit Emby</h2>
+            <p class="fieldDescription">
+                De assistent zet gezien-status, hervatpunten, favorieten, beoordelingen, spoorkeuzes en gebruikers uit Emby
+                over naar deze Jelly Leon-installatie. Emby wordt alleen gelezen. Het doel is altijd deze installatie zelf.
+                U kunt de pagina sluiten en later hetzelfde rapport weer openen.
+            </p>
+            <div id="jloStatus" role="status" aria-live="polite" style="padding:1em;margin:1em 0;border-radius:.3em;background:rgba(128,128,128,.15)">Stand wordt opgehaald…</div>
+            <p id="jloMelding" role="alert" style="min-height:1.5em"></p>
+
+            <h3>1. Emby en koppelingen</h3>
+            <div class="inputContainer">
+                <label class="inputLabel inputLabelUnfocused" for="jloEmbyUrl">Adres van Emby (alleen lezen)</label>
+                <input is="emby-input" id="jloEmbyUrl" type="url" autocomplete="off" maxlength="2048" placeholder="http://emby:8096">
+            </div>
+            <div class="inputContainer">
+                <label class="inputLabel" for="jloPaden">Padvertalingen, één per regel: Emby-pad=Jelly Leon-pad</label>
+                <textarea id="jloPaden" rows="3" style="width:100%" spellcheck="false" autocomplete="off"></textarea>
+            </div>
+            <div class="inputContainer">
+                <label class="inputLabel" for="jloGebruikers">Gebruikerskoppelingen, één per regel: Emby-naam=Jelly Leon-naam (leeg: zelfde naam)</label>
+                <textarea id="jloGebruikers" rows="3" style="width:100%" spellcheck="false" autocomplete="off"></textarea>
+            </div>
+            <button is="emby-button" type="button" class="raised button-submit" id="jloBewaar"><span>Instellingen bewaren</span></button>
+
+            <h3>2. Sleutels</h3>
+            <p id="jloSleutelStand" class="fieldDescription"></p>
+            <div class="inputContainer">
+                <label class="inputLabel inputLabelUnfocused" for="jloEmbySleutel">API-sleutel van Emby</label>
+                <input is="emby-input" id="jloEmbySleutel" type="password" autocomplete="off" maxlength="256">
+            </div>
+            <div class="inputContainer">
+                <label class="inputLabel inputLabelUnfocused" for="jloJlSleutel">API-sleutel van deze Jelly Leon-installatie</label>
+                <input is="emby-input" id="jloJlSleutel" type="password" autocomplete="off" maxlength="256">
+            </div>
+            <button is="emby-button" type="button" class="raised" id="jloSleutels"><span>Sleutels bewaren</span></button>
+
+            <h3>3. Stappen</h3>
+            <p class="fieldDescription">Werk eerst op de installatie met de kopie van de datamap. Alleen een geslaagde stap opent de volgende.</p>
+            <button is="emby-button" type="button" class="raised" id="jloInventaris"><span>Inventaris lezen</span></button>
+            <button is="emby-button" type="button" class="raised" id="jloProefrun"><span>Proefrun starten</span></button>
+            <button is="emby-button" type="button" class="raised" id="jloDelta"><span>Laatste delta voorbereiden</span></button>
+            <button is="emby-button" type="button" class="raised button-submit" id="jloOverzetten"><span>Overzetten</span></button>
+            <p id="jloOverstap" style="font-weight:600"></p>
+
+            <h3>4. Runs en rapporten</h3>
+            <div id="jloRuns"></div>
+            <div id="jloRapport"></div>
+
+            <h3>Emby verwijderen (leeslijst)</h3>
+            <p class="fieldDescription">De assistent wijzigt, stopt of verwijdert Emby nooit. Alleen u beslist hierover, en pas na deze lijst.</p>
+            <ol>
+                <li>Op dit scherm staat <strong>Overstap toegestaan</strong> bij het eindrapport van de eigen installatie.</li>
+                <li>U hebt in Jelly Leon met een eigen account ingelogd en een film hervat op het juiste punt.</li>
+                <li>MediaGuard volgt Jelly Leon en houdt de voortgang van de kinderen bij.</li>
+                <li>Het exportarchief van de inventaris staat in de back-up.</li>
+                <li>Emby heeft een tijd stilgestaan zonder dat iemand iets mist.</li>
+            </ol>
+        </div>
+    </div>
+    <script type="text/javascript">
+        (function () {
+            var pagina = document.querySelector('#JellyLeonOvernamePage');
+            var stand = null;
+            var gekozen = null;
+            var invulling = false;
+            var STAP = { inventaris: 'Inventaris', proefrun: 'Proefrun', delta: 'Laatste delta', overzetten: 'Overzetten' };
+            var SOORT = { inventaris: 'Inventaris', proefrun: 'Proefrun (er is nog niets geschreven)', overzetting: 'Vóór/na-rapport na de overzetting' };
+            var KLASSE = { actie: 'Actie nodig', beslissing: 'Uw beslissing', kennisname: 'Ter kennisname' };
+
+            function uuid() {
+                var b = new Uint8Array(16);
+                window.crypto.getRandomValues(b);
+                b[6] = (b[6] & 0x0f) | 0x40;
+                b[8] = (b[8] & 0x3f) | 0x80;
+                var h = Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+                return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+            }
+
+            function meld(tekst) { pagina.querySelector('#jloMelding').textContent = tekst; }
+
+            // Fail-closed (R-HARDE-EIS-18, ADR-0032): alleen eigen paden van Jelly Leon, elk ander pad wordt geweigerd vóór er
+            // een verzoek vertrekt. Elke wijziging krijgt een nieuwe Idempotency-Key.
+            var EIGEN_PAD = /^(?:media|connector)\/v1\/[a-z0-9-]+(?:\/[a-z0-9-]+)*$/;
+            var METHODEN = ['GET', 'POST', 'PUT'];
+
+            function vraag(methode, pad, body) {
+                if (typeof pad !== 'string' || !EIGEN_PAD.test(pad) || METHODEN.indexOf(methode) < 0) { throw new Error('Geweigerd: geen eigen pad van Jelly Leon.'); }
+                var headers = { 'Accept': 'application/json' };
+                if (methode !== 'GET') { headers['Idempotency-Key'] = uuid(); }
+                if (body) { headers['Content-Type'] = 'application/json'; }
+                return ApiClient.fetch({ type: methode, url: ApiClient.getUrl(pad), headers: headers, data: body ? JSON.stringify(body) : undefined, dataType: 'none' })
+                    .then(function (antwoord) {
+                        return antwoord.text().then(function (tekst) { return tekst ? JSON.parse(tekst) : null; });
+                    }, function (fout) {
+                        if (fout && typeof fout.json === 'function') {
+                            return fout.json().then(function (j) {
+                                var regels = ((j.details || {}).fouten || []).map(function (f) { return f.melding; });
+                                throw new Error([j.message || 'Het is niet gelukt.'].concat(regels).join(' '));
+                            });
+                        }
+                        throw new Error('De server is niet bereikbaar.');
+                    });
+            }
+
+            function el(soort, tekst) {
+                var e = document.createElement(soort);
+                if (tekst !== undefined && tekst !== null) { e.textContent = String(tekst); }
+                return e;
+            }
+
+            function tabel(kop, rijen) {
+                var t = el('table');
+                t.className = 'detailTable';
+                t.style.width = '100%';
+                var r = el('tr');
+                kop.forEach(function (k) { r.appendChild(el('th', k)); });
+                t.appendChild(r);
+                rijen.forEach(function (rij) {
+                    var tr = el('tr');
+                    rij.forEach(function (c) {
+                        var td = el('td');
+                        if (c && c.nodeType) { td.appendChild(c); } else { td.textContent = c === null || c === undefined ? '—' : String(c); }
+                        tr.appendChild(td);
+                    });
+                    t.appendChild(tr);
+                });
+                return t;
+            }
+
+            function regels(id) {
+                return pagina.querySelector(id).value.split('\n').map(function (r) { return r.trim(); }).filter(function (r) { return r.length > 0; });
+            }
+
+            function toon(s) {
+                stand = s;
+                var status = pagina.querySelector('#jloStatus');
+                if (s.bezig) {
+                    status.textContent = 'Bezig: ' + (STAP[s.bezig.stap] || s.bezig.stap) + ' (gestart ' + s.bezig.gestart + '). U kunt de pagina sluiten.';
+                } else if (s.laatste) {
+                    status.textContent = (STAP[s.laatste.stap] || s.laatste.stap) + ': ' + s.laatste.melding;
+                } else {
+                    status.textContent = 'Nog geen stap uitgevoerd. Begin met de instellingen en de sleutels, daarna Inventaris lezen.';
+                }
+
+                if (!invulling) {
+                    invulling = true;
+                    pagina.querySelector('#jloEmbyUrl').value = s.instellingen.emby_url || '';
+                    pagina.querySelector('#jloPaden').value = s.instellingen.paden.join('\n');
+                    pagina.querySelector('#jloGebruikers').value = s.instellingen.gebruikers.join('\n');
+                }
+
+                pagina.querySelector('#jloSleutelStand').textContent = 'Emby-sleutel: ' + (s.sleutels.emby ? 'ingesteld' : 'niet ingesteld') +
+                    ' · Jelly Leon-sleutel: ' + (s.sleutels.jelly_leon ? 'ingesteld' : 'niet ingesteld') + '. De waarden worden nooit getoond.';
+                pagina.querySelector('#jloInventaris').disabled = !!s.bezig;
+                pagina.querySelector('#jloProefrun').disabled = !!s.bezig;
+                pagina.querySelector('#jloDelta').disabled = !!s.bezig || !s.mag.delta;
+                pagina.querySelector('#jloOverzetten').disabled = !!s.bezig || !s.mag.overzetten;
+                pagina.querySelector('#jloOverstap').textContent = s.overstap_toegestaan
+                    ? 'Overstap toegestaan: elk bronitem is verantwoord en het eindakkoord is door de tool bevestigd.'
+                    : 'Overstap nog niet toegestaan.';
+
+                var lijst = pagina.querySelector('#jloRuns');
+                lijst.textContent = '';
+                lijst.appendChild(tabel(['Run', 'Soort', 'Akkoord', ''], s.runs.map(function (r) {
+                    var knop = el('button', 'Bekijken');
+                    knop.type = 'button';
+                    knop.className = 'raised';
+                    knop.disabled = !r.rapport;
+                    knop.addEventListener('click', function () { toonRun(r.id); });
+                    return [r.id, SOORT[r.soort] || r.soort, r.soort === 'inventaris' ? '—' : (r.akkoord ? 'gegeven' : 'nodig') + (r.overstap_toegestaan ? ' · overstap toegestaan' : ''), knop];
+                })));
+                if (s.bezig) { setTimeout(laad, 3000); }
+            }
+
+            function laad() {
+                vraag('GET', 'media/v1/overname').then(function (s) {
+                    toon(s);
+                    if (gekozen) { toonRun(gekozen); }
+                }).catch(function (f) { meld(f.message); });
+            }
+
+            function toonInventaris(doel, i) {
+                doel.appendChild(el('p', 'Emby ' + i.emby.versie + ' · server ' + i.emby.server_naam + ' · ' + i.emby.besturingssysteem));
+                doel.appendChild(el('h4', 'Gebruikers'));
+                doel.appendChild(tabel(['Naam', 'Beheerder', 'Uitgeschakeld'], i.gebruikers.map(function (g) { return [g.naam, g.beheerder ? 'ja' : 'nee', g.uitgeschakeld ? 'ja' : 'nee']; })));
+                doel.appendChild(el('h4', 'Bibliotheken en paden'));
+                doel.appendChild(tabel(['Naam', 'Soort', 'Paden'], i.bibliotheken.map(function (b) { return [b.naam, b.type, (b.locaties || []).join(', ')]; })));
+                doel.appendChild(el('h4', 'Plugins'));
+                doel.appendChild(tabel(['Naam', 'Versie'], i.plugins.map(function (p) { return [p.naam, p.versie]; })));
+            }
+
+            function toonRun(id) {
+                gekozen = id;
+                vraag('GET', 'media/v1/overname/runs/' + id.toLowerCase()).then(function (run) {
+                    var doel = pagina.querySelector('#jloRapport');
+                    doel.textContent = '';
+                    doel.appendChild(el('h3', (SOORT[run.soort] || run.soort) + ' · ' + run.id));
+                    if (run.soort === 'inventaris') { toonInventaris(doel, run.rapport); return; }
+                    var r = run.rapport;
+                    var t = r.toestand;
+                    doel.appendChild(el('p', 'Alles verantwoord (overgezet of op de afhandellijst): ' + (t.verantwoord ? 'ja' : 'NEE') +
+                        ' · geplande schrijfacties: ' + r.plan_schrijfacties + ' · te beoordelen verschillen: ' + r.akkoord.aantal));
+                    var vakjes = [];
+                    t.gebruikers.forEach(function (g) {
+                        doel.appendChild(el('h4', 'Gebruiker ' + g.emby_naam + ' → ' + g.jelly_leon_naam));
+                        var tel = g.telling || {};
+                        doel.appendChild(tabel(['Soort', 'In Emby', 'Gekoppeld', 'Gelijk', 'Jelly Leon nieuwer', 'Afhandellijst'],
+                            Object.keys(tel).map(function (k) { var x = tel[k]; return [k, x.emby, x.gekoppeld, x.gelijk, x.jelly_leon_nieuwer, x.afhandellijst]; })));
+                        if (!g.afhandellijst.length) { doel.appendChild(el('p', 'Geen verschillen voor deze gebruiker.')); return; }
+                        doel.appendChild(tabel(['Akkoord', 'Soort', 'Wat', 'Item', 'Kijkgegevens in Emby', 'Reden'], g.afhandellijst.map(function (p) {
+                            var vak = el('input');
+                            vak.type = 'checkbox';
+                            vak.value = p.id;
+                            vak.setAttribute('aria-label', 'Akkoord op ' + p.id);
+                            vak.addEventListener('change', bijwerken);
+                            vakjes.push(vak);
+                            return [vak, p.soort, KLASSE[p.klasse] || p.klasse, (p.item || {}).titel, p.kijkgegevens_tekst, p.reden + ': ' + p.uitleg];
+                        })));
+                    });
+                    if (run.akkoord) {
+                        doel.appendChild(el('p', 'Opgeslagen akkoord van ' + run.akkoord.akkoord_door + ' op ' + run.akkoord.datum + (run.akkoord_volledig ? ' (volledig).' : ' (hoort niet meer bij dit rapport).')));
+                    }
+                    if (run.controle) { doel.appendChild(el('p', 'Controle van het eindakkoord: ' + run.controle.melding)); }
+                    var bevestig = el('input');
+                    bevestig.type = 'checkbox';
+                    bevestig.addEventListener('change', bijwerken);
+                    var label = el('label');
+                    label.className = 'checkboxContainer';
+                    label.appendChild(bevestig);
+                    label.appendChild(el('span', run.soort === 'proefrun'
+                        ? 'Ik heb elk verschil beoordeeld en ga akkoord met dit plan.'
+                        : 'Ik heb elk verschil in dit eindrapport beoordeeld en ga akkoord met de overstap.'));
+                    doel.appendChild(label);
+                    var knop = el('button', 'Akkoord geven');
+                    knop.type = 'button';
+                    knop.className = 'raised button-submit';
+                    knop.disabled = true;
+                    function bijwerken() { knop.disabled = !bevestig.checked || vakjes.some(function (v) { return !v.checked; }); }
+                    knop.addEventListener('click', function () {
+                        knop.disabled = true;
+                        vraag('POST', 'media/v1/overname/runs/' + run.id.toLowerCase() + '/akkoord', { verschillen: vakjes.map(function (v) { return v.value; }) })
+                            .then(function () { meld('Het akkoord is opgeslagen.'); laad(); })
+                            .catch(function (f) { meld(f.message); bijwerken(); });
+                    });
+                    doel.appendChild(knop);
+                }).catch(function (f) { meld(f.message); });
+            }
+
+            function start(knop, aanroep) {
+                pagina.querySelector(knop).addEventListener('click', function () {
+                    meld('');
+                    aanroep().then(toon).catch(function (f) { meld(f.message); laad(); });
+                });
+            }
+
+            pagina.querySelector('#jloBewaar').addEventListener('click', function () {
+                vraag('PUT', 'media/v1/overname/instellingen', { emby_url: pagina.querySelector('#jloEmbyUrl').value.trim(), paden: regels('#jloPaden'), gebruikers: regels('#jloGebruikers') })
+                    .then(function (s) { toon(s); meld('De instellingen zijn bewaard.'); })
+                    .catch(function (f) { meld(f.message); });
+            });
+            pagina.querySelector('#jloSleutels').addEventListener('click', function () {
+                var body = {};
+                var emby = pagina.querySelector('#jloEmbySleutel');
+                var jl = pagina.querySelector('#jloJlSleutel');
+                if (emby.value) { body.emby_api_key = emby.value.trim(); }
+                if (jl.value) { body.jelly_leon_api_key = jl.value.trim(); }
+                vraag('PUT', 'media/v1/overname/sleutels', body)
+                    .then(function (s) { emby.value = ''; jl.value = ''; toon(s); meld('De sleutels zijn bewaard.'); })
+                    .catch(function (f) { meld(f.message); });
+            });
+            start('#jloInventaris', function () { return vraag('POST', 'media/v1/overname/inventaris'); });
+            start('#jloProefrun', function () { return vraag('POST', 'media/v1/overname/proefrun'); });
+            start('#jloDelta', function () { return vraag('POST', 'media/v1/overname/delta'); });
+            start('#jloOverzetten', function () { return vraag('POST', 'media/v1/overname/overzetten', { run: stand.mag.overzetten }); });
+            pagina.addEventListener('pageshow', function () { invulling = false; laad(); });
+        })();
+    </script>
+</div>
+</body>
+</html>

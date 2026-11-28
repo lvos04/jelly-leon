@@ -709,7 +709,7 @@ internal static class Regels
         new ServerWit("Jellyfin.Database.Implementations.Entities.User", "SyncPlayAccess", PluginNamespace + ".Core.Http.JellyfinSessionAuthenticator"),
         // De pluginklasse: de basisconstructor en de configuratiepagina (een nieuw object, alleen in zijn initialisatie gevuld).
         new ServerWit("MediaBrowser.Common.Plugins.BasePlugin`1", ".ctor", PluginNamespace + ".Plugin"),
-        new ServerWit("MediaBrowser.Model.Plugins.PluginPageInfo", ".ctor", PluginNamespace + ".Plugin", "Name", "DisplayName", "EmbeddedResourcePath"),
+        new ServerWit("MediaBrowser.Model.Plugins.PluginPageInfo", ".ctor", PluginNamespace + ".Plugin", "Name", "DisplayName", "EmbeddedResourcePath", "EnableInMainMenu"),
         // De eigen schrijfmappen afleiden uit de paden van de server.
         new ServerWit("MediaBrowser.Common.Configuration.IApplicationPaths", "DataPath", PluginNamespace + ".PluginServiceRegistrator"),
         new ServerWit("MediaBrowser.Common.Configuration.IApplicationPaths", "CachePath", PluginNamespace + ".PluginServiceRegistrator"),

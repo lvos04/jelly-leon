@@ -53,5 +53,12 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
             DisplayName = "Jelly Leon",
             EmbeddedResourcePath = typeof(Plugin).Namespace + ".Configuration.configPage.html",
         };
+        yield return new PluginPageInfo
+        {
+            Name = "JellyLeonOvername",
+            DisplayName = "Overname uit Emby",
+            EmbeddedResourcePath = typeof(Plugin).Namespace + ".Configuration.overnamePage.html",
+            EnableInMainMenu = true,
+        };
     }
 }

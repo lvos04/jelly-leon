@@ -578,6 +578,54 @@ internal static partial class OpenApiBouwer
       "ModuleInstellingenVerzoek": {
         "type": "object", "additionalProperties": false, "required": ["bewaar_dagen"],
         "properties": { "bewaar_dagen": { "type": "integer", "minimum": 1, "maximum": 365 } }
+      },
+      "OvernameStand": {
+        "type": "object", "additionalProperties": false,
+        "required": ["instellingen", "sleutels", "bezig", "laatste", "runs", "mag", "overstap_toegestaan"],
+        "description": "Stand van de overname-assistent (ADR-0036). Het doel is altijd deze installatie zelf.",
+        "properties": {
+          "instellingen": {"type": "object", "additionalProperties": false, "required": ["emby_url", "paden", "gebruikers"], "properties": {"emby_url": {"type": "string", "nullable": true}, "paden": {"type": "array", "items": {"type": "string"}}, "gebruikers": {"type": "array", "items": {"type": "string"}}}},
+          "sleutels": {"type": "object", "additionalProperties": false, "required": ["emby", "jelly_leon"], "description": "Alleen of elke sleutel is ingesteld, nooit de waarde.", "properties": {"emby": {"type": "boolean"}, "jelly_leon": {"type": "boolean"}}},
+          "bezig": {"type": "object", "nullable": true, "additionalProperties": false, "required": ["stap", "gestart"], "properties": {"stap": {"type": "string", "enum": ["inventaris", "proefrun", "delta", "overzetten"]}, "gestart": {"type": "string", "format": "date-time"}}},
+          "laatste": {"type": "object", "nullable": true, "additionalProperties": false, "required": ["stap", "exitcode", "melding", "run", "tijd"], "properties": {"stap": {"type": "string", "enum": ["inventaris", "proefrun", "delta", "overzetten"]}, "exitcode": {"type": "integer", "nullable": true, "description": "null bij een tijdslimiet"}, "melding": {"type": "string", "description": "Vaste Nederlandse melding per exitcode"}, "run": {"type": "string", "nullable": true}, "tijd": {"type": "string", "format": "date-time"}}},
+          "runs": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "soort", "rapport", "akkoord", "overstap_toegestaan"], "properties": {"id": {"type": "string", "pattern": "^[0-9]{8}T[0-9]{12}Z-(inventaris|proefrun|overzetting)$"}, "soort": {"type": "string", "enum": ["inventaris", "proefrun", "overzetting"]}, "rapport": {"type": "boolean"}, "akkoord": {"type": "boolean"}, "overstap_toegestaan": {"type": "boolean"}}}},
+          "mag": {"type": "object", "additionalProperties": false, "required": ["overzetten", "delta"], "properties": {"overzetten": {"type": "string", "nullable": true, "description": "De proefrun met volledig akkoord die nu overgezet mag worden"}, "delta": {"type": "boolean"}}},
+          "overstap_toegestaan": {"type": "boolean"}
+        }
+      },
+      "OvernameRun": {
+        "type": "object", "additionalProperties": false, "required": ["id", "soort", "rapport", "akkoord", "akkoord_volledig", "controle"],
+        "properties": {
+          "id": {"type": "string"},
+          "soort": {"type": "string", "enum": ["inventaris", "proefrun", "overzetting"]},
+          "rapport": {"type": "object", "description": "rapport.json van de tool (jelly-leon/emby-overname-rapport/1) met toestand.gebruikers[].afhandellijst, of inventaris.json"},
+          "akkoord": {"type": "object", "nullable": true, "description": "Opgeslagen akkoord (jelly-leon/emby-overname-akkoord/1)"},
+          "akkoord_volledig": {"type": "boolean"},
+          "controle": {"type": "object", "nullable": true, "additionalProperties": false, "required": ["overstap_toegestaan", "exitcode", "melding", "tijd"], "properties": {"overstap_toegestaan": {"type": "boolean"}, "exitcode": {"type": "integer", "nullable": true}, "melding": {"type": "string"}, "tijd": {"type": "string", "format": "date-time"}}}
+        }
+      },
+      "OvernameInstellingen": {
+        "type": "object", "additionalProperties": false, "required": ["emby_url"],
+        "properties": {
+          "emby_url": {"type": "string", "maxLength": 2048, "description": "http(s)-adres van Emby; alleen GET"},
+          "paden": {"type": "array", "maxItems": 50, "items": {"type": "string", "maxLength": 1024}, "description": "<emby-pad>=<jelly-leon-pad>"},
+          "gebruikers": {"type": "array", "maxItems": 500, "items": {"type": "string", "maxLength": 512}, "description": "<emby-naam>=<jelly-leon-naam>"}
+        }
+      },
+      "OvernameSleutels": {
+        "type": "object", "additionalProperties": false,
+        "properties": {
+          "emby_api_key": {"type": "string", "pattern": "^[A-Za-z0-9._~-]{16,256}$", "writeOnly": true},
+          "jelly_leon_api_key": {"type": "string", "pattern": "^[A-Za-z0-9._~-]{16,256}$", "writeOnly": true}
+        }
+      },
+      "OvernameAkkoord": {
+        "type": "object", "additionalProperties": false, "required": ["verschillen"],
+        "properties": {"verschillen": {"type": "array", "items": {"type": "string", "pattern": "^V-[0-9a-f]{12}$"}, "description": "Elk verschil uit het rapport, afzonderlijk bevestigd"}}
+      },
+      "OvernameOverzetten": {
+        "type": "object", "additionalProperties": false, "required": ["run"],
+        "properties": {"run": {"type": "string", "description": "De proefrun met volledig akkoord"}}
       }
     }
     """;

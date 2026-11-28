@@ -571,7 +571,7 @@ namespace Jellyfin.Plugin.JellyLeon
         public System.Collections.Generic.IEnumerable<PluginPageInfo> GetPages()
         {
             yield return new PluginPageInfo { Name = "x", DisplayName = "x", EmbeddedResourcePath = "x" };
-            yield return new PluginPageInfo { EnableInMainMenu = true }; // VERWACHT: JL0001
+            yield return new PluginPageInfo { MenuIcon = "x" }; // VERWACHT: JL0001
         }
     }
 }

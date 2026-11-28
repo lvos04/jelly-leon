@@ -54,6 +54,9 @@ internal sealed class JlPaths
 
     public string SecretsDir => Path.Combine(DataRoot, "secrets");
 
+    /// <summary>Gets de vaste werkmap van de overname uit Emby (ADR-0036): runs/, plannen/ en staat/ van de tool.</summary>
+    public string OvernameDir => Path.Combine(DataRoot, "overname");
+
     public string CoreDb => Path.Combine(DataRoot, "core", "core.db");
 
     public string KinderprofielenDb => Path.Combine(DataRoot, "core", "kinderprofielen.db");

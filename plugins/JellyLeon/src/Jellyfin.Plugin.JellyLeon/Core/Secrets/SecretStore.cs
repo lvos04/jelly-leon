@@ -151,6 +151,9 @@ internal sealed class SecretStore : IHostedService, IHealthBron
 
     public string AccountPseudoniem(Guid gebruiker) => "o_" + OpaakId("user", gebruiker.ToString("N"));
 
+    /// <summary>Het vaste bestandspad van een geheim, voor een tool die het bestand zelf leest (nooit de waarde).</summary>
+    public string BestandsPad(string naam) => Pad(naam);
+
     private string Pad(string naam)
     {
         if (naam.Length == 0 || naam.AsSpan().IndexOfAny('/', '\\') >= 0 || naam.StartsWith('.') ||

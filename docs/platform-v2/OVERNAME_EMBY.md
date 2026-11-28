@@ -40,20 +40,31 @@ bestand heeft geen onthouden spoorkeuze, dus er gaat niets verloren.
 
 ## Stappen
 
-1. **Inventaris (D07)** — versie, gebruikers, bibliotheken en plugins van Emby, alleen lezen.
-2. **Exportarchief** — een blijvend JSON-bestand met alle kijkgegevens per gebruiker, met sha256.
-3. **Proefrun (droog)** — er wordt niets geschreven. U krijgt per gebruiker een rapport (`rapport.html`, ook als Markdown en
-   als JSON met sha256) met: wat er in Emby staat, wat er in Jelly Leon komt, en de **afhandellijst** (alles wat niet
-   automatisch kan, met reden).
-4. **Akkoord op het plan** — in `rapport.html` vinkt u elk verschil aan en maakt u het akkoord-bestand. Zonder akkoord op
-   elk verschil schrijft de tool niets. Is er sinds de proefrun iets veranderd, dan weigert de tool en maakt u een nieuwe
-   proefrun.
-5. **Overzetten** — via de officiële Jelly Leon-API, eerst op een kopie van de Jelly Leon-datamap. Een afgebroken run
-   hervat zonder iets dubbel te schrijven.
-6. **Vóór/na-rapport en akkoord** — per gebruiker per soort vóór en na; elk verschil vraagt uw akkoord.
-7. **Laatste delta bij de overstap** — stap 3–6 opnieuw: alleen wat sinds de vorige run in Emby veranderde, gaat mee.
-   Een nieuwere waarde in Jelly Leon wordt nooit stil overschreven (eens gezien blijft gezien; hervatpunt volgens het
-   nieuwste moment).
+U doet alles op het scherm **Overname uit Emby** in het beheer van Jelly Leon (Dashboard → menu → Overname uit Emby).
+Alleen een beheerder die met een eigen account is ingelogd ziet en gebruikt dit scherm. Emby wordt alleen gelezen. Het doel
+is altijd deze Jelly Leon-installatie zelf; dat adres vult u niet in en het komt nooit uit Emby.
+
+1. **Emby en koppelingen** — vul het adres van Emby in, de padvertalingen (één per regel: Emby-pad=Jelly Leon-pad) en
+   eventueel gebruikerskoppelingen (Emby-naam=Jelly Leon-naam). Kies **Instellingen bewaren**.
+2. **Sleutels** — plak de API-sleutel van Emby en die van deze Jelly Leon-installatie en kies **Sleutels bewaren**. Het
+   scherm toont daarna alleen "ingesteld" of "niet ingesteld"; de waarden komen nooit meer in beeld.
+3. **Inventaris lezen (D07)** — versie, gebruikers, bibliotheken met hun paden en plugins van Emby. Daarna maakt de
+   assistent het blijvende exportarchief met alle kijkgegevens.
+4. **Proefrun starten** — er wordt niets geschreven. Onder **Runs en rapporten** kiest u **Bekijken**: per gebruiker ziet u
+   wat er in Emby staat, wat er in Jelly Leon komt en de **afhandellijst** (alles wat niet automatisch kan, met reden).
+5. **Akkoord op het plan** — vink elk verschil aan en bevestig. De knop **Akkoord geven** werkt pas als alles is
+   aangevinkt. Is er sinds de proefrun iets veranderd, dan meldt het scherm dat het plan is gewijzigd; start dan een
+   nieuwe proefrun.
+6. **Overzetten** — deze knop werkt pas na volledig akkoord op de nieuwste proefrun. Werk eerst op de installatie met
+   de kopie van de Jelly Leon-datamap. Een afgebroken run hervat zonder iets dubbel te schrijven.
+7. **Vóór/na-rapport en eindakkoord** — open het vóór/na-rapport en geef akkoord op elk verschil. Het scherm toont
+   **Overstap toegestaan** pas als de controle van de tool dat bevestigt.
+8. **Laatste delta voorbereiden** — bij de overstap: een nieuwe proefrun met alleen wat sinds de vorige run in Emby
+   veranderde; daarna stap 5–7 opnieuw. Een nieuwere waarde in Jelly Leon wordt nooit stil overschreven.
+
+Stopt het scherm met "Overname gestopt. Het doel is niet bevestigd als Jellyfin of is gelijk aan de bron", dan is er niets
+geschreven en blijven Overzetten en de delta dicht tot u de instellingen hebt nagekeken en een nieuwe inventaris of
+proefrun is gelukt. U kunt het scherm sluiten terwijl een stap loopt; bij terugkomst staat de stand er weer.
 
 ## Controlelijst "Emby verwijderen" (u voert dit zelf uit — geen enkele agent verwijdert Emby)
 
@@ -70,8 +81,8 @@ bestand heeft geen onthouden spoorkeuze, dus er gaat niets verloren.
 
 - D07 meten (wizard of TrueNAS-API): Emby-versie en -digest, gebruikers, bibliotheken, mountpaden; daarna de proefrun
   herhalen met precies die Emby-versie op vaste digest.
-- De beheerpagina toont straks uw rapport per gebruiker en vraagt op het scherm akkoord op elk verschil. S-P40-82 bouwt
-  de pagina zodra S-G1-30 de interpreter van de analysewerker levert. Tot dan draait de tool alleen in de testomgeving
-  en CI. [Ontwerp van de overname-assistent (ADR-0036)](../adr/ADR-0036-b03-015-overname-assistent-in-het-beheer.md)
+- Het scherm **Overname uit Emby** staat in de plugin (S-P40-82, Unit-getest). De overnametool zit nog niet in de
+  image: die stap van S-P40-82 wacht op het herstel van de installatie (ketens/INSTALLATIE-V1-HERSTEL). Tot dan meldt het
+  scherm bij een start "De tool stopte onverwacht". [Ontwerp van de overname-assistent (ADR-0036)](../adr/ADR-0036-b03-015-overname-assistent-in-het-beheer.md)
 - S-P40-30 heeft de tool tegen de Jelly Leon-testimage beproefd. De proef via de beheerpagina volgt in S-P40-82.
   De echte overname en de controlelijst **Emby verwijderen** vallen onder JLT-74.
