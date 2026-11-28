@@ -1,3 +1,4 @@
+import contextlib
 import json
 import os
 import signal
@@ -91,7 +92,8 @@ def test_ongeldig_bericht_sluit_de_verbinding_met_foutcode(inhoud):
 def test_verbinding_van_een_andere_uid_wordt_geweigerd_zonder_antwoord():
     klant, draad = verbinding(os.getuid() + 1)
     with klant:
-        klant.sendall(frame(b'{"taak":"ping"}'))
+        with contextlib.suppress(BrokenPipeError, ConnectionResetError):  # de dienst mag al dicht zijn vóór het verzoek
+            klant.sendall(frame(b'{"taak":"ping"}'))
         assert lees(klant) is None
         draad.join(5)
         assert not draad.is_alive()
