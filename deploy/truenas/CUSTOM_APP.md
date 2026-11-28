@@ -56,12 +56,18 @@ Maak (of laat de Hub maken) twee eigen datasets met preset **Apps**:
 Rechten hoef je niet aan te passen: bij de eerste start maakt de container gebruiker `568` (apps) eigenaar van
 **alleen** `/config` en `/cache`. Mediamappen worden nooit gewijzigd, en een `/cache` met opslagtype tmpfs ook niet.
 
-Geef in de datasetrechten geen schrijfrecht aan de groep, aan anderen of aan andere gebruikers of apps. De container
-weigert te starten (en wijzigt dan niets) als `/config`, `/cache` of een map waarin hij schrijft voor groep of anderen
-beschrijfbaar is, een symbolische koppeling is of na de eerste start niet van `568` is, of als nieuwe mappen door een
-overerfbare ACL-regel (ACL voor onderliggende mappen) zulk schrijfrecht zouden krijgen: anders kan een andere gebruiker
-de start via een koppeling laten schrijven in bijvoorbeeld de database met kijkgegevens (ADR-0032, deel 1c). Welke rechten
-de preset **Apps** precies zet, is op de echte NAS nog niet gemeten (NIET GEVALIDEERD).
+Maak de datasets met de preset **Apps** en laat de rechten zoals TrueNAS ze zet. Die preset geeft de groep apps (568)
+schrijfrecht, ook voor nieuwe mappen; dat aanvaardt de container, want wie in die groep zit, draait als apps en is dus al
+eigenaar. Geef geen schrijfrecht aan anderen of aan een andere groep. De container weigert te starten (en wijzigt dan
+niets) als `/config`, `/cache` of een map waarin hij schrijft voor anderen of een andere groep beschrijfbaar is, een
+symbolische koppeling is of na de eerste start niet van `568` is, of als nieuwe mappen door een overerfbare ACL-regel
+(ACL voor onderliggende mappen) zulk schrijfrecht zouden krijgen: anders kan een andere gebruiker de start via een
+koppeling laten schrijven in bijvoorbeeld de database met kijkgegevens (ADR-0032, deel 1c). De preset **Apps** is lokaal
+nagebootst (0770, eigenaar 568:568, overerfbaar groepsschrijfrecht); op de echte NAS is dat NIET GEVALIDEERD.
+
+TrueNAS toont het log van een gestopte app niet. Weigert de container te starten, dan schrijft hij de oorzaak als
+`FOUT: …` in het log en blijft hij daarna nog 60 seconden draaien. Open in die tijd **Apps → jelly-leon → Workloads →
+View Logs**.
 
 Ontbreekt de opslagregel voor `/config` of `/cache`, dan zou Docker stilletjes een anoniem volume aanmaken (de database
 staat dan niet op je dataset en verdwijnt bij verwijderen). De container **weigert dan te starten** en meldt welke
@@ -194,7 +200,7 @@ vóór de controle van `/health` naar 568 zonder capabilities (ADR-0014). Je hoe
 | `FOUT: opdrachtregeloptie '--datadir' …` (of `--configdir`, `--cachedir`, `--logdir`, `--webdir`) | Veld Entrypoint/Command leegmaken. |
 | `geen /dev/dri-apparaten: transcoderen alleen via CPU` | Geen fout. Zet GPU pas aan na meting (D08). |
 | `FOUT: deze datamap is al gestart door Jelly Leon <x>, nieuwer dan deze image (<y>)` | Je zette alleen de image terug na een update. Veilige weg: kies weer de nieuwere tag. Terugzetten kan alleen met de config-snapshot van vóór die update mee (zie *Updaten en terugdraaien*); dan gaan de kijkgegevens van na die snapshot verloren. Er is niets gewijzigd. |
-| `FOUT: … is voor groep of anderen beschrijfbaar (modus …)` | De dataset of een map erin is te ruim gedeeld. *Datasets* → de dataset → *Permissions* → *Edit*: schrijfrecht voor groep, anderen en extra ACL-regels uit, ook voor de onderliggende mappen; eigenaar apps (568). Er is niets gewijzigd. |
+| `FOUT: … is voor groep of anderen beschrijfbaar (modus …)` | De dataset of een map erin is voor anderen of voor een andere groep dan apps (568) beschrijfbaar. *Datasets* → de dataset → *Permissions* → *Edit*: schrijfrecht voor anderen en voor andere groepen uit, ook voor de onderliggende mappen; eigenaar apps (568). De preset **Apps** is goed. Er is niets gewijzigd. |
 | `FOUT: … is een symbolische koppeling` | Veilige weg: controleer bij de app (*Edit* → *Storage*) dat `/config` en `/cache` op de eigen datasets staan, en bij je andere apps dat geen andere app de config-dataset gekoppeld heeft; laat daarna alleen deze koppeling weghalen (bijvoorbeeld via de Hub). Zet een snapshot van de config-dataset (*Datasets* → *Snapshots*) alleen terug als je accepteert dat de kijkgegevens van na die snapshot verloren gaan. Er is niets gewijzigd. |
 | `eigen pluginmap JellyLeon_… hersteld zonder een koppeling te volgen; verwijderd: …` | Geen fout. In de eigen pluginmap (`plugins/JellyLeon_…`, door de image beheerd) stond een symbolische of harde koppeling (bijvoorbeeld na ontdubbelen of een terugzetting met behoud van koppelingen), een lege map of een bijzonder bestand. De container heeft alleen die ingang verwijderd, zonder het doel te lezen of te beschrijven, en zet de plugin opnieuw neer; de server schrijft `meta.json` opnieuw (had je de plugin in het dashboard uitgezet, zet hem dan opnieuw uit). Een andere naam van hetzelfde bestand elders blijft ongewijzigd (ADR-0032, deel 1f). |
 | `FOUT: … is een map met inhoud in de eigen pluginmap` | In de eigen pluginmap staat een map met inhoud; die ruimt de container niet zelf op. De map bevat geen kijkgegevens. Veilige weg: laat alleen deze map weghalen (bijvoorbeeld via de Hub); de container zet de plugin daarna zelf terug. Zet een snapshot van de config-dataset (*Datasets* → *Snapshots*) alleen terug als je accepteert dat de kijkgegevens van na die snapshot verloren gaan. Er is niets gewijzigd. |

@@ -233,7 +233,7 @@ def test_downgradecontrole_leest_niet_voor_de_opslaggrens(tmp_path: Path, geval:
     gelezen = tmp_path / "onveilig-gelezen"
     # Onderschep de leesaanroep: oud volgt de koppeling of zou op de FIFO wachten. Geen echt blokkerend proces.
     script = (
-        f"set -eu\nDATA_DIR='{data}'\nCACHE_DIR='{cache}'\nIMAGE_VERSION_FILE='{image}'\nBUNDLED_PLUGINS='{tmp_path}/geen'\n"
+        f"set -eu\nAPP_GID=568\nDATA_DIR='{data}'\nCACHE_DIR='{cache}'\nIMAGE_VERSION_FILE='{image}'\nBUNDLED_PLUGINS='{tmp_path}/geen'\n"
         f"MOUNTINFO='{standaard_mountinfo(tmp_path)}'\nDATAMAP_VERSION_FILE='{versie}'\n" + functies
         + f"sed() {{ : > '{gelezen}'; printf 'fork_version={VERSIE}\\n'; }}\n"
         + "assert_not_downgrade\n"
@@ -823,3 +823,21 @@ def test_custom_app_zet_de_drie_gebruiksregels_verplicht_bovenaan() -> None:
     assert "bij de serverdatabase met je kijkgegevens" in derde and "niet sluitend onderscheiden" in derde
     for belofte in ("bestaat alleen in deze container", "aanvaardt hem alleen als het een eigen"):
         assert belofte not in tekst, belofte
+
+
+@pytest.mark.parametrize("geval", ["modus-770", "overerfbaar"])
+def test_datasetpreset_apps_met_schrijfrecht_voor_de_groep_apps_start(tmp_path: Path, geval: str) -> None:
+    """INSTALLATIE-V1-HERSTEL: de TrueNAS-datasetpreset Apps geeft group@ wijzigrecht, ook overerfbaar. Is die groep de
+    app-groep zelf (hier de groep van de testgebruiker als APP_GID), dan start de app zonder dat de gebruiker rechten wijzigt.
+    Een andere groep of anderen blijven geweigerd (zie test_onveilige_opslag_weigert_zonder_iets_te_wijzigen)."""
+    data, cache, buiten = opzet(tmp_path, 0o770)
+    cache.chmod(0o770)
+    if geval == "overerfbaar":
+        overerfbare_acl(data, 7)
+    script = fase_twee(tmp_path, data, cache).replace("APP_GID=568\n", f"APP_GID={os.getgid()}\n", 1)
+    proc = draai(script)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert (data / "plugins" / "JellyLeon_0.1.0.0" / "Jellyfin.Plugin.JellyLeon.dll").read_bytes() == b"synthetische plugin"
+    anderen = draai(script.replace(f"APP_GID={os.getgid()}\n", f"APP_GID={os.getgid() + 1}\n", 1))
+    assert anderen.returncode != 0 and "voor groep of anderen beschrijfbaar (modus 770)" in anderen.stdout + anderen.stderr
+    assert buiten.read_bytes() == KIJKGEGEVENS
