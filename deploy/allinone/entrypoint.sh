@@ -51,6 +51,20 @@ SELF=$(readlink -f -- "$0")
 
 log() { printf '%s jelly-leon: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*"; }
 fail() { log "FOUT: $*"; exit 1; }
+# TrueNAS toont het log van een gestopte app niet. Na een mislukte start blijft de container daarom nog
+# JELLY_LEON_FOUT_WACHT seconden (standaard 60) staan; stoppen (SIGTERM) eindigt direct. exec vervangt het script en
+# heft deze val dus op zodra de volgende fase of de server start.
+hold_on_failure() {
+  rc=$?
+  if [ "$rc" -ne 0 ]; then
+    log "De start is mislukt (exitcode $rc; de oorzaak staat hierboven). De container stopt over ${JELLY_LEON_FOUT_WACHT:-60} seconden, zodat TrueNAS deze melding kan tonen."
+    trap 'exit "$rc"' TERM INT
+    sleep "${JELLY_LEON_FOUT_WACHT:-60}" &
+    wait $! || true
+  fi
+  exit "$rc"
+}
+trap hold_on_failure EXIT
 
 # Map met instellingen (o.a. system.xml: "startwizard afgerond") — zelfde standaard als upstream (StartupHelpers).
 CONFIG_DIR="${JELLYFIN_CONFIG_DIR:-$DATA_DIR/config}"
@@ -233,7 +247,15 @@ assert_private_dir() {
   owner=$(stat -c '%u' -- "$1")
   # Een tmpfs is geen dataset: dan geen verwijzing naar Datasets → Permissions (deel 1f, R-HARDE-EIS-1).
   tmpfs_fix="$1 staat in werkgeheugen (tmpfs) dat niet alleen van deze container is (geen eigen koppelpunt, of al gevuld bij de start); het is geen dataset. Kies in TrueNAS in het Custom App-formulier voor deze opslag een eigen dataset (Host Path of ixVolume) of, alleen voor /cache, het opslagtype tmpfs (de container krijgt dan bij elke start een eigen, lege tmpfs), en start de app opnieuw"
-  if [ $((0$perm & 022)) -ne 0 ] && { [ -z "${3:-}" ] || [ $((0$perm & 01000)) -eq 0 ]; }; then
+  # Schrijfrecht voor de groep apps (568) is geen opening: wie in die groep zit, draait bij TrueNAS ook als apps en is dus al
+  # eigenaar. De datasetpreset Apps geeft precies dat (group@ wijzigen, ook voor nieuwe mappen). In de rootfase geldt dat ook
+  # voor groep 0 (root; de eigenaarswissel van de eerste start maakt er 568 van). Anderen en een ouder blijven streng.
+  mask=022
+  group=$(stat -c '%g' -- "$1")
+  if [ -z "${3:-}" ] && { [ "$group" = "$APP_GID" ] || { [ -z "${2:-}" ] && [ "$group" = 0 ]; }; }; then
+    mask=002
+  fi
+  if [ $((0$perm & mask)) -ne 0 ] && { [ -z "${3:-}" ] || [ $((0$perm & 01000)) -eq 0 ]; }; then
     if [ "$(mount_of "$1" | cut -d ' ' -f 1)" = tmpfs ]; then
       fail "$1 is voor groep of anderen beschrijfbaar (modus $perm). Er is niets gewijzigd. $tmpfs_fix"
     fi
@@ -317,8 +339,11 @@ probe_new_dir() {
   probe=$(mktemp -u "$1/.jelly-leon-proef.XXXXXXXXXX") || return 0
   mkdir -- "$probe" 2>/dev/null || return 0 # lukt dat niet, dan faalt straks de echte mkdir met zijn eigen melding
   perm=$(stat -c '%a' -- "$probe")
+  group=$(stat -c '%g' -- "$probe")
   rmdir -- "$probe" || fail "proefmap $probe kan niet worden verwijderd; controleer in TrueNAS bij Datasets → de config-dataset → Permissions → Edit dat de gebruiker apps (568) eigenaar is"
-  [ $((0$perm & 022)) -eq 0 ] || fail "nieuwe mappen in $1 krijgen schrijfrecht voor groep of anderen (modus $perm), door een overerfbare ACL-regel van die map: dan kan een andere gebruiker of app er een koppeling neerleggen waarlangs de start of de server een ander bestand overschrijft, bijvoorbeeld de database met kijkgegevens. Er is niets gewijzigd (alleen een proefmap is gemaakt en direct weer verwijderd). Zet in TrueNAS bij Datasets → de dataset van deze map → Permissions → Edit de ACL-regels voor onderliggende mappen (overerving) zonder schrijfrecht voor groep, anderen of extra gebruikers (alleen de eigenaar apps, 568, schrijft), en start de app opnieuw"
+  mask=022 # zie assert_private_dir: de groep apps (568), of in de rootfase groep 0, mag schrijven
+  { [ "$group" = "$APP_GID" ] || { [ "$(id -u)" = 0 ] && [ "$group" = 0 ]; }; } && mask=002
+  [ $((0$perm & mask)) -eq 0 ] || fail "nieuwe mappen in $1 krijgen schrijfrecht voor groep of anderen (modus $perm), door een overerfbare ACL-regel van die map: dan kan een andere gebruiker of app er een koppeling neerleggen waarlangs de start of de server een ander bestand overschrijft, bijvoorbeeld de database met kijkgegevens. Er is niets gewijzigd (alleen een proefmap is gemaakt en direct weer verwijderd). Zet in TrueNAS bij Datasets → de dataset van deze map → Permissions → Edit de ACL-regels voor onderliggende mappen (overerving) zonder schrijfrecht voor groep, anderen of extra gebruikers (alleen de eigenaar apps, 568, schrijft), en start de app opnieuw"
 }
 assert_new_dirs_private() {
   if [ ! -e "$DATA_DIR/jelly-leon" ] || [ ! -e "$DATA_DIR/plugins" ]; then

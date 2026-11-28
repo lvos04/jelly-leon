@@ -241,9 +241,11 @@ class Lifecycle:
         extra: list[str] | None = None,
         command: list[str] | None = None,
         image: str | None = None,
+        fout_wacht: str | None = "1",
     ) -> list[str]:
         args = ["run", "-d", "--name", name, "-p", f"127.0.0.1:{self.port}:8096"]
-        for item in env or []:
+        # Een geweigerde start blijft standaard 60 s staan (zichtbaar log in TrueNAS); de proef wacht daar niet op.
+        for item in [*(env or []), *([f"JELLY_LEON_FOUT_WACHT={fout_wacht}"] if fout_wacht else [])]:
             args += ["-e", item]
         for mount in mounts:
             args += ["-v", mount]
@@ -708,6 +710,44 @@ class Lifecycle:
         self.remove(self.name)
         return ok
 
+    def check_truenas_apps_preset(self) -> bool:
+        """INSTALLATIE-V1-HERSTEL: lege datasets zoals de TrueNAS-preset Apps ze geeft (568:568, groep mag schrijven, ook
+        overerfbaar voor nieuwe mappen). Eerst zoals het formulier (root, Docker-standaardcapabilities), daarna zoals Custom
+        User 568 zonder enige capability en met no-new-privileges: beide healthy, zonder rechten aan te passen."""
+        ok = True
+        self.helper_sh("mkdir -p /werk/config-apps /werk/cache-apps && chown 568:568 /werk/config-apps /werk/cache-apps"
+                       " && chmod 0770 /werk/config-apps /werk/cache-apps")
+        mounts = [f"{self.work / 'config-apps'}:/config", f"{self.work / 'cache-apps'}:/cache", f"{self.media}:/media/muziek:ro"]
+        for label, extra in (
+            ("TrueNAS-standaard: root, standaardcapabilities", []),
+            ("568:568, cap-drop ALL, no-new-privileges",
+             ["--user", f"{APP_UID}:{APP_UID}", "--cap-drop", "ALL", "--security-opt", "no-new-privileges"]),
+        ):
+            self.remove(self.name)
+            docker(*self.run_args(self.name, mounts=mounts, extra=extra))
+            if not self.wait_healthy(f"datasetpreset Apps (0770, 568:568), {label}"):
+                ok = False
+        self.remove(self.name)
+        return ok
+
+    def expect_visible_refusal(self) -> bool:
+        """INSTALLATIE-V1-HERSTEL: TrueNAS toont het log van een gestopte app niet. Een geweigerde start schrijft een
+        Nederlandse FOUT-regel en blijft daarna nog minstens 60 s draaien; docker stop beëindigt haar direct."""
+        name = f"{self.name}-zichtbaar"
+        self.remove(name)
+        docker(*self.run_args(name, mounts=self.standard_mounts(), command=["--datadir", "/jl-data"], fout_wacht=None))
+        time.sleep(20)
+        state = docker("inspect", "-f", "{{.State.Status}}", name, check=False).stdout.strip()
+        log = self.logs(name, 20)
+        begin = time.monotonic()
+        docker("stop", "-t", "30", name, check=False, timeout=60)
+        duur = time.monotonic() - begin
+        code = docker("inspect", "-f", "{{.State.ExitCode}}", name, check=False).stdout.strip()
+        self.remove(name)
+        ok = state == "running" and "FOUT: opdrachtregeloptie" in log and "stopt over 60 seconden" in log
+        return self.add("geweigerde start blijft zichtbaar (log, 60 s actief, stop direct)", ok and duur < 10 and code not in ("", "0"),
+                        f"na 20 s: {state}; docker stop {duur:.1f} s, exitcode {code}; {log.strip().splitlines()[-1:]}")
+
     def expect_shared_config_refusal(self) -> bool:
         """S-G1-16 deel 1c, actor (b): een andere gebruiker (deze testgebruiker, niet 568) legt in een te ruim gedeelde
         /config vóór de start een koppeling op de tijdelijke naam van de start (PID 1) naar de serverdatabase. De start
@@ -918,6 +958,8 @@ class Lifecycle:
             expected_text="opdrachtregeloptie '--datadir'",
         )
         self.expect_custom_user_refusal()
+        self.check_truenas_apps_preset()
+        self.expect_visible_refusal()
         self.expect_shared_config_refusal()
         self.expect_plugin_link_refusal()
         return bool(self.steps) and all(step["geslaagd"] for step in self.steps)
