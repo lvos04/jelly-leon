@@ -165,8 +165,8 @@ public sealed class WerkerBewakerTests : IDisposable
         var pid = await LeesPid(pidBestand);
         _h.Schakelaars.Zet("quality", false);
         await Wacht(() => !Bestaat(pid), 20);
+        await Wacht(() => bewaker.Reden == "geen_module_met_jobs"); // de lus werkt de stand bij net na het einde van het proces
         Assert.Equal(0, bewaker.Herstarts);
-        Assert.Equal("geen_module_met_jobs", bewaker.Reden);
         await bewaker.StopAsync(Ct);
     }
 
