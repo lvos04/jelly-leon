@@ -72,6 +72,11 @@ internal sealed class Uitzonderingen
         {
             Fouten.Add((regel, "Segments staat alleen gerichte publicatie in de eigen adapter toe"));
         }
+        else if (regelId == Regels.ServerSchrijf && type == Regels.CollectionFolderType &&
+            !(klasse == Regels.ProviderVolgordeKlasse && lid == "UpdateLibraryOptions"))
+        {
+            Fouten.Add((regel, "op een bibliotheekmap bestaat alleen UpdateLibraryOptions in ProviderOrderService"));
+        }
         else if (typeRegel is null || !typeRegel.IsVerboden(lid))
         {
             Fouten.Add((regel, "deze API wordt door deze regel niet bewaakt"));

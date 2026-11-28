@@ -27,6 +27,29 @@ internal sealed class AanbevelingsBibliotheek(ILibraryManager bibliotheek, IUser
         return volgorde?.Contains(SimilarProvider.ProviderNaam, StringComparer.OrdinalIgnoreCase) == true;
     }
 
+    /// <summary>Alle films en series (zonder gebruiker) als herkenning voor het afstemmen; alleen lezen.</summary>
+    public IReadOnlyList<ItemRef> Index() => bibliotheek.GetItemList(new InternalItemsQuery
+    {
+        IncludeItemTypes = [BaseItemKind.Movie, BaseItemKind.Series], Recursive = true,
+        EnableTotalRecordCount = false, DtoOptions = new DtoOptions(false) { EnableImages = false },
+    }).Select(Herkenning).ToArray();
+
+    internal static ItemRef Herkenning(BaseItem item) => new(item.Id, item.PresentationUniqueKey,
+        string.Join(';', item.ProviderIds.Where(p => !string.IsNullOrEmpty(p.Value))
+            .Select(p => p.Key.ToLowerInvariant() + "=" + p.Value).Order(StringComparer.Ordinal)));
+
+    public void Volg(EventHandler<ItemChangeEventArgs> signaal)
+    {
+        bibliotheek.ItemAdded += signaal;
+        bibliotheek.ItemRemoved += signaal;
+    }
+
+    public void LaatLos(EventHandler<ItemChangeEventArgs> signaal)
+    {
+        bibliotheek.ItemAdded -= signaal;
+        bibliotheek.ItemRemoved -= signaal;
+    }
+
     public IReadOnlyList<BaseItem> Similar(BaseItem bron, SimilarItemsQuery vraag, CancellationToken stop)
     {
         if (vraag.User is not { } gebruiker) { return []; }

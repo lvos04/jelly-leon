@@ -356,6 +356,61 @@ internal static partial class OpenApiBouwer
           "observed_at": { "type": "string", "format": "date-time" }
         }
       },
+      "RecVergeten": {
+        "type": "object", "additionalProperties": false, "required": ["deleted"], "description": "Gewiste eigen F2-rijen per tabel; Jellyfin-kijkgeschiedenis blijft staan",
+        "properties": {
+          "deleted": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } }
+        }
+      },
+      "RecExport": {
+        "type": "object", "additionalProperties": false,
+        "required": ["created_at", "expires_at", "module", "schema_version", "file", "sha256", "include_interactions", "counts"],
+        "properties": {
+          "created_at": { "type": "string", "format": "date-time" },
+          "expires_at": { "type": "string", "format": "date-time" },
+          "module": { "type": "string" },
+          "schema_version": { "type": "integer" },
+          "file": { "type": "string" },
+          "sha256": { "type": "string" },
+          "include_interactions": { "type": "boolean" },
+          "counts": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } }
+        }
+      },
+      "RecKopieenGewist": {
+        "type": "object", "additionalProperties": false, "required": ["copies", "exports"],
+        "properties": {
+          "copies": { "type": "integer", "minimum": 0 },
+          "exports": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "RecWezenBevestigd": {
+        "type": "object", "additionalProperties": false, "required": ["confirmed"],
+        "properties": { "confirmed": { "type": "boolean" } }
+      },
+      "RecProviderVerzoek": {
+        "type": "object", "additionalProperties": false, "required": ["library_id", "type"],
+        "properties": {
+          "library_id": { "type": "string", "format": "uuid" },
+          "type": { "type": "string", "enum": ["Movie", "Series"] }
+        }
+      },
+      "RecProviderVolgorde": {
+        "type": "object", "additionalProperties": false, "required": ["library_id", "type", "order", "first"],
+        "properties": {
+          "library_id": { "type": "string" },
+          "type": { "type": "string" },
+          "order": { "type": "array", "items": { "type": "string" } },
+          "first": { "type": "boolean" }
+        }
+      },
+      "RecVerwijderVoorbereid": {
+        "type": "object", "additionalProperties": false, "required": ["restored", "pending", "export"],
+        "properties": {
+          "restored": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["library_id", "type"], "properties": { "library_id": { "type": "string" }, "type": { "type": "string" } } } },
+          "pending": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["library_id", "type", "reason"], "properties": { "library_id": { "type": "string" }, "type": { "type": "string" }, "reason": { "type": "string" } } } },
+          "export": { "$ref": "#/components/schemas/RecExport" }
+        }
+      },
       "ModuleAantallen": {
         "type": "object", "additionalProperties": { "type": "integer", "format": "int64", "minimum": 0 },
         "description": "Aantal rijen per eigen moduletabel, inclusief instellingen."
@@ -554,7 +609,7 @@ internal static partial class OpenApiBouwer
         "type": "object", "additionalProperties": false, "required": ["created_at", "module", "schema_version", "tables", "counts"],
         "properties": {
           "created_at": { "type": "string", "format": "date-time" },
-          "module": { "type": "string", "enum": ["devices", "quality"] },
+          "module": { "type": "string", "enum": ["devices", "quality", "recommendations"] },
           "schema_version": { "type": "integer", "enum": [1] },
           "tables": {
             "type": "object", "additionalProperties": { "type": "array", "items": { "type": "object" } },

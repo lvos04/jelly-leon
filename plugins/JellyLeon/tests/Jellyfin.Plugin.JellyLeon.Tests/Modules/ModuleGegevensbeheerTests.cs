@@ -159,6 +159,7 @@ public sealed class ModuleGegevensbeheerTests : IDisposable
     [Theory]
     [InlineData("devices")]
     [InlineData("quality")]
+    [InlineData("recommendations")]
     public async Task AlleenPersoonlijkeBeheerder_MagExporterenEnWissen(string slug)
     {
         _h.Schakelaars.Zet(slug, true);
@@ -200,6 +201,7 @@ public sealed class ModuleGegevensbeheerTests : IDisposable
     [Theory]
     [InlineData("devices")]
     [InlineData("quality")]
+    [InlineData("recommendations")]
     public async Task AlleenExportVanHoogstens24Uur_GeldtOpDeServerklok(string slug)
     {
         var (_, sha256) = await Exporteer(slug);
@@ -242,6 +244,7 @@ public sealed class ModuleGegevensbeheerTests : IDisposable
     [Theory]
     [InlineData("devices")]
     [InlineData("quality")]
+    [InlineData("recommendations")]
     public async Task OngeldigeAanvragenSelecterenGeenTabelEnWissenNiets(string slug)
     {
         var (_, sha256) = await Exporteer(slug);

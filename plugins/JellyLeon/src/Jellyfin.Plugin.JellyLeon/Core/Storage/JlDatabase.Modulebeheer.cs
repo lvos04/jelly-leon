@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
@@ -132,6 +133,60 @@ internal sealed partial class JlDatabase
 
         transactie.Commit();
         return new JsonObject { ["counts"] = aantallen, ["applied"] = !dryRun };
+    });
+
+    /// <summary>
+    /// Een consistente kopie van dit bestand naar <paramref name="doel"/> (online-back-up onder het schrijfslot), met de
+    /// rijen van <paramref name="zonder"/> eruit (secure_delete: vrijgekomen pagina's worden met nullen overschreven; VACUUM kan niet, dat koppelt intern)
+    /// en <c>PRAGMA integrity_check</c>. Geeft de sha256 en het aantal rijen per overgebleven tabel. Het doel bestond niet.
+    /// </summary>
+    public (string Sha256, JsonObject Aantallen) MaakKopieZonder(string doel, IReadOnlyList<string> zonder) => Met(v =>
+    {
+        _paden.EisVeiligBestand(doel);
+        var tijdelijk = doel + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        _bestanden.SchrijfEenmalig(tijdelijk, []);
+        try
+        {
+            var aantallen = new JsonObject();
+            using (var kopie = OpenBestaandeKopie(tijdelijk))
+            {
+                v.BackupDatabase(kopie);
+                Voer(kopie, "PRAGMA journal_mode=DELETE;");
+                Voer(kopie, "PRAGMA secure_delete=ON;");
+                foreach (var tabel in zonder)
+                {
+                    // Tabelnamen komen uitsluitend uit de vaste moduledefinitie.
+                    Voer(kopie, "DELETE FROM main." + tabel);
+                }
+
+                if (!string.Equals(Scalar(kopie, "PRAGMA integrity_check;") as string, "ok", StringComparison.Ordinal))
+                {
+                    throw new IOException("De exportkopie is niet integer.");
+                }
+
+                foreach (var rij in Rijen(kopie, "SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"))
+                {
+                    var naam = (string)rij[0]!;
+                    aantallen[naam] = Getal(kopie, "SELECT COUNT(*) FROM main.\"" + naam.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"");
+                }
+            }
+
+            string sha256;
+            using (var stroom = new FileStream(tijdelijk, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                sha256 = Convert.ToHexStringLower(SHA256.HashData(stroom));
+            }
+
+            _bestanden.Publiceer(tijdelijk, doel, overschrijven: false);
+            return (sha256, aantallen);
+        }
+        finally
+        {
+            foreach (var rest in _naastBestanden.Select(s => tijdelijk + s).Where(File.Exists))
+            {
+                _bestanden.Verwijder(rest);
+            }
+        }
     });
 
     private string ModuleExportPad(ModuleGegevensbeheer module)

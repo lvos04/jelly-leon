@@ -1295,6 +1295,9 @@ public class VerbodenApiAnalyzerTests
     [InlineData("JL0001 " + Reset + " " + SelectionGuard + "\nJL0001 " + Reset + " " + SelectionGuard, "dubbele regel")]
     [InlineData("JL0001 MediaBrowser.Controller.MediaSegments.IMediaSegmentManager.RunSegmentPluginProviders Jellyfin.Plugin.JellyLeon.Modules.Segments.SegmentPublicatie", "alleen gerichte publicatie")]
     [InlineData("JL0001 MediaBrowser.Controller.MediaSegments.IMediaSegmentManager.DeleteSegmentsAsync Jellyfin.Plugin.JellyLeon.Modules.Segments.SegmentPublicatie", "alleen gerichte publicatie")]
+    [InlineData("JL0001 MediaBrowser.Controller.Entities.CollectionFolder.UpdateLibraryOptions " + Modules + ".Recommendations.AanbevelingsBibliotheek", "alleen UpdateLibraryOptions in ProviderOrderService")]
+    [InlineData("JL0001 MediaBrowser.Controller.Entities.CollectionFolder.Validate " + Modules + ".Recommendations.ProviderOrderService", "alleen UpdateLibraryOptions in ProviderOrderService")]
+    [InlineData("JL0001 MediaBrowser.Controller.Entities.BaseItem.UpdateLibraryOptions " + Modules + ".Recommendations.ProviderOrderService", "nergens toegestaan")]
     public async Task OngeldigeUitzonderingsregel_IsEenBouwfoutEnStaatNietsToe(string witteLijst, string reden)
     {
         var bron = AnalyzerHarnas.Klasse(Modules + ".Quality", "X", "public void M() { }");
@@ -1307,7 +1310,7 @@ public class VerbodenApiAnalyzerTests
     }
 
     [Fact]
-    public async Task WitteLijstVanDePlugin_BevatUitsluitendGerichteSegmentpublicatie()
+    public async Task WitteLijstVanDePlugin_BevatUitsluitendSegmentpublicatieEnProviderVolgorde()
     {
         var tekst = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, Regels.UitzonderingenBestand), TestContext.Current.CancellationToken);
         var regels = tekst.Split('\n').Select(r => r.Trim()).Where(r => r.Length > 0 && r[0] != '#').ToList();
@@ -1317,7 +1320,34 @@ public class VerbodenApiAnalyzerTests
         Assert.Empty(gevonden);
         const string manager = "JL0001 MediaBrowser.Controller.MediaSegments.IMediaSegmentManager.";
         const string klasse = " Jellyfin.Plugin.JellyLeon.Modules.Segments.SegmentPublicatie";
-        Assert.Equal([manager + "CreateSegmentAsync" + klasse, manager + "DeleteSegmentAsync" + klasse], regels);
+        Assert.Equal([manager + "CreateSegmentAsync" + klasse, manager + "DeleteSegmentAsync" + klasse,
+            "JL0001 MediaBrowser.Controller.Entities.CollectionFolder.UpdateLibraryOptions " + Regels.ProviderVolgordeKlasse], regels);
+    }
+
+    [Fact]
+    public async Task ProviderVolgorde_UpdateLibraryOptionsAlleenInProviderOrderService()
+    {
+        // B03-033 (F2.4.5): de enige schrijfactie van F2 buiten de eigen database.
+        const string Romp = """
+            public void Zet(CollectionFolder map, MediaBrowser.Model.Configuration.LibraryOptions opties) => map.UpdateLibraryOptions(opties);
+
+            public void Ander(CollectionFolder map) => map.ValidateChildren(null!, default);
+
+            public void Kijkdata(IUserDataManager gegevens, User gebruiker, BaseItem item) =>
+                gegevens.SaveUserData(gebruiker, item, null!, MediaBrowser.Model.Entities.UserDataSaveReason.UpdateUserRating, default);
+            """;
+        const string WitteLijst = "JL0001 MediaBrowser.Controller.Entities.CollectionFolder.UpdateLibraryOptions " + Regels.ProviderVolgordeKlasse + "\n";
+        const string Ruimte = Modules + ".Recommendations";
+
+        var inDeDienst = await AnalyzerHarnas.AnalyseerAsync(AnalyzerHarnas.Klasse(Ruimte, "ProviderOrderService", Romp), WitteLijst, TestContext.Current.CancellationToken);
+        var elders = await AnalyzerHarnas.AnalyseerAsync(AnalyzerHarnas.Klasse(Ruimte, "AanbevelingsBibliotheek", Romp), WitteLijst, TestContext.Current.CancellationToken);
+
+        // In de dienst blijven alleen de andere map-schrijfactie en het schrijven van kijkdata verboden.
+        Assert.Equal(2, inDeDienst.Count);
+        Assert.DoesNotContain(inDeDienst, b => b.Tekst.Contains("UpdateLibraryOptions", StringComparison.Ordinal));
+        Assert.Contains(inDeDienst, b => b.Tekst.Contains("SaveUserData", StringComparison.Ordinal));
+        Assert.Contains(elders, b => b.Tekst.Contains("UpdateLibraryOptions", StringComparison.Ordinal));
+        Assert.All(inDeDienst.Concat(elders), b => Assert.Equal(Regels.ServerSchrijf, b.Id));
     }
 
     [Fact]

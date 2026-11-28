@@ -68,7 +68,11 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<IJellyLeonModule>(sp => sp.GetRequiredService<DevicesModule>());
         serviceCollection.AddSingleton<QualityModule>();
         serviceCollection.AddSingleton<IJellyLeonModule>(sp => sp.GetRequiredService<QualityModule>());
-        serviceCollection.AddSingleton<IJellyLeonModule, RecommendationsModule>();
+        serviceCollection.AddSingleton<RecommendationsModule>();
+        serviceCollection.AddSingleton<IJellyLeonModule>(sp => sp.GetRequiredService<RecommendationsModule>());
+        serviceCollection.AddSingleton<ProviderOrderService>();
+        serviceCollection.AddSingleton<AanbevelingsOnderhoud>();
+        serviceCollection.AddHostedService<OpslagDienst<AanbevelingsOnderhoud>>();
         serviceCollection.AddSingleton<Func<Configuration.AnimeOptions>>(sp => sp.GetRequiredService<PluginModuleSwitches>().AnimeInstellingen);
         serviceCollection.AddSingleton<AanbevelingsBibliotheek>();
         serviceCollection.TryAddSingleton<LeesSimilarMetadata>(sp => sp.GetRequiredService<AanbevelingsBibliotheek>().Similar);

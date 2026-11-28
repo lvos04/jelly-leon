@@ -189,6 +189,10 @@ elke regel in deze tabel staat):
 | `DtoOptions` | `new` met `EnableImages` | `Modules.Recommendations.AanbevelingsBibliotheek` | Vraagt metadata zonder afbeeldingen. Alleen de initialisatie van een nieuw queryobject is toegestaan. |
 | `InternalItemsQuery` | `new` met `ParentId`, `Recursive`, `IncludeItemTypes`, `EnableTotalRecordCount`, `DtoOptions` | `Modules.Recommendations.AanbevelingsBibliotheek` | Vraagt films en series binnen één geautoriseerde bibliotheek. Alleen de initialisatie van een nieuw queryobject is toegestaan. |
 | `NextUpQuery` | `new` met `User` | `Modules.Recommendations.AanbevelingsBibliotheek` | Bindt een nieuwe Next Up-leesvraag aan de vrager. Alleen de initialisatie van een nieuw queryobject is toegestaan. |
+| `BaseItem` | `PresentationUniqueKey`, `ProviderIds` | `Modules.Recommendations.AanbevelingsBibliotheek` | B03-033: herkenning van een titel om feedback na ItemRemoved/ItemAdded opnieuw aan te koppelen; alleen gelezen. |
+| `ILibraryManager` | `ItemAdded`, `ItemRemoved` (abonneren en afmelden) | `Modules.Recommendations.AanbevelingsBibliotheek` | B03-033: start het gebundelde afstemmen van wezen; de server roept alleen de handler aan. |
+| `ILibraryManager` | `GetItemById` | `Modules.Recommendations.ProviderOrderService` | B03-033: zoekt de bibliotheekmap waarvan de beheerder de Similar-volgorde wijzigt of terugzet. |
+| `CollectionFolder` | `GetLibraryOptions` | `Modules.Recommendations.ProviderOrderService` | B03-033: leest de huidige instellingen als JSON-kopie (het cache-object wordt nooit gewijzigd) en leest na het schrijven terug. |
 | `BaseItem` | `Genres` | `SimilarProefRegistrator` | Alleen de proefbouw leest het bronkenmerk voor de synthetische foutinjectie. |
 | `IUserDataManager` | `UserDataSaved` | `SimilarProefRegistrator` | In SimilarProef luistert de waarnemer naar bewaargebeurtenissen op de wegwerpserver. |
 | `UserDataSaveEventArgs` | `SaveReason` | `SimilarProefRegistrator` | In SimilarProef noteert de waarnemer uitsluitend de reden van de gebeurtenis. |
@@ -1430,3 +1434,15 @@ Stand golf 1: geen eigen webplugins; de `config.json` van de image is byte-gelij
   laag.
 - **Generator in Python in de runtime-image**: de runtime-image heeft geen Python buiten de werker; de web-bouwstap
   heeft Node al. Afgewezen.
+
+## B03-033: één JL0001-uitzondering op een bibliotheekmap
+
+`CollectionFolder` heeft een eigen regel met dezelfde verboden leden als `Folder`, vóór `BaseItem` in de regeltabel
+(de eerste passende regel beslist). Op die regel bestaat precies één uitzondering, afgedwongen in
+`Uitzonderingen.Voeg`: `JL0001 MediaBrowser.Controller.Entities.CollectionFolder.UpdateLibraryOptions` in
+`Modules.Recommendations.ProviderOrderService`. Elke andere regel op dit type, of deze API in een andere klasse, is
+een bouwfout. Reden (F2.4.5): de beheerder zet "Jelly Leon" met een expliciete klik bovenaan
+`SimilarItemProviderOrder` van één bibliotheek. Het is dezelfde schrijfweg als de bibliotheekinstellingen van de
+server zelf (`options.xml`). De dienst bewaart vooraf de oude `TypeOptions` in de eigen database en zet ze bij
+"Verwijderen voorbereiden" byte-gelijk terug. De dienst wijzigt alleen een JSON-kopie: eigenschappen van een
+servertype zetten blijft nergens toegestaan.

@@ -208,6 +208,33 @@ internal sealed partial class JlDatabase
             }
         }
 
+        var verbinding = OpenGecontroleerd();
+        try
+        {
+            if (!_klaar)
+            {
+                Voer(verbinding, "PRAGMA journal_mode=WAL;");
+                if (Migreer(verbinding))
+                {
+                    // Het bestand is vervangen door de gemigreerde kopie: verder op het nieuwe bestand.
+                    verbinding.Dispose();
+                    verbinding = OpenGecontroleerd();
+                }
+
+                _klaar = true;
+            }
+
+            return verbinding;
+        }
+        catch
+        {
+            verbinding.Dispose();
+            throw;
+        }
+    }
+
+    private SqliteConnection OpenGecontroleerd()
+    {
         var verbinding = new SqliteConnection(_connectionString);
         verbinding.Open();
         try
@@ -222,13 +249,6 @@ internal sealed partial class JlDatabase
             // Verwijderde rijen worden met nullen overschreven: anders blijft de inhoud (bijvoorbeeld een account-ID na
             // UserDeleted) in vrije pagina's van het bestand leesbaar. Geldt per verbinding.
             Voer(verbinding, "PRAGMA secure_delete=ON;");
-            if (!_klaar)
-            {
-                Voer(verbinding, "PRAGMA journal_mode=WAL;");
-                Migreer(verbinding);
-                _klaar = true;
-            }
-
             return verbinding;
         }
         catch
@@ -255,27 +275,91 @@ internal sealed partial class JlDatabase
         }
     }
 
-    private void Migreer(SqliteConnection verbinding)
+    /// <summary>
+    /// Brengt het schema naar de laatste versie. Een nieuw (leeg) bestand migreert ter plekke. Een bestaand bestand krijgt
+    /// eerst een gecontroleerde kopie met sha256; daarna draait de migratie op een werkkopie die na
+    /// <c>PRAGMA integrity_check</c> met één hernoeming het origineel vervangt. Mislukt iets vóór die hernoeming, dan
+    /// blijft het origineel byte-gelijk (de werkkopie wordt verwijderd). Geeft true als het bestand vervangen is.
+    /// </summary>
+    private bool Migreer(SqliteConnection verbinding)
     {
         var versie = (int)Getal(verbinding, "PRAGMA user_version;");
         if (versie >= _migraties.Count)
         {
-            return;
+            return false;
         }
 
-        if (versie > 0)
+        if (versie == 0)
         {
-            MaakKopie(verbinding, versie);
+            using var transactie = verbinding.BeginTransaction();
+            VoerMigratiesUit(verbinding, versie);
+            transactie.Commit();
+            return false;
         }
 
-        using var transactie = verbinding.BeginTransaction();
+        MaakKopie(verbinding, versie);
+        var werk = Pad + "." + Guid.NewGuid().ToString("N") + ".migratie";
+        _bestanden.SchrijfEenmalig(werk, []);
+        try
+        {
+            using (var doel = OpenBestaandeKopie(werk))
+            {
+                verbinding.BackupDatabase(doel);
+                using (var transactie = doel.BeginTransaction())
+                {
+                    VoerMigratiesUit(doel, versie);
+                    transactie.Commit();
+                }
+
+                if (!string.Equals(Scalar(doel, "PRAGMA integrity_check;") as string, "ok", StringComparison.Ordinal) ||
+                    Getal(doel, "PRAGMA user_version;") != _migraties.Count)
+                {
+                    throw new IOException("De gemigreerde kopie van " + Path.GetFileName(Pad) + " is niet integer; origineel blijft staan.");
+                }
+
+                Voer(doel, "PRAGMA wal_checkpoint(TRUNCATE);");
+            }
+
+            foreach (var naast in _naastBestanden.Skip(1).Select(s => werk + s).Where(File.Exists))
+            {
+                _bestanden.Verwijder(naast);
+            }
+
+            // Pas nu het origineel aanraken: het logbestand leeg, zodat geen oude WAL-pagina's op het nieuwe bestand landen.
+            Voer(verbinding, "PRAGMA wal_checkpoint(TRUNCATE);");
+            verbinding.Close();
+            foreach (var naast in _naastBestanden.Skip(1).Select(s => Pad + s).Where(File.Exists))
+            {
+                _bestanden.Verwijder(naast);
+            }
+
+            _bestanden.Publiceer(werk, Pad, overschrijven: true);
+            return true;
+        }
+        finally
+        {
+            foreach (var rest in _naastBestanden.Select(s => werk + s).Where(File.Exists))
+            {
+                _bestanden.Verwijder(rest);
+            }
+        }
+    }
+
+    private void VoerMigratiesUit(SqliteConnection verbinding, int versie)
+    {
         for (var i = versie; i < _migraties.Count; i++)
         {
             Voer(verbinding, _migraties[i]);
             Voer(verbinding, "PRAGMA user_version=" + (i + 1).ToString(CultureInfo.InvariantCulture) + ";");
         }
+    }
 
-        transactie.Commit();
+    /// <summary>Schrijft de sha256 van een kopie ernaast (<c>&lt;kopie&gt;.sha256</c>, formaat van sha256sum).</summary>
+    private void SchrijfHash(string kopie)
+    {
+        using var stroom = new FileStream(kopie, FileMode.Open, FileAccess.Read, FileShare.Read);
+        var hash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(stroom));
+        _bestanden.SchrijfAtomisch(kopie + ".sha256", System.Text.Encoding.ASCII.GetBytes(hash + "  " + Path.GetFileName(kopie) + "\n"));
     }
 
     /// <summary>Voert dezelfde accountverwijdering uit op bestaande modulekopieën. Een kopie van vóór de tabel blijft intact.</summary>
@@ -289,7 +373,32 @@ internal sealed partial class JlDatabase
                 Voer(kopie, "PRAGMA secure_delete=ON;");
                 Voer(kopie, sql, ("$g", account));
                 Voer(kopie, "PRAGMA wal_checkpoint(TRUNCATE);");
+                kopie.Close();
+                SchrijfHash(pad);
             }
+        }
+    }
+
+    /// <summary>De pre-migratiekopieën van dit bestand (nieuwste eerst op de stempel in de naam).</summary>
+    internal IReadOnlyList<string> Kopieen() => Directory.Exists(Path.GetDirectoryName(Pad))
+        ? Directory.EnumerateFiles(Path.GetDirectoryName(Pad)!, Path.GetFileName(Pad) + ".v*.bak")
+            .OrderByDescending(f => Sorteersleutel(Path.GetFileName(f)), StringComparer.Ordinal).ToList()
+        : [];
+
+    /// <summary>Verwijdert één kopie met haar hashbestand; alleen een kopie van dit bestand.</summary>
+    internal void VerwijderKopie(string kopie)
+    {
+        if (!string.Equals(Path.GetDirectoryName(kopie), Path.GetDirectoryName(Pad), StringComparison.Ordinal)
+            || !Path.GetFileName(kopie).StartsWith(Path.GetFileName(Pad) + ".v", StringComparison.Ordinal)
+            || !kopie.EndsWith(".bak", StringComparison.Ordinal))
+        {
+            throw new UnauthorizedAccessException("Alleen een eigen pre-migratiekopie kan worden verwijderd.");
+        }
+
+        _bestanden.Verwijder(kopie);
+        if (File.Exists(kopie + ".sha256"))
+        {
+            _bestanden.Verwijder(kopie + ".sha256");
         }
     }
 
@@ -343,6 +452,7 @@ internal sealed partial class JlDatabase
             }
 
             _bestanden.Publiceer(tijdelijk, kopie, overschrijven: false);
+            SchrijfHash(kopie);
         }
         finally
         {
@@ -368,7 +478,7 @@ internal sealed partial class JlDatabase
                 && nu - gemaakt > _bewaartermijn;
             if (i >= MaxKopieen - 1 || teOud)
             {
-                _bestanden.Verwijder(bestand.FullName);
+                VerwijderKopie(bestand.FullName);
             }
         }
     }

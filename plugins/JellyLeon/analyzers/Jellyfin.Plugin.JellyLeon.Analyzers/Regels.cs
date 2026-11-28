@@ -226,6 +226,12 @@ internal static class Regels
     /// <summary>De enige namespace die een proces mag starten (de werkerbewaker van B03-018).</summary>
     public static readonly ImmutableArray<string> ProcesNamespaces = ImmutableArray.Create(PluginNamespace + ".Core.Werker");
 
+    /// <summary>De bibliotheekmap; alleen <see cref="ProviderVolgordeKlasse"/> mag er UpdateLibraryOptions op aanroepen.</summary>
+    public const string CollectionFolderType = "MediaBrowser.Controller.Entities.CollectionFolder";
+
+    /// <summary>De enige klasse buiten Segments met een JL0001-uitzondering op een item van de server (B03-033).</summary>
+    public const string ProviderVolgordeKlasse = PluginNamespace + ".Modules.Recommendations.ProviderOrderService";
+
     public static readonly ImmutableArray<TypeRegel> Typen = ImmutableArray.Create(
         // Bibliotheek en metadata: schrijven kan nergens (HARDE EIS), ook niet met een uitzondering.
         // Let op: "Get…" is geen garantie. Deze leden maken in upstream v12.4 een item of map aan als die ontbreekt
@@ -237,6 +243,13 @@ internal static class Regels
         },
         new TypeRegel(ServerSchrijf, "MediaBrowser.Controller.Persistence.IItemRepository", true, false, "Get", "Retrieve", "ItemExists"),
         new TypeRegel(ServerSchrijf, "MediaBrowser.Controller.Persistence.IItemPersistenceService", true, false),
+        // Een bibliotheekmap: dezelfde verboden leden als Folder, maar met één toegestane uitzondering (zie
+        // Uitzonderingen.Voeg): UpdateLibraryOptions in ProviderOrderService, alleen voor SimilarItemProviderOrder na een
+        // expliciete beheerdersklik (B03-033, F2.4.5). Staat vóór BaseItem: de eerste passende regel beslist.
+        new TypeRegel(ServerSchrijf, CollectionFolderType, false, true, _itemSchrijf)
+        {
+            OokVerboden = _mapInhoud.Concat(new[] { "GetChildren", "GetRecursiveChildren" }).ToArray()
+        },
         new TypeRegel(ServerSchrijf, "MediaBrowser.Controller.Entities.BaseItem", false, false, _itemSchrijf),
         // Inhoud lezen via het item zelf: bij een map, seizoen of afspeellijst met inhoud van een kanaal laat de server
         // dan via IChannelManager de kanaalitems aanmaken, verversen en de verdwenen items wissen (in v12.4 roepen
@@ -621,6 +634,12 @@ internal static class Regels
         new ServerWit("MediaBrowser.Controller.Entities.BaseItem", "ProductionYear", PluginNamespace + ".Modules.Recommendations.AanbevelingsBibliotheek"),
         new ServerWit("MediaBrowser.Controller.Entities.BaseItem", "DateCreated", PluginNamespace + ".Modules.Recommendations.AanbevelingsBibliotheek"),
         new ServerWit("MediaBrowser.Controller.Entities.BaseItem", "RunTimeTicks", PluginNamespace + ".Modules.Recommendations.AanbevelingsBibliotheek"),
+        new ServerWit("MediaBrowser.Controller.Entities.BaseItem", "PresentationUniqueKey", PluginNamespace + ".Modules.Recommendations.AanbevelingsBibliotheek"),
+        new ServerWit("MediaBrowser.Controller.Entities.BaseItem", "ProviderIds", PluginNamespace + ".Modules.Recommendations.AanbevelingsBibliotheek"),
+        new ServerWit("MediaBrowser.Controller.Library.ILibraryManager", "ItemAdded", PluginNamespace + ".Modules.Recommendations.AanbevelingsBibliotheek"),
+        new ServerWit("MediaBrowser.Controller.Library.ILibraryManager", "ItemRemoved", PluginNamespace + ".Modules.Recommendations.AanbevelingsBibliotheek"),
+        new ServerWit("MediaBrowser.Controller.Library.ILibraryManager", "GetItemById", PluginNamespace + ".Modules.Recommendations.ProviderOrderService"),
+        new ServerWit("MediaBrowser.Controller.Entities.CollectionFolder", "GetLibraryOptions", PluginNamespace + ".Modules.Recommendations.ProviderOrderService"),
         new ServerWit("MediaBrowser.Controller.Entities.Movies.Movie", "CollectionName", PluginNamespace + ".Modules.Recommendations.AanbevelingsBibliotheek"),
         new ServerWit("MediaBrowser.Controller.Entities.PersonInfo", "IsType", PluginNamespace + ".Modules.Recommendations.AanbevelingsBibliotheek"),
         new ServerWit("MediaBrowser.Controller.Entities.PersonInfo", "Name", PluginNamespace + ".Modules.Recommendations.AanbevelingsBibliotheek"),
