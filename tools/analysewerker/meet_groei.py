@@ -3,7 +3,7 @@
 import json
 import sys
 
-GRENS = 192 * 1024**2  # Voorstel S-G1-30, ADR-0017.
+GRENS = 192 * 1024**2  # BESLOTEN door regisseur 2026-11-28, ADR-0017.
 
 
 def main(basis: int, met_werker: int) -> int:

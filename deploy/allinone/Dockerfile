@@ -148,7 +148,8 @@ FROM serverbasis AS inhoud
 COPY --from=werkerproef /opt/jelly-leon /opt/jelly-leon
 
 FROM ${SYFT_IMAGE} AS catalogus
-USER 0
+# uid:gid expliciet: zonder groep zoekt BuildKit 0.26 'user 0' in /etc/passwd, dat de Syft-image niet heeft.
+USER 0:0
 ENV SYFT_CHECK_FOR_APP_UPDATE=false SYFT_PARALLELISM=2
 RUN --network=none --mount=type=bind,from=inhoud,source=/,target=/rootfs,ro \
     ["/syft", "scan", "dir:/rootfs", "--quiet", "--source-name", "jelly-leon", "-o", "cyclonedx-json=/image.cdx.json"]
