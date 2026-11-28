@@ -371,6 +371,15 @@ jobs:
             --werkmap "$JL_PROEFMAP" --api-timeout 60 --report "$RUNNER_TEMP/image-lifecycle.json" --verwacht-web-ref "$WEB_REF" \
             --opmerking "CI; web-client gebouwd uit leon/jelly-leon-web@$WEB_REF"
 
+      # B03-018 (ADR-0038): stopt de werkerdienst hard terwijl een tool loopt en eist herstel binnen 10 s, geen wees en geen
+      # zombie; daarbij de weigeringen en de start als Custom User. Het volledige aantal staat in docs/platform-v2/test-evidence/.
+      - name: Herhaalproef werkerbewaker en socket (B03-018)
+        if: ${{ !cancelled() }}
+        shell: bash .forgejo/proeven/proefomgeving.sh voer {0}
+        run: |
+          python3 tools/jelly-leon/e2e/werker_herhaal.py --image "$JL_CI_IMAGE" --herhalingen 10 \
+            --werkmap "$JL_PROEFMAP" --rapport "$RUNNER_TEMP/werker-herhaal.json"
+
       # Elke volgende proef maakt eigen testdata en kan ook na een eerdere fout bewijs leveren.
       # B03-016: de image bevat geen beperkt gelicentieerde testdata (MovieLens, Pioneer One, fanondertitels, afgeleide labels).
       - name: CI-guard testdatalicenties op de image
@@ -462,6 +471,7 @@ jobs:
             ${{ runner.temp }}/proefrapporten/pluginproef-jelly-leon.json
             ${{ runner.temp }}/proefrapporten/similar-image.json
             ${{ runner.temp }}/proefrapporten/startupfilter-spike-jelly-leon.json
+            ${{ runner.temp }}/proefrapporten/werker-herhaal.json
 
       - name: Geteste image naar het Forgejo-register publiceren
         if: success() && github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
