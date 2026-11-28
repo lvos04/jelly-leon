@@ -3,9 +3,10 @@
 set -euo pipefail
 werk=$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:?}}/hashproef.XXXXXXXX")
 trap 'rm -rf -- "$werk"' EXIT
-mkdir -p "$werk/deploy/allinone" "$werk/tools"
+mkdir -p "$werk/deploy/allinone" "$werk/tools/emby-overname"
 cp deploy/allinone/Dockerfile "$werk/deploy/allinone/"
 cp -R tools/analysewerker "$werk/tools/"
+cp -R tools/emby-overname/emby_overname "$werk/tools/emby-overname/"
 python3 - "$werk/tools/analysewerker/requirements.lock" <<'PY'
 from pathlib import Path
 import re
