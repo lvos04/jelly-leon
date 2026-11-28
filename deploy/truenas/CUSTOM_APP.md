@@ -3,7 +3,7 @@
 > **Status: NIET GEVALIDEERD (echte NAS).** De volledige image (server + echte web-build + plugin) is lokaal én in
 > GitHub-CI (job *image*) gebouwd en met dezelfde formulierwaarden in Docker getest (Sim-getest, zie
 > `docs/platform-v2/BOUWVERIFICATIE_P0.md` §11–§14 en `BOUWVERIFICATIE_P4-0.md`). Sinds P4-0 (B03-014) staat de basis op
-> **Jellyfin 12.4** (.NET 10, webclient jelly-leon-web 12.4). De eerste geplande release is `12.4.0-jl.1`.
+> **Jellyfin 12.4** (.NET 10, webclient jelly-leon-web 12.4). Deze hotfixrelease is `12.4.0-jl.2` (start op een dataset met preset Apps); de vorige was `12.4.0-jl.1`. Tag met digest: `12.4.0-jl.2@sha256:130894e4c99ac54cf1852bc1d9419ad640d90c6706d635671a65e8da0e6b6649`.
 > Gebruik de installatiegegevens zodra het pakket publiek is en de releasebijlage `digests.json` beschikbaar is.
 > Het formulier hieronder is niet op een echte TrueNAS doorlopen; veldnamen volgen TrueNAS SCALE 24.10/25.04 en kunnen
 > per versie iets afwijken (welke versie op jouw NAS staat, meet de wizard: D01). De installatie gebeurt normaal **door
