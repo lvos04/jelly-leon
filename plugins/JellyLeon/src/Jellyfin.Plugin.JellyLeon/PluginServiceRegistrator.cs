@@ -9,6 +9,7 @@ using Jellyfin.Plugin.JellyLeon.Core.Connector;
 using Jellyfin.Plugin.JellyLeon.Core.Http;
 using Jellyfin.Plugin.JellyLeon.Core.Hub;
 using Jellyfin.Plugin.JellyLeon.Core.Idempotency;
+using Jellyfin.Plugin.JellyLeon.Core.Kenmerken;
 using Jellyfin.Plugin.JellyLeon.Core.MediaGuard;
 using Jellyfin.Plugin.JellyLeon.Core.Modules;
 using Jellyfin.Plugin.JellyLeon.Core.Outbox;
@@ -117,6 +118,10 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.TryAddSingleton<IWerker>(sp => sp.GetRequiredService<WerkerBewaker>());
         serviceCollection.AddSingleton<IHealthBron>(sp => sp.GetRequiredService<WerkerBewaker>());
         serviceCollection.AddHostedService<OpslagDienst<WerkerBewaker>>();
+        // De featurecache van de bestandspas (S-G1-34): modules vragen kenmerken op, de planner (S-G1-36) neemt de aanvragen af.
+        serviceCollection.AddSingleton<BestandspasWachtrij>();
+        serviceCollection.AddSingleton<IBestandspasAanvragen>(sp => sp.GetRequiredService<BestandspasWachtrij>());
+        serviceCollection.AddSingleton<Bestandskenmerken>();
         serviceCollection.TryAddSingleton<IOvernameProces>(sp => new OvernameProces(sp.GetRequiredService<JlPaths>().OvernameDir));
         serviceCollection.AddSingleton<Core.Overname.OvernameDienst>();
         serviceCollection.AddSingleton<ISessieBron, ServerSessies>();

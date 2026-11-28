@@ -32,6 +32,54 @@ def bouw_opdracht(tool: str, *argumenten: str) -> list[str]:
     raise ValueError("opdracht of uitvoer geweigerd")
 
 
+# Bestandspas (ADR-0017 punt 4, S-G1-34): één ffprobe voor de sporen, daarna één ffmpeg die het bestand één keer leest.
+TEKSTCODECS = frozenset({"subrip", "ass", "ssa", "mov_text", "webvtt", "text"})
+MAX_TEKSTSPOREN = 8
+EERSTE_SPOORPIJP = 4  # pipe:1 = 16 kHz-pcm, pipe:3 = chromaprint, pipe:4 en verder = ondertitelsporen als ASS
+# Eén leespas: geen tweede lezing voor het schatten van de duur (mpegts leest anders het eind van het bestand) en een
+# kleine probe (de sporenlijst staat in de kop of de PMT; de decoders vinden hun parameters in de eerste frames).
+LEESZUINIG = ["-probesize", "65536", "-analyzeduration", "0", "-skip_estimate_duration_from_pts", "1"]
+STATS = "silencedetect=n=-50dB:d=0.5,astats=measure_perchannel=none:metadata=0,ebur128=peak=true:framelog=verbose"
+
+
+def bouw_sporenvraag(bron: str) -> list[str]:
+    """ffprobe naar stdout: alleen index, soort, codec en taal van elk spoor (geen titels).
+
+    Kleine leesblokken: ffprobe leest dan alleen de kop die het nodig heeft, niet een volle buffer van 32 KiB per stap.
+    """
+    if not Path(bron).is_absolute():
+        raise ValueError("opdracht of uitvoer geweigerd")
+    return [str(FFMPEG_MAP / "ffprobe"), "-v", "error", "-protocol_whitelist", "file", *LEESZUINIG,
+            "-blocksize", "2048", "-show_entries",
+            "stream=index,codec_type,codec_name:stream_tags=language", "-of", "json", bron]
+
+
+def bouw_bestandspas(bron: str, audio: int | None, tekstsporen: list[int]) -> list[str]:
+    """ffmpeg met als enige uitvoer `-f null -` en pijpen: pcm (pipe:1), chromaprint (pipe:3) en ASS (pipe:4 en verder).
+
+    Uitbreidingspunt F4 niveau 2 (niet gebouwd): beeldfilters op het videospoor komen als extra uitvoer naar een eigen
+    pijp in deze zelfde opdracht, zodat het bestand ook dan maar één keer gelezen wordt.
+    """
+    sporen = [audio] if audio is not None else []
+    if (not Path(bron).is_absolute() or len(tekstsporen) > MAX_TEKSTSPOREN
+            or not all(type(i) is int and i >= 0 for i in [*sporen, *tekstsporen]) or not sporen + tekstsporen):
+        raise ValueError("opdracht of uitvoer geweigerd")
+    opdracht = [str(FFMPEG_MAP / "ffmpeg"), "-nostdin", "-hide_banner", "-nostats", "-loglevel", "info",
+                "-protocol_whitelist", "file,pipe", *LEESZUINIG, "-i", bron]
+    if audio is not None:
+        opdracht += [
+            "-filter_complex",
+            f"[0:{audio}]asplit=3[p][f][s];[p]aresample=16000,aformat=sample_fmts=s16:channel_layouts=mono[pcm];"
+            f"[f]aformat=sample_fmts=s16:channel_layouts=stereo|mono[fp];[s]{STATS}[st]",
+            "-map", "[pcm]", "-f", "s16le", "pipe:1",
+            "-map", "[fp]", "-f", "chromaprint", "-fp_format", "base64", "pipe:3",
+            "-map", "[st]", "-f", "null", "-",
+        ]
+    for nummer, spoor in enumerate(tekstsporen):
+        opdracht += ["-map", f"0:{spoor}", "-c:s", "ass", "-f", "ass", f"pipe:{EERSTE_SPOORPIJP + nummer}"]
+    return opdracht
+
+
 def versies() -> dict[str, str]:
     resultaat = {}
     for tool, optie in VERSIEOPTIES.items():

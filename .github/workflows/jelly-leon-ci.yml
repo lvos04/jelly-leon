@@ -306,6 +306,11 @@ jobs:
           python3 tools/jelly-leon/e2e/werker_herhaal.py --image jelly-leon:ci --herhalingen 10
           --werkmap "$RUNNER_TEMP" --rapport "$RUNNER_TEMP/werker-herhaal.json"
 
+      - name: Bestandspasmeting (B03-018 deel b, S-G1-34)
+        run: >
+          python3 tools/jelly-leon/e2e/bestandspas_meting.py --image jelly-leon:ci --synthetisch
+          --werkmap "$RUNNER_TEMP" --rapport "$RUNNER_TEMP/bestandspas-meting.json"
+
       - name: Levenscyclustest (lege opslag, healthy, elk proces en healthcheck 568 zonder rechten, herkomst web, herstart, Custom User, weigeringen)
         env:
           WEB_REF: ${{ steps.web.outputs.commit }}

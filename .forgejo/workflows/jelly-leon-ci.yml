@@ -380,6 +380,13 @@ jobs:
           python3 tools/jelly-leon/e2e/werker_herhaal.py --image "$JL_CI_IMAGE" --herhalingen 10 \
             --werkmap "$JL_PROEFMAP" --rapport "$RUNNER_TEMP/werker-herhaal.json"
 
+      - name: Bestandspasmeting (B03-018 deel b, S-G1-34)
+        if: ${{ !cancelled() }}
+        shell: bash .forgejo/proeven/proefomgeving.sh voer {0}
+        run: |
+          python3 tools/jelly-leon/e2e/bestandspas_meting.py --image "$JL_CI_IMAGE" --synthetisch \
+            --werkmap "$JL_PROEFMAP" --rapport "$RUNNER_TEMP/bestandspas-meting.json"
+
       # Elke volgende proef maakt eigen testdata en kan ook na een eerdere fout bewijs leveren.
       # B03-016: de image bevat geen beperkt gelicentieerde testdata (MovieLens, Pioneer One, fanondertitels, afgeleide labels).
       - name: CI-guard testdatalicenties op de image

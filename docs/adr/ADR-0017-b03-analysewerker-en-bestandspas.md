@@ -1,6 +1,6 @@
 # ADR-0017 — B03: Eén analysewerker, één Python-omgeving, één bestandspas
 
-- **Status:** Aanvaard. S-G1-30 levert de runtime en het berichtenproces van deel (a). De bewaker en bestandspas hebben eigen vervolgstappen. Uitvoering volgens `docs/platform-v2/02_BOUWPLANNEN/B03_FASERING.md`: golf 0 nu, tegen stock
+- **Status:** Aanvaard. S-G1-30 levert de runtime en het berichtenproces van deel (a). De bewaker kwam in S-G1-32 (ADR-0038), de bestandspas in S-G1-34 (zie Verificatie). Uitvoering volgens `docs/platform-v2/02_BOUWPLANNEN/B03_FASERING.md`: golf 0 nu, tegen stock
   12.4; modulewerk pas na de P4-0-gate op de 12.x-basis (ADR-0011).
 - **Herkomst:** voorstel ADR-B03-03 uit het bouwplan (`docs/platform-v2/02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md` §10.6). Jurypunten J-COMPAT (werkervorm), J-HAALB A-4, A-6, A-7.
 - **Werkpakket:** B03-018; testen JLT-66, JLT-28, JLT-36, JLT-58.
@@ -58,3 +58,9 @@ De tool-smoketest start als 568:568 zonder netwerk, vergelijkt de vier gereedsch
 ### Eindmeting (S-G1-30)
 
 CI-run 613 op commit `49f696c808` (job image) bouwde `serverbasis` en de volledige image met dezelfde daemon: **2.850.652.615** en **2.979.588.689 bytes**, een groei van **128.936.074 bytes (ongeveer 123 MiB)**. Dat valt binnen de grens van 201.326.592 bytes. De lokale nulmeting van S-G1-16 gebruikt de opgeslagen grootte van een andere daemon en is daarom niet met de CI-getallen te verrekenen. Met die lokale meetwijze groeit het bouwdoel `werkerproef` ten opzichte van de vaste runtime-digest met 27.302.490 bytes. De grens is BESLOTEN door regisseur 2026-11-28.
+
+### Bestandspas (S-G1-34)
+
+De taak `bestandspas` en de featurecache staan in de [werkerhandleiding](../../tools/analysewerker/README.md#bestandspas); de plugin vraagt kenmerken op via `Core/Kenmerken/Bestandskenmerken.cs`. Gemeten met `tools/jelly-leon/e2e/bestandspas_meting.py` op het f4-tqc-corpus (klein, 32 bestanden; mkv, ts, avi, mp4 en webm; aac, ac3, eac3, flac, mp3 en opus), F3 als eerste afnemer en daarna F4 en F6: samen **1.0111 × de totale grootte**, per bestand mediaan 1.0285 en max 1.1829. F4 en F6 lazen 0 bytes. De startkosten van ffprobe en ffmpeg zelf (het laden van de programma's, gemeten met `-version`, 62119 bytes elk) tellen niet als media; het rapport geeft ook de ruwe getallen.
+
+Grens van de meting: ffprobe (sporenlijst) en de demuxer van ffmpeg lezen allebei de kop. Dat is een vaste herlezing (in deze meting hooguit 194593 bytes, met `-probesize 65536`, `-analyzeduration 0`, `-skip_estimate_duration_from_pts 1` en kleine leesblokken voor ffprobe). Bij bestanden onder ongeveer 2 MiB is dat meer dan 10 %: 30 van 32 bestanden zitten strikt onder 1,1, de andere 2 (interlaced_h264-v0.ts 1.1205, ts_instap_halverwege-v0.ts 1.1829) alleen binnen de vaste kopruimte van 256 KiB die de meting ook toestaat. Een kleinere probe haalt ook die onder 1,1, maar riskeert bij een echte uitzending (ts) dat de PMT buiten de probe valt; daarom niet. Echte mediabestanden zijn vele malen groter, dus daar is de herlezing verwaarloosbaar. NIET GEVALIDEERD (echte NAS): niet op de eigen bibliotheek en niet op de schijven van de NAS gemeten.

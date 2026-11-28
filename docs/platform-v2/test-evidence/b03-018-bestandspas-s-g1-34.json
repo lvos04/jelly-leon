@@ -1,0 +1,1319 @@
+{
+ "opmerking": "NIET GEVALIDEERD (echte NAS): gemeten op het synthetische corpus van de ontwikkelmachine, niet op de eigen bibliotheek en niet op de schijven van de NAS. Image: lokale afgeleide proefimage (sg130-werkerimage met de jl_werker van deze stap), niet de echte build; in CI draait dezelfde meting met --synthetisch op de echte image.",
+ "opdracht": "flock .lokaal/stack.lock nice -n 10 python3 tools/jelly-leon/e2e/bestandspas_meting.py --image jelly-leon:sg134-bestandspas --corpus <testsets>/f4-tqc-v1-klein-s20261109 --werkmap <ketenmap>/meting --rapport docs/platform-v2/test-evidence/b03-018-bestandspas-s-g1-34.json",
+ "corpus_maken": "PYTHONPATH=tools/b03-harnas python3 -m b03h corpus maak f4-tqc --schaal klein",
+ "stap": "S-G1-34",
+ "eis": "B03-018 (b) / JLT-65",
+ "image": "jelly-leon:sg134-bestandspas",
+ "grens": 1.1,
+ "kopruimte_bytes": 262144,
+ "corpus": "f4-tqc-v1-klein-s20261109",
+ "volledig": true,
+ "loadavg": [
+  0.74072265625,
+  0.79443359375,
+  0.953125
+ ],
+ "image_id": "sha256:803f81fca447000d9d9e40b3e77f323961b2810903710826c1279908fd325b85",
+ "startkosten_bytes": {
+  "ffprobe": 62121,
+  "ffmpeg": 62119
+ },
+ "samenvatting": {
+  "bestanden": 32,
+  "in_orde": 32,
+  "strikt": 30,
+  "alleen_met_kopruimte": [
+   {
+    "bestand": "n-qc-rommelig/interlaced_h264-v0.ts",
+    "grootte": 1529380,
+    "herlezing_bytes": 184347,
+    "verhouding_media": 1.1205
+   },
+   {
+    "bestand": "n-qc-rommelig/ts_instap_halverwege-v0.ts",
+    "grootte": 996964,
+    "herlezing_bytes": 182305,
+    "verhouding_media": 1.1829
+   }
+  ],
+  "met_taakfout": [],
+  "verhouding_media": {
+   "max": 1.1829,
+   "mediaan": 1.0285
+  },
+  "verhouding_ruw_max": 1.4983,
+  "herlezing_max_bytes": 194593,
+  "totaal": {
+   "grootte": 37717392,
+   "ruw_bytes": 41988691,
+   "media_bytes": 38137249,
+   "verhouding_media": 1.0111
+  },
+  "later_0_bytes": true
+ },
+ "negatief": {
+  "beschadigd": {
+   "antwoord": {
+    "fout": "media_decode_failed",
+    "reden": "sporen_onleesbaar"
+   },
+   "duur_s": 0.201,
+   "processen_na": 0,
+   "invoer": false
+  },
+  "werker_bruikbaar_na_fout": true,
+  "mtime_tijdens_pas": {
+   "antwoord": {
+    "fout": "media_changed"
+   },
+   "tijdens_ffmpeg": {
+    "pauze": {
+     "stand": "gepauzeerd",
+     "groepen": 1
+    },
+    "hervat": {
+     "stand": "klaar",
+     "groepen": 1
+    }
+   },
+   "invoer": false
+  },
+  "uitvoerveld": {
+   "fout": "validation_error"
+  },
+  "cache_in_mediamap": [
+   "validation_error",
+   "uitvoer_in_mediamap"
+  ],
+  "media_alleen_lezen": true,
+  "beschadigde_cache": {
+   "klaar": true,
+   "uit_cache": false
+  },
+  "processen_na_afloop": 0,
+  "cache_zonder_pad": true
+ },
+ "corpus_sha256": {
+  "bestanden": 39,
+  "gelijk_voor_en_na": true,
+  "totaal": "acd2983b7dc137234b761b1052ff78a0e19055207c4c034a3a67d89913fd53b6"
+ },
+ "bestanden": [
+  {
+   "bestand": "n-qc-rommelig/avi_zonder_index-v0.avi",
+   "grootte": 1518986,
+   "afnemers": {
+    "F3": {
+     "uit_cache": false,
+     "gelezen_bytes": {
+      "ffprobe": 78505,
+      "ffmpeg": 1603916,
+      "kop": 4096,
+      "totaal": 1686517
+     },
+     "duur_s": 0.508
+    },
+    "F4": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    },
+    "F6": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    }
+   },
+   "ruw_bytes": 1686517,
+   "media_bytes": 1562277,
+   "herlezing_bytes": 43291,
+   "verhouding_ruw": 1.1103,
+   "verhouding_media": 1.0285,
+   "later_0_bytes": true,
+   "strikt": true,
+   "in_orde": true
+  },
+  {
+   "bestand": "n-qc-rommelig/gefragmenteerd-v0.mp4",
+   "grootte": 807897,
+   "afnemers": {
+    "F3": {
+     "uit_cache": false,
+     "gelezen_bytes": {
+      "ffprobe": 157602,
+      "ffmpeg": 789858,
+      "kop": 4096,
+      "totaal": 951556
+     },
+     "duur_s": 0.405
+    },
+    "F4": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    },
+    "F6": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    }
+   },
+   "ruw_bytes": 951556,
+   "media_bytes": 827316,
+   "herlezing_bytes": 19419,
+   "verhouding_ruw": 1.1778,
+   "verhouding_media": 1.024,
+   "later_0_bytes": true,
+   "strikt": true,
+   "in_orde": true
+  },
+  {
+   "bestand": "n-qc-rommelig/interlaced_h264-v0.ts",
+   "grootte": 1529380,
+   "afnemers": {
+    "F3": {
+     "uit_cache": false,
+     "gelezen_bytes": {
+      "ffprobe": 144049,
+      "ffmpeg": 1689822,
+      "kop": 4096,
+      "totaal": 1837967
+     },
+     "duur_s": 0.406
+    },
+    "F4": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    },
+    "F6": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    }
+   },
+   "ruw_bytes": 1837967,
+   "media_bytes": 1713727,
+   "herlezing_bytes": 184347,
+   "verhouding_ruw": 1.2018,
+   "verhouding_media": 1.1205,
+   "later_0_bytes": true,
+   "strikt": false,
+   "in_orde": true
+  },
+  {
+   "bestand": "n-qc-rommelig/ontbrekende_pts-v0.avi",
+   "grootte": 650574,
+   "afnemers": {
+    "F3": {
+     "uit_cache": false,
+     "gelezen_bytes": {
+      "ffprobe": 143799,
+      "kop": 4096,
+      "totaal": 147895
+     },
+     "duur_s": 0.202
+    },
+    "F4": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    },
+    "F6": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    }
+   },
+   "ruw_bytes": 147895,
+   "media_bytes": 85774,
+   "herlezing_bytes": -564800,
+   "verhouding_ruw": 0.2273,
+   "verhouding_media": 0.1318,
+   "later_0_bytes": true,
+   "strikt": true,
+   "in_orde": true
+  },
+  {
+   "bestand": "n-qc-rommelig/remux_tijdstempelgat-v0.mkv",
+   "grootte": 1411426,
+   "afnemers": {
+    "F3": {
+     "uit_cache": false,
+     "gelezen_bytes": {
+      "ffprobe": 70327,
+      "ffmpeg": 1473564,
+      "kop": 4096,
+      "totaal": 1547987
+     },
+     "duur_s": 0.404
+    },
+    "F4": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    },
+    "F6": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    }
+   },
+   "ruw_bytes": 1547987,
+   "media_bytes": 1423747,
+   "herlezing_bytes": 12321,
+   "verhouding_ruw": 1.0968,
+   "verhouding_media": 1.0087,
+   "later_0_bytes": true,
+   "strikt": true,
+   "in_orde": true
+  },
+  {
+   "bestand": "n-qc-rommelig/ts_cc_fouten-v0.ts",
+   "grootte": 2011788,
+   "afnemers": {
+    "F3": {
+     "uit_cache": false,
+     "gelezen_bytes": {
+      "ffprobe": 144055,
+      "ffmpeg": 2172230,
+      "kop": 4096,
+      "totaal": 2320381
+     },
+     "duur_s": 0.604
+    },
+    "F4": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    },
+    "F6": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    }
+   },
+   "ruw_bytes": 2320381,
+   "media_bytes": 2196141,
+   "herlezing_bytes": 184353,
+   "verhouding_ruw": 1.1534,
+   "verhouding_media": 1.0916,
+   "later_0_bytes": true,
+   "strikt": true,
+   "in_orde": true
+  },
+  {
+   "bestand": "n-qc-rommelig/ts_instap_halverwege-v0.ts",
+   "grootte": 996964,
+   "afnemers": {
+    "F3": {
+     "uit_cache": false,
+     "gelezen_bytes": {
+      "ffprobe": 142007,
+      "ffmpeg": 1157406,
+      "kop": 4096,
+      "totaal": 1303509
+     },
+     "duur_s": 0.404
+    },
+    "F4": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    },
+    "F6": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    }
+   },
+   "ruw_bytes": 1303509,
+   "media_bytes": 1179269,
+   "herlezing_bytes": 182305,
+   "verhouding_ruw": 1.3075,
+   "verhouding_media": 1.1829,
+   "later_0_bytes": true,
+   "strikt": false,
+   "in_orde": true
+  },
+  {
+   "bestand": "n-qc-rommelig/vfr-v0.mkv",
+   "grootte": 1017308,
+   "afnemers": {
+    "F3": {
+     "uit_cache": false,
+     "gelezen_bytes": {
+      "ffprobe": 72375,
+      "ffmpeg": 1079446,
+      "kop": 4096,
+      "totaal": 1155917
+     },
+     "duur_s": 0.404
+    },
+    "F4": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    },
+    "F6": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    }
+   },
+   "ruw_bytes": 1155917,
+   "media_bytes": 1031677,
+   "herlezing_bytes": 14369,
+   "verhouding_ruw": 1.1363,
+   "verhouding_media": 1.0141,
+   "later_0_bytes": true,
+   "strikt": true,
+   "in_orde": true
+  },
+  {
+   "bestand": "t-qc/afgekapt/mkv-r0-v0.mkv",
+   "grootte": 632252,
+   "afnemers": {
+    "F3": {
+     "uit_cache": false,
+     "gelezen_bytes": {
+      "ffprobe": 90807,
+      "ffmpeg": 694390,
+      "kop": 4096,
+      "totaal": 789293
+     },
+     "duur_s": 0.404
+    },
+    "F4": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    },
+    "F6": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    }
+   },
+   "ruw_bytes": 789293,
+   "media_bytes": 665053,
+   "herlezing_bytes": 32801,
+   "verhouding_ruw": 1.2484,
+   "verhouding_media": 1.0519,
+   "later_0_bytes": true,
+   "strikt": true,
+   "in_orde": true
+  },
+  {
+   "bestand": "t-qc/audio_clipping/audio_clipping-v00.mkv",
+   "grootte": 507175,
+   "afnemers": {
+    "F3": {
+     "uit_cache": false,
+     "gelezen_bytes": {
+      "ffprobe": 68279,
+      "ffmpeg": 569313,
+      "kop": 4096,
+      "totaal": 641688
+     },
+     "duur_s": 0.403
+    },
+    "F4": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    },
+    "F6": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    }
+   },
+   "ruw_bytes": 641688,
+   "media_bytes": 517448,
+   "herlezing_bytes": 10273,
+   "verhouding_ruw": 1.2652,
+   "verhouding_media": 1.0203,
+   "later_0_bytes": true,
+   "strikt": true,
+   "in_orde": true
+  },
+  {
+   "bestand": "t-qc/audio_dropout/audio_dropout-v00.mkv",
+   "grootte": 859483,
+   "afnemers": {
+    "F3": {
+     "uit_cache": false,
+     "gelezen_bytes": {
+      "ffprobe": 80567,
+      "ffmpeg": 921621,
+      "kop": 4096,
+      "totaal": 1006284
+     },
+     "duur_s": 0.603
+    },
+    "F4": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    },
+    "F6": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    }
+   },
+   "ruw_bytes": 1006284,
+   "media_bytes": 882044,
+   "herlezing_bytes": 22561,
+   "verhouding_ruw": 1.1708,
+   "verhouding_media": 1.0262,
+   "later_0_bytes": true,
+   "strikt": true,
+   "in_orde": true
+  },
+  {
+   "bestand": "t-qc/audio_shorter_than_video/audio_shorter_than_video-v00.mkv",
+   "grootte": 723846,
+   "afnemers": {
+    "F3": {
+     "uit_cache": false,
+     "gelezen_bytes": {
+      "ffprobe": 74423,
+      "ffmpeg": 785984,
+      "kop": 4096,
+      "totaal": 864503
+     },
+     "duur_s": 0.405
+    },
+    "F4": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    },
+    "F6": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    }
+   },
+   "ruw_bytes": 864503,
+   "media_bytes": 740263,
+   "herlezing_bytes": 16417,
+   "verhouding_ruw": 1.1943,
+   "verhouding_media": 1.0227,
+   "later_0_bytes": true,
+   "strikt": true,
+   "in_orde": true
+  },
+  {
+   "bestand": "t-qc/channel_silent/channel_silent-v00.mkv",
+   "grootte": 358066,
+   "afnemers": {
+    "F3": {
+     "uit_cache": false,
+     "gelezen_bytes": {
+      "ffprobe": 66231,
+      "ffmpeg": 420204,
+      "kop": 4096,
+      "totaal": 490531
+     },
+     "duur_s": 0.404
+    },
+    "F4": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    },
+    "F6": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    }
+   },
+   "ruw_bytes": 490531,
+   "media_bytes": 366291,
+   "herlezing_bytes": 8225,
+   "verhouding_ruw": 1.3699,
+   "verhouding_media": 1.023,
+   "later_0_bytes": true,
+   "strikt": true,
+   "in_orde": true
+  },
+  {
+   "bestand": "t-qc/decode_error_audio/aac/aac-r0-v0.mkv",
+   "grootte": 333487,
+   "afnemers": {
+    "F3": {
+     "uit_cache": false,
+     "gelezen_bytes": {
+      "ffprobe": 76471,
+      "ffmpeg": 395625,
+      "kop": 4096,
+      "totaal": 476192
+     },
+     "duur_s": 0.404
+    },
+    "F4": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    },
+    "F6": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    }
+   },
+   "ruw_bytes": 476192,
+   "media_bytes": 351952,
+   "herlezing_bytes": 18465,
+   "verhouding_ruw": 1.4279,
+   "verhouding_media": 1.0554,
+   "later_0_bytes": true,
+   "strikt": true,
+   "in_orde": true
+  },
+  {
+   "bestand": "t-qc/decode_error_audio/ac3/ac3-r0-v0.mkv",
+   "grootte": 597268,
+   "afnemers": {
+    "F3": {
+     "uit_cache": false,
+     "gelezen_bytes": {
+      "ffprobe": 72375,
+      "ffmpeg": 659406,
+      "kop": 4096,
+      "totaal": 735877
+     },
+     "duur_s": 0.405
+    },
+    "F4": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    },
+    "F6": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    }
+   },
+   "ruw_bytes": 735877,
+   "media_bytes": 611637,
+   "herlezing_bytes": 14369,
+   "verhouding_ruw": 1.2321,
+   "verhouding_media": 1.0241,
+   "later_0_bytes": true,
+   "strikt": true,
+   "in_orde": true
+  },
+  {
+   "bestand": "t-qc/decode_error_audio/eac3/eac3-r0-v0.mkv",
+   "grootte": 437880,
+   "afnemers": {
+    "F3": {
+     "uit_cache": false,
+     "gelezen_bytes": {
+      "ffprobe": 70327,
+      "ffmpeg": 500018,
+      "kop": 4096,
+      "totaal": 574441
+     },
+     "duur_s": 0.405
+    },
+    "F4": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    },
+    "F6": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    }
+   },
+   "ruw_bytes": 574441,
+   "media_bytes": 450201,
+   "herlezing_bytes": 12321,
+   "verhouding_ruw": 1.3119,
+   "verhouding_media": 1.0281,
+   "later_0_bytes": true,
+   "strikt": true,
+   "in_orde": true
+  },
+  {
+   "bestand": "t-qc/decode_error_audio/flac/flac-r0-v0.mkv",
+   "grootte": 2623180,
+   "afnemers": {
+    "F3": {
+     "uit_cache": false,
+     "gelezen_bytes": {
+      "ffprobe": 96951,
+      "ffmpeg": 2685318,
+      "kop": 4096,
+      "totaal": 2786365
+     },
+     "duur_s": 0.404
+    },
+    "F4": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    },
+    "F6": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    }
+   },
+   "ruw_bytes": 2786365,
+   "media_bytes": 2662125,
+   "herlezing_bytes": 38945,
+   "verhouding_ruw": 1.0622,
+   "verhouding_media": 1.0148,
+   "later_0_bytes": true,
+   "strikt": true,
+   "in_orde": true
+  },
+  {
+   "bestand": "t-qc/decode_error_audio/mp3/mp3-r0-v0.mkv",
+   "grootte": 362501,
+   "afnemers": {
+    "F3": {
+     "uit_cache": false,
+     "gelezen_bytes": {
+      "ffprobe": 74423,
+      "ffmpeg": 424639,
+      "kop": 4096,
+      "totaal": 503158
+     },
+     "duur_s": 0.404
+    },
+    "F4": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    },
+    "F6": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    }
+   },
+   "ruw_bytes": 503158,
+   "media_bytes": 378918,
+   "herlezing_bytes": 16417,
+   "verhouding_ruw": 1.388,
+   "verhouding_media": 1.0453,
+   "later_0_bytes": true,
+   "strikt": true,
+   "in_orde": true
+  },
+  {
+   "bestand": "t-qc/decode_error_audio/opus/opus-r0-v0.mkv",
+   "grootte": 450180,
+   "afnemers": {
+    "F3": {
+     "uit_cache": false,
+     "gelezen_bytes": {
+      "ffprobe": 72375,
+      "ffmpeg": 512318,
+      "kop": 4096,
+      "totaal": 588789
+     },
+     "duur_s": 0.404
+    },
+    "F4": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    },
+    "F6": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    }
+   },
+   "ruw_bytes": 588789,
+   "media_bytes": 464549,
+   "herlezing_bytes": 14369,
+   "verhouding_ruw": 1.3079,
+   "verhouding_media": 1.0319,
+   "later_0_bytes": true,
+   "strikt": true,
+   "in_orde": true
+  },
+  {
+   "bestand": "t-qc/decode_error_video/av1/av1-r0-v0.mkv",
+   "grootte": 459235,
+   "afnemers": {
+    "F3": {
+     "uit_cache": false,
+     "gelezen_bytes": {
+      "ffprobe": 84663,
+      "ffmpeg": 521373,
+      "kop": 4096,
+      "totaal": 610132
+     },
+     "duur_s": 0.404
+    },
+    "F4": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    },
+    "F6": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    }
+   },
+   "ruw_bytes": 610132,
+   "media_bytes": 485892,
+   "herlezing_bytes": 26657,
+   "verhouding_ruw": 1.3286,
+   "verhouding_media": 1.058,
+   "later_0_bytes": true,
+   "strikt": true,
+   "in_orde": true
+  },
+  {
+   "bestand": "t-qc/decode_error_video/h264/h264-r0-v0.mkv",
+   "grootte": 474238,
+   "afnemers": {
+    "F3": {
+     "uit_cache": false,
+     "gelezen_bytes": {
+      "ffprobe": 80567,
+      "ffmpeg": 536376,
+      "kop": 4096,
+      "totaal": 621039
+     },
+     "duur_s": 0.404
+    },
+    "F4": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    },
+    "F6": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    }
+   },
+   "ruw_bytes": 621039,
+   "media_bytes": 496799,
+   "herlezing_bytes": 22561,
+   "verhouding_ruw": 1.3096,
+   "verhouding_media": 1.0476,
+   "later_0_bytes": true,
+   "strikt": true,
+   "in_orde": true
+  },
+  {
+   "bestand": "t-qc/decode_error_video/hevc10/hevc10-r0-v0.mkv",
+   "grootte": 278136,
+   "afnemers": {
+    "F3": {
+     "uit_cache": false,
+     "gelezen_bytes": {
+      "ffprobe": 72375,
+      "ffmpeg": 340274,
+      "kop": 4096,
+      "totaal": 416745
+     },
+     "duur_s": 0.404
+    },
+    "F4": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    },
+    "F6": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    }
+   },
+   "ruw_bytes": 416745,
+   "media_bytes": 292505,
+   "herlezing_bytes": 14369,
+   "verhouding_ruw": 1.4983,
+   "verhouding_media": 1.0517,
+   "later_0_bytes": true,
+   "strikt": true,
+   "in_orde": true
+  },
+  {
+   "bestand": "t-qc/decode_error_video/hevc8/hevc8-r0-v0.mkv",
+   "grootte": 479555,
+   "afnemers": {
+    "F3": {
+     "uit_cache": false,
+     "gelezen_bytes": {
+      "ffprobe": 74423,
+      "ffmpeg": 541693,
+      "kop": 4096,
+      "totaal": 620212
+     },
+     "duur_s": 0.404
+    },
+    "F4": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    },
+    "F6": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    }
+   },
+   "ruw_bytes": 620212,
+   "media_bytes": 495972,
+   "herlezing_bytes": 16417,
+   "verhouding_ruw": 1.2933,
+   "verhouding_media": 1.0342,
+   "later_0_bytes": true,
+   "strikt": true,
+   "in_orde": true
+  },
+  {
+   "bestand": "t-qc/decode_error_video/mpeg2/mpeg2-r0-v0.ts",
+   "grootte": 2645724,
+   "afnemers": {
+    "F3": {
+     "uit_cache": false,
+     "gelezen_bytes": {
+      "ffprobe": 154295,
+      "ffmpeg": 2806166,
+      "kop": 4096,
+      "totaal": 2964557
+     },
+     "duur_s": 0.404
+    },
+    "F4": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    },
+    "F6": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    }
+   },
+   "ruw_bytes": 2964557,
+   "media_bytes": 2840317,
+   "herlezing_bytes": 194593,
+   "verhouding_ruw": 1.1205,
+   "verhouding_media": 1.0735,
+   "later_0_bytes": true,
+   "strikt": true,
+   "in_orde": true
+  },
+  {
+   "bestand": "t-qc/decode_error_video/mpeg4/mpeg4-r0-v0.avi",
+   "grootte": 2018028,
+   "afnemers": {
+    "F3": {
+     "uit_cache": false,
+     "gelezen_bytes": {
+      "ffprobe": 107495,
+      "ffmpeg": 2156836,
+      "kop": 4096,
+      "totaal": 2268427
+     },
+     "duur_s": 0.404
+    },
+    "F4": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    },
+    "F6": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    }
+   },
+   "ruw_bytes": 2268427,
+   "media_bytes": 2144187,
+   "herlezing_bytes": 126159,
+   "verhouding_ruw": 1.1241,
+   "verhouding_media": 1.0625,
+   "later_0_bytes": true,
+   "strikt": true,
+   "in_orde": true
+  },
+  {
+   "bestand": "t-qc/decode_error_video/vp9/vp9-r0-v0.webm",
+   "grootte": 466343,
+   "afnemers": {
+    "F3": {
+     "uit_cache": false,
+     "gelezen_bytes": {
+      "ffprobe": 74423,
+      "ffmpeg": 528481,
+      "kop": 4096,
+      "totaal": 607000
+     },
+     "duur_s": 0.404
+    },
+    "F4": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    },
+    "F6": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    }
+   },
+   "ruw_bytes": 607000,
+   "media_bytes": 482760,
+   "herlezing_bytes": 16417,
+   "verhouding_ruw": 1.3016,
+   "verhouding_media": 1.0352,
+   "later_0_bytes": true,
+   "strikt": true,
+   "in_orde": true
+  },
+  {
+   "bestand": "t-qc/framerate_drift/v00/clip.mkv",
+   "grootte": 3086359,
+   "afnemers": {
+    "F3": {
+     "uit_cache": false,
+     "gelezen_bytes": {
+      "ffprobe": 72375,
+      "ffmpeg": 3148497,
+      "kop": 4096,
+      "totaal": 3224968
+     },
+     "duur_s": 0.804
+    },
+    "F4": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    },
+    "F6": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    }
+   },
+   "ruw_bytes": 3224968,
+   "media_bytes": 3100728,
+   "herlezing_bytes": 14369,
+   "verhouding_ruw": 1.0449,
+   "verhouding_media": 1.0047,
+   "later_0_bytes": true,
+   "strikt": true,
+   "in_orde": true
+  },
+  {
+   "bestand": "t-qc/no_audio_track/no_audio_track-v00.mkv",
+   "grootte": 364315,
+   "afnemers": {
+    "F3": {
+     "uit_cache": false,
+     "gelezen_bytes": {
+      "ffprobe": 70327,
+      "kop": 4096,
+      "totaal": 74423
+     },
+     "duur_s": 0.201
+    },
+    "F4": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    },
+    "F6": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    }
+   },
+   "ruw_bytes": 74423,
+   "media_bytes": 12302,
+   "herlezing_bytes": -352013,
+   "verhouding_ruw": 0.2043,
+   "verhouding_media": 0.0338,
+   "later_0_bytes": true,
+   "strikt": true,
+   "in_orde": true
+  },
+  {
+   "bestand": "t-qc/silent_track/silent_track-v00.mkv",
+   "grootte": 356741,
+   "afnemers": {
+    "F3": {
+     "uit_cache": false,
+     "gelezen_bytes": {
+      "ffprobe": 74423,
+      "ffmpeg": 418879,
+      "kop": 4096,
+      "totaal": 497398
+     },
+     "duur_s": 0.404
+    },
+    "F4": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    },
+    "F6": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    }
+   },
+   "ruw_bytes": 497398,
+   "media_bytes": 373158,
+   "herlezing_bytes": 16417,
+   "verhouding_ruw": 1.3943,
+   "verhouding_media": 1.046,
+   "later_0_bytes": true,
+   "strikt": true,
+   "in_orde": true
+  },
+  {
+   "bestand": "t-qc/subtitle_language_mismatch/v00/clip.mkv",
+   "grootte": 3086359,
+   "afnemers": {
+    "F3": {
+     "uit_cache": false,
+     "gelezen_bytes": {
+      "ffprobe": 72375,
+      "ffmpeg": 3148497,
+      "kop": 4096,
+      "totaal": 3224968
+     },
+     "duur_s": 0.803
+    },
+    "F4": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    },
+    "F6": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    }
+   },
+   "ruw_bytes": 3224968,
+   "media_bytes": 3100728,
+   "herlezing_bytes": 14369,
+   "verhouding_ruw": 1.0449,
+   "verhouding_media": 1.0047,
+   "later_0_bytes": true,
+   "strikt": true,
+   "in_orde": true
+  },
+  {
+   "bestand": "t-qc/subtitle_offset/v00/clip.mkv",
+   "grootte": 3086359,
+   "afnemers": {
+    "F3": {
+     "uit_cache": false,
+     "gelezen_bytes": {
+      "ffprobe": 72375,
+      "ffmpeg": 3148505,
+      "kop": 4096,
+      "totaal": 3224976
+     },
+     "duur_s": 0.803
+    },
+    "F4": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    },
+    "F6": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    }
+   },
+   "ruw_bytes": 3224976,
+   "media_bytes": 3100736,
+   "herlezing_bytes": 14377,
+   "verhouding_ruw": 1.0449,
+   "verhouding_media": 1.0047,
+   "later_0_bytes": true,
+   "strikt": true,
+   "in_orde": true
+  },
+  {
+   "bestand": "t-qc/wrong_version/v00/clip.mkv",
+   "grootte": 3086359,
+   "afnemers": {
+    "F3": {
+     "uit_cache": false,
+     "gelezen_bytes": {
+      "ffprobe": 72389,
+      "ffmpeg": 3148511,
+      "kop": 4096,
+      "totaal": 3224996
+     },
+     "duur_s": 0.804
+    },
+    "F4": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    },
+    "F6": {
+     "uit_cache": true,
+     "gelezen_bytes": {
+      "totaal": 0
+     },
+     "duur_s": 0.0
+    }
+   },
+   "ruw_bytes": 3224996,
+   "media_bytes": 3100756,
+   "herlezing_bytes": 14397,
+   "verhouding_ruw": 1.0449,
+   "verhouding_media": 1.0047,
+   "later_0_bytes": true,
+   "strikt": true,
+   "in_orde": true
+  }
+ ],
+ "cache_invoeren": 32
+}

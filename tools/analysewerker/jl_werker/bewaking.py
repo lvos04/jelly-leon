@@ -19,7 +19,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import opdrachten
+from . import bestandspas, opdrachten
 
 MAX_BERICHT = 1024 * 1024
 KOP = struct.Struct(">I")
@@ -114,6 +114,10 @@ def stop_groep(proces: subprocess.Popen, behalve: set[int] = frozenset(), wacht:
         time.sleep(0.02)
 
 
+class Gepauzeerd(Exception):  # noqa: N818 - Nederlandse naam, zoals de rest van de werker
+    """De werker staat op pauze: geen nieuwe tool."""
+
+
 class Taken:
     """De lopende gereedschappen, elk in een eigen sessie en procesgroep, met een argumentenlijst en zonder shell."""
 
@@ -127,16 +131,34 @@ class Taken:
         with self._slot:
             return set(self._lopend)
 
-    def voer_uit(self, tool: str, argumenten: list[str]) -> dict:
-        opdracht = opdrachten.bouw_opdracht(tool, *argumenten)
+    def start(self, opdracht: list[str], pass_fds: tuple[int, ...] = (), stderr: int = subprocess.PIPE) -> subprocess.Popen:
+        """Start in een eigen sessie en procesgroep; tijdens een pauze geweigerd (Gepauzeerd). Altijd afsluiten met einde()."""
         with self._slot:
             if self.gepauzeerd:
-                return {"fout": "worker_unavailable"}
+                raise Gepauzeerd
             proces = subprocess.Popen(
-                opdracht, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                start_new_session=True, close_fds=True, env=opdrachten.OMGEVING,
+                opdracht, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=stderr,
+                start_new_session=True, close_fds=True, pass_fds=pass_fds, env=opdrachten.OMGEVING,
             )
             self._lopend[proces.pid] = proces
+        return proces
+
+    def stop(self, proces: subprocess.Popen) -> None:
+        stop_groep(proces, self.pids())
+
+    def einde(self, proces: subprocess.Popen) -> None:
+        if proces.poll() is None:
+            self.stop(proces)
+        proces.wait()
+        with self._slot:
+            self._lopend.pop(proces.pid, None)
+
+    def voer_uit(self, tool: str, argumenten: list[str]) -> dict:
+        opdracht = opdrachten.bouw_opdracht(tool, *argumenten)
+        try:
+            proces = self.start(opdracht, stderr=subprocess.DEVNULL)
+        except Gepauzeerd:
+            return {"fout": "worker_unavailable"}
         try:
             gelezen = 0
             while blok := proces.stdout.read(65536):
@@ -144,9 +166,21 @@ class Taken:
             code = proces.wait()
         finally:
             proces.stdout.close()
-            with self._slot:
-                self._lopend.pop(proces.pid, None)
+            self.einde(proces)
         return {"klaar": {"exitcode": code, "uitvoer_bytes": gelezen}}
+
+    def bestandspas(self, verzoek: dict) -> dict:
+        try:
+            return {"klaar": bestandspas.voer_uit(self, verzoek)}
+        except Gepauzeerd:
+            return {"fout": "worker_unavailable"}
+        except bestandspas.PasFout as fout:
+            antwoord = {"fout": fout.code}
+            if fout.reden:
+                antwoord["reden"] = fout.reden
+            if fout.code.startswith("media_"):
+                antwoord["sleutel"] = bestandspas.sleutel(verzoek["bron"])  # voor de leesfoutonderbreker; nooit het pad
+            return antwoord
 
     def sein(self, sein: int, gepauzeerd: bool) -> int:
         with self._slot:
@@ -189,6 +223,12 @@ def antwoord(verzoek: object, taken: Taken) -> dict:
                 return {"fout": "validation_error"}
             except OSError:
                 return {"fout": "dependency_unavailable"}
+        case {"taak": "bestandspas", "bron": str(bron), "afnemer": str(afnemer), **rest} if (
+            set(rest) <= {"audiospoor"} and afnemer in bestandspas.AFNEMERS and bron.startswith("/") and "\0" not in bron
+            and type(rest.get("audiospoor", 0)) is int and 0 <= rest.get("audiospoor", 0) < 16 and invoer_toegestaan(bron)
+        ):
+            # Geen uitvoerveld: de cachemap ligt vast en ffmpeg schrijft alleen naar pijpen en -f null.
+            return taken.bestandspas(verzoek)
         case {"taak": "pauzeer"} if len(verzoek) == 1:
             return {"stand": "gepauzeerd", "groepen": taken.sein(signal.SIGSTOP, True)}
         case {"taak": "hervat"} if len(verzoek) == 1:

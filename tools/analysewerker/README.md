@@ -30,9 +30,22 @@ Elk bericht is 4 bytes lengte (big-endian) en daarna JSON, in beide richtingen h
 | `{"taak":"versies"}` | `versies`, of `{"fout":"dependency_unavailable"}` |
 | `{"taak":"gereedschap","tool":…,"argumenten":[…]}` (vormen uit `opdrachten.bouw_opdracht`, hooguit 16 argumenten; een absoluut pad alleen onder `/media`, `/cache/jelly-leon` of `/config/data/jelly-leon`, ook na koppelingen) | `{"klaar":{"exitcode":…,"uitvoer_bytes":…}}`; tijdens een pauze `{"fout":"worker_unavailable"}` |
 | `{"taak":"pauzeer"}` / `{"taak":"hervat"}` (idempotent, SIGSTOP/SIGCONT op elke toolgroep) | `{"stand":"gepauzeerd"\|"klaar","groepen":…}` |
+| `{"taak":"bestandspas","bron":…,"afnemer":"F3"\|"F4"\|"F6"}` (optioneel `"audiospoor"`: 0 tot en met 15; de bron absoluut en onder de toegestane mappen) | `{"klaar":{"sleutel":…,"afnemer":…,"uit_cache":…,"bestandsgrootte":…,"gelezen_bytes":{…,"totaal":…},"duur_s":…}}`, of een vaste fout met code (zie Bestandspas) |
 | `{"taak":"stop"}` | `{"stand":"stopt"}`; de dienst stopt zijn tools en eindigt |
 | Ongeldig bericht, extra veld, onbekende taak of vorm | `{"fout":"validation_error"}` en de verbinding sluit |
 | Bericht groter dan 1 MiB | `{"fout":"payload_too_large"}` en de verbinding sluit |
+
+## Bestandspas
+
+`jl_werker.bestandspas` (S-G1-34, ADR-0017 punt 4) maakt de audiokenmerken voor F3, F4 en F6 in één leespas: eerst een ffprobe voor de sporenlijst (index, soort, codec, taal), dan één ffmpeg die het audiospoor één keer decodeert en splitst naar een 16 kHz-pcm op `pipe:1` (de werker maakt daar zelf de spraakkaart van met webrtcvad, 30 ms per frame), chromaprint op een eigen pijp, en silencedetect, astats en ebur128 naar `-f null -`; tekstondertitels (hooguit 8) gaan als ASS naar verdere pijpen en worden cues. ffmpeg schrijft nergens anders heen; `ffsubsync --serialize-speech` blijft verboden. Het beeld is alleen een uitbreidingspunt (`opdrachten.bouw_bestandspas`).
+
+De featurecache staat onder `/cache/jelly-leon/bestandspas/<sha256 van het pad>.json` (map 0700, bestand 0600) met de vingerafdruk grootte, mtime (ns) en een sha256 over de eerste 4 KiB, en alleen kenmerken: geen titel, geen pad, geen gebruikersgegeven. De cache is weggooibaar: een ontbrekende, beschadigde of verouderde invoer is opnieuw rekenen. Een treffer kost alleen `stat` (0 bytes van de media). Verandert het bestand tijdens de pas, dan is het antwoord `media_changed` en komt er geen invoer. De gelezen bytes komen per tool uit `/proc/<pid>/io` (rchar) via `jl_werker/meter.py` en staan in het antwoord.
+
+Fouten: `validation_error` (ook `reden` `uitvoer_in_mediamap` als de cache onder `/media` zou komen), `not_found`, `media_read_failed`, `media_decode_failed` (`reden`: `sporen_onleesbaar`, `decodeerfout`, `geen_audio_gedecodeerd`, `geen_voortgang` na 120 s zonder voortgang, `tool_gestopt`), `media_changed`, `storage_unavailable`, `dependency_unavailable` en `worker_unavailable` (pauze). Een mediafout draagt de `sleutel`, nooit het pad.
+
+In de plugin vragen modules de kenmerken op bij `Core/Kenmerken/Bestandskenmerken.cs`: die leest alleen de cache en `stat` van het mediabestand, en geeft bij een ontbrekende of verouderde invoer `nog_niet_beschikbaar` en een aanvraag in `BestandspasWachtrij` (de planner van S-G1-36 neemt die af). De dienst start zelf nooit een tool; de analyzer staat procesaanroepen alleen in `Core.Werker` toe.
+
+De meting `tools/jelly-leon/e2e/bestandspas_meting.py` (opties in `--help`) laat F3, F4 en F6 elk bestand van een corpus opvragen en toetst de gelezen bytes tegen 1,1 × de grootte, met de negatieve proeven en de sha256 van het corpus voor en na. Lokaal achter het stackslot: `flock .lokaal/stack.lock nice -n 10 python3 tools/jelly-leon/e2e/bestandspas_meting.py --image IMAGE --corpus TESTSET --werkmap MAP --rapport RAPPORT`; in CI met `--synthetisch`.
 
 De herhaalproef `tools/jelly-leon/e2e/werker_herhaal.py` (opties in `--help`) stopt de dienst herhaald hard terwijl een tool loopt en meet de hersteltijd, wezen en zombies.
 
