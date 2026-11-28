@@ -331,14 +331,22 @@ public class HttpLaagTests
     }
 
     /// <summary>
-    /// Besluit punt 2: de lijst met transportklassen is leeg (de plugin heeft er nu geen nodig). Een netwerkclient is dus in
-    /// elke namespace JL0001, ook in Core.MediaGuard (waar de toekomstige vervoerder komt), Core.Storage en Core.Secrets. Een
-    /// klasse komt pas op de lijst met een eigen ADR en een test dat zij loopback, het eigen serveradres en link-local weigert.
+    /// Besluit punt 2: de lijst met transportklassen bevat alleen de werkersocket (ADR-0038, een unix-socket op een pad). Elke
+    /// andere netwerkclient is in elke namespace JL0001, ook in Core.MediaGuard (waar de toekomstige vervoerder komt),
+    /// Core.Storage, Core.Secrets en naast de werkersocket in Core.Werker. Een klasse komt pas op de lijst met een eigen ADR en
+    /// een test dat zij loopback, het eigen serveradres en link-local weigert.
     /// </summary>
     [Fact]
-    public async Task Netwerk_TransportlijstIsLeegEnElkeClientIsOveralJL0001()
+    public async Task Netwerk_TransportlijstIsAlleenDeWerkersocketEnElkeAndereClientIsOveralJL0001()
     {
-        Assert.Empty(Jellyfin.Plugin.JellyLeon.Analyzers.Regels.NetwerkKlassen);
+        Assert.Equal(new[] { "Jellyfin.Plugin.JellyLeon.Core.Werker.WerkerSocket" }, Jellyfin.Plugin.JellyLeon.Analyzers.Regels.NetwerkKlassen.ToArray());
+        var werkersocket = AnalyzerHarnas.Klasse("Jellyfin.Plugin.JellyLeon.Core.Werker", "WerkerSocket", """
+            public void M()
+            {
+                using var s = new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.Unix, System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Unspecified);
+            }
+            """);
+        Assert.Empty(await AnalyzerHarnas.AnalyseerAsync(werkersocket, null, TestContext.Current.CancellationToken));
 
         foreach (var ruimte in new[] { Modules + ".Proef", "Jellyfin.Plugin.JellyLeon.Core.MediaGuard", "Jellyfin.Plugin.JellyLeon.Core.Storage", "Jellyfin.Plugin.JellyLeon.Core.Secrets", "Jellyfin.Plugin.JellyLeon.Core.Werker" })
         {

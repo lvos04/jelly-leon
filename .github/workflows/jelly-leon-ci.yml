@@ -298,6 +298,14 @@ jobs:
       - name: Offline tool-smoketest als 568 en SBOM met licentie-inventaris uit de image
         run: bash tools/analysewerker/imageproef.sh jelly-leon:ci "$RUNNER_TEMP/analysewerker"
 
+      # B03-018 (ADR-0038): werkerbewaker en socket. Stopt de werkerdienst hard terwijl een tool loopt en eist herstel
+      # binnen 10 s, geen wees en geen zombie; daarbij de weigeringen en de start als Custom User. Het volledige aantal
+      # herhalingen staat in docs/platform-v2/test-evidence/.
+      - name: Herhaalproef werkerbewaker en socket (B03-018)
+        run: >
+          python3 tools/jelly-leon/e2e/werker_herhaal.py --image jelly-leon:ci --herhalingen 10
+          --werkmap "$RUNNER_TEMP" --rapport "$RUNNER_TEMP/werker-herhaal.json"
+
       - name: Levenscyclustest (lege opslag, healthy, elk proces en healthcheck 568 zonder rechten, herkomst web, herstart, Custom User, weigeringen)
         env:
           WEB_REF: ${{ steps.web.outputs.commit }}
@@ -385,6 +393,7 @@ jobs:
             ${{ runner.temp }}/pluginproef-jelly-leon.json
             ${{ runner.temp }}/similar-image.json
             ${{ runner.temp }}/startupfilter-spike-jelly-leon.json
+            ${{ runner.temp }}/werker-herhaal.json
 
   stock-client-e2e:
     name: Stock-client-smoketest (simulator, geen echte apparaten)

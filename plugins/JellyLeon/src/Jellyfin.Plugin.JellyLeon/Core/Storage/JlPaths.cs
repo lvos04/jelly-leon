@@ -15,7 +15,8 @@ internal sealed class JlPaths
     /// <summary>Zoveel symbolische koppelingen volgt het pad hooguit (zoals de kernel); daarboven is het geen eigen plek.</summary>
     private const int MaxKoppelingen = 40;
 
-    private const string RunWortel = "/run/jelly-leon";
+    /// <summary>De vaste map van de werkersocket (B03-018): de start van de container maakt haar als root (0700, eigenaar 568).</summary>
+    internal const string RunWortel = "/run/jelly-leon";
 
     public JlPaths(string dataPath, string cachePath)
         : this(dataPath, cachePath, OperatingSystem.IsLinux() ? File.ReadLines("/proc/self/mountinfo") : [])
@@ -60,9 +61,6 @@ internal sealed class JlPaths
     public string CoreDb => Path.Combine(DataRoot, "core", "core.db");
 
     public string KinderprofielenDb => Path.Combine(DataRoot, "core", "kinderprofielen.db");
-
-    /// <summary>Map van de unix-socket van de analysewerker: /run/jelly-leon als die bestaat, anders onder de cache.</summary>
-    public string RunDir => Directory.Exists(RunWortel) ? RunWortel : Path.Combine(CacheRoot, "run");
 
     public string ModuleDir(string slug) => Path.Combine(DataRoot, slug);
 
@@ -331,6 +329,43 @@ internal sealed class JlPaths
         {
             throw new UnauthorizedAccessException("Een opslagbestand van Jelly Leon is niet van de eigen gebruiker; start geweigerd.");
         }
+    }
+
+    /// <summary>
+    /// Is <paramref name="pad"/> een veilige socketmap voor de analysewerker? Null als ja, anders een vast woord (nooit een pad):
+    /// <c>run_map_ontbreekt</c>, <c>run_map_ongeldig</c> (koppeling of geen map), <c>run_map_rechten</c> (niet precies 0700)
+    /// of <c>run_map_eigenaar</c> (niet van de procesgebruiker; dezelfde eigendomsproef als bij de opslagmappen). Geen
+    /// terugval naar een andere map en geen reparatie: zonder deze map start de werker niet.
+    /// </summary>
+    internal static string? RunMapFout(string pad)
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return "run_map_ontbreekt";
+        }
+
+        var info = new DirectoryInfo(pad);
+        if (info.LinkTarget is not null || (!info.Exists && File.Exists(pad)))
+        {
+            return "run_map_ongeldig";
+        }
+
+        if (!info.Exists)
+        {
+            return "run_map_ontbreekt";
+        }
+
+        var modus = File.GetUnixFileMode(pad);
+        try
+        {
+            File.SetUnixFileMode(pad, modus);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return "run_map_eigenaar";
+        }
+
+        return modus == (UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute) ? null : "run_map_rechten";
     }
 
     /// <summary>Controleert de geopende bestandsnaam en modus vóór de eerste schrijf- of leeshandeling.</summary>

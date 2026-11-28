@@ -1016,11 +1016,12 @@ internal static class Regels
     public static readonly ImmutableArray<string> NetwerkTypen = ImmutableArray.Create("System.Net.WebClient", "System.Net.WebRequest");
 
     /// <summary>
-    /// De transportklassen die een netwerkclient mogen gebruiken (volledige naam). Leeg: de plugin heeft er nu geen nodig.
-    /// Een klasse komt er alleen op met een eigen ADR, en moet bij het draaien loopback, het eigen serveradres en link-local
-    /// weigeren (ook na het oplossen van de naam en na een omleiding), met een test daarop (ADR-0032, kop "HTTP-laag en netwerk").
+    /// De transportklassen die een netwerkclient mogen gebruiken (volledige naam). Een klasse komt er alleen op met een eigen
+    /// ADR, en moet bij het draaien loopback, het eigen serveradres en link-local weigeren (ook na het oplossen van de naam en
+    /// na een omleiding), met een test daarop (ADR-0032, kop "HTTP-laag en netwerk"). Nu alleen de werkersocket (ADR-0038):
+    /// uitsluitend een unix-socket op een pad, met een controle van de gebruiker aan de andere kant; geen adres of poort.
     /// </summary>
-    public static readonly ImmutableArray<string> NetwerkKlassen = ImmutableArray<string>.Empty;
+    public static readonly ImmutableArray<string> NetwerkKlassen = ImmutableArray.Create(PluginNamespace + ".Core.Werker.WerkerSocket");
 
     /// <summary>Waar als de namespace of de assembly bij de server-ABI hoort (niet de eigen plugin).</summary>
     public static bool IsServerAbi(string ruimte, string? assembly) =>

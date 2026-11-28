@@ -1,4 +1,4 @@
-"""Eén JSON-object per regel. Elke aanvaarde regel krijgt één antwoord."""
+"""Zonder argument: één JSON-object per regel op stdin/stdout. `stam` en `dienst`: de socketwerker (bewaking.py)."""
 
 import json
 import os
@@ -6,6 +6,7 @@ import subprocess
 import sys
 from typing import BinaryIO, TextIO
 
+from . import bewaking
 from .opdrachten import versies
 
 MAX_BERICHT = 1024 * 1024
@@ -35,10 +36,18 @@ def bedien(invoer: BinaryIO, uitvoer: TextIO) -> None:
         print(json.dumps(antwoord), file=uitvoer, flush=True)
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
     if (os.geteuid(), os.getegid()) != (568, 568):
         print("De analysewerker vereist gebruiker en groep 568.", file=sys.stderr)
         return 1
+    if argv == ["stam"]:
+        return bewaking.main_stam()
+    if argv == ["dienst"]:
+        return bewaking.main_dienst()
+    if argv:
+        print("Gebruik: python -IB -m jl_werker [stam|dienst]", file=sys.stderr)
+        return 2
     bedien(sys.stdin.buffer, sys.stdout)
     return 0
 

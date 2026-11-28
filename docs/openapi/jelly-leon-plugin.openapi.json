@@ -6505,10 +6505,12 @@
             ]
           },
           "werker": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^[a-z_]{1,40}$"
           },
           "werker_reden": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^[a-z_]{1,40}$"
           },
           "leesfouten": {
             "type": "object",

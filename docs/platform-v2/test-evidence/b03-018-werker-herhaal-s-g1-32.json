@@ -1,0 +1,860 @@
+{
+  "stap": "S-G1-32",
+  "eis": "B03-018",
+  "image": "jelly-leon:sg132-werkerproef",
+  "herhalingen": 100,
+  "grens_hersteltijd_s": 10.0,
+  "volledig": true,
+  "image_id": "sha256:4c2017f5737835969aa4bfbb1df723fd73933bc03642b796d2447758c8a43b05",
+  "zonder_module": {
+    "werker": "afwezig",
+    "werker_reden": "geen_module_met_jobs"
+  },
+  "klaar": {
+    "pong": true,
+    "map_modus": "0o700",
+    "map_uid": 568,
+    "socket_modus": "0o600",
+    "stam": true,
+    "dienst": true
+  },
+  "planner_klaar": {
+    "werker": "gepauzeerd",
+    "werker_reden": "pauze"
+  },
+  "weigeringen": {
+    "mib_plus_1": true,
+    "ongeldig": true,
+    "shellteken_letterlijk": true,
+    "onbekend_gereedschap": true,
+    "invoer_buiten_eigen_mappen": true,
+    "root": {
+      "geweigerd": true,
+      "hoe": "gesloten zonder antwoord"
+    }
+  },
+  "rondes": [
+    {
+      "ronde": 1,
+      "hersteltijd_s": 7.719,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 2,
+      "hersteltijd_s": 7.671,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 3,
+      "hersteltijd_s": 7.667,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 4,
+      "hersteltijd_s": 7.665,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 5,
+      "hersteltijd_s": 7.662,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 6,
+      "hersteltijd_s": 7.674,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 7,
+      "hersteltijd_s": 7.67,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 8,
+      "hersteltijd_s": 7.713,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 9,
+      "hersteltijd_s": 7.667,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 10,
+      "hersteltijd_s": 7.663,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 11,
+      "hersteltijd_s": 7.723,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 12,
+      "hersteltijd_s": 7.686,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 13,
+      "hersteltijd_s": 7.672,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 14,
+      "hersteltijd_s": 7.663,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 15,
+      "hersteltijd_s": 7.669,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 16,
+      "hersteltijd_s": 7.673,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 17,
+      "hersteltijd_s": 7.659,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 18,
+      "hersteltijd_s": 7.664,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 19,
+      "hersteltijd_s": 7.667,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 20,
+      "hersteltijd_s": 7.669,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 21,
+      "hersteltijd_s": 7.663,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 22,
+      "hersteltijd_s": 7.671,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 23,
+      "hersteltijd_s": 7.674,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 24,
+      "hersteltijd_s": 7.724,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 25,
+      "hersteltijd_s": 2.71,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 26,
+      "hersteltijd_s": 7.666,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 27,
+      "hersteltijd_s": 7.67,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 28,
+      "hersteltijd_s": 7.717,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 29,
+      "hersteltijd_s": 7.673,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 30,
+      "hersteltijd_s": 7.684,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 31,
+      "hersteltijd_s": 7.669,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 32,
+      "hersteltijd_s": 7.72,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 33,
+      "hersteltijd_s": 7.659,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 34,
+      "hersteltijd_s": 7.661,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 35,
+      "hersteltijd_s": 7.71,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 36,
+      "hersteltijd_s": 7.658,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 37,
+      "hersteltijd_s": 7.656,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 38,
+      "hersteltijd_s": 7.665,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 39,
+      "hersteltijd_s": 7.709,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 40,
+      "hersteltijd_s": 7.706,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 41,
+      "hersteltijd_s": 7.713,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 42,
+      "hersteltijd_s": 7.706,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 43,
+      "hersteltijd_s": 7.709,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 44,
+      "hersteltijd_s": 7.712,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 45,
+      "hersteltijd_s": 7.711,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 46,
+      "hersteltijd_s": 7.715,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 47,
+      "hersteltijd_s": 7.721,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 48,
+      "hersteltijd_s": 7.66,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 49,
+      "hersteltijd_s": 7.66,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 50,
+      "hersteltijd_s": 7.68,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 51,
+      "hersteltijd_s": 7.671,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 52,
+      "hersteltijd_s": 7.712,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 53,
+      "hersteltijd_s": 7.67,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 54,
+      "hersteltijd_s": 7.685,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 55,
+      "hersteltijd_s": 7.662,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 56,
+      "hersteltijd_s": 7.683,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 57,
+      "hersteltijd_s": 7.676,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 58,
+      "hersteltijd_s": 7.666,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 59,
+      "hersteltijd_s": 7.719,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 60,
+      "hersteltijd_s": 7.677,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 61,
+      "hersteltijd_s": 7.679,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 62,
+      "hersteltijd_s": 7.663,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 63,
+      "hersteltijd_s": 7.666,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 64,
+      "hersteltijd_s": 7.663,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 65,
+      "hersteltijd_s": 7.712,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 66,
+      "hersteltijd_s": 7.665,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 67,
+      "hersteltijd_s": 7.666,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 68,
+      "hersteltijd_s": 7.722,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 69,
+      "hersteltijd_s": 7.707,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 70,
+      "hersteltijd_s": 7.699,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 71,
+      "hersteltijd_s": 7.703,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 72,
+      "hersteltijd_s": 7.657,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 73,
+      "hersteltijd_s": 7.658,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 74,
+      "hersteltijd_s": 7.711,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 75,
+      "hersteltijd_s": 7.668,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 76,
+      "hersteltijd_s": 7.662,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 77,
+      "hersteltijd_s": 7.663,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 78,
+      "hersteltijd_s": 7.709,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 79,
+      "hersteltijd_s": 7.659,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 80,
+      "hersteltijd_s": 7.709,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 81,
+      "hersteltijd_s": 7.671,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 82,
+      "hersteltijd_s": 7.665,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 83,
+      "hersteltijd_s": 7.666,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 84,
+      "hersteltijd_s": 7.714,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 85,
+      "hersteltijd_s": 7.665,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 86,
+      "hersteltijd_s": 7.661,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 87,
+      "hersteltijd_s": 7.681,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 88,
+      "hersteltijd_s": 7.674,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 89,
+      "hersteltijd_s": 7.666,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 90,
+      "hersteltijd_s": 7.671,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 91,
+      "hersteltijd_s": 2.711,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 92,
+      "hersteltijd_s": 7.683,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 93,
+      "hersteltijd_s": 7.665,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 94,
+      "hersteltijd_s": 7.67,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 95,
+      "hersteltijd_s": 7.668,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 96,
+      "hersteltijd_s": 7.717,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 97,
+      "hersteltijd_s": 7.716,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 98,
+      "hersteltijd_s": 7.671,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 99,
+      "hersteltijd_s": 7.669,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    },
+    {
+      "ronde": 100,
+      "hersteltijd_s": 7.715,
+      "wezen": 0,
+      "zombies": 0,
+      "zombie_namen": [],
+      "in_orde": true
+    }
+  ],
+  "samenvatting": {
+    "rondes": 100,
+    "in_orde": 100,
+    "zonder_herstel": 0,
+    "boven_grens": 0,
+    "wezen": 0,
+    "zombies": 0,
+    "zonder_tool": 0,
+    "hersteltijd_s": {
+      "min": 2.71,
+      "mediaan": 7.671,
+      "max": 7.724
+    }
+  },
+  "planner_na": {
+    "werker": "gepauzeerd",
+    "werker_reden": "pauze"
+  },
+  "custom_user": {
+    "werker": "afwezig",
+    "werker_reden": "run_map_ontbreekt"
+  }
+}

@@ -107,8 +107,12 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<MediaGuardPoller>();
         serviceCollection.AddHostedService<OpslagDienst<MediaGuardPoller>>();
 
-        // De ene planner en de ene budgetbeslisser (B03-018, ADR-0035). Zonder werker draait er geen zwaar werk.
-        serviceCollection.TryAddSingleton<IWerker, GeenWerker>();
+        // De ene planner en de ene budgetbeslisser (B03-018, ADR-0035). De werkerbewaker (ADR-0038) start de werker alleen
+        // als een actieve module jobtypes heeft en /run/jelly-leon veilig is; anders draait er geen zwaar werk.
+        serviceCollection.AddSingleton<WerkerBewaker>();
+        serviceCollection.TryAddSingleton<IWerker>(sp => sp.GetRequiredService<WerkerBewaker>());
+        serviceCollection.AddSingleton<IHealthBron>(sp => sp.GetRequiredService<WerkerBewaker>());
+        serviceCollection.AddHostedService<OpslagDienst<WerkerBewaker>>();
         serviceCollection.TryAddSingleton<IOvernameProces>(sp => new OvernameProces(sp.GetRequiredService<JlPaths>().OvernameDir));
         serviceCollection.AddSingleton<Core.Overname.OvernameDienst>();
         serviceCollection.AddSingleton<ISessieBron, ServerSessies>();

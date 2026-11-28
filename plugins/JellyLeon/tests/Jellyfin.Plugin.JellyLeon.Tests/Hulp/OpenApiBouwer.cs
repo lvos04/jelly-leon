@@ -314,8 +314,8 @@ internal static partial class OpenApiBouwer
           "pauze_latentie_ms": { "type": "integer", "nullable": true, "minimum": 0 },
           "mediaguard": { "type": "string", "enum": ["onbekend", "ok", "geweigerd", "onbereikbaar"] },
           "media_mount": { "type": "string", "enum": ["alleen_lezen", "schrijfbaar", "onbekend"] },
-          "werker": { "type": "string" },
-          "werker_reden": { "type": "string" },
+          "werker": { "type": "string", "pattern": "^[a-z_]{1,40}$" },
+          "werker_reden": { "type": "string", "pattern": "^[a-z_]{1,40}$" },
           "leesfouten": {
             "type": "object", "additionalProperties": false, "required": ["open", "bestanden", "drempel", "venster_minuten"],
             "properties": {

@@ -105,13 +105,13 @@ public sealed class ConnectorTests : IDisposable
         Assert.Equal("healthy", Check(devices, "worker")["status"]!.GetValue<string>());
         Assert.Equal("healthy", Check(devices, "module.devices")["status"]!.GetValue<string>());
 
-        // Quality heeft een jobtype; zonder werkerbewaker is de werker onbekend.
+        // Quality heeft een jobtype; zonder socketmap (/run/jelly-leon) start de bewaker niets: de werker is onbekend.
         _h.Schakelaars.Zet("quality", true);
         var quality = await _h.RoepHub("connector.health", Token);
         var werker = Check(quality, "worker");
         Assert.Equal("unknown", werker["status"]!.GetValue<string>());
         Assert.True(werker["detail"]!["nodig"]!.GetValue<bool>());
-        Assert.Equal("werker_niet_beschikbaar", werker["detail"]!["reden"]!.GetValue<string>());
+        Assert.Equal("run_map_ontbreekt", werker["detail"]!["reden"]!.GetValue<string>());
         Assert.Equal("unknown", quality.Json!["status"]!.GetValue<string>());
 
         // Een schrijfbare mediamap is een afwijking (media hoort alleen-lezen gekoppeld te zijn).

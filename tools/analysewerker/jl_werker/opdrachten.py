@@ -7,6 +7,7 @@ from pathlib import Path
 FFMPEG_MAP = Path("/usr/lib/jellyfin-ffmpeg")
 PYTHON = Path("/opt/jelly-leon/python/bin/python3")
 VERSIEOPTIES = {"python": "--version", "ffmpeg": "-version", "ffprobe": "-version", "ffsubsync": "--version"}
+OMGEVING = {"PATH": f"{FFMPEG_MAP}:/usr/bin:/bin", "LC_ALL": "C", "OPENBLAS_NUM_THREADS": "1"}
 
 
 def bouw_opdracht(tool: str, *argumenten: str) -> list[str]:
@@ -38,7 +39,7 @@ def versies() -> dict[str, str]:
             bouw_opdracht(tool, optie),
             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
             check=True, timeout=15, start_new_session=True,
-            env={"PATH": f"{FFMPEG_MAP}:/usr/bin:/bin", "LC_ALL": "C", "OPENBLAS_NUM_THREADS": "1"},
+            env=OMGEVING,
         )
         # FFmpeg en FFprobe tonen na hun versienummer ook bouwopties en bibliotheken.
         banner = proces.stdout.splitlines()

@@ -380,9 +380,9 @@ public sealed class PlannerTests : IDisposable
     }
 
     [Fact]
-    public void BatchPlanner_StandaardregistratieHeeftGeenWerkerEnStaatStil()
+    public void BatchPlanner_StandaardregistratieHeeftDeBewakerZonderWerkerEnStaatStil()
     {
-        Assert.IsType<GeenWerker>(_h.Dienst<IWerker>());
+        Assert.IsType<WerkerBewaker>(_h.Dienst<IWerker>());
         var planner = _h.Dienst<BatchPlanner>();
         Assert.False(planner.Mag(Kostenklasse.Zwaar));
         Assert.False(planner.Mag(Kostenklasse.Zwaar, beheerderNu: true));
@@ -393,7 +393,7 @@ public sealed class PlannerTests : IDisposable
         Assert.False(status["zwaar_toegestaan"]!.GetValue<bool>());
         Assert.Contains("werker_niet_beschikbaar", status["redenen"]!.AsArray().Select(r => r!.GetValue<string>()));
         Assert.Equal("afwezig", status["werker"]!.GetValue<string>());
-        Assert.Equal("werker_niet_beschikbaar", status["werker_reden"]!.GetValue<string>());
+        Assert.Equal("geen_module_met_jobs", status["werker_reden"]!.GetValue<string>());
         Assert.Equal("onbekend", status["mediaguard"]!.GetValue<string>());
         Assert.Equal("onbekend", status["budget"]!["topologie"]!.GetValue<string>());
         Assert.Equal("geen", status["budget"]!["batch_node"]!.GetValue<string>());

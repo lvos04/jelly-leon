@@ -226,6 +226,8 @@ public class PluginGrensTests
                 "Jellyfin.Plugin.JellyLeon.Core.Werker.IWerker",
                 "Jellyfin.Plugin.JellyLeon.Core.Werker.OvernameProces",
                 "Jellyfin.Plugin.JellyLeon.Core.Werker.ProcesUitkomst",
+                "Jellyfin.Plugin.JellyLeon.Core.Werker.WerkerBewaker",
+                "Jellyfin.Plugin.JellyLeon.Core.Werker.WerkerSocket",
             },
             typen);
     }

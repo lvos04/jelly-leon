@@ -41,6 +41,7 @@
 set -eu
 
 APP_UID=568
+RUN_DIR=/run/jelly-leon
 APP_GID=568
 DATA_DIR="${JELLYFIN_DATA_DIR:-/config}"
 CACHE_DIR="${JELLYFIN_CACHE_DIR:-/cache}"
@@ -521,6 +522,16 @@ if [ "$groups" != "$APP_GID" ]; then
   log "GPU-apparaten gevonden; aanvullende groepen: $groups"
 else
   log "geen /dev/dri-apparaten: transcoderen alleen via CPU (hardwareversnelling uit)"
+fi
+
+# Socketmap van de analysewerker (B03-018, ADR-0038): alleen hier, als root, 0700 en van de app-gebruiker. Een koppeling of
+# ander bestand op die plek eerst weg. Met Custom User (of als dit mislukt) ontbreekt de map: de werker start dan niet en de
+# check "worker" zegt waarom (run_map_ontbreekt); de server start wel.
+if [ -L "$RUN_DIR" ] || { [ -e "$RUN_DIR" ] && [ ! -d "$RUN_DIR" ]; }; then
+  rm -f -- "$RUN_DIR"
+fi
+if ! install -d -o "$APP_UID" -g "$APP_GID" -m 0700 -- "$RUN_DIR"; then
+  log "waarschuwing: $RUN_DIR kon niet worden aangemaakt; de analysewerker start niet (check worker: run_map_ontbreekt)"
 fi
 
 # Tweede fase: hetzelfde script als 568 zonder capabilities; dat werkt de pluginmap bij en start Jellyfin.

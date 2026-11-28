@@ -55,3 +55,8 @@
 
 JLT-66 (belasting), JLT-36 (pauze ≤ 5 s), JLT-44 (lanekeuze, sessiesleutel, terugval), JLT-45 (MediaGuard-budget alleen
 lezen), JLT-49/JLT-69 (NAS, *Geblokkeerd*).
+
+- 2026-11-28, S-G1-32 (JLT-68): werkerbewaker en socket volgens ADR-0038. Open punten uit ADR-0035 die daarmee dicht zijn:
+  "Werker" (bewaker, kindproces, socket, health-ping), de vaste woorden voor `werker` en `werker_reden`, de grens van een
+  kindproces (kop "Grens") en idempotent pauzeren aan de werkerkant. Herhaalproef en tests: zie ADR-0038. Echte NAS NIET
+  GEVALIDEERD.
