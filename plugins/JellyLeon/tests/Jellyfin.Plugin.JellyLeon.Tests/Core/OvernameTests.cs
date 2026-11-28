@@ -297,7 +297,21 @@ public sealed class OvernameTests : IDisposable
         Assert.Null(gestopt.Exitcode);
         Assert.True(klok.Elapsed < TimeSpan.FromSeconds(30));
         var kind = int.Parse((await File.ReadAllTextAsync(Path.Combine(werkmap, "kind.txt"), TestContext.Current.CancellationToken)).Trim(), System.Globalization.CultureInfo.InvariantCulture);
-        Assert.True(SpinWait.SpinUntil(() => !Directory.Exists("/proc/" + kind), TimeSpan.FromSeconds(10)), "het kindproces leeft nog");
+        Assert.True(SpinWait.SpinUntil(() => Dood(kind), TimeSpan.FromSeconds(10)), "het kindproces leeft nog");
+    }
+
+    // Zonder init die wezen opruimt (CI-runner) blijft een gedood kind als zombie in /proc staan; dat telt als gestopt.
+    private static bool Dood(int pid)
+    {
+        try
+        {
+            var stat = File.ReadAllText("/proc/" + pid + "/stat");
+            return stat[(stat.LastIndexOf(')') + 2)..].StartsWith('Z');
+        }
+        catch (Exception fout) when (fout is IOException or UnauthorizedAccessException)
+        {
+            return true;
+        }
     }
 
     private async Task Instellen(bool sleutels = true)
