@@ -21,7 +21,7 @@ internal sealed class ModuleGegevensbeheer
     private readonly Lazy<IdempotencyStore> _herhalingen;
 
     public ModuleGegevensbeheer(JlDatabase db, JlPaths paden, string slug, SecretStore geheimen, ModuleTabel[] tabellen,
-        Action<SqliteConnection, DateTimeOffset>? voorExport)
+        Action<SqliteConnection, DateTimeOffset>? voorExport, string[] zonderExportWissen)
     {
         _db = db;
         Slug = slug;
@@ -31,6 +31,7 @@ internal sealed class ModuleGegevensbeheer
             LazyThreadSafetyMode.PublicationOnly);
         Tabellen = [new("instellingen", "id", "bewaar_dagen", "versie"), .. tabellen];
         VoorExport = voorExport;
+        ZonderExportWissen = zonderExportWissen;
     }
 
     public string Slug { get; }
@@ -38,6 +39,9 @@ internal sealed class ModuleGegevensbeheer
     public IReadOnlyList<ModuleTabel> Tabellen { get; }
 
     internal Action<SqliteConnection, DateTimeOffset>? VoorExport { get; }
+
+    /// <summary>Tabellen die nooit in de beheerexport staan (zoals een interactielog) maar bij de beheerwis wel leeg gaan.</summary>
+    internal IReadOnlyList<string> ZonderExportWissen { get; }
 
     public string ExportGebruiker(string waarde) => _geheimen.OpaakId("export-" + Slug, waarde);
 

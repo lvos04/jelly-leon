@@ -295,6 +295,39 @@ public sealed class RecommendationsOpslagTests : IDisposable
         Assert.True((bool)goed.Json!["first"]!);
     }
 
+    // R-VEILIG-1: de beheerexport bevat het exportpseudoniem; vergeten en UserDeleted ruimen hem op (zoals Devices en Quality).
+    [Fact]
+    public async Task Vergeten_WistBeheerexportMetPseudoniemVanDeGebruiker()
+    {
+        Vul(_ik);
+        _h.Sessies.Wie = new SessieIdentiteit(_ander, true, false);
+        Assert.Equal(200, (await _h.Roep("recommendations.export")).Status);
+        var pad = Path.Combine(_h.Dienst<JlPaths>().ModuleDir(RecommendationsModule.ModuleSlug), "beheerexport.json");
+        Assert.True(File.Exists(pad));
+
+        Module.Vergeet(_ik);
+
+        Assert.False(File.Exists(pad));
+        Assert.Equal(0, Module.TelGebruiker(_ik));
+    }
+
+    [Fact]
+    public async Task Beheerwis_WistOokDeInteractielog()
+    {
+        Vul(_ik);
+        _h.Sessies.Wie = new SessieIdentiteit(_ander, true, false);
+        Assert.Equal(200, (await _h.Roep("recommendations.export")).Status);
+        var export = Path.Combine(_h.Dienst<JlPaths>().ModuleDir(RecommendationsModule.ModuleSlug), "beheerexport.json");
+        Assert.DoesNotContain("rec_interaction", await File.ReadAllTextAsync(export, TestContext.Current.CancellationToken), StringComparison.Ordinal);
+        var sha = Convert.ToHexStringLower(SHA256.HashData(await File.ReadAllBytesAsync(export, TestContext.Current.CancellationToken)));
+
+        var wis = await _h.Roep("recommendations.purge", new JsonObject { ["export_sha256"] = sha }.ToJsonString(), ["Idempotency-Key: " + Guid.NewGuid()], query: "dry_run=false");
+
+        Assert.Equal(200, wis.Status);
+        Assert.Equal(0, Getal(DbPad, "SELECT COUNT(*) FROM rec_feedback"));
+        Assert.Equal(0, Getal(DbPad, "SELECT COUNT(*) FROM rec_interaction"));
+    }
+
     private (ProviderOrderService Dienst, Guid Bibliotheek, CollectionFolder Map) Proefmap(TypeOptions[] typen)
     {
         CollectionFolder.XmlSerializer ??= Mock.Of<IXmlSerializer>();

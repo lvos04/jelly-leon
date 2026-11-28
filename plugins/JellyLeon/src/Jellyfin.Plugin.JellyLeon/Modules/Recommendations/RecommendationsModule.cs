@@ -60,7 +60,8 @@ internal sealed partial class RecommendationsModule : ModuleBasis
                 new("rec_feedback", "gebruiker", "item", "soort", "presentatie", "providers", "gemaakt", "wees_sinds"),
                 new("rec_onboarding", "gebruiker", "soort", "waarde", "presentatie", "providers", "gemaakt", "wees_sinds"),
                 new("rec_config_backup", "bibliotheek", "type", "opties", "gemaakt"),
-            ])
+            ],
+            zonderExportWissen: ["rec_interaction"])
     {
         _paden = paden;
         _geheimen = geheimen;
@@ -102,19 +103,15 @@ internal sealed partial class RecommendationsModule : ModuleBasis
 
     public IReadOnlyDictionary<string, int> Vergeet(Guid gebruiker)
     {
-        var account = Id(gebruiker);
         var aantallen = new SortedDictionary<string, int>(StringComparer.Ordinal);
         if (Db.Bestaat)
         {
-            Db.Transactioneel(v =>
+            // Zoals Devices en Quality: ook in kopieën, en een beheerexport met het pseudoniem van deze gebruiker verdwijnt.
+            // Eén transactie per tabel; een onderbroken vergeten maakt een herhaling gewoon af.
+            foreach (var tabel in _gebruikersTabellen)
             {
-                foreach (var tabel in _gebruikersTabellen)
-                {
-                    var sql = "DELETE FROM " + tabel + " WHERE gebruiker=$g";
-                    aantallen[tabel] = JlDatabase.Voer(v, sql, ("$g", account));
-                    Db.OntkoppelInKopieen(tabel, sql, account);
-                }
-            });
+                aantallen[tabel] = Db.VerwijderModuleGebruiker(Gegevensbeheer, gebruiker, tabel, "DELETE FROM " + tabel + " WHERE gebruiker=$g");
+            }
         }
 
         var cache = CachePad(gebruiker);

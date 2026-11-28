@@ -129,6 +129,12 @@ internal sealed partial class JlDatabase
                     throw Fouten.Conflict("purge_conflict");
                 }
             }
+
+            // Buiten de export en de telling: deze tabellen komen nooit in een export, dus er valt niets te vergelijken.
+            foreach (var tabel in module.ZonderExportWissen)
+            {
+                Voer(v, "DELETE FROM main." + tabel);
+            }
         }
 
         transactie.Commit();

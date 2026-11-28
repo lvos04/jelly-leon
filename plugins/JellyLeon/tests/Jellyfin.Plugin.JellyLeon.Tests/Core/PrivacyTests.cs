@@ -18,6 +18,7 @@ using Jellyfin.Plugin.JellyLeon.Core.Privacy;
 using Jellyfin.Plugin.JellyLeon.Core.Storage;
 using Jellyfin.Plugin.JellyLeon.Modules.Devices;
 using Jellyfin.Plugin.JellyLeon.Modules.Quality;
+using Jellyfin.Plugin.JellyLeon.Modules.Recommendations;
 using Jellyfin.Plugin.JellyLeon.Tests.Hulp;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -120,6 +121,9 @@ public sealed partial class PrivacyTests : IDisposable
         quality.MeldBevinding(item, "audio_clipping", "waarschuwing", nu);
         quality.Onderdruk(item, "audio_clipping", weg.Id, nu);
         quality.Onderdruk(Guid.NewGuid(), "audio_clipping", blijft, nu);
+        var aanbevelingen = _h.Dienst<RecommendationsModule>();
+        aanbevelingen.BewaarFeedback(weg.Id, new ItemRef(item, "pres", "tmdb=1"), "not_interested", nu);
+        aanbevelingen.BewaarFeedback(blijft, new ItemRef(item, "pres", "tmdb=1"), "not_interested", nu);
 
         // Het account heeft ook een idempotency-rij in de kern (een instelling gewijzigd).
         _h.Sessies.Wie = new SessieIdentiteit(weg.Id, true, false);
@@ -127,8 +131,11 @@ public sealed partial class PrivacyTests : IDisposable
         var gewijzigd = await _h.Roep("devices.settings.put", "{\"bewaar_dagen\":14}", ["Idempotency-Key: " + Guid.NewGuid(), "If-Match: " + etag]);
         Assert.Equal(200, gewijzigd.Status);
 
+        // Een beheerexport van Aanbevelingen bevat het exportpseudoniem; ook die verdwijnt bij het verwijderen.
+        Assert.Equal(200, (await _h.Roep("recommendations.export")).Status);
+
         var privacy = _h.Dienst<PrivacyService>();
-        Assert.Equal(5, privacy.TelGebruiker(weg.Id));
+        Assert.Equal(6, privacy.TelGebruiker(weg.Id));
         Assert.Contains("kinderprofielen.db:kinderprofielen", Vindplaatsen(weg.Id));
         Assert.NotEmpty(Vindplaatsen(weg.Id));
         Assert.NotEmpty(RuweVindplaatsen(weg.Id));
@@ -141,7 +148,7 @@ public sealed partial class PrivacyTests : IDisposable
         // Ook niet meer in de bestanden zelf (vrije pagina's, WAL): secure_delete en het inkorten van het WAL.
         Assert.Empty(RuweVindplaatsen(weg.Id));
         Assert.NotEmpty(RuweVindplaatsen(blijft));
-        Assert.Equal(3, privacy.TelGebruiker(blijft));
+        Assert.Equal(4, privacy.TelGebruiker(blijft));
         Assert.Equal(Kinderprofiel.Voorgesteld, kindbeleid.VoorAccount(blijft).Status);
 
         // Een tweede keer is onschadelijk.
@@ -301,6 +308,7 @@ public sealed partial class PrivacyTests : IDisposable
             .Append(_h.Dienst<PrivacyService>().Pseudoniem(gebruiker))
             .Append(_h.Dienst<DevicesModule>().Gegevensbeheer.ExportGebruiker(vormen[0]))
             .Append(_h.Dienst<QualityModule>().Gegevensbeheer.ExportGebruiker(vormen[0]))
+            .Append(_h.Dienst<RecommendationsModule>().Gegevensbeheer.ExportGebruiker(vormen[0]))
             .Select(Encoding.ASCII.GetBytes)
             .Append(gebruiker.ToByteArray()).Append(gebruiker.ToByteArray(bigEndian: true))
             .ToList();

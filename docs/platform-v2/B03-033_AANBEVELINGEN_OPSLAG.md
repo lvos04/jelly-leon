@@ -24,7 +24,9 @@ blijft het origineel byte-gelijk.
 ## Vergeten en UserDeleted
 
 `POST /media/v1/recommendations/me/forget` wist de eigen rijen van de aanvrager in de vier accounttabellen,
-ook in de pre-migratiekopieën, en het cachebestand met de ranglijst. Staat de module uit, dan geeft de route
+ook in de pre-migratiekopieën, en het cachebestand met de ranglijst. Staat het exportpseudoniem van de
+aanvrager in de laatste beheerexport (`beheerexport.json`), dan verdwijnt dat bestand ook, net als bij Devices
+en Quality. Staat de module uit, dan geeft de route
 404 `not_found` (ADR-0030, besluit Z-19). `UserDeleted` doet hetzelfde voor het verwijderde account.
 
 ## Export en bewaartermijn
@@ -37,7 +39,8 @@ terug als `recommendations.db` en zet de module weer aan.
 Er staan hooguit drie pre-migratiekopieën. Kopieën en exports verdwijnen na 30 dagen. Het onderhoud draait elk
 uur, ook als de module uit staat. `POST /media/v1/recommendations/admin/copies/purge` wist ze allemaal direct.
 De bestaande beheerexport en het wissen werken zoals bij Devices en Quality, via
-`GET /media/v1/recommendations/export` en `POST /media/v1/recommendations/data/purge`.
+`GET /media/v1/recommendations/export` en `POST /media/v1/recommendations/data/purge`. De beheerexport bevat
+`rec_interaction` nooit; het wissen maakt die tabel wel leeg.
 
 ## Wezen en heraankoppelen
 
