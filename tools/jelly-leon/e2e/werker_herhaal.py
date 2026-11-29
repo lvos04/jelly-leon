@@ -3,7 +3,9 @@
 Eén lokale wegwerpserver uit --image, gestart als root met de standaardrechten (zoals TrueNAS zonder Custom User): de
 start maakt /run/jelly-leon (0700, 568) en de plugin start de werker zodra Quality aan staat. Per herhaling: een tool
 (ffmpeg op een FIFO, die nooit eindigt) via de socket, dan SIGKILL op de werkerdienst. Eis per herhaling: binnen
---hersteltijd seconden antwoordt een nieuwe dienst, de tool is weg, geen wees en geen blijvende zombie. Daarbij de
+--hersteltijd seconden antwoordt een nieuwe dienst, de tool is weg, geen wees en geen blijvende zombie (een zombie die na
+5 s nog niet is opgeruimd; elke zombie staat met naam en ouder in het rapport), en na de laatste herhaling geen enkele
+zombie in de container. Daarbij de
 weigeringen (root op de socket, 1 MiB + 1, ongeldig bericht, invoer buiten de eigen mappen, shellteken letterlijk) en een
 tweede start als Custom User 568 (geen socketmap: de werker start niet en de planner zegt waarom). Een mislukte
 herhaling wordt niet overgedaan: het rapport telt haar (V-032). Alleen testgegevens: een lege wegwerpserver zonder media, niets van de NAS.
@@ -32,6 +34,7 @@ import json, os, signal, socket, struct, sys, threading, time
 SOCK = "/run/jelly-leon/werker.sock"
 KOP = struct.Struct(">I")
 FIFO = "/cache/jelly-leon/werkerproef.fifo"
+ZOMBIE_WACHT = 5.0
 
 
 def frame(bericht):
@@ -153,10 +156,31 @@ def als_root():
     return {"geweigerd": antwoord is None and dicht, "hoe": "gesloten zonder antwoord" if antwoord is None else "antwoord"}
 
 
-def zombies():
-    eerst = {pid for pid, (st, _, _) in processen().items() if st == "Z"}
-    time.sleep(0.5)
-    return {pid for pid, (st, _, _) in processen().items() if st == "Z"} & eerst
+def toestand(pid):
+    """(naam, toestand, ouder) uit /proc/<pid>/stat, of None als het proces al weg is."""
+    try:
+        with open(f"/proc/{pid}/stat") as f:
+            t = f.read()
+    except OSError:
+        return None
+    v = t[t.rindex(")") + 2:].split()
+    return t[t.index("(") + 1:t.rindex(")")], v[0], int(v[1])
+
+
+def zombies(wacht=ZOMBIE_WACHT):
+    """Elke zombie die na `wacht` s nog dezelfde zombie van dezelfde ouder is, met naam en ouder (V-032).
+
+    Een zombie is een lek als niemand hem opruimt; zo'n zombie blijft, hoe lang de proef ook wacht. Onder CPU-last ruimt
+    een ouder op nice 19 (stam, dienst) of de server een kind soms later op dan één vaste momentopname: daarom volgt de
+    proef elke zombie tot `wacht` s. De tweede waarde telt de zombies die binnen die tijd wel zijn opgeruimd.
+    """
+    eerst = {pid: z for pid, z in ((p, toestand(p)) for p in os.listdir("/proc") if p.isdigit()) if z and z[1] == "Z"}
+    blijvend, eind = dict(eerst), time.monotonic() + wacht
+    while blijvend and time.monotonic() < eind:
+        time.sleep(0.1)
+        blijvend = {pid: z for pid, z in blijvend.items() if toestand(pid) == z}
+    return ([{"pid": int(pid), "naam": naam, "ouder": ouder, "ouder_naam": (toestand(ouder) or ("weg",))[0]}
+             for pid, (naam, _, ouder) in sorted(blijvend.items())], len(eerst) - len(blijvend))
 
 
 def herhaal(aantal, grens):
@@ -202,19 +226,22 @@ def herhaal(aantal, grens):
         wezen = sorted(pid for pid, (st, ouder, op) in ps.items() if st != "Z" and (
             pid == tool or (op[:1] and op[0].endswith("/ffmpeg") and FIFO in op)
             or ("jl_werker" in op and pid not in (stam, werker("dienst", ps)))))
-        blijvend = sorted(zombies())
+        blijvend, kortstondig = zombies()
         uit.update({"hersteltijd_s": None if hersteld is None else round(hersteld, 3), "wezen": len(wezen),
-                    "zombies": len(blijvend), "zombie_namen": sorted({" ".join(processen().get(z, ("", 0, ["weg"]))[2][:1]) for z in blijvend}),
+                    "zombies": len(blijvend), "zombie_details": blijvend, "zombies_opgeruimd": kortstondig,
                     "in_orde": hersteld is not None and hersteld <= grens and not wezen and not blijvend})
         rondes.append(uit)
         print(json.dumps(uit), file=sys.stderr, flush=True)
     os.close(houder)
     os.unlink(FIFO)
-    return rondes
+    # Eindcontrole: na alle herhalingen staat er in de hele container geen enkele zombie meer.
+    return {"rondes": rondes, "eind_zombies": zombies()[0]}
 
 
-stand = sys.argv[1]
-if stand == "klaar":
+stand = sys.argv[1] if __name__ == "__main__" else None  # de test laadt alleen de functies
+if stand is None:
+    pass
+elif stand == "klaar":
     print(json.dumps(klaar()))
 elif stand == "negatief":
     print(json.dumps(negatief()))
@@ -272,7 +299,9 @@ def samenvatting(rondes: list[dict[str, Any]], grens: float) -> dict[str, Any]:
         "rondes": len(rondes), "in_orde": sum(1 for r in rondes if r.get("in_orde")),
         "zonder_herstel": sum(1 for r in rondes if r.get("hersteltijd_s") is None),
         "boven_grens": sum(1 for t in tijden if t > grens), "wezen": sum(r.get("wezen", 0) for r in rondes),
-        "zombies": sum(r.get("zombies", 0) for r in rondes), "zonder_tool": sum(1 for r in rondes if r.get("fout") == "geen_tool"),
+        "zombies": sum(r.get("zombies", 0) for r in rondes),
+        "zombies_opgeruimd": sum(r.get("zombies_opgeruimd", 0) for r in rondes),
+        "zonder_tool": sum(1 for r in rondes if r.get("fout") == "geen_tool"),
         "hersteltijd_s": {"min": min(tijden), "mediaan": statistics.median(tijden), "max": max(tijden)} if tijden else None,
     }
 
@@ -310,10 +339,10 @@ def main() -> int:
         fase = "weigeringen"
         rapport["weigeringen"] = {**binnen(server, "568:568", "negatief"), "root": binnen(server, "0:0", "root")}
         fase = "herhalingen"
-        rondes = binnen(server, "568:568", "herhaal", str(args.herhalingen), str(args.hersteltijd),
-                        timeout=args.herhalingen * 90 + 120)
-        rapport["rondes"] = rondes
-        rapport["samenvatting"] = samenvatting(rondes, args.hersteltijd)
+        uitkomst = binnen(server, "568:568", "herhaal", str(args.herhalingen), str(args.hersteltijd),
+                          timeout=args.herhalingen * 90 + 120)
+        rapport["rondes"] = uitkomst["rondes"]
+        rapport["samenvatting"] = {**samenvatting(uitkomst["rondes"], args.hersteltijd), "eind_zombies": uitkomst["eind_zombies"]}
         rapport["planner_na"] = planner_werker(beheer, "pauze")
         server.stop()
         if not args.zonder_custom_user:
@@ -325,7 +354,7 @@ def main() -> int:
             server.stop()
         s = rapport["samenvatting"]
         rapport["volledig"] = (
-            s["in_orde"] == args.herhalingen and rapport["klaar"]["pong"] and rapport["klaar"]["map_modus"] == "0o700"
+            s["in_orde"] == args.herhalingen and not s["eind_zombies"] and rapport["klaar"]["pong"] and rapport["klaar"]["map_modus"] == "0o700"
             and rapport["klaar"]["map_uid"] == 568 and rapport["klaar"]["socket_modus"] == "0o600"
             and all(rapport["weigeringen"][k] for k in ("mib_plus_1", "ongeldig", "shellteken_letterlijk", "onbekend_gereedschap",
                                                     "invoer_buiten_eigen_mappen"))
@@ -346,7 +375,8 @@ def main() -> int:
         args.rapport.write_text(json.dumps(rapport, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     s = rapport.get("samenvatting") or {}
     print(f"werkerproef: {s.get('in_orde', 0)}/{args.herhalingen} herhalingen in orde, wezen {s.get('wezen')}, "
-          f"zombies {s.get('zombies')}, hersteltijd {s.get('hersteltijd_s')}, volledig {rapport['volledig']}")
+          f"zombies {s.get('zombies')} (eind {len(s.get('eind_zombies') or [])}), hersteltijd {s.get('hersteltijd_s')}, "
+          f"volledig {rapport['volledig']}")
     return 0 if rapport["volledig"] else 1
 
 
