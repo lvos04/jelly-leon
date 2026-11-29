@@ -29,8 +29,17 @@ internal sealed class AanbevelingsOpname(List<Titel> titels, Dictionary<string, 
     public IReadOnlyList<Aanbeveling> Similar(string bron, int limiet, HashSet<string> uitgesloten)
     {
         var soort = items[bron] is MediaBrowser.Controller.Entities.TV.Series ? "Series" : "Movie";
-        return new KlassiekeEngine(klok).Rangschik(titels.Where(t => t.Soort == soort), profiel with { NietInteressant = uitgesloten },
+        return new KlassiekeEngine(klok).Rangschik(titels.Where(t => t.Soort == soort), profiel with { NietInteressant = [.. profiel.NietInteressant, .. uitgesloten] },
             Math.Min(limiet, titels.Count), bron, stop: stop);
+    }
+
+    /// <summary>Is dit item door eigen "Niet interessant" uitgesloten (item, serie, collectie of genre)?</summary>
+    public bool DoorFeedbackUitgesloten(Guid item)
+    {
+        var id = item.ToString("N");
+        var titel = titels.First(t => t.Id == id);
+        var kenmerken = new Kenmerken([titel]).Vectoren[id].Keys;
+        return profiel.NietInteressant.Contains(id) || titel.Collecties.Any(profiel.NietInteressant.Contains) || kenmerken.Any(profiel.NietTermen.Contains);
     }
 
     /// <summary>De redenen voor een zichtbaar item, of null als het nu niet in de eigen ranglijst kan staan.</summary>

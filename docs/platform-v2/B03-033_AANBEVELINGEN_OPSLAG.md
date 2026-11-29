@@ -59,7 +59,7 @@ echt weg, dan bevestigt de beheerder met `POST /media/v1/recommendations/admin/o
 de eigen database. Ze gebeurt alleen na deze expliciete beheerdersklik, via dezelfde weg als de
 bibliotheekinstellingen van Jellyfin. De eerste klik bewaart de oude `TypeOptions` in `rec_config_backup`.
 
-`POST /media/v1/recommendations/admin/prepare-removal` ("Verwijderen voorbereiden") zet elke bewaarde
+`POST /media/v1/recommendations/admin/uninstall-prepare` ("Verwijderen voorbereiden") zet elke bewaarde
 `TypeOptions` byte-gelijk terug, leest terug en maakt een export. Een type dat er eerst niet stond, verdwijnt
 weer. Een bibliotheek die niet meer bestaat, blijft onder `pending` staan. Daarna kan de plugin weg. Zie ook
 [Terug naar stock](TERUG_NAAR_STOCK.md).

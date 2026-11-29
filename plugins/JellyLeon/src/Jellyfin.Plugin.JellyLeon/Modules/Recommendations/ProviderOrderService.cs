@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -49,6 +51,7 @@ internal sealed class ProviderOrderService(ILibraryManager bibliotheek, Recommen
             .. basis.Where(n => !string.Equals(n, SimilarProvider.ProviderNaam, StringComparison.OrdinalIgnoreCase)).Select(n => (JsonNode)n)]);
         map.UpdateLibraryOptions(opties.Deserialize<LibraryOptions>()!);
         var terug = Namen(Zoek(Lijst(AlsJson(map)), type)?["SimilarItemProviderOrder"]);
+        Ververs();
         return new JsonObject
         {
             ["library_id"] = bibliotheekId.ToString("N"),
@@ -64,9 +67,67 @@ internal sealed class ProviderOrderService(ILibraryManager bibliotheek, Recommen
     /// </summary>
     public JsonObject VerwijderenVoorbereiden()
     {
+        var (hersteld, open) = Herstel(module.AlleOpties());
+        var export = module.MaakExport(klok.GetUtcNow());
+        return new JsonObject
+        {
+            ["restored"] = hersteld,
+            ["pending"] = open,
+            ["export"] = export,
+            ["restored_libraries"] = hersteld.Select(r => (string)r!["library_id"]!).Distinct(StringComparer.Ordinal).Count(),
+            ["export_id"] = Path.GetFileNameWithoutExtension((string)export["file"]!),
+        };
+    }
+
+    /// <summary>"Ongedaan maken" voor één bibliotheek: de bewaarde TypeOptions byte-gelijk terug (B03-035).</summary>
+    public JsonObject HerstelBibliotheek(Guid bibliotheekId)
+    {
+        var bewaard = module.AlleOpties().Where(o => o.Bibliotheek == bibliotheekId).ToArray();
+        if (bewaard.Length == 0)
+        {
+            throw Fouten.NietGevonden();
+        }
+
+        var (hersteld, open) = Herstel(bewaard);
+        Ververs();
+        return new JsonObject { ["restored"] = hersteld, ["pending"] = open, ["readback_ok"] = open.Count == 0 };
+    }
+
+    /// <summary>
+    /// Leest per film- en seriebibliotheek en per type of de Similar-volgorde gezet is en of Jelly Leon eerst staat, en
+    /// bewaart dat overzicht voor de status (alleen lezen in Jellyfin).
+    /// </summary>
+    public JsonArray Ververs()
+    {
+        var overzicht = new JsonArray();
+        foreach (var (id, soort) in AanbevelingsBibliotheek.Mappen(bibliotheek))
+        {
+            if (bibliotheek.GetItemById<CollectionFolder>(id) is not { } map)
+            {
+                continue;
+            }
+
+            var lijst = Lijst(AlsJson(map));
+            foreach (var type in soort switch { "movies" => new[] { "Movie" }, "tvshows" => new[] { "Series" }, _ => Typen })
+            {
+                var volgorde = Namen(Zoek(lijst, type)?["SimilarItemProviderOrder"]);
+                overzicht.Add(new JsonObject
+                {
+                    ["library_id"] = id.ToString("N"), ["library_kind"] = soort, ["type"] = type,
+                    ["order_set"] = volgorde.Length > 0, ["first"] = volgorde.FirstOrDefault() == SimilarProvider.ProviderNaam,
+                });
+            }
+        }
+
+        module.ZetVolgorde(overzicht);
+        return overzicht;
+    }
+
+    private (JsonArray Hersteld, JsonArray Open) Herstel(IEnumerable<(Guid Bibliotheek, string Type, string? Opties)> bewaard)
+    {
         var hersteld = new JsonArray();
         var open = new JsonArray();
-        foreach (var (bibliotheekId, type, bewaard) in module.AlleOpties())
+        foreach (var (bibliotheekId, type, opgeslagen) in bewaard)
         {
             var regel = new JsonObject { ["library_id"] = bibliotheekId.ToString("N"), ["type"] = type };
             if (bibliotheek.GetItemById<CollectionFolder>(bibliotheekId) is not { } map)
@@ -84,13 +145,13 @@ internal sealed class ProviderOrderService(ILibraryManager bibliotheek, Recommen
                 lijst.RemoveAt(plek);
             }
 
-            if (bewaard is not null)
+            if (opgeslagen is not null)
             {
-                lijst.Insert(plek >= 0 ? plek : lijst.Count, JsonNode.Parse(bewaard));
+                lijst.Insert(plek >= 0 ? plek : lijst.Count, JsonNode.Parse(opgeslagen));
             }
 
             map.UpdateLibraryOptions(opties.Deserialize<LibraryOptions>()!);
-            if (Zoek(Lijst(AlsJson(map)), type)?.ToJsonString() != bewaard)
+            if (Zoek(Lijst(AlsJson(map)), type)?.ToJsonString() != opgeslagen)
             {
                 regel["reason"] = "readback_mismatch";
                 open.Add(regel);
@@ -101,12 +162,7 @@ internal sealed class ProviderOrderService(ILibraryManager bibliotheek, Recommen
             hersteld.Add(regel);
         }
 
-        return new JsonObject
-        {
-            ["restored"] = hersteld,
-            ["pending"] = open,
-            ["export"] = module.MaakExport(klok.GetUtcNow()),
-        };
+        return (hersteld, open);
     }
 
     private CollectionFolder Map(Guid id) => bibliotheek.GetItemById<CollectionFolder>(id) ?? throw Fouten.NietGevonden();

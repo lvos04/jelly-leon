@@ -89,7 +89,7 @@ public sealed class AanbevelingsProfielController : ControllerBase
             ["item_id"] = item.ToString("D"),
             ["reasons"] = uitkomst is null ? new JsonArray() : Redenen(uitkomst),
             ["excluded"] = uitkomst is null,
-            ["excluded_reason"] = uitkomst is null ? "not_eligible" : null,
+            ["excluded_reason"] = uitkomst is not null ? null : opname.DoorFeedbackUitgesloten(item) ? "not_interested" : "not_eligible",
         });
     }
 
@@ -121,6 +121,126 @@ public sealed class AanbevelingsProfielController : ControllerBase
                 ["item_id"] = Guid.ParseExact(t.Id, "N").ToString("D"),
                 ["item_type"] = t.Soort,
             }).ToArray()),
+        });
+    }
+
+    /// <summary>Eigen feedback geven (Idempotency-Key verplicht). Raakt Jellyfin niet (geen Likes of favorieten) en geeft geen event.</summary>
+    /// <returns>201 met de vastgelegde feedback.</returns>
+    [HttpPost("feedback")]
+    [JlRoute("recommendations.feedback.post")]
+    public IActionResult FeedbackGeven()
+    {
+        var lezer = new BodyLezer(Context.Body);
+        var itemId = lezer.Tekst("item_id", true, 64);
+        var soort = lezer.Tekst("kind", true, 32);
+        var bereik = lezer.Tekst("scope", false, 16) ?? "item";
+        var genre = lezer.Tekst("genre", false, 80);
+        if (soort is not null && soort is not ("not_interested" or "more_like_this" or "less_like_this"))
+        {
+            lezer.Fout("kind", "enum", "Kies not_interested, more_like_this of less_like_this.");
+        }
+
+        if (bereik is not ("item" or "series" or "collection" or "genre"))
+        {
+            lezer.Fout("scope", "enum", "Kies item, series, collection of genre.");
+        }
+        else if ((bereik == "genre") != (genre is not null))
+        {
+            lezer.Fout("genre", bereik == "genre" ? "verplicht" : "niet_toegestaan", "Een genre hoort alleen bij scope genre.");
+        }
+
+        lezer.Klaar();
+        var gebruiker = Gebruiker();
+        var nu = Klok.GetUtcNow();
+        if (!Module.FeedbackToegestaan(gebruiker.Id, nu))
+        {
+            throw Fouten.TeVeelVerzoeken(60);
+        }
+
+        var opname = Opname();
+        var item = ZichtbaarItem(opname, itemId!);
+        var titel = opname.Titels.First(t => t.Id == item.ToString("N"));
+        var eigenGenre = genre is null ? null : titel.Genres.FirstOrDefault(g => Engine.Kenmerken.Genre(g) == Engine.Kenmerken.Genre(genre));
+        if ((bereik == "series" && titel.Soort != "Series") || (bereik == "collection" && titel.Collecties.Length == 0) || (genre is not null && eigenGenre is null))
+        {
+            throw Fouten.Validatie(("scope", "past_niet", "Dit bereik of genre hoort niet bij dit item."));
+        }
+
+        var vastgelegd = Module.BewaarFeedback(gebruiker.Id, AanbevelingsBibliotheek.Herkenning(opname.Items[titel.Id]), soort!, nu, bereik, eigenGenre ?? string.Empty);
+        Module.VergeetCache(gebruiker.Id);
+        var antwoord = FeedbackJson(vastgelegd);
+        antwoord.Remove("genre");
+        antwoord["undo_until"] = null;
+        return new JlResult(201, antwoord);
+    }
+
+    /// <summary>Alleen de eigen feedback, op ID gesorteerd.</summary>
+    /// <returns>Een pagina met <c>next_cursor</c>.</returns>
+    [HttpGet("feedback")]
+    [JlRoute("recommendations.feedback.list")]
+    public IActionResult FeedbackLijst()
+    {
+        var limiet = Limiet(50, 200);
+        string? na = null;
+        if (Request.Query.TryGetValue("cursor", out var cursor) && !string.IsNullOrEmpty(cursor))
+        {
+            na = Guid.TryParse(cursor, out var c) ? c.ToString("N") : throw Fouten.Validatie(("cursor", "ongeldig", "Onbekende cursor."));
+        }
+
+        var pagina = Module.EigenFeedback(Gebruiker().Id, na, limiet + 1);
+        return JlResult.Ok(new JsonObject
+        {
+            ["items"] = new JsonArray(pagina.Take(limiet).Select(f => (JsonNode)FeedbackJson(f)).ToArray()),
+            ["next_cursor"] = pagina.Count > limiet ? Guid.ParseExact(pagina[limiet - 1].Id, "N").ToString("D") : null,
+        });
+    }
+
+    /// <summary>Eigen feedback ongedaan maken. Onbekend en van een ander geven dezelfde 404.</summary>
+    /// <param name="id">De feedback-ID.</param>
+    /// <returns>204.</returns>
+    [HttpDelete("feedback/{id}")]
+    [JlRoute("recommendations.feedback.delete")]
+    public IActionResult FeedbackWissen(string id)
+    {
+        var gebruiker = Gebruiker();
+        if (!Guid.TryParse(id, out var feedback) || Module.WisFeedback(gebruiker.Id, feedback.ToString("N")) == 0)
+        {
+            throw Fouten.NietGevonden();
+        }
+
+        Module.VergeetCache(gebruiker.Id);
+        return new JlResult(204, (string?)null);
+    }
+
+    /// <summary>Eigen keuzes voor de koude start; vervangt de vorige keuzes. Een onzichtbaar item is een schemafout (geen bestaansorakel).</summary>
+    /// <returns>De opgeslagen keuzes.</returns>
+    [HttpPut("onboarding/me")]
+    [JlRoute("recommendations.onboarding.put")]
+    public IActionResult OnboardingZet()
+    {
+        var lezer = new BodyLezer(Context.Body);
+        var genres = TekstLijst(lezer, "genres", 10, 80);
+        var titels = TekstLijst(lezer, "liked_item_ids", 20, 64);
+        var overgeslagen = lezer.Bool("skipped", false) ?? false;
+        lezer.Klaar();
+        var gebruiker = Gebruiker();
+        var opname = Opname();
+        var zichtbareGenres = opname.Titels.SelectMany(t => t.Genres).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var gekozen = titels.Select(t => Guid.TryParse(t, out var g) && opname.IsZichtbaar(g) ? g : (Guid?)null).ToArray();
+        if (gekozen.Any(g => g is null) || !genres.All(zichtbareGenres.Contains))
+        {
+            throw Fouten.Validatie((gekozen.Any(g => g is null) ? "liked_item_ids" : "genres", "onbekend", "Kies alleen uit de getoonde genres en items."));
+        }
+
+        var items = gekozen.Select(g => g!.Value).Distinct().ToArray();
+        var genreLijst = genres.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        Module.ZetOnboarding(gebruiker.Id, genreLijst, items.Select(g => AanbevelingsBibliotheek.Herkenning(opname.Items[g.ToString("N")])).ToArray(), overgeslagen, Klok.GetUtcNow());
+        Module.VergeetCache(gebruiker.Id);
+        return JlResult.Ok(new JsonObject
+        {
+            ["genres"] = new JsonArray(genreLijst.Select(g => (JsonNode)g).ToArray()),
+            ["liked_item_ids"] = new JsonArray(items.Select(g => (JsonNode)g.ToString("D")).ToArray()),
+            ["skipped"] = overgeslagen,
         });
     }
 
@@ -279,6 +399,34 @@ public sealed class AanbevelingsProfielController : ControllerBase
         // Alleen een item uit de eigen geschiedenis (de engine kent geen andere verwijzingen).
         ["ref_item_id"] = r.RefItemId is null ? null : Guid.ParseExact(r.RefItemId, "N").ToString("D"),
     }).ToArray());
+
+    private static JsonObject FeedbackJson(Feedback f) => new()
+    {
+        ["feedback_id"] = Guid.ParseExact(f.Id, "N").ToString("D"),
+        ["item_id"] = f.Item.ToString("D"),
+        ["kind"] = f.Soort,
+        ["scope"] = f.Bereik,
+        ["genre"] = f.Genre.Length == 0 ? null : f.Genre,
+        ["created_at"] = Core.Outbox.Outbox.Iso(f.Gemaakt),
+    };
+
+    private static string[] TekstLijst(BodyLezer lezer, string naam, int max, int maxLengte)
+    {
+        var node = lezer.Node(naam, false);
+        if (node is null)
+        {
+            return [];
+        }
+
+        if (node is not JsonArray lijst || lijst.Count > max
+            || lijst.Any(w => w?.GetValueKind() != System.Text.Json.JsonValueKind.String || w.GetValue<string>().Length is 0 || w.GetValue<string>().Length > maxLengte))
+        {
+            lezer.Fout(naam, "type", $"Verwacht hooguit {max} teksten.");
+            return [];
+        }
+
+        return [.. lijst.Select(w => w!.GetValue<string>())];
+    }
 
     private T Dienst<T>() => (T)(_diensten.GetService(typeof(T)) ?? throw Fouten.NietBeschikbaar(typeof(T).Name));
 }

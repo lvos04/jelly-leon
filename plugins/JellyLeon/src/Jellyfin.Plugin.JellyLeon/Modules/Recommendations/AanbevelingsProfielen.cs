@@ -42,6 +42,9 @@ internal sealed class AanbevelingsProfielen(RecommendationsModule module, KidPol
     public bool IsDeler(User gebruiker) => HuishoudenAan && !IsKind(gebruiker) && Effectief(gebruiker).DeeltMijn;
 
     /// <summary>De huidige delers voor de nachtelijke momentopname.</summary>
+    /// <summary>Alle profielen, alleen om te tellen (herberekening).</summary>
+    public IReadOnlyList<User> Alle() => gebruikers.GetUsers().ToArray();
+
     public IReadOnlyList<User> Delers() => HuishoudenAan ? gebruikers.GetUsers().Where(IsDeler).ToArray() : [];
 
     /// <summary>Alleen tussen 03:00 en 05:00 lokale tijd en hooguit eens per nacht (geen live herberekening).</summary>
@@ -76,6 +79,69 @@ internal sealed class AanbevelingsProfielen(RecommendationsModule module, KidPol
             Ontvangt = Effectief(vrager).GebruiktAnderen,
             MinimumDelers = Math.Clamp(opties.MinimumSharers, 3, 10),
             Delers = delers,
+        };
+    }
+
+    /// <summary>
+    /// Past de eigen feedback en onboarding toe (B03-035). Alleen rijen van de vrager zelf; een item buiten zijn toegang
+    /// valt vanzelf weg, omdat de engine alleen zichtbare titels kent.
+    /// </summary>
+    public Kijkprofiel Eigen(User vrager, Kijkprofiel basis, IReadOnlyList<Titel> titels)
+    {
+        var perId = titels.ToDictionary(t => t.Id, StringComparer.Ordinal);
+        var niet = new HashSet<string>(basis.NietInteressant, StringComparer.Ordinal);
+        var nietTermen = new HashSet<string>(StringComparer.Ordinal);
+        var minder = new HashSet<string>(StringComparer.Ordinal);
+        var meer = new HashSet<string>(StringComparer.Ordinal);
+        var toestand = basis.Toestand.ToDictionary(t => t.Item, StringComparer.Ordinal);
+        foreach (var f in module.EigenFeedback(vrager.Id, zonderWezen: true))
+        {
+            var item = Id(f.Item);
+            if (!perId.TryGetValue(item, out var titel))
+            {
+                continue;
+            }
+
+            IEnumerable<string> termen = f.Bereik switch
+            {
+                "genre" => ["genre/" + Kenmerken.Genre(f.Genre)],
+                "collection" => titel.Collecties.Select(c => "collectie/" + c.Trim().ToLowerInvariant()),
+                _ => [],
+            };
+            switch (f.Soort, f.Bereik)
+            {
+                case ("not_interested", "collection"):
+                    niet.UnionWith(titel.Collecties);
+                    break;
+                case ("not_interested", "genre"):
+                    nietTermen.UnionWith(termen);
+                    break;
+                case ("not_interested", _):
+                    niet.Add(item);
+                    break;
+                case ("less_like_this", "genre" or "collection"):
+                    minder.UnionWith(termen);
+                    break;
+                case ("more_like_this", "genre" or "collection"):
+                    meer.UnionWith(termen);
+                    break;
+                case ("less_like_this" or "more_like_this", _):
+                    var oud = toestand.GetValueOrDefault(item) ?? new Kijktoestand(item, null);
+                    toestand[item] = f.Soort == "less_like_this" ? oud with { Minder = true } : oud with { Meer = true };
+                    break;
+            }
+        }
+
+        var (genres, gekozen, _) = module.LeesOnboarding(vrager.Id);
+        return basis with
+        {
+            Toestand = [.. toestand.Values.OrderBy(t => t.Item, StringComparer.Ordinal)],
+            NietInteressant = niet,
+            NietTermen = nietTermen,
+            MinderTermen = minder,
+            MeerTermen = meer,
+            OnboardingGenres = genres,
+            OnboardingTitels = gekozen.Where(perId.ContainsKey).ToHashSet(StringComparer.Ordinal),
         };
     }
 

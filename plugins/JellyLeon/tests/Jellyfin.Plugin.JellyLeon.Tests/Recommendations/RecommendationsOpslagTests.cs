@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Jellyfin.Data.Events.Users;
 using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Plugin.JellyLeon.Core.Http;
+using Jellyfin.Plugin.JellyLeon.Core.Modules;
 using Jellyfin.Plugin.JellyLeon.Core.Storage;
 using Jellyfin.Plugin.JellyLeon.Modules.Recommendations;
 using Jellyfin.Plugin.JellyLeon.Tests.Hulp;
@@ -52,6 +53,8 @@ public sealed class RecommendationsOpslagTests : IDisposable
         v.Open();
         return v;
     }
+
+    private static (int, string?) Code(Antwoord a) => (a.Status, a.Code);
 
     private static long Getal(string pad, string sql)
     {
@@ -99,7 +102,22 @@ public sealed class RecommendationsOpslagTests : IDisposable
             Assert.Equal(1, Getal(DbPad, $"SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='{tabel}'"));
         }
 
-        Assert.Equal(1, Getal(DbPad, "SELECT COUNT(*) FROM rec_model_meta WHERE sleutel='schema_version' AND waarde='2'"));
+        Assert.Equal(1, Getal(DbPad, "SELECT COUNT(*) FROM rec_model_meta WHERE sleutel='schema_version' AND waarde='3'"));
+        Assert.Equal(3, Getal(DbPad, "SELECT COUNT(*) FROM pragma_table_info('rec_feedback') WHERE name IN ('id', 'bereik', 'genre')"));
+    }
+
+    [Fact]
+    public void Migratie3_GeeftBestaandeFeedbackEenEigenIdEnBereikItem()
+    {
+        // Een database op schemaversie 2 met één feedbackregel (zoals B03-034 hem achterliet).
+        var paden = _h.Dienst<JlPaths>();
+        new JlDatabase(paden, DbPad, [ModuleBasis.InstellingenTabel, RecommendationsModule.Migraties[0], RecommendationsModule.Migraties[1]]).Met(v => 0);
+        Voer(DbPad, "INSERT INTO rec_feedback VALUES('" + _ik.ToString("N") + "', '" + _ander.ToString("N") + "', 'not_interested', 'p', 'tmdb=1', 5, NULL);");
+
+        _ = Module.Status(_h.Klok.Nu);
+
+        Assert.Equal(1, Getal(DbPad, "SELECT COUNT(*) FROM rec_feedback WHERE length(id)=32 AND bereik='item' AND genre='' AND gemaakt=5"));
+        Assert.Single(Module.EigenFeedback(_ik));
     }
 
     [Fact]
@@ -133,18 +151,27 @@ public sealed class RecommendationsOpslagTests : IDisposable
         _h.Sessies.Wie = new SessieIdentiteit(_ik, false, false);
         var kop = new[] { "Idempotency-Key: " + Guid.NewGuid() };
 
-        var antwoord = await _h.Roep("recommendations.forget", kop: kop);
+        // Zonder of met een verkeerde bevestiging wordt niets gewist.
+        Assert.Equal((422, "validation_error"), Code(await _h.Roep("recommendations.forget", kop: ["Idempotency-Key: " + Guid.NewGuid()])));
+        Assert.Equal((422, "validation_error"), Code(await _h.Roep("recommendations.forget", "{\"confirm\":\"wis\"}", ["Idempotency-Key: " + Guid.NewGuid()])));
+        Assert.Equal(6, Module.TelGebruiker(_ik));
+
+        var antwoord = await _h.Roep("recommendations.forget", "{\"confirm\":\"WIS\",\"userId\":\"" + _ander + "\"}", ["Idempotency-Key: " + Guid.NewGuid()]);
+        Assert.Equal(422, antwoord.Status);
+        Assert.Equal(6, Module.TelGebruiker(_ander));
+        antwoord = await _h.Roep("recommendations.forget", "{\"confirm\":\"WIS\"}", kop);
 
         Assert.Equal(200, antwoord.Status);
-        Assert.All(_tabellen, t => Assert.Equal(1, (int)antwoord.Json!["deleted"]![t]!));
-        Assert.Equal(1, (int)antwoord.Json!["deleted"]!["antwoordcache"]!);
+        Assert.Empty(SchemaControle.Afwijkingen(OpenApiBouwer.Bouw(), "RecVergeten", antwoord.Json!));
+        Assert.All(new[] { "feedback", "onboarding", "settings", "interactions", "household", "cache_entries" }, t => Assert.Equal(1, (int)antwoord.Json!["deleted"]![t]!));
+        Assert.True((bool)antwoord.Json!["jellyfin_history_untouched"]!);
         Assert.Equal(0, Module.TelGebruiker(_ik));
         Assert.Equal(6, Module.TelGebruiker(_ander));
         Assert.False(File.Exists(Module.CachePad(_ik)));
         _kijkdata.VerifyNoOtherCalls();
 
         _h.Schakelaars.Zet(RecommendationsModule.ModuleSlug, false);
-        var uit = await _h.Roep("recommendations.forget", kop: ["Idempotency-Key: " + Guid.NewGuid()]);
+        var uit = await _h.Roep("recommendations.forget", "{\"confirm\":\"WIS\"}", ["Idempotency-Key: " + Guid.NewGuid()]);
         Assert.Equal(404, uit.Status);
         Assert.Equal("not_found", uit.Code);
     }
@@ -236,7 +263,7 @@ public sealed class RecommendationsOpslagTests : IDisposable
         Assert.Equal("degraded", (string)status["health"]!);
         Assert.Equal("orphan_surge", (string)status["reason"]!);
         var melding = Assert.Single(_h.Dienst<JlOutbox>().Lees(0, 100).Events, e => (string?)e["event_type"] == RecommendationsModule.DegradedEvent);
-        Assert.Equal(60, (int)melding["payload"]!["count"]!);
+        Assert.Equal(60, (int)melding["payload"]!["orphan_candidates"]!);
 
         // Terug in de bibliotheek: geen wezen, de bevriezing vervalt.
         Assert.False((bool)Module.Afstemmen([.. Enumerable.Range(1, 60).Select(i => Titel(i))], _h.Klok.Nu)["frozen"]!);

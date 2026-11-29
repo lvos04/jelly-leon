@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Nodes;
 using Jellyfin.Plugin.JellyLeon.Core.Errors;
@@ -32,7 +33,39 @@ public sealed class RecommendationsController : ControllerBase
     /// <returns>De status.</returns>
     [HttpGet("status")]
     [JlRoute("recommendations.status")]
-    public IActionResult Status() => ModuleRoutes.Status(Module, Klok.GetUtcNow());
+    public IActionResult Status()
+    {
+        Dienst<ProviderOrderService>().Ververs();
+        return JlResult.Ok(Module.Statusobject(Klok.GetUtcNow(), voorHub: false));
+    }
+
+    /// <summary>Vraagt een herberekening aan; de onderhoudsronde voert haar uit zodra de planner licht werk toelaat.</summary>
+    /// <returns>202 met de taak.</returns>
+    [HttpPost("rebuild")]
+    [JlRoute("recommendations.rebuild")]
+    public IActionResult Herbereken()
+    {
+        var taak = Module.VraagHerberekening();
+        Dienst<AanbevelingsOnderhoud>().Wek();
+        return new JlResult(202, new JsonObject { ["job_id"] = Guid.ParseExact(taak, "N").ToString("D"), ["state"] = "queued" });
+    }
+
+    /// <summary>Zet de bewaarde Similar-volgorde van één bibliotheek terug (ongedaan maken van "Zet bovenaan").</summary>
+    /// <returns>De herstelde en openstaande typen.</returns>
+    [HttpPost("admin/provider-order/restore")]
+    [JlRoute("recommendations.provider_order.restore")]
+    public IActionResult ProviderHerstel()
+    {
+        var lezer = new BodyLezer(Context.Body);
+        var bibliotheek = lezer.Tekst("library_id", true, 64);
+        if (bibliotheek is not null && !Guid.TryParse(bibliotheek, out _))
+        {
+            lezer.Fout("library_id", "invalid", "Geen geldige bibliotheek-ID.");
+        }
+
+        lezer.Klaar();
+        return JlResult.Ok(Dienst<ProviderOrderService>().HerstelBibliotheek(Guid.Parse(bibliotheek!)));
+    }
 
     /// <summary>De instellingen van de module, met ETag.</summary>
     /// <returns>De instellingen.</returns>
@@ -64,8 +97,30 @@ public sealed class RecommendationsController : ControllerBase
     [JlRoute("recommendations.forget")]
     public IActionResult Vergeet()
     {
+        var lezer = new BodyLezer(Context.Body);
+        if (lezer.Tekst("confirm", true, 8) is { } bevestiging && bevestiging != "WIS")
+        {
+            lezer.Fout("confirm", "bevestiging", "Typ WIS om te bevestigen.");
+        }
+
+        lezer.Klaar();
         var gewist = Module.Vergeet(Context.Sessie!.GebruikerId!.Value);
-        return JlResult.Ok(new JsonObject { ["deleted"] = new JsonObject(gewist.Select(p => new System.Collections.Generic.KeyValuePair<string, JsonNode?>(p.Key, p.Value))) });
+        return JlResult.Ok(new JsonObject
+        {
+            ["deleted"] = new JsonObject
+            {
+                ["feedback"] = gewist.GetValueOrDefault("rec_feedback"),
+                ["onboarding"] = gewist.GetValueOrDefault("rec_onboarding"),
+                ["settings"] = gewist.GetValueOrDefault("rec_user_settings"),
+                ["interactions"] = gewist.GetValueOrDefault("rec_interaction"),
+                ["household"] = gewist.GetValueOrDefault("rec_household"),
+                ["cache_entries"] = gewist.GetValueOrDefault("antwoordcache"),
+            },
+            // Kijkgeschiedenis, favorieten en Likes van Jellyfin zelf blijven altijd staan.
+            ["jellyfin_history_untouched"] = true,
+            // Een pre-migratiekopie of export verdwijnt uiterlijk na de bewaartermijn van 30 dagen (of via copies/purge).
+            ["copies_expire_before"] = Core.Outbox.Outbox.Iso(Klok.GetUtcNow() + RecommendationsModule.Bewaartermijn),
+        });
     }
 
     /// <summary>Maakt een consistente databasekopie zonder interactierijen in <c>backups/</c>.</summary>
@@ -110,7 +165,7 @@ public sealed class RecommendationsController : ControllerBase
 
     /// <summary>"Verwijderen voorbereiden": zet de providervolgorde terug en maakt een export.</summary>
     /// <returns>Herstelde en openstaande bibliotheken plus het exportmanifest.</returns>
-    [HttpPost("admin/prepare-removal")]
+    [HttpPost("admin/uninstall-prepare")]
     [JlRoute("recommendations.prepare_removal")]
     public IActionResult VerwijderenVoorbereiden() => JlResult.Ok(Dienst<ProviderOrderService>().VerwijderenVoorbereiden());
 

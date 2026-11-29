@@ -3,6 +3,7 @@ using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
 using Jellyfin.Plugin.JellyLeon.Core.Modules;
+using Jellyfin.Plugin.JellyLeon.Core.Planner;
 using MediaBrowser.Controller.Library;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -25,12 +26,37 @@ internal sealed class AanbevelingsOnderhoud(IServiceProvider diensten, Recommend
 
     private AanbevelingsProfielen Profielen => diensten.GetRequiredService<AanbevelingsProfielen>();
 
-    internal void Ronde()
+    /// <summary>Wekt de onderhoudsronde, bijvoorbeeld na een aangevraagde herberekening.</summary>
+    internal void Wek() => _wakker.Writer.TryWrite(true);
+
+    internal void Ronde() => Ronde(MagLicht());
+
+    // De herberekening is licht CPU-werk (rec.rebuild): alleen als de planner dat nu toelaat, anders bij een volgende ronde.
+    private bool MagLicht()
+    {
+        try
+        {
+            return diensten.GetService<BatchPlanner>()?.Mag(PlannerRegels.Kosten("rec.rebuild")) ?? true;
+        }
+        catch (Exception fout) when (fout is InvalidOperationException or System.IO.IOException)
+        {
+            return false;
+        }
+    }
+
+    internal void Ronde(bool magLicht)
     {
         var aan = schakelaars.IsAan(RecommendationsModule.ModuleSlug);
         if (aan)
         {
             module.Afstemmen(Bron.Index(), klok.GetUtcNow());
+            diensten.GetRequiredService<ProviderOrderService>().Ververs();
+            if (magLicht && module.Meta("rebuild_state") == "queued")
+            {
+                Herbereken();
+            }
+
+            module.MeldOvergang(klok.GetUtcNow());
         }
 
         // B03-034: huishoudsignalen alleen als nachtelijke momentopname; uit = de momentopname verdwijnt.
@@ -44,6 +70,29 @@ internal sealed class AanbevelingsOnderhoud(IServiceProvider diensten, Recommend
         }
 
         module.RuimOp(klok.GetUtcNow(), alles: false);
+    }
+
+    /// <summary>Telt items en warme en koude gebruikers (alleen aantallen; elk profiel door de eigen bril).</summary>
+    private void Herbereken()
+    {
+        module.ZetMeta(("rebuild_state", "running"));
+        var tijd = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            var warm = 0;
+            var koud = 0;
+            foreach (var gebruiker in Profielen.Alle())
+            {
+                if (Bron.Opname(gebruiker, CancellationToken.None).Warm) { warm++; } else { koud++; }
+            }
+
+            module.HerberekeningKlaar(Bron.Index().Count, warm, koud, tijd.ElapsedMilliseconds, klok.GetUtcNow());
+        }
+        catch (Exception fout) when (fout is not OperationCanceledException)
+        {
+            log.LogWarning("Herberekening van de aanbevelingen mislukt ({Soort}).", fout.GetType().Name);
+            module.HerberekeningMislukt();
+        }
     }
 
     private void Gewijzigd(object? afzender, ItemChangeEventArgs e) => _wakker.Writer.TryWrite(true);
@@ -60,6 +109,8 @@ internal sealed class AanbevelingsOnderhoud(IServiceProvider diensten, Recommend
                     {
                         Bron.Volg(Gewijzigd);
                         _volgt = true;
+                        // Een herberekening die bij een herstart halverwege bleef, gaat opnieuw in de wachtrij.
+                        if (module.Meta("rebuild_state") == "running") { module.ZetMeta(("rebuild_state", "queued")); }
                     }
 
                     Ronde();

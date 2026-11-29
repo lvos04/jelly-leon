@@ -4545,7 +4545,7 @@
     "/media/v1/recommendations/status": {
       "get": {
         "operationId": "JlRecommendationsStatus",
-        "summary": "Aanbevelingen: status (aantallen, wezen, kopieën)",
+        "summary": "Aanbevelingen: status (gezondheid, model, providervolgorde; alleen aantallen)",
         "tags": [
           "recommendations"
         ],
@@ -4556,11 +4556,11 @@
         ],
         "responses": {
           "200": {
-            "description": "Aanbevelingen: status (aantallen, wezen, kopieën)",
+            "description": "Aanbevelingen: status (gezondheid, model, providervolgorde; alleen aantallen)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ModuleStatus"
+                  "$ref": "#/components/schemas/RecStatus"
                 }
               }
             }
@@ -4597,6 +4597,124 @@
           },
           "413": {
             "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/recommendations/rebuild": {
+      "post": {
+        "operationId": "JlRecommendationsRebuild",
+        "summary": "Aanbevelingen: herberekening aanvragen (via de planner; hooguit één tegelijk)",
+        "tags": [
+          "recommendations"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie van een volwassen beheerder.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Aanbevelingen: herberekening aanvragen (via de planner; hooguit één tegelijk)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecTaak"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Een verzoek met dezelfde Idempotency-Key wordt nog verwerkt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5064,7 +5182,7 @@
     "/media/v1/recommendations/me/forget": {
       "post": {
         "operationId": "JlRecommendationsForget",
-        "summary": "Vergeet mijn aanbevelingsgegevens (alleen eigen F2-rijen en cache)",
+        "summary": "Vergeet mijn aanbevelingsgegevens (alleen eigen F2-rijen en cache; bevestig met WIS)",
         "tags": [
           "recommendations"
         ],
@@ -5085,9 +5203,19 @@
             "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecVergetenVerzoek"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": "Vergeet mijn aanbevelingsgegevens (alleen eigen F2-rijen en cache)",
+            "description": "Vergeet mijn aanbevelingsgegevens (alleen eigen F2-rijen en cache; bevestig met WIS)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5641,7 +5769,135 @@
         }
       }
     },
-    "/media/v1/recommendations/admin/prepare-removal": {
+    "/media/v1/recommendations/admin/provider-order/restore": {
+      "post": {
+        "operationId": "JlRecommendationsProvider_orderRestore",
+        "summary": "Aanbevelingen: de bewaarde Similar-volgorde van één bibliotheek byte-gelijk terugzetten",
+        "tags": [
+          "recommendations"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie van een volwassen beheerder.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecProviderHerstelVerzoek"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Aanbevelingen: de bewaarde Similar-volgorde van één bibliotheek byte-gelijk terugzetten",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecProviderHerstel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Een verzoek met dezelfde Idempotency-Key wordt nog verwerkt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/recommendations/admin/uninstall-prepare": {
       "post": {
         "operationId": "JlRecommendationsPrepare_removal",
         "summary": "Aanbevelingen: verwijderen voorbereiden (volgorde terug, export)",
@@ -6349,6 +6605,496 @@
           },
           "428": {
             "description": "If-Match ontbreekt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/recommendations/feedback": {
+      "post": {
+        "operationId": "JlRecommendationsFeedbackPost",
+        "summary": "Aanbevelingen: eigen feedback geven (niet interessant, meer of minder zoals dit)",
+        "tags": [
+          "recommendations"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie. De groepslijst volgt de SyncPlay-rechten. Diagnose vereist lidmaatschap of beheerrecht.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecFeedbackVerzoek"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Aanbevelingen: eigen feedback geven (niet interessant, meer of minder zoals dit)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecFeedback"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Een verzoek met dezelfde Idempotency-Key wordt nog verwerkt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Te veel feedback: hooguit 60 per minuut per gebruiker (Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "JlRecommendationsFeedbackList",
+        "summary": "Aanbevelingen: eigen feedback (cursor en limit)",
+        "tags": [
+          "recommendations"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie. De groepslijst volgt de SyncPlay-rechten. Diagnose vereist lidmaatschap of beheerrecht.",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "De next_cursor van de vorige pagina"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "1 tot 200"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aanbevelingen: eigen feedback (cursor en limit)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecFeedbackLijst"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/recommendations/feedback/{id}": {
+      "delete": {
+        "operationId": "JlRecommendationsFeedbackDelete",
+        "summary": "Aanbevelingen: eigen feedback ongedaan maken (die van een ander = 404)",
+        "tags": [
+          "recommendations"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie. De groepslijst volgt de SyncPlay-rechten. Diagnose vereist lidmaatschap of beheerrecht.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Aanbevelingen: eigen feedback ongedaan maken (die van een ander = 404)"
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Een verzoek met dezelfde Idempotency-Key wordt nog verwerkt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/recommendations/onboarding/me": {
+      "put": {
+        "operationId": "JlRecommendationsOnboardingPut",
+        "summary": "Aanbevelingen: eigen keuzes voor de koude start (alleen zichtbare items)",
+        "tags": [
+          "recommendations"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie. De groepslijst volgt de SyncPlay-rechten. Diagnose vereist lidmaatschap of beheerrecht.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecOnboardingVerzoek"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Aanbevelingen: eigen keuzes voor de koude start (alleen zichtbare items)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecOnboarding"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Een verzoek met dezelfde Idempotency-Key wordt nog verwerkt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9000,18 +9746,282 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "deleted"
+          "deleted",
+          "jellyfin_history_untouched",
+          "copies_expire_before"
         ],
-        "description": "Gewiste eigen F2-rijen per tabel; Jellyfin-kijkgeschiedenis blijft staan",
+        "description": "Gewiste eigen F2-rijen; Jellyfin-kijkgeschiedenis, favorieten en Likes blijven staan",
         "properties": {
           "deleted": {
             "type": "object",
-            "additionalProperties": {
-              "type": "integer",
-              "minimum": 0
+            "additionalProperties": false,
+            "required": [
+              "feedback",
+              "onboarding",
+              "settings",
+              "interactions",
+              "household",
+              "cache_entries"
+            ],
+            "properties": {
+              "feedback": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "onboarding": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "settings": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "interactions": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "household": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "cache_entries": {
+                "type": "integer",
+                "minimum": 0
+              }
             }
+          },
+          "jellyfin_history_untouched": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "copies_expire_before": {
+            "type": "string",
+            "format": "date-time"
           }
         }
+      },
+      "RecVergetenVerzoek": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "confirm"
+        ],
+        "properties": {
+          "confirm": {
+            "type": "string",
+            "enum": [
+              "WIS"
+            ]
+          }
+        }
+      },
+      "RecFeedbackVerzoek": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item_id",
+          "kind"
+        ],
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "not_interested",
+              "more_like_this",
+              "less_like_this"
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "item",
+              "series",
+              "collection",
+              "genre"
+            ],
+            "default": "item"
+          },
+          "genre": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Verplicht bij scope genre; alleen een genre van dit item"
+          }
+        }
+      },
+      "RecFeedback": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "feedback_id",
+          "item_id",
+          "kind",
+          "scope",
+          "created_at",
+          "undo_until"
+        ],
+        "properties": {
+          "feedback_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "item_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "not_interested",
+              "more_like_this",
+              "less_like_this"
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "item",
+              "series",
+              "collection",
+              "genre"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "undo_until": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "RecFeedbackLijst": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "feedback_id",
+                "item_id",
+                "kind",
+                "scope",
+                "genre",
+                "created_at"
+              ],
+              "properties": {
+                "feedback_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "item_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "not_interested",
+                    "more_like_this",
+                    "less_like_this"
+                  ]
+                },
+                "scope": {
+                  "type": "string",
+                  "enum": [
+                    "item",
+                    "series",
+                    "collection",
+                    "genre"
+                  ]
+                },
+                "genre": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        }
+      },
+      "RecOnboardingVerzoek": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "genres": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          "liked_item_ids": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "skipped": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "RecOnboarding": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "genres",
+          "liked_item_ids",
+          "skipped"
+        ],
+        "properties": {
+          "genres": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "liked_item_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "skipped": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Leeg": {
+        "description": "Geen inhoud (204)"
       },
       "RecExport": {
         "type": "object",
@@ -9190,6 +10200,281 @@
           },
           "export": {
             "$ref": "#/components/schemas/RecExport"
+          },
+          "restored_libraries": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "export_id": {
+            "type": "string"
+          }
+        }
+      },
+      "RecProviderHerstelVerzoek": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "library_id"
+        ],
+        "properties": {
+          "library_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "RecProviderHerstel": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "restored",
+          "pending",
+          "readback_ok"
+        ],
+        "properties": {
+          "restored": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "library_id",
+                "type"
+              ],
+              "properties": {
+                "library_id": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "pending": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "library_id",
+                "type",
+                "reason"
+              ],
+              "properties": {
+                "library_id": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "readback_ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RecTaak": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "job_id",
+          "state"
+        ],
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "queued"
+            ]
+          }
+        }
+      },
+      "RecStatus": {
+        "type": "object",
+        "required": [
+          "module",
+          "observed_at",
+          "status",
+          "reason_code",
+          "model",
+          "embeddings",
+          "provider_order",
+          "libraries_without_order",
+          "last_evaluation"
+        ],
+        "description": "F2.5.4 zonder gegevens per gebruiker, plus de aantallen van ModuleStatus",
+        "properties": {
+          "module": {
+            "type": "string"
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "healthy",
+              "degraded",
+              "down",
+              "unknown"
+            ]
+          },
+          "reason_code": {
+            "type": "string",
+            "enum": [
+              "provider_order_not_first",
+              "rebuild_failed",
+              "orphan_surge",
+              "store_unavailable"
+            ],
+            "nullable": true
+          },
+          "model": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "version",
+              "trained_at",
+              "items",
+              "users_warm",
+              "users_cold",
+              "last_rebuild_ms",
+              "pss_delta_mib"
+            ],
+            "properties": {
+              "version": {
+                "type": "string"
+              },
+              "trained_at": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              },
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "users_warm": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "users_cold": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "last_rebuild_ms": {
+                "type": "integer",
+                "nullable": true
+              },
+              "pss_delta_mib": {
+                "type": "integer",
+                "nullable": true,
+                "description": "Niet gemeten (null)"
+              }
+            }
+          },
+          "embeddings": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mode",
+              "status",
+              "model_name",
+              "model_digest",
+              "dim",
+              "coverage"
+            ],
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "off"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "off"
+                ]
+              },
+              "model_name": {
+                "type": "string",
+                "nullable": true
+              },
+              "model_digest": {
+                "type": "string",
+                "nullable": true
+              },
+              "dim": {
+                "type": "integer",
+                "nullable": true
+              },
+              "coverage": {
+                "type": "integer",
+                "nullable": true
+              }
+            }
+          },
+          "provider_order": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "library_id",
+                "library_kind",
+                "type",
+                "order_set",
+                "first"
+              ],
+              "properties": {
+                "library_id": {
+                  "type": "string"
+                },
+                "library_kind": {
+                  "type": "string",
+                  "enum": [
+                    "movies",
+                    "tvshows",
+                    "mixed",
+                    "other"
+                  ]
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "Movie",
+                    "Series"
+                  ]
+                },
+                "order_set": {
+                  "type": "boolean"
+                },
+                "first": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "libraries_without_order": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "last_evaluation": {
+            "type": "object",
+            "nullable": true,
+            "description": "Nog geen evaluatieroute: altijd null"
           }
         }
       },
@@ -9377,7 +10662,8 @@
           "excluded_reason": {
             "type": "string",
             "enum": [
-              "not_eligible"
+              "not_eligible",
+              "not_interested"
             ],
             "nullable": true
           }

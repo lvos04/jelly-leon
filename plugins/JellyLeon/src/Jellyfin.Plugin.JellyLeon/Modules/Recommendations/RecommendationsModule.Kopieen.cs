@@ -37,6 +37,7 @@ internal sealed partial class RecommendationsModule
             ["counts"] = aantallen,
         };
         _bestanden.SchrijfAtomisch(pad + ".json", Encoding.UTF8.GetBytes(manifest.ToJsonString()));
+        Meld(ExportedEvent, new JsonObject { ["export_id"] = Path.GetFileNameWithoutExtension(naam), ["bytes"] = new FileInfo(pad).Length, ["sha256"] = sha256 });
         return manifest;
     }
 

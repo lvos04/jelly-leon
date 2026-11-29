@@ -31,7 +31,7 @@ internal sealed record Titel(string Id, string Soort)
 
 // Eén actuele toestand per item. De optionele log is standaard uit.
 internal sealed record Kijktoestand(string Item, DateTimeOffset? Tijd, bool Bekeken = false, bool Favoriet = false,
-    double? Rating = null, bool? Likes = null, double Fractie = 0, bool Minder = false, bool Gemarkeerd = false)
+    double? Rating = null, bool? Likes = null, double Fractie = 0, bool Minder = false, bool Gemarkeerd = false, bool Meer = false)
 {
     public double Gewicht(DateTimeOffset nu)
     {
@@ -39,7 +39,7 @@ internal sealed record Kijktoestand(string Item, DateTimeOffset? Tijd, bool Beke
         var gewicht = Bekeken ? (Gemarkeerd ? 0.5 : 1.0) : 0;
         gewicht += Favoriet ? 1 : 0;
         gewicht += Rating >= 7 ? 0.5 : 0;
-        gewicht += Likes == true ? 0.5 : 0;
+        gewicht += Likes == true || Meer ? 0.5 : 0;
         gewicht -= Likes == false || Minder ? 1 : 0;
         gewicht -= !Bekeken && Fractie is > 0 and < 0.2 && dagen > 14 ? 0.3 : 0;
         return gewicht * Math.Pow(0.5, dagen / 365);
@@ -51,6 +51,10 @@ internal sealed record Deler(string Id, string Huishouden, bool Volwassen, bool 
 internal sealed record Kijkprofiel(string Id, HashSet<string> Toegang, Kijktoestand[] Toestand)
 {
     public HashSet<string> NietInteressant { get; init; } = [];
+    // Eigen feedback op kenmerken (B03-035), als term uit Kenmerken (bijvoorbeeld "genre/drama" of "collectie/<id>").
+    public HashSet<string> NietTermen { get; init; } = [];
+    public HashSet<string> MinderTermen { get; init; } = [];
+    public HashSet<string> MeerTermen { get; init; } = [];
     public HashSet<string> Volgende { get; init; } = [];
     public string[] OnboardingGenres { get; init; } = [];
     public HashSet<string> OnboardingTitels { get; init; } = [];

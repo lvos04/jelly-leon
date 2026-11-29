@@ -618,5 +618,25 @@
     "opmerking": "Synthetisch corpus in plaats van het echte corpus; BlockedTags en de Similar-provider op de server zijn in deze E2E niet apart gezet (wel in similar_proef.py en in de plugintests). De k-anonimiteit is alleen in de plugintests gemeten. Hub-JWT met rol kind: gedeelde test HubKindKrijgtOpElkeConnectorrouteDezelfdeWeigering; F2 heeft nog geen Hub-route.",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-11-29"
+  },
+  {
+    "id": "B03-035",
+    "status": "Bezig",
+    "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "Routes feedback POST/GET/DELETE, onboarding/me PUT, me/forget met confirm WIS en tellingen per soort, status (RecStatus met reason_code orphan_surge > rebuild_failed > provider_order_not_first), rebuild 202 met hooguit één tegelijk (409 conflict rebuild_running) via de batchplanner, admin/provider-order/restore en admin/uninstall-prepare (restored_libraries, export_id). rec_feedback schema 3 met id, bereik en genre (migratie met eigen id per bestaand record). Events rebuilt, degraded, recovered en exported via de ene outbox met een vaste veldenlijst per event; titel of user_id geeft een weigering vóór de outbox. Hub-item recommender_status met alleen aantallen, lt_3 en o_-bibliotheek-ID's; zonder pin 401 not_linked, rol kind 403. Negatieve tests: feedback van een ander profiel of het kinderprofiel 404 en lege lijst, userId in query genegeerd, Hub-token op gebruikersroutes 401. Module uit: elke F2-route 404, anoniem 401; 413 op elke recommendations-route; 400 idempotency_key_invalid; 428/412 op settings/me. FeedbackApiTests en RecommendationsApiTests; Recommendations-filter 55 groen, volledige plugin-suite 691 van 692 (BudgetBeslisserTests.GeenAndereIngang alleen in de lokale testcontainer: bronmap ontbreekt; los groen). OpenAPI opnieuw gegenereerd. B03-035_AANBEVELINGEN_API.md.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): echte bibliotheken, profielen en providervolgorde (JLT-15).",
+    "opmerking": "module uit geeft 404 volgens ADR-0030 en besluit Z-19; WP-JSON B03-033 en B03-035 zeggen 501 `capability_unavailable`. Foutcodes volgens de gedeelde catalogus: item_not_found en feedback_not_found worden not_found, rebuild_running wordt conflict met details.reason. Hub-item met lt_3 en typen in kleine letters omdat de connector alleen codes doorlaat. onboarding/me zonder If-Match; admin/provider-order houdt de bestaande body. prepare-removal heet nu admin/uninstall-prepare. Nog niet gebouwd (vervolgstap S-G2-28b): evaluate, recommender_evaluation en evaluated, POST/GET exports met storage_unavailable, orphans/cleanup en deleted bij copies/purge.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-11-29"
+  },
+  {
+    "id": "JLT-12",
+    "status": "Bezig",
+    "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "FeedbackApiTests: niet interessant op item-, serie-, collectie- en genreniveau haalt het item direct uit thuisrij en Similar, why zegt not_interested; minder zoals dit verlaagt het genre-aandeel in de top 10; DELETE zet het terug; exacte herhaling geeft hetzelfde antwoord met Idempotent-Replay zonder tweede record, ander verzoek 422 idempotency_key_reused; meer zoals dit schrijft niets naar Jellyfin (strikte mock op Likes en kijkgegevens).",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): echt corpus (JLT-15).",
+    "opmerking": "Next Up, max 2 per serie en anime-menging zijn onderdeel van B03-032 en hier niet opnieuw getoetst. Niet uitgevoerd: de E2E-proef feedback_proef.py via de echte route op het stock-image (vervolgstap S-G2-28b); dit is alleen in de plugintests getoetst.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-11-29"
   }
 ]

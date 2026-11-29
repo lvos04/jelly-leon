@@ -34,6 +34,22 @@ internal sealed class AanbevelingsBibliotheek(ILibraryManager bibliotheek, IUser
     }
 
     /// <summary>Alle films en series (zonder gebruiker) als herkenning voor het afstemmen; alleen lezen.</summary>
+    /// <summary>De film-, serie- en gemengde bibliotheken (ID en soort) voor het providervolgorde-overzicht.</summary>
+    internal static IEnumerable<(Guid Id, string Soort)> Mappen(ILibraryManager bibliotheek)
+    {
+        foreach (var map in bibliotheek.GetVirtualFolders(false) ?? [])
+        {
+            var soort = map.CollectionType switch
+            {
+                CollectionTypeOptions.movies => "movies", CollectionTypeOptions.tvshows => "tvshows", null => "mixed", _ => null,
+            };
+            if (soort is not null && Guid.TryParse(map.ItemId, out var id))
+            {
+                yield return (id, soort);
+            }
+        }
+    }
+
     public IReadOnlyList<ItemRef> Index() => bibliotheek.GetItemList(new InternalItemsQuery
     {
         IncludeItemTypes = [BaseItemKind.Movie, BaseItemKind.Series], Recursive = true,
@@ -72,7 +88,8 @@ internal sealed class AanbevelingsBibliotheek(ILibraryManager bibliotheek, IUser
     internal AanbevelingsOpname Opname(User gebruiker, CancellationToken stop)
     {
         var (titels, items, profiel) = Lees(gebruiker, stop);
-        return new(titels, items, profielen?.Invoke()?.Verrijk(gebruiker, profiel) ?? profiel, klok, stop);
+        var regels = profielen?.Invoke();
+        return new(titels, items, regels is null ? profiel : regels.Verrijk(gebruiker, regels.Eigen(gebruiker, profiel, titels)), klok, stop);
     }
 
     /// <summary>Nachtelijke momentopname: per deler de items die hij zelf mag zien en bekeken heeft. Alleen lezen.</summary>

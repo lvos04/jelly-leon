@@ -67,6 +67,8 @@ internal sealed class KlassiekeEngine(TimeProvider klok, ScoreGewichten? gewicht
             smaak[term] = smaak.GetValueOrDefault(term) + 1;
         }
 
+        foreach (var term in profiel.MeerTermen) { smaak[term] = smaak.GetValueOrDefault(term) + 1; }
+        foreach (var term in profiel.MinderTermen) { smaak[term] = smaak.GetValueOrDefault(term) - 1; }
         Kenmerken.Normaliseer(smaak);
         var zaden = positief.Take(5).ToArray();
         var voorkeur = smaak.Where(p => p.Value > 0).Select(p => p.Key).ToHashSet(StringComparer.Ordinal);
@@ -78,6 +80,7 @@ internal sealed class KlassiekeEngine(TimeProvider klok, ScoreGewichten? gewicht
             && !profiel.NietInteressant.Contains(t.Id)
             && (t.Serie is null || (!profiel.Volgende.Contains(t.Serie) && !profiel.NietInteressant.Contains(t.Serie)))
             && !t.Collecties.Any(profiel.NietInteressant.Contains)
+            && !kenmerken.Vectoren[t.Id].Keys.Any(profiel.NietTermen.Contains)
             && (bron is not null || !toestand.TryGetValue(t.Id, out var s) || !s.Bekeken);
 
         var kandidaten = zichtbaar.Values.Where(Toegelaten).ToArray();
@@ -148,6 +151,8 @@ internal sealed class KlassiekeEngine(TimeProvider klok, ScoreGewichten? gewicht
                 score += 0.05 * huishouden.GetValueOrDefault(titel.Id);
             }
 
+            // "Minder zoals dit" op een kenmerk halveert de score, ook in de koude start en bij Similar.
+            if (vector.Keys.Any(profiel.MinderTermen.Contains)) { score *= 0.5; }
             return new(titel, Math.Clamp(score, 0, 1), reden, vector);
         }
 

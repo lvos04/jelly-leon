@@ -400,11 +400,70 @@ internal static partial class OpenApiBouwer
         }
       },
       "RecVergeten": {
-        "type": "object", "additionalProperties": false, "required": ["deleted"], "description": "Gewiste eigen F2-rijen per tabel; Jellyfin-kijkgeschiedenis blijft staan",
+        "type": "object", "additionalProperties": false, "required": ["deleted", "jellyfin_history_untouched", "copies_expire_before"], "description": "Gewiste eigen F2-rijen; Jellyfin-kijkgeschiedenis, favorieten en Likes blijven staan",
         "properties": {
-          "deleted": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } }
+          "deleted": { "type": "object", "additionalProperties": false, "required": ["feedback", "onboarding", "settings", "interactions", "household", "cache_entries"],
+            "properties": { "feedback": { "type": "integer", "minimum": 0 }, "onboarding": { "type": "integer", "minimum": 0 }, "settings": { "type": "integer", "minimum": 0 },
+              "interactions": { "type": "integer", "minimum": 0 }, "household": { "type": "integer", "minimum": 0 }, "cache_entries": { "type": "integer", "minimum": 0 } } },
+          "jellyfin_history_untouched": { "type": "boolean", "enum": [true] },
+          "copies_expire_before": { "type": "string", "format": "date-time" }
         }
       },
+      "RecVergetenVerzoek": {
+        "type": "object", "additionalProperties": false, "required": ["confirm"],
+        "properties": { "confirm": { "type": "string", "enum": ["WIS"] } }
+      },
+      "RecFeedbackVerzoek": {
+        "type": "object", "additionalProperties": false, "required": ["item_id", "kind"],
+        "properties": {
+          "item_id": { "type": "string", "format": "uuid" },
+          "kind": { "type": "string", "enum": ["not_interested", "more_like_this", "less_like_this"] },
+          "scope": { "type": "string", "enum": ["item", "series", "collection", "genre"], "default": "item" },
+          "genre": { "type": "string", "maxLength": 80, "description": "Verplicht bij scope genre; alleen een genre van dit item" }
+        }
+      },
+      "RecFeedback": {
+        "type": "object", "additionalProperties": false, "required": ["feedback_id", "item_id", "kind", "scope", "created_at", "undo_until"],
+        "properties": {
+          "feedback_id": { "type": "string", "format": "uuid" },
+          "item_id": { "type": "string", "format": "uuid" },
+          "kind": { "type": "string", "enum": ["not_interested", "more_like_this", "less_like_this"] },
+          "scope": { "type": "string", "enum": ["item", "series", "collection", "genre"] },
+          "created_at": { "type": "string", "format": "date-time" },
+          "undo_until": { "type": "string", "format": "date-time", "nullable": true }
+        }
+      },
+      "RecFeedbackLijst": {
+        "type": "object", "additionalProperties": false, "required": ["items", "next_cursor"],
+        "properties": {
+          "items": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["feedback_id", "item_id", "kind", "scope", "genre", "created_at"],
+            "properties": {
+              "feedback_id": { "type": "string", "format": "uuid" },
+              "item_id": { "type": "string", "format": "uuid" },
+              "kind": { "type": "string", "enum": ["not_interested", "more_like_this", "less_like_this"] },
+              "scope": { "type": "string", "enum": ["item", "series", "collection", "genre"] },
+              "genre": { "type": "string", "nullable": true },
+              "created_at": { "type": "string", "format": "date-time" } } } },
+          "next_cursor": { "type": "string", "format": "uuid", "nullable": true }
+        }
+      },
+      "RecOnboardingVerzoek": {
+        "type": "object", "additionalProperties": false,
+        "properties": {
+          "genres": { "type": "array", "maxItems": 10, "items": { "type": "string", "maxLength": 80 } },
+          "liked_item_ids": { "type": "array", "maxItems": 20, "items": { "type": "string", "format": "uuid" } },
+          "skipped": { "type": "boolean", "default": false }
+        }
+      },
+      "RecOnboarding": {
+        "type": "object", "additionalProperties": false, "required": ["genres", "liked_item_ids", "skipped"],
+        "properties": {
+          "genres": { "type": "array", "items": { "type": "string" } },
+          "liked_item_ids": { "type": "array", "items": { "type": "string", "format": "uuid" } },
+          "skipped": { "type": "boolean" }
+        }
+      },
+      "Leeg": { "description": "Geen inhoud (204)" },
       "RecExport": {
         "type": "object", "additionalProperties": false,
         "required": ["created_at", "expires_at", "module", "schema_version", "file", "sha256", "include_interactions", "counts"],
@@ -451,7 +510,61 @@ internal static partial class OpenApiBouwer
         "properties": {
           "restored": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["library_id", "type"], "properties": { "library_id": { "type": "string" }, "type": { "type": "string" } } } },
           "pending": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["library_id", "type", "reason"], "properties": { "library_id": { "type": "string" }, "type": { "type": "string" }, "reason": { "type": "string" } } } },
-          "export": { "$ref": "#/components/schemas/RecExport" }
+          "export": { "$ref": "#/components/schemas/RecExport" },
+          "restored_libraries": { "type": "integer", "minimum": 0 },
+          "export_id": { "type": "string" }
+        }
+      },
+      "RecProviderHerstelVerzoek": {
+        "type": "object", "additionalProperties": false, "required": ["library_id"],
+        "properties": { "library_id": { "type": "string", "format": "uuid" } }
+      },
+      "RecProviderHerstel": {
+        "type": "object", "additionalProperties": false, "required": ["restored", "pending", "readback_ok"],
+        "properties": {
+          "restored": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["library_id", "type"], "properties": { "library_id": { "type": "string" }, "type": { "type": "string" } } } },
+          "pending": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["library_id", "type", "reason"], "properties": { "library_id": { "type": "string" }, "type": { "type": "string" }, "reason": { "type": "string" } } } },
+          "readback_ok": { "type": "boolean" }
+        }
+      },
+      "RecTaak": {
+        "type": "object", "additionalProperties": false, "required": ["job_id", "state"],
+        "properties": { "job_id": { "type": "string", "format": "uuid" }, "state": { "type": "string", "enum": ["queued"] } }
+      },
+      "RecStatus": {
+        "type": "object", "required": ["module", "observed_at", "status", "reason_code", "model", "embeddings", "provider_order", "libraries_without_order", "last_evaluation"],
+        "description": "F2.5.4 zonder gegevens per gebruiker, plus de aantallen van ModuleStatus",
+        "properties": {
+          "module": { "type": "string" },
+          "observed_at": { "type": "string", "format": "date-time" },
+          "status": { "type": "string", "enum": ["healthy", "degraded", "down", "unknown"] },
+          "reason_code": { "type": "string", "enum": ["provider_order_not_first", "rebuild_failed", "orphan_surge", "store_unavailable"], "nullable": true },
+          "model": { "type": "object", "additionalProperties": false, "required": ["version", "trained_at", "items", "users_warm", "users_cold", "last_rebuild_ms", "pss_delta_mib"],
+            "properties": {
+              "version": { "type": "string" },
+              "trained_at": { "type": "string", "format": "date-time", "nullable": true },
+              "items": { "type": "integer", "minimum": 0 },
+              "users_warm": { "type": "integer", "minimum": 0 },
+              "users_cold": { "type": "integer", "minimum": 0 },
+              "last_rebuild_ms": { "type": "integer", "nullable": true },
+              "pss_delta_mib": { "type": "integer", "nullable": true, "description": "Niet gemeten (null)" } } },
+          "embeddings": { "type": "object", "additionalProperties": false, "required": ["mode", "status", "model_name", "model_digest", "dim", "coverage"],
+            "properties": {
+              "mode": { "type": "string", "enum": ["off"] },
+              "status": { "type": "string", "enum": ["off"] },
+              "model_name": { "type": "string", "nullable": true },
+              "model_digest": { "type": "string", "nullable": true },
+              "dim": { "type": "integer", "nullable": true },
+              "coverage": { "type": "integer", "nullable": true } } },
+          "provider_order": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["library_id", "library_kind", "type", "order_set", "first"],
+            "properties": {
+              "library_id": { "type": "string" },
+              "library_kind": { "type": "string", "enum": ["movies", "tvshows", "mixed", "other"] },
+              "type": { "type": "string", "enum": ["Movie", "Series"] },
+              "order_set": { "type": "boolean" },
+              "first": { "type": "boolean" } } } },
+          "libraries_without_order": { "type": "integer", "minimum": 0 },
+          "last_evaluation": { "type": "object", "nullable": true, "description": "Nog geen evaluatieroute: altijd null" }
         }
       },
       "RecReden": {
@@ -498,7 +611,7 @@ internal static partial class OpenApiBouwer
           "item_id": { "type": "string", "format": "uuid" },
           "reasons": { "type": "array", "items": { "$ref": "#/components/schemas/RecReden" } },
           "excluded": { "type": "boolean" },
-          "excluded_reason": { "type": "string", "enum": ["not_eligible"], "nullable": true }
+          "excluded_reason": { "type": "string", "enum": ["not_eligible", "not_interested"], "nullable": true }
         }
       },
       "RecKandidaten": {
@@ -870,7 +983,7 @@ internal static partial class OpenApiBouwer
         }
         else
         {
-            codes.Add(route.Id == "watch.purge" ? 202 : 200);
+            codes.Add(route.Id switch { "watch.purge" => 202, "recommendations.feedback.post" => 201, "recommendations.feedback.delete" => 204, "recommendations.rebuild" => 202, _ => 200 });
         }
 
         if (route.Module is not null || heeftPadParameter || route.Id == "privacy.kid.confirm")
@@ -878,7 +991,7 @@ internal static partial class OpenApiBouwer
             codes.Add(404);
         }
 
-        if (route.AntwoordSchema == "ModuleExport")
+        if (route.AntwoordSchema == "ModuleExport" || route.Id == "recommendations.rebuild")
         {
             codes.Add(409);
         }
@@ -889,7 +1002,7 @@ internal static partial class OpenApiBouwer
         }
 
         if (route.HeeftBody || route.Id is "connector.items" or "connector.events" or "watch.groups" or "segments.item" or "segments.orphans" or "segments.export"
-            or "recommendations.home" or "recommendations.similar" or "recommendations.onboarding.candidates")
+            or "recommendations.home" or "recommendations.similar" or "recommendations.onboarding.candidates" or "recommendations.feedback.list")
         {
             codes.Add(422);
         }
@@ -902,6 +1015,11 @@ internal static partial class OpenApiBouwer
         if (route.Id == "modules.import.apply")
         {
             codes.Add(412);
+        }
+
+        if (route.Id == "recommendations.feedback.post")
+        {
+            codes.Add(429);
         }
 
         if (route.Id is "segments.import.preview" or "modules.import.preview")
@@ -948,6 +1066,12 @@ internal static partial class OpenApiBouwer
             parameters.Add(Parameter("limit", "query", false, "integer", "1 tot 50"));
         }
 
+        if (route.Id == "recommendations.feedback.list")
+        {
+            parameters.Add(Parameter("cursor", "query", false, "string", "De next_cursor van de vorige pagina"));
+            parameters.Add(Parameter("limit", "query", false, "integer", "1 tot 200"));
+        }
+
         if (route.WisModule is not null)
         {
             var dryRun = Parameter("dry_run", "query", false, "boolean", "Standaard een voorbeeld. Alleen false voert de verwijdering uit.");
@@ -969,9 +1093,15 @@ internal static partial class OpenApiBouwer
         foreach (var status in Statussen(route))
         {
             var schema = status < 300 ? route.AntwoordSchema : "Fout";
+            if (status == 204)
+            {
+                antwoorden["204"] = new JsonObject { ["description"] = route.Samenvatting };
+                continue;
+            }
+
             antwoorden[status.ToString(System.Globalization.CultureInfo.InvariantCulture)] = new JsonObject
             {
-                ["description"] = status < 300 ? route.Samenvatting : _uitleg[status],
+                ["description"] = status < 300 ? route.Samenvatting : status == 429 && route.Id == "recommendations.feedback.post" ? "Te veel feedback: hooguit 60 per minuut per gebruiker (Retry-After)." : _uitleg[status],
                 ["content"] = new JsonObject
                 {
                     ["application/json"] = new JsonObject { ["schema"] = new JsonObject { ["$ref"] = "#/components/schemas/" + schema } },

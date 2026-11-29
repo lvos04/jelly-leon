@@ -17,7 +17,7 @@ namespace Jellyfin.Plugin.JellyLeon.Core.Modules;
 /// </summary>
 internal abstract class ModuleBasis : ModuleOverdracht, IJellyLeonModule
 {
-    private const string InstellingenTabel =
+    internal const string InstellingenTabel =
         "CREATE TABLE instellingen(id INTEGER PRIMARY KEY CHECK(id = 1), bewaar_dagen INTEGER NOT NULL, versie INTEGER NOT NULL);";
 
     protected ModuleBasis(JlPaths paden, string slug, int standaardBewaarDagen, IEnumerable<string> migraties, SecretStore geheimen,

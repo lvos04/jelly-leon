@@ -15,6 +15,9 @@ namespace Jellyfin.Plugin.JellyLeon.Modules.Recommendations;
 /// <summary>Een bibliotheekitem zoals F2 het herkent: ID, presentatiesleutel en gesorteerde provider-ID's (<c>Tmdb=1;Imdb=tt2</c>).</summary>
 internal sealed record ItemRef(Guid Id, string? Presentatie, string Providers);
 
+/// <summary>Eén feedbackregel van een gebruiker (B03-035).</summary>
+internal sealed record Feedback(string Id, Guid Item, string Soort, string Bereik, string Genre, DateTimeOffset Gemaakt);
+
 /// <summary>
 /// F2-3 (B03-033): eigen opslag <c>recommendations.db</c> onder <c>jelly-leon/recommendations/</c>. Schrijft nooit in
 /// Jellyfin-tabellen, kijkgegevens, afspeellijsten, collecties, NFO's of media: alleen in dit bestand, de eigen
@@ -24,10 +27,10 @@ internal sealed partial class RecommendationsModule : ModuleBasis
 {
     public const string ModuleSlug = "recommendations";
     public const string DegradedEvent = "media.recommender.degraded";
-    internal const int SchemaVersie = 2;
+    internal const int SchemaVersie = 3;
 
     // Alleen voorwaartse migraties; elke nieuwe versie een nieuwe regel met bijbehorende forward-schematest.
-    private static readonly string[] _migraties =
+    internal static readonly string[] Migraties =
     [
         """
         CREATE TABLE rec_model_meta(sleutel TEXT PRIMARY KEY, waarde TEXT NOT NULL);
@@ -47,6 +50,17 @@ internal sealed partial class RecommendationsModule : ModuleBasis
         CREATE TABLE rec_household(gebruiker TEXT NOT NULL, item TEXT NOT NULL, PRIMARY KEY(gebruiker, item));
         UPDATE rec_model_meta SET waarde='2' WHERE sleutel='schema_version';
         """,
+        // B03-035: feedback krijgt een eigen ID (DELETE /feedback/{id}) en een bereik (item, serie, collectie of genre).
+        """
+        CREATE TABLE rec_feedback_nieuw(id TEXT NOT NULL UNIQUE, gebruiker TEXT NOT NULL, item TEXT NOT NULL, soort TEXT NOT NULL,
+            bereik TEXT NOT NULL DEFAULT 'item', genre TEXT NOT NULL DEFAULT '', presentatie TEXT, providers TEXT NOT NULL,
+            gemaakt INTEGER NOT NULL, wees_sinds INTEGER, PRIMARY KEY(gebruiker, item, soort, bereik, genre));
+        INSERT INTO rec_feedback_nieuw(id, gebruiker, item, soort, presentatie, providers, gemaakt, wees_sinds)
+            SELECT lower(hex(randomblob(16))), gebruiker, item, soort, presentatie, providers, gemaakt, wees_sinds FROM rec_feedback;
+        DROP TABLE rec_feedback;
+        ALTER TABLE rec_feedback_nieuw RENAME TO rec_feedback;
+        UPDATE rec_model_meta SET waarde='3' WHERE sleutel='schema_version';
+        """,
     ];
 
     // Tabellen met een gebruikers-GUID: wissen bij vergeten en bij UserDeleted.
@@ -57,12 +71,12 @@ internal sealed partial class RecommendationsModule : ModuleBasis
     private readonly InternalWriteScope _bestanden;
 
     public RecommendationsModule(JlPaths paden, SecretStore geheimen, Core.Outbox.Outbox outbox)
-        : base(paden, ModuleSlug, 365, _migraties, geheimen,
+        : base(paden, ModuleSlug, 365, Migraties, geheimen,
             [
                 // rec_interaction en rec_household ontbreken bewust: de beheerexport bevat nooit kijkgedrag. rec_model_meta en
                 // rec_status bevatten geen persoonsgegevens en blijven bij wissen staan (anders werkt de stroomonderbreker niet meer).
                 new("rec_user_settings", "gebruiker", "inhoud", "gewijzigd"),
-                new("rec_feedback", "gebruiker", "item", "soort", "presentatie", "providers", "gemaakt", "wees_sinds"),
+                new("rec_feedback", "id", "gebruiker", "item", "soort", "bereik", "genre", "presentatie", "providers", "gemaakt", "wees_sinds"),
                 new("rec_onboarding", "gebruiker", "soort", "waarde", "presentatie", "providers", "gemaakt", "wees_sinds"),
                 new("rec_config_backup", "bibliotheek", "type", "opties", "gemaakt"),
             ],
@@ -76,9 +90,9 @@ internal sealed partial class RecommendationsModule : ModuleBasis
 
     public override string Naam => "Aanbevelingen";
 
-    public override IReadOnlyList<string> ItemTypes => [];
+    public override IReadOnlyList<string> ItemTypes => ["recommender_status", "recommender_evaluation"];
 
-    public override IReadOnlyList<string> EventTypes => [DegradedEvent];
+    public override IReadOnlyList<string> EventTypes => [RebuiltEvent, DegradedEvent, RecoveredEvent, EvaluatedEvent, ExportedEvent];
 
     public override IReadOnlyList<string> JobTypes => [];
 
@@ -102,7 +116,8 @@ internal sealed partial class RecommendationsModule : ModuleBasis
 
     internal static string Id(Guid id) => id.ToString("N");
 
-    public override IReadOnlyList<JsonObject> Items(string type, DateTimeOffset nu) => [];
+    /// <summary>Connector (A-HUB): alleen het geaggregeerde statusobject; evaluaties volgen pas met de evaluatieroute (nu leeg).</summary>
+    public override IReadOnlyList<JsonObject> Items(string type, DateTimeOffset nu) => type == "recommender_status" ? [Statusobject(nu, voorHub: true)] : [];
 
     /// <summary>"Vergeten" en UserDeleted: alleen F2-gegevens van deze gebruiker, ook in kopieën en de cache.</summary>
     public override int VerwijderGebruiker(Guid gebruiker) => Vergeet(gebruiker).Values.Sum();
@@ -214,11 +229,8 @@ internal sealed partial class RecommendationsModule : ModuleBasis
 
             return (gekoppeld, nieuwWees.Length, hersteld, 0);
         });
-        if (piek > 0)
-        {
-            // Alleen aantallen, geen titels of ID's (F2.4.5).
-            _outbox.Meld(ModuleSlug, DegradedEvent, "recommender", ModuleSlug, new JsonObject { ["reason"] = "orphan_surge", ["count"] = piek });
-        }
+        // Alleen aantallen, geen titels of ID's (F2.4.5, F2.5.5); een overgang wordt één keer gemeld.
+        MeldOvergang(nu, piek > 0 ? piek : null);
 
         return new JsonObject { ["reattached"] = gekoppeld, ["orphaned"] = wezen, ["restored"] = hersteld, ["frozen"] = piek != 0 };
     }
@@ -243,11 +255,98 @@ internal sealed partial class RecommendationsModule : ModuleBasis
             + "UNION ALL SELECT waarde, presentatie, providers FROM rec_onboarding WHERE soort='titel') GROUP BY item ORDER BY item")
             .Select(r => ((string)r[0]!, r[1] as string, (string?)r[2] ?? string.Empty)).ToList();
 
-    /// <summary>Legt feedback vast met de herkenning van het item (voor heraankoppelen). Raakt Jellyfin niet.</summary>
-    internal void BewaarFeedback(Guid gebruiker, ItemRef item, string soort, DateTimeOffset nu) => Db.Met(v => JlDatabase.Voer(v,
-        "INSERT INTO rec_feedback(gebruiker, item, soort, presentatie, providers, gemaakt) VALUES($g, $i, $s, $p, $r, $nu) "
-        + "ON CONFLICT(gebruiker, item, soort) DO UPDATE SET presentatie=excluded.presentatie, providers=excluded.providers",
-        ("$g", Id(gebruiker)), ("$i", Id(item.Id)), ("$s", soort), ("$p", item.Presentatie), ("$r", item.Providers), ("$nu", nu.ToUnixTimeSeconds())));
+    /// <summary>Legt feedback vast met de herkenning van het item (voor heraankoppelen). Raakt Jellyfin niet; dezelfde feedback twee keer blijft één rij.</summary>
+    internal Feedback BewaarFeedback(Guid gebruiker, ItemRef item, string soort, DateTimeOffset nu, string bereik = "item", string genre = "") => Db.Met(v =>
+    {
+        JlDatabase.Voer(v,
+            "INSERT INTO rec_feedback(id, gebruiker, item, soort, bereik, genre, presentatie, providers, gemaakt) VALUES($id, $g, $i, $s, $b, $ge, $p, $r, $nu) "
+            + "ON CONFLICT(gebruiker, item, soort, bereik, genre) DO UPDATE SET presentatie=excluded.presentatie, providers=excluded.providers",
+            ("$id", Id(Guid.NewGuid())), ("$g", Id(gebruiker)), ("$i", Id(item.Id)), ("$s", soort), ("$b", bereik), ("$ge", genre),
+            ("$p", item.Presentatie), ("$r", item.Providers), ("$nu", nu.ToUnixTimeSeconds()));
+        return LeesFeedback(v, "WHERE gebruiker=$g AND item=$i AND soort=$s AND bereik=$b AND genre=$ge",
+            ("$g", Id(gebruiker)), ("$i", Id(item.Id)), ("$s", soort), ("$b", bereik), ("$ge", genre))[0];
+    });
+
+    /// <summary>Alleen de eigen feedback, op ID gesorteerd; <paramref name="na"/> is de cursor (laatste ID van de vorige pagina).</summary>
+    internal IReadOnlyList<Feedback> EigenFeedback(Guid gebruiker, string? na = null, int limiet = int.MaxValue, bool zonderWezen = false) => Db.Met(v =>
+        LeesFeedback(v, "WHERE gebruiker=$g AND id>$na" + (zonderWezen ? " AND wees_sinds IS NULL" : string.Empty) + " ORDER BY id LIMIT $n",
+            ("$g", Id(gebruiker)), ("$na", na ?? string.Empty), ("$n", limiet)));
+
+    /// <summary>Wist één eigen feedbackregel; die van een ander telt als onbestaand (0).</summary>
+    internal int WisFeedback(Guid gebruiker, string id) => Db.Met(v =>
+        JlDatabase.Voer(v, "DELETE FROM rec_feedback WHERE id=$id AND gebruiker=$g", ("$id", id), ("$g", Id(gebruiker))));
+
+    private static List<Feedback> LeesFeedback(SqliteConnection v, string waar, params (string, object?)[] parameters) =>
+        JlDatabase.Rijen(v, "SELECT id, item, soort, bereik, genre, gemaakt FROM rec_feedback " + waar, parameters)
+            .Select(r => new Feedback((string)r[0]!, Guid.ParseExact((string)r[1]!, "N"), (string)r[2]!, (string)r[3]!, (string)r[4]!,
+                DateTimeOffset.FromUnixTimeSeconds(Convert.ToInt64(r[5], CultureInfo.InvariantCulture)))).ToList();
+
+    /// <summary>Vervangt de onboardingkeuzes van één gebruiker in één transactie.</summary>
+    internal void ZetOnboarding(Guid gebruiker, IReadOnlyList<string> genres, IReadOnlyList<ItemRef> titels, bool overgeslagen, DateTimeOffset nu) => Db.Transactioneel(v =>
+    {
+        JlDatabase.Voer(v, "DELETE FROM rec_onboarding WHERE gebruiker=$g", ("$g", Id(gebruiker)));
+        var rijen = genres.Select(g => ("genre", g, (string?)null, string.Empty))
+            .Concat(titels.Select(t => ("titel", Id(t.Id), t.Presentatie, t.Providers)))
+            .Concat(overgeslagen ? [("skipped", "true", (string?)null, string.Empty)] : []);
+        foreach (var (soort, waarde, presentatie, providers) in rijen)
+        {
+            JlDatabase.Voer(v, "INSERT OR IGNORE INTO rec_onboarding(gebruiker, soort, waarde, presentatie, providers, gemaakt) VALUES($g, $s, $w, $p, $r, $nu)",
+                ("$g", Id(gebruiker)), ("$s", soort), ("$w", waarde), ("$p", presentatie), ("$r", providers), ("$nu", nu.ToUnixTimeSeconds()));
+        }
+
+        return 0;
+    });
+
+    /// <summary>De onboardingkeuzes van één gebruiker (titels zonder wezen).</summary>
+    internal (string[] Genres, string[] Titels, bool Overgeslagen) LeesOnboarding(Guid gebruiker) => Db.Met(v =>
+    {
+        var rijen = JlDatabase.Rijen(v, "SELECT soort, waarde FROM rec_onboarding WHERE gebruiker=$g AND wees_sinds IS NULL ORDER BY soort, waarde", ("$g", Id(gebruiker)))
+            .Select(r => ((string)r[0]!, (string)r[1]!)).ToList();
+        return (rijen.Where(r => r.Item1 == "genre").Select(r => r.Item2).ToArray(),
+            rijen.Where(r => r.Item1 == "titel").Select(r => r.Item2).ToArray(), rijen.Any(r => r.Item1 == "skipped"));
+    });
+
+    private readonly Dictionary<Guid, Queue<DateTimeOffset>> _feedbackTempo = [];
+
+    /// <summary>Hooguit 60 feedbackverzoeken per minuut per gebruiker (F2.5.1); alleen in het geheugen, zonder titels.</summary>
+    internal bool FeedbackToegestaan(Guid gebruiker, DateTimeOffset nu)
+    {
+        lock (_feedbackTempo)
+        {
+            foreach (var oud in _feedbackTempo.Where(p => p.Value.All(t => nu - t >= TimeSpan.FromMinutes(1))).Select(p => p.Key).ToArray())
+            {
+                _feedbackTempo.Remove(oud);
+            }
+
+            if (!_feedbackTempo.TryGetValue(gebruiker, out var tijden))
+            {
+                _feedbackTempo[gebruiker] = tijden = new Queue<DateTimeOffset>();
+            }
+
+            while (tijden.Count > 0 && nu - tijden.Peek() >= TimeSpan.FromMinutes(1))
+            {
+                tijden.Dequeue();
+            }
+
+            if (tijden.Count >= 60)
+            {
+                return false;
+            }
+
+            tijden.Enqueue(nu);
+            return true;
+        }
+    }
+
+    /// <summary>Gooit de antwoordcache van één gebruiker weg (na feedback of onboarding).</summary>
+    internal void VergeetCache(Guid gebruiker)
+    {
+        var cache = CachePad(gebruiker);
+        if (File.Exists(cache))
+        {
+            _bestanden.Verwijder(cache);
+        }
+    }
 
     internal string? LeesOpties(Guid bibliotheek, string type, out bool bestaat)
     {
