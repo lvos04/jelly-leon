@@ -1,0 +1,231 @@
+{
+ "werkpakket": "B03-072",
+ "stap": "S-G2-42 deel 2",
+ "datum": "2026-11-29",
+ "status": "Bezig",
+ "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS)",
+ "commit": "40fa41d8ee4fa3a0589ce7a74a2807e34a731b1a",
+ "image_id": "sha256:52c92544b97db9e225e7fb25c526f6d499746ee79f12aa3a3359d1d522b09d9b",
+ "basis": "docker.io/jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771",
+ "manifest_sha256": "c7ce932ba83d373d01792d757e0c002e38727e8807f36f0125b5d8840f0f0b6c",
+ "baseline_sha256": "d4d80e0fc725b9edc908d3b72093b4b9c0120431ec2f4e0e04928dcca1a467b6",
+ "schaduw": true,
+ "meting": {
+  "runs": [
+   {
+    "run": 1,
+    "loadavg_voor": [
+     1.82,
+     2.73,
+     3.95
+    ],
+    "loadavg_na": [
+     2.0,
+     2.75,
+     3.95
+    ],
+    "geldig": true,
+    "reden": ""
+   },
+   {
+    "run": 2,
+    "loadavg_voor": [
+     2.0,
+     2.75,
+     3.95
+    ],
+    "loadavg_na": [
+     2.0,
+     2.75,
+     3.95
+    ],
+    "geldig": true,
+    "reden": ""
+   },
+   {
+    "run": 3,
+    "loadavg_voor": [
+     2.0,
+     2.75,
+     3.95
+    ],
+    "loadavg_na": [
+     2.0,
+     2.75,
+     3.95
+    ],
+    "geldig": true,
+    "reden": ""
+   }
+  ],
+  "per_type": {
+   "intro": {
+    "n": 60,
+    "voorspeld": 1153,
+    "tp": 26,
+    "fp": 1127,
+    "fn": 34,
+    "precisie": {
+     "punt": 0.02255,
+     "onder": 0.015434,
+     "boven": 0.032836,
+     "methode": "wilson-95"
+    },
+    "recall": {
+     "punt": 0.433333,
+     "onder": 0.315724,
+     "boven": 0.558966,
+     "methode": "wilson-95"
+    },
+    "f1": 0.04286892003297609,
+    "grensfout": {
+     "mediaan_s": 0.7115344,
+     "p95_s": 3.1096757199999976,
+     "aandeel_binnen_1s": 0.5961538461538461
+    },
+    "gate": "gate",
+    "voldoet": false
+   },
+   "outro": {
+    "n": 78,
+    "voorspeld": 0,
+    "tp": 0,
+    "fp": 0,
+    "fn": 78,
+    "precisie": null,
+    "recall": {
+     "punt": 0.0,
+     "onder": 0.0,
+     "boven": 0.046938,
+     "methode": "wilson-95"
+    },
+    "f1": 0.0,
+    "grensfout": null,
+    "gate": "gate",
+    "voldoet": false
+   },
+   "recap": {
+    "n": 48,
+    "voorspeld": 74,
+    "tp": 7,
+    "fp": 67,
+    "fn": 41,
+    "precisie": {
+     "punt": 0.094595,
+     "onder": 0.04658,
+     "boven": 0.182623,
+     "methode": "wilson-95"
+    },
+    "recall": {
+     "punt": 0.145833,
+     "onder": 0.072482,
+     "boven": 0.271672,
+     "methode": "wilson-95"
+    },
+    "f1": 0.11475409836065574,
+    "grensfout": {
+     "mediaan_s": 9.59758125,
+     "p95_s": 19.61288511,
+     "aandeel_binnen_1s": 0.5
+    },
+    "gate": "gate",
+    "voldoet": false
+   },
+   "preview": {
+    "n": 30,
+    "voorspeld": 5,
+    "tp": 0,
+    "fp": 5,
+    "fn": 30,
+    "precisie": {
+     "punt": 0.0,
+     "onder": 0.0,
+     "boven": 0.434482,
+     "methode": "wilson-95"
+    },
+    "recall": {
+     "punt": 0.0,
+     "onder": 0.0,
+     "boven": 0.113513,
+     "methode": "wilson-95"
+    },
+    "f1": 0.0,
+    "grensfout": null,
+    "gate": "gate",
+    "voldoet": false
+   }
+  },
+  "deelgroepen": {
+   "intro_buiten_is_venster": {
+    "n": 20,
+    "voorspeld": 402,
+    "tp": 5,
+    "recall": {
+     "punt": 0.25,
+     "onder": 0.111862,
+     "boven": 0.468701,
+     "methode": "wilson-95"
+    },
+    "voldoet": false
+   },
+   "seizoensvariant_nieuwe_op": {
+    "n": 28,
+    "voorspeld": 532,
+    "tp": 8,
+    "recall": {
+     "punt": 0.285714,
+     "onder": 0.15254,
+     "boven": 0.470593,
+     "methode": "wilson-95"
+    },
+    "voldoet": false
+   }
+  },
+  "beschermd": {
+   "n": 63,
+   "geschonden_scenes": 0,
+   "overlap_s": 0.0,
+   "wilson": {
+    "punt": 0.0,
+    "onder": 0.0,
+    "boven": 0.057471,
+    "methode": "wilson-95"
+   },
+   "gate": "gate",
+   "nultolerantie": true
+  },
+  "onterecht_overgeslagen_s_per_uur": 0.0
+ },
+ "uitkomst": "Gate niet gehaald. Intro: 1153 voorspellingen op 60 labels (precisie 0,023, recall 0,43). Recap: precisie 0,09, recall 0,15. Preview: 0 van 30. Outro valt buiten B03-072 (S-G2-44). Beschermde scènes: nul overlap (63 scènes).",
+ "diagnose": "De classificatie geeft elk gedeeld audiofragment van een serie het type Intro, over de hele aflevering (ongeveer 19 per aflevering, alle bron detected). Er is geen regel voor hoogstens één intro per aflevering, binnen het zoekvenster. Dit is een fout in de engine; afstemmen op de testset mag niet (R-TECH-5).",
+ "kosten_bestandspas": {
+  "methode": "wegwerpcontainer zonder netwerk, 2 cpu, lege cache; rusage werker plus ffmpeg per bestand (taak bestandspas, afnemer F6)",
+  "klassen": {
+   "h264+aac": {
+    "bestanden": 56,
+    "media_s": 73047.012,
+    "cpu_s": 811.011,
+    "cpu_s_per_media_s": 0.0111,
+    "gelezen_bytes_per_media_s": 55443.2258,
+    "gelezen_deel_van_bestand": 1.0022
+   },
+   "hevc+ac3": {
+    "bestanden": 6,
+    "media_s": 7920.0,
+    "cpu_s": 79.6785,
+    "cpu_s_per_media_s": 0.0101,
+    "gelezen_bytes_per_media_s": 30702.0795,
+    "gelezen_deel_van_bestand": 1.0034
+   }
+  }
+ },
+ "kosten_container": {
+  "methode": "cgroup van de jlt50-container van het aanzetten van de module tot een stabiele, lege wachtrij (bestandspassen, uitlijning, synchronisatie)",
+  "cpu_s": 895.0,
+  "gelezen_bytes": 4290588672,
+  "wand_s": 1519.4,
+  "media_s": 80966.0,
+  "opmerking": "inclusief 10 minuten wacht_na_kijken na de start (de uitlijning wacht op de planner)"
+ },
+ "niet_gevalideerd": "echte NAS en eigen bibliotheek; Pioneer One Geblokkeerd (BG-34)"
+}

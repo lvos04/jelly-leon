@@ -1104,10 +1104,10 @@
   "Bron": "https://github.com/acoustid/chromaprint",
   "Document": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md",
   "status": "Bezig",
-  "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
+  "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS)",
   "bewijs": "Audio-engine Modules/Segments/Audio (Chromaprint-decoder, AudioDetectie, AudioInvoer) en de koppeling in SegmentDienst/SegmentsModule.BewaarDetectie (bron detected; hoofdstuk-, hand- en bevestigde vakken gaan voor). Bestandspas cacheversie 2: chromaprint over de hele aflevering plus varianten 42295/45982 Hz voor 25/23,976, spoorsleutel gelijk aan StreamKey.Ingebed; jobtype segments.audio via de planner. AudioDetectieTests: decoder gelijk aan de ruwe ffmpeg-uitvoer, ontwikkelset (8 afleveringen) met intro/OP binnen 1,5 s, recap S01E02, geen intro in cold open of S02E02 zonder intro, nooit aftiteling; k = 8 geeft dezelfde families als alle paren met minder paren; intro na 11:00; PAL-variant; stilte telt niet als overeenkomst; recap en preview. T-JL-PLUGIN 712 passed.",
   "blokkade": "NIET GEVALIDEERD (echte NAS): eigen bibliotheek.",
-  "opmerking": "NIET GEMETEN: de evaluatie op de bevroren testset (≥ 3 runs via GET /media/v1/segments/{itemId}?view=candidate) en de kostenmeting per codecklasse zijn niet gedraaid; de testset staat niet op schijf en er is nog geen jlt50-container met deze DLL en werker. Baseline (b) vervalt: S-IS Geblokkeerd."
+  "opmerking": "Sim-meting (S-G2-42 deel 2, commit 40fa41d8ee, 3 geldige runs, loadavg 1,8-2,0, schaduwmodus, bevroren F6-v2 manifest-sha256 c7ce932b…, baseline voormeting 12.4): gate niet gehaald. Intro n=60: 1153 voorspellingen, tp 26, precisie 0,023 [0,015-0,033], recall 0,43 [0,32-0,56]. Recap n=48: precisie 0,09, recall 0,15. Preview n=30: 0 tp. Beschermde scènes 63: nul overlap. Oorzaak: de classificatie maakt van elk gedeeld audiofragment een Intro over de hele aflevering (geen regel voor één intro per aflevering binnen het venster); niet afgestemd op de testset (R-TECH-5). Kosten bestandspas: h264+aac 0,0111 cpu-s per media-s, 55 kB/s (n=56); hevc+ac3 0,0101 cpu-s per media-s, 31 kB/s (n=6); het hele bestand wordt één keer gelezen. Container totaal 895 cpu-s en 4,29 GB voor 22,5 uur media. Gegevens in test-evidence/b03-072.json. Review R-TECH-1..4 verwerkt: uitlijning via de planner (segments.align, licht) buiten het publicatieslot, afgewezen detecties blijven weg na herstart, fout per serie afgevangen, ongewijzigde serie leest geen cache. Volgende stap: intro-selectie per aflevering herstellen en opnieuw meten."
  },
  {
   "ID": "B03-073",
@@ -1955,10 +1955,10 @@
   "Bron": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md",
   "Document": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md",
   "status": "Bezig",
-  "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
+  "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS)",
   "bewijs": "Alleen Intro/Recap/Preview: de engine levert kandidaten via view=candidate; de harnasmeting zelf is niet gedraaid.",
   "blokkade": "NIET GEVALIDEERD (echte NAS): eigen bibliotheek.",
-  "opmerking": "NIET GEMETEN: de evaluatie op de bevroren testset (≥ 3 runs via GET /media/v1/segments/{itemId}?view=candidate) en de kostenmeting per codecklasse zijn niet gedraaid; de testset staat niet op schijf en er is nog geen jlt50-container met deze DLL en werker. Baseline (b) vervalt: S-IS Geblokkeerd."
+  "opmerking": "Sim-meting (S-G2-42 deel 2, commit 40fa41d8ee, 3 geldige runs, loadavg 1,8-2,0, schaduwmodus, bevroren F6-v2 manifest-sha256 c7ce932b…, baseline voormeting 12.4): gate niet gehaald. Intro n=60: 1153 voorspellingen, tp 26, precisie 0,023 [0,015-0,033], recall 0,43 [0,32-0,56]. Recap n=48: precisie 0,09, recall 0,15. Preview n=30: 0 tp. Beschermde scènes 63: nul overlap. Oorzaak: de classificatie maakt van elk gedeeld audiofragment een Intro over de hele aflevering (geen regel voor één intro per aflevering binnen het venster); niet afgestemd op de testset (R-TECH-5). Kosten bestandspas: h264+aac 0,0111 cpu-s per media-s, 55 kB/s (n=56); hevc+ac3 0,0101 cpu-s per media-s, 31 kB/s (n=6); het hele bestand wordt één keer gelezen. Container totaal 895 cpu-s en 4,29 GB voor 22,5 uur media. Gegevens in test-evidence/b03-072.json. Alleen het jelly-leon-profiel; outro volgt in S-G2-44. Volgende stap: intro-selectie per aflevering herstellen en opnieuw meten."
  },
  {
   "ID": "JLT-51",
@@ -1988,10 +1988,10 @@
   "Bron": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md",
   "Document": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md",
   "status": "Bezig",
-  "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
+  "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS)",
   "bewijs": "Unittests op synthetische afdrukken en de ontwikkelset: intro na 11:00 in 22 min, seizoensvariant (ingekorte intro S02), PAL-versnelde variant, negatief geval zonder intro, cold open, k = 8 tegen alle paren gelijk. Geen Sim-uitkomst: de bevroren testset is niet gemeten.",
   "blokkade": "NIET GEVALIDEERD (echte NAS): eigen bibliotheek.",
-  "opmerking": "NIET GEMETEN: de evaluatie op de bevroren testset (≥ 3 runs via GET /media/v1/segments/{itemId}?view=candidate) en de kostenmeting per codecklasse zijn niet gedraaid; de testset staat niet op schijf en er is nog geen jlt50-container met deze DLL en werker. Baseline (b) vervalt: S-IS Geblokkeerd. Anime E04 met de nieuwe OP van E03 en de augmentaties zijn alleen op de testset te toetsen."
+  "opmerking": "Sim-meting (S-G2-42 deel 2, commit 40fa41d8ee, 3 geldige runs, loadavg 1,8-2,0, schaduwmodus, bevroren F6-v2 manifest-sha256 c7ce932b…, baseline voormeting 12.4): gate niet gehaald. Intro n=60: 1153 voorspellingen, tp 26, precisie 0,023 [0,015-0,033], recall 0,43 [0,32-0,56]. Recap n=48: precisie 0,09, recall 0,15. Preview n=30: 0 tp. Beschermde scènes 63: nul overlap. Oorzaak: de classificatie maakt van elk gedeeld audiofragment een Intro over de hele aflevering (geen regel voor één intro per aflevering binnen het venster); niet afgestemd op de testset (R-TECH-5). Kosten bestandspas: h264+aac 0,0111 cpu-s per media-s, 55 kB/s (n=56); hevc+ac3 0,0101 cpu-s per media-s, 31 kB/s (n=6); het hele bestand wordt één keer gelezen. Container totaal 895 cpu-s en 4,29 GB voor 22,5 uur media. Gegevens in test-evidence/b03-072.json. Late intro (n=20) recall 0,25; seizoensvariant (n=28) recall 0,29. Volgende stap: intro-selectie per aflevering herstellen en opnieuw meten."
  },
  {
   "ID": "JLT-53",
@@ -2007,10 +2007,10 @@
   "Bron": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md",
   "Document": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md",
   "status": "Bezig",
-  "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
+  "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS)",
   "bewijs": "Audiodeel: recap (begin is inhoud van een eerdere aflevering) en preview (staart is inhoud van de volgende) in AudioDetectieTests en op de ontwikkelset (recap S01E02, geen recap in E01).",
   "blokkade": "NIET GEVALIDEERD (echte NAS): eigen bibliotheek. Pioneer One-deel Geblokkeerd (BG-34: geen bevestigde labels).",
-  "opmerking": "NIET GEMETEN: de evaluatie op de bevroren testset (≥ 3 runs via GET /media/v1/segments/{itemId}?view=candidate) en de kostenmeting per codecklasse zijn niet gedraaid; de testset staat niet op schijf en er is nog geen jlt50-container met deze DLL en werker. Baseline (b) vervalt: S-IS Geblokkeerd."
+  "opmerking": "Sim-meting (S-G2-42 deel 2, commit 40fa41d8ee, 3 geldige runs, loadavg 1,8-2,0, schaduwmodus, bevroren F6-v2 manifest-sha256 c7ce932b…, baseline voormeting 12.4): gate niet gehaald. Intro n=60: 1153 voorspellingen, tp 26, precisie 0,023 [0,015-0,033], recall 0,43 [0,32-0,56]. Recap n=48: precisie 0,09, recall 0,15. Preview n=30: 0 tp. Beschermde scènes 63: nul overlap. Oorzaak: de classificatie maakt van elk gedeeld audiofragment een Intro over de hele aflevering (geen regel voor één intro per aflevering binnen het venster); niet afgestemd op de testset (R-TECH-5). Kosten bestandspas: h264+aac 0,0111 cpu-s per media-s, 55 kB/s (n=56); hevc+ac3 0,0101 cpu-s per media-s, 31 kB/s (n=6); het hele bestand wordt één keer gelezen. Container totaal 895 cpu-s en 4,29 GB voor 22,5 uur media. Gegevens in test-evidence/b03-072.json. Volgende stap: intro-selectie per aflevering herstellen en opnieuw meten."
  },
  {
   "ID": "JLT-54",
