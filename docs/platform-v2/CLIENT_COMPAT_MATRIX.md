@@ -44,9 +44,10 @@ downloads, DV/HDR. Die volgen in B03-003/004/005/011/012.
 | Chromecast / AirPlay | cast | afhankelijk van de client | unknown (D15) |
 
 **Upgrade 12.x (besluit gebruiker, ADR-0011):** vóór P4 gaat de server naar de nieuwste stabiele Jellyfin 12.x. Deze
-matrix wordt dan volledig opnieuw doorlopen. Swiftfin blijft op **1.6.1**; of 1.6.1, Jellyfin Android en Android TV
-met een 12.x-server werken is nog niet gemeten → **unknown** tot de upgradefase (Android/Android TV-controle in
-`jelly-leon-clients`; Swiftfin NIET GEVALIDEERD (Mac/Xcode)).
+matrix wordt dan volledig opnieuw doorlopen. Swiftfin blijft op **1.6.1**. Jellyfin Android en Android TV zijn met
+server 12.4 alleen in de emulator gemeten (**Sim-getest**, §4); op echte apparaten blijven ze NIET GEVALIDEERD
+(hardware). Of Swiftfin 1.6.1 met 12.4 werkt, is alleen aan de serverkant van het protocol gemeten; de app blijft
+NIET GEVALIDEERD (Mac/Xcode).
 
 **Regel:** een client gaat pas op "getest" na een echte sessie (inloggen, afspelen, ondertitel, hervatten) op het
 apparaat dat in huis gebruikt wordt, met app-versie, datum en bewijs. Geen aanname dat elk tv-platform werkt (B03 §5).
@@ -110,6 +111,20 @@ controlegroep voor de vergelijkingen hieronder. Herkomst: [EVIDENCE.json, B03-00
 | 2026-11-10 | Desktop 2.0.0 onder Xvfb | Sim-getest. Inloggen, bladeren, hervatten rond 300 s, Direct Play, transcode en ondertitels leverden dezelfde uitkomsten op beide servers. [Desktopbewijs][desktop] |
 | 2026-11-10 | Swiftfin 1.6.1, serverprotocol | Moderne MediaBrowser-kop, WebSocket, statische stream en transcode-URL gaven dezelfde uitkomsten op beide servers. De client blijft **NIET GEVALIDEERD (Mac/Xcode)**. [Protocolbewijs][swiftfin] |
 | 2026-11-17 | Fork-telefoon en desktop onder Xvfb, afgeschermd testnetwerk | Rooktests herhaald op dezelfde serverbron. De gemeten speluitkomsten kwamen per client overeen met stock. [Telefoonbewijs][telefoon-herhaling] · [desktopbewijs][desktop-herhaling] |
+
+#### Metingen van 29 november 2026 (S-P40-70, overgenomen in S-P40-92)
+
+Alleen een verwijzing, geen eigen meting in deze repo. Bron: jelly-leon-clients commit `96295955` (op origin, branch
+`ccr-c133d7a0-kuz1cv`, Forgejo-CI-run 61 success), `docs/platform-v2/BOUWVERIFICATIE_P4-0.md` §10 en de genoemde
+bestanden onder `docs/platform-v2/test-evidence/` in die repo. Server: `jelly-leon:lokaal-86c608a65` (12.4.0-jl.2,
+jelly-leon `86c608a6518a`), lokaal gebouwd; stock 12.4 op digest.
+
+| Datum | Client / rol | Uitkomst uit de clients-repo |
+|---|---|---|
+| 2026-11-29 | Android-tablet API 35, fork-app | **Sim-mislukt.** Met de harde grens van 4 GiB in 10 runs nooit volledig: 9 OOM-kills van de emulator bij het afspelen en 1 segfault. Met de eigen grens van 5,5 GiB (besluit regisseur) en `-gpu guest`: 8 van 10 runs geslaagd, 2 keer een segfault van de emulator (37.2.13) bij het bladeren naar de seriepagina, geen OOM-kill. De drempel van 9 van 10 is niet gehaald. Besluit regisseur: tablet-compatibiliteit is VERSIE 2 (andere emulatorversie of API 34-image); telefoon en tv tellen voor P4-0. `p4-0-s-p40-70-tablet-4gib.json`, `p4-0-s-p40-70-tablet-proeven.json`, `p4-0-s-p40-70-tablet-5-5gib-reeks.json` |
+| 2026-11-29 | Android TV, officiële app, hervatproef n = 5 per server | Jelly Leon 5/5 en stock 5/5, geschat startpunt 299,99 s, geen OOM-kill, afscherming aangetoond: **Sim-geslaagd**. `p4-0-s-p40-70-hervatproef-tv-officieel.json` |
+| 2026-11-29 | Telefoon en tv, fork-app, na de upgrade 10.11.11 → 12.4.0-jl.2 (JLT-60) | 0 verschillen per veld in de kijkgegevens; daarna alle stappen (inloggen, hervatten op 300 s, Direct Play, transcode, ondertitels) **Sim-geslaagd** binnen 4 GiB. `p4-0-s-p40-70-android-na-upgrade.json` |
+| 2026-11-29 | Telefoon, fork-app en officiële app, na de overname uit Emby (JLT-70) | Alle 5 overgenomen gebruikers via de API tick-exact; een gewone gebruiker hervat in de app: fork −0,01 s, officieel −0,85 s (marge ± 10 s): **Sim-geslaagd**. `p4-0-s-p40-70-jlt70-overname.json` |
 
 SyncPlay, skipknoppen, downloaden, de MediaGuard-afspeeltest en de combinatie met alle modules aan blijven open voor
 JLT-63. NIET GEVALIDEERD (hardware): echte tv's, telefoons en tablets. Safari op Mac blijft buiten het Linux-WebKit-bewijs.

@@ -200,6 +200,22 @@ niet aangepaste smoketest (oude aanmeldheaders in 12.x, gerepareerd in `49481a22
   nieuwe definitieve meetsessie onder het meetslot is in deze ronde niet gedraaid.
 - Echte NAS, echte Emby (D07), echte apparaten (D15), Swiftfin/Safari: NIET GEVALIDEERD.
 
+### 10.1 Stand na het overnemen van het clientbewijs (S-P40-92, 2026-11-29)
+
+Bron: jelly-leon-clients commit `96295955` (op origin, Forgejo-CI-run 61 success), `BOUWVERIFICATIE_P4-0.md` §10
+aldaar; overzicht in `CLIENT_COMPAT_MATRIX.md` §4. Geen eigen meting in deze stap.
+
+- **JLT-60: Sim-getest.** Het emulatordeel is gemeten: telefoon en tv na de upgrade naar 12.4.0-jl.2 Sim-geslaagd,
+  0 verschillen per veld. Nog open: stock-web (de webclient uit de stock-image) inloggen en hervatten na de upgrade;
+  het webdeel in jelly-leon-web gebruikte de fork-build. De delen zijn op verschillende builds van 12.4 gemeten.
+- **JLT-70: Sim-geslaagd.** Overname (corpus), stock-web in Chromium en de Android-emulator (fork-app en officiële
+  app op de telefoon) hebben elk een eigen bewijsregel. Het emulatordeel draaide één keer per app, met één gewone
+  gebruiker en de synthetische testbibliotheek.
+- **Tablet: Sim-mislukt** (binnen 4 GiB OOM-kills; met 5,5 GiB 8 van 10, segfault van de emulator). Besluit regisseur:
+  VERSIE 2. Telefoon en tv tellen voor P4-0.
+- **JLT-63:** SyncPlay, skipknoppen, downloaden, de MediaGuard-afspeeltest en alle modules aan blijven open.
+- NIET GEVALIDEERD (echte NAS): echte datamap en echte Emby; NIET GEVALIDEERD (hardware): echte apparaten.
+
 ## 11. QA-review (2026-11-10)
 
 Onafhankelijke herhaling met een eigen build (`jelly-leon:qa`): levenscyclus 31/31, terugzetproef 10/10, upgradeproef
