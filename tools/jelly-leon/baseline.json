@@ -10,6 +10,6 @@
   "web_repo": "https://git.medialeon.nl/leon/jelly-leon-web",
   "web_upstream_tag": "v12.4",
   "web_upstream_commit": "0a580ce8df89282dfd120b6d5efb8e106da23bd5",
-  "web_fork_commit": "5ced8a24601e30038cafae5dab2f0520b3325427",
+  "web_fork_commit": "01863388fda759f4ff00212eca21f88a37dd31b6",
   "notes_nl": "Bron van waarheid voor de forkbasis (ADR-0005). Alleen wijzigen via tools/jelly-leon/upstream_sync.py of een bewuste release-commit."
 }

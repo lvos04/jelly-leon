@@ -164,3 +164,23 @@ def test_gpu_texts_name_every_device_group_the_entrypoint_adds():
         assert patroon in reden, f"manifest privilege_reason noemt {patroon} niet"
         assert patroon in gpu_rij, f"CUSTOM_APP.md (GPU Configuration) noemt {patroon} niet"
         assert patroon in kop, f"kopcommentaar van entrypoint.sh noemt {patroon} niet"
+
+
+def test_resources_follow_bg07_in_manifest_and_install_document():
+    """BG-07 (optie 1): 4 CPU's en 4096 MiB met verwijzing naar het besluit, in manifest én formulierrij; geen
+    meetwaarde van de ontwikkelmachine als NAS-waarde (S-G1-70, bouwpunt 3)."""
+    custom_app = check_fork_consistency.top_level_block(MANIFEST, "custom_app")
+    resources = custom_app[custom_app.index("\n  resources:\n") :] if custom_app else ""
+    assert check_fork_consistency._scalar(resources, "cpus", indent=4) == "4"
+    assert check_fork_consistency._scalar(resources, "memory_mib", indent=4) == "4096"
+    assert "BG-07" in custom_app
+    rij = _form_row((REPO / "deploy/truenas/CUSTOM_APP.md").read_text(encoding="utf-8"), "Resources Configuration")
+    assert rij is not None, "rij 'Resources Configuration' ontbreekt"
+    assert "4 CPU / 4096 MiB" in rij and "BG-07" in rij and "NIET GEVALIDEERD" in rij
+
+
+def test_spike_switch_stays_out_of_manifest_and_install_document():
+    """De proefschakelaar van ADR-0033 is geen installatieoptie (S-G1-70, bouwpunt 2)."""
+    document = (REPO / "deploy/truenas/CUSTOM_APP.md").read_text(encoding="utf-8")
+    for tekst in (MANIFEST, document):
+        assert "SPIKE_STARTUPFILTER" not in tekst

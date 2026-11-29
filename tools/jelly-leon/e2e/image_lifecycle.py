@@ -7,7 +7,8 @@ Bootst na wat een standaard TrueNAS Custom App met de waarden uit deploy/truenas
      0:0 1777, schrijfbaar voor een Custom User; S-G1-16 deel 1c en 1f);
   2. container starten zoals het formulier: als root (geen Custom User), niet privileged, geen extra capabilities,
      geen host-netwerk, alleen poort 8096 gepubliceerd;
-  3. wachten tot de Docker-healthcheck van de image `healthy` meldt;
+  3. direct na de start, zolang /health nog niet antwoordt: de healthcheck van de image is rood en Docker meldt niet
+     `healthy` (V-068, S-G1-70); daarna wachten tot de Docker-healthcheck van de image `healthy` meldt;
   4. stock-client-smoketest modus `nieuw` (wizard, inloggen, bibliotheek, streamen, plugin) en web-client op /web/:
      index.html én elk daarin genoemd script/stylesheet laadt (HTTP 200, niet leeg) — een half gelukte web-build valt
      zo op; optioneel (--verwacht-web-ref) de herkomst van de web-client (label + SOURCE_REVISIONS in de image);
@@ -415,6 +416,32 @@ class Lifecycle:
     def fetch(self, path: str, limit: int = 20_000_000) -> tuple[int, bytes]:
         with urllib.request.urlopen(f"http://127.0.0.1:{self.port}{path}", timeout=15) as resp:  # noqa: S310
             return resp.status, resp.read(limit)
+
+    def server_health_ok(self) -> bool:
+        try:
+            return self.fetch("/health", 1000)[0] == 200
+        except OSError:  # ook HTTPError (bijvoorbeeld 503) en een geweigerde verbinding
+            return False
+
+    def check_not_healthy_before_server(self) -> bool:
+        """V-068: met de plugin en een lege /config meldt de image geen `healthy` voordat de server zelf antwoordt."""
+        naam = "geen healthy voordat de server antwoordt (lege /config)"
+        for _ in range(10):
+            if self.server_health_ok():
+                break  # de server antwoordt al: deze ronde zegt niets
+            hc = docker("exec", self.name, HEALTHCHECK, check=False)
+            status = docker("inspect", "-f", "{{if .State.Health}}{{.State.Health.Status}}{{end}}", self.name,
+                            check=False).stdout.strip()
+            if "Error response from daemon" in hc.stderr:
+                return self.add(naam, False, f"docker exec mislukte: {hc.stderr.strip()[:200]}")
+            if hc.returncode == 0 or status == "healthy":
+                if not self.server_health_ok():
+                    return self.add(naam, False, f"healthcheck exitcode {hc.returncode}, Docker-status '{status}', "
+                                                 "terwijl /health nog niet antwoordt")
+                continue  # de server kwam tussen de metingen op: opnieuw niet beslissend, volgende ronde
+            return self.add(naam, True, f"/health antwoordt nog niet; healthcheck exitcode {hc.returncode}, "
+                                        f"Docker-status '{status}'")
+        return self.add(naam, False, "niet beslissend: de server antwoordde al vóór een bruikbare meting")
 
     def check_web_client(self) -> bool:
         """De meegeleverde web-client wordt door de server zelf geserveerd (één poort, geen aparte web-app)."""
@@ -863,6 +890,8 @@ class Lifecycle:
         media_before = self.media_fingerprint()
         try:
             self.start()
+            if not self.check_not_healthy_before_server():
+                return False
             if not self.wait_healthy("eerste start, lege opslag"):
                 return False
             first = self.smoke("eerste start", "nieuw")

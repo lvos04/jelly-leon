@@ -37,6 +37,8 @@ custom_app:
       host_path: {param: media_path}
       read_only: true
   env: []
+  # BG-07 (besluit gebruiker, optie 1): strikt na elkaar binnen 4 CPU's en 4 GiB; batchmodules op de NAS standaard uit tot
+  # een meting op de NAS. De belastingtest JLT-66 is op de ontwikkelmachine gemeten en is geen NAS-waarde.
   resources:
     cpus: 4
     memory_mib: 4096

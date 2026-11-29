@@ -108,7 +108,7 @@ die herkent hij dus niet. Kies voor `/cache` daarom nooit een Host Path buiten j
 | Storage Configuration | Add → Host Path | Mount Path `/config` → eigen config-dataset van Jelly Leon, **Read Only uit** |
 | | Add → Host Path | Mount Path `/cache` → eigen cache-dataset van Jelly Leon, **Read Only uit** |
 | | Add → Host Path | Mount Path `/media` → Host Path: jouw mediadataset, **Read Only aan** |
-| Resources Configuration | CPUs / Memory | voorstel 4 CPU / 4096 MiB (transcoderen deelt de NAS met MediaGuard) |
+| Resources Configuration | CPUs / Memory | 4 CPU / 4096 MiB volgens besluit BG-07 (optie 1: strikt na elkaar binnen 4 CPU's en 4 GiB; transcoderen deelt de NAS met MediaGuard). De batchmodules blijven op de NAS uit tot ze daar gemeten zijn (zie *Het dashboard van Jelly Leon*). De belastingtest van de ontwikkelmachine (JLT-66) is geen NAS-waarde; op de NAS zijn deze waarden NIET GEVALIDEERD. |
 | GPU Configuration | Intel-GPU doorgeven | **standaard uit** (manifestparameter `gpu`: `none`). Alleen aanzetten (*Passthrough available (non-NVIDIA) GPUs*) als de wizard via de TrueNAS-API een Intel-render-node heeft gemeten (D08) en jij `intel_render` kiest. Het formulier kan niet per GPU kiezen: de app krijgt dan **elke** niet-NVIDIA-render-GPU van de NAS (NIET GEVALIDEERD op een echte NAS). Geen privileged-modus: de container voegt zelf alleen de groepen toe van de doorgegeven `/dev/dri/renderD*`- en `/dev/dri/card*`-apparaten, en alleen als die in de container bestaan (nooit groep 0). |
 
 **Install.** De eerste start duurt kort (database aanmaken). Daarna *Running* en na de healthcheck (`/health`)
@@ -159,13 +159,33 @@ vóór de controle van `/health` naar 568 zonder capabilities (ADR-0014). Je hoe
   gevalideerd.
 - Bestaande Jellyfin-apps (web, Android, Android TV, iOS/Swiftfin, Kodi, …) verbinden met hetzelfde adres en dezelfde
   poort. Welke apps getest zijn: `docs/platform-v2/CLIENT_COMPAT_MATRIX.md` (nu alles **NIET GEVALIDEERD** op echte apparaten).
-- **Koppelen met de Hub (v1, contract §2.3, ADR-0012):** geen enrollment en geen `HUB_URL`/`HUB_ENROLLMENT_TOKEN` in het
-  formulier. De Hub-adapter leeft in de Hub en leest alleen openbare routes (`/System/Info/Public`, `/health`) en wat
-  een eigen **niet-admin** Jellyfin-gebruiker mag zien (die maak je zelf in het Jellyfin-dashboard en voer je in de
-  Hub-UI in). Een admin-API-sleutel wordt niet gebruikt; Jelly Leon accepteert (nog) geen Hub-JWT's. De Hub-pagina
-  *Versie en clientcompatibiliteit* leest `GET /media/v1/version` (Jelly Leon-plugin; vraagt een aangemelde
-  Jellyfin-gebruiker, geen beheerder). Met een nagebootste Hub-adapter getest: zo'n niet-admin-gebruiker kan die route
-  lezen maar ziet geen API-sleutels, en een Hub-JWT wordt geweigerd (Sim-getest; met de echte Hub NIET GEVALIDEERD).
+- **Koppelen met de Hub (contract §2.3, ADR-0031):** geen enrollment en geen `HUB_URL`/`HUB_ENROLLMENT_TOKEN` in het
+  formulier. Je koppelt in het dashboard van Jelly Leon door de sleutelset van de Hub te pinnen (zie *Het dashboard van
+  Jelly Leon*). Zonder pin weigert Jelly Leon elk verzoek van de Hub aan de connector. Een admin-API-sleutel wordt niet
+  gebruikt. De Hub-pagina *Versie en clientcompatibiliteit* leest `GET /media/v1/version` (Jelly Leon-plugin; vraagt
+  een aangemelde Jellyfin-gebruiker, geen beheerder). Met een nagebootste Hub getest (Sim-getest; met de echte Hub NIET
+  GEVALIDEERD).
+
+## Het dashboard van Jelly Leon
+
+Na de startwizard zie je als beheerder in **Dashboard → Plugins → Jelly Leon** twee delen. Er komt geen formulierveld
+bij en je vult hier nooit een wachtwoord of geheime sleutel in.
+
+- **Modules.** Elke module staat standaard **uit**. Zet een module alleen aan als je hem wilt gebruiken. Laat de
+  batchmodules (modules met werk op de achtergrond, zoals Quality) op de NAS uit tot ze daar gemeten zijn (besluit
+  BG-07). Na het uitzetten kun je de gegevens van Devices en Quality nog exporteren en wissen.
+- **Koppeling met de Hub.** Status *niet gekoppeld* tot je de Hub pint:
+  1. Open in de Hub de koppelpagina van Jelly Leon en kopieer de sleutelset.
+  2. Plak die bij *Sleutelset van de Hub (JSON)* en kies **Vingerafdruk berekenen**.
+  3. Vergelijk de berekende vingerafdruk met die in de Hub. Tik hem over bij *Vingerafdruk overtikken (uit de Hub)*.
+  4. Vul bij *Service-ID van Jelly Leon in de Hub* het service-ID uit de Hub in en kies **Koppelen**. De status wordt
+     *gekoppeld*. **Koppeling verwijderen** maakt dit ongedaan.
+
+  Alleen een volwassen beheerder met een eigen aanmelding kan koppelen. Een API-sleutel of een kinderprofiel kan het
+  niet.
+- **MediaGuard-status: onbekend.** Jelly Leon vraagt MediaGuard alleen via de Hub. Zolang de Hub daar geen route voor
+  levert, is de status `onbekend` en draait er geen batchwerk dat MediaGuard nodig heeft (ADR-0034). Jelly Leon geeft deze
+  status aan de Hub door in de gezondheidscontrole `mediaguard` (koppeling `onbekend`). Er hoeft niets ingevuld te worden.
 
 ## Updaten en terugdraaien
 
