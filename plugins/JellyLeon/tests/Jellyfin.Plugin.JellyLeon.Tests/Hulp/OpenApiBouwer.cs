@@ -813,7 +813,9 @@ internal static partial class OpenApiBouwer
           "kandidaten": {"type": "array", "items": {"$ref": "#/components/schemas/SegmentExportVak"}},
           "bevestigd": {"type": "boolean"},
           "wees": {"type": "boolean"},
-          "heruitlijnen": {"type": "boolean"}
+          "heruitlijnen": {"type": "boolean"},
+          "afgewezen": {"type": "array", "description": "Door een mens afgewezen detecties (onderdrukking); ontbreekt zonder afwijzing",
+            "items": {"$ref": "#/components/schemas/SegmentExportVak"}}
         }
       },
       "SegmentBundel": {

@@ -19,18 +19,30 @@ internal sealed record Tijdvak(MediaSegmentType Type, long Start, long Einde, st
 
 internal sealed record SegmentItem(
     Guid ItemId, Guid Bibliotheek, Guid? Serie, int? Seizoen, int? Aflevering, long Duur,
-    long Mtime, string? Herkomst, Tijdvak[] Kandidaten, bool Bevestigd = false, bool Wees = false, bool Heruitlijnen = false)
+    long Mtime, string? Herkomst, Tijdvak[] Kandidaten, bool Bevestigd = false, bool Wees = false, bool Heruitlijnen = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Tijdvak[]? Afgewezen = null)
 {
+    /// <summary>Of een detectie een door een mens afgewezen vak van hetzelfde type raakt (IoU ≥ 0,5, zoals de meetlat).</summary>
+    public bool IsAfgewezen(Tijdvak vak) => Afgewezen?.Any(a => a.Type == vak.Type &&
+        2 * Math.Max(0, Math.Min(a.Einde, vak.Einde) - Math.Max(a.Start, vak.Start)) >=
+        Math.Max(a.Einde, vak.Einde) - Math.Min(a.Start, vak.Start)) == true;
+
     public void Controleer()
     {
         if (ItemId == Guid.Empty || Bibliotheek == Guid.Empty || Serie == Guid.Empty || Duur <= 0 ||
             Mtime < 0 || Seizoen < 0 || Aflevering < 0 || (Herkomst is not null &&
-            (Herkomst.Length != 64 || !Herkomst.All(char.IsAsciiHexDigit))) || Kandidaten is null || Kandidaten.Length > 2048)
+            (Herkomst.Length != 64 || !Herkomst.All(char.IsAsciiHexDigit))) || Kandidaten is null || Kandidaten.Length > 2048 ||
+            Afgewezen is { Length: > 2048 })
         {
             throw Fouten.Validatie(("item", "invalid_item", "Ongeldige itemgegevens."));
         }
 
         ControleerVakken(Duur, Kandidaten);
+        foreach (var vak in Afgewezen ?? [])
+        {
+            // Afgewezen detecties mogen elkaar overlappen; elk vak op zich moet geldig zijn.
+            ControleerVakken(Duur, [vak]);
+        }
     }
 
     internal static void ControleerVakken(long duur, IEnumerable<Tijdvak> vakken)

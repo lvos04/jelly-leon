@@ -11958,6 +11958,13 @@
           },
           "heruitlijnen": {
             "type": "boolean"
+          },
+          "afgewezen": {
+            "type": "array",
+            "description": "Door een mens afgewezen detecties (onderdrukking); ontbreekt zonder afwijzing",
+            "items": {
+              "$ref": "#/components/schemas/SegmentExportVak"
+            }
           }
         }
       },

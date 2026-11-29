@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Jellyfin.Database.Implementations.Enums;
 using Jellyfin.Plugin.JellyLeon.Core.Errors;
 using Jellyfin.Plugin.JellyLeon.Core.Http;
+using Jellyfin.Plugin.JellyLeon.Core.Kenmerken;
 using Jellyfin.Plugin.JellyLeon.Core.Media;
 using Jellyfin.Plugin.JellyLeon.Core.Storage;
 using Jellyfin.Plugin.JellyLeon.Modules.Segments;
@@ -17,6 +18,7 @@ using MediaBrowser.Controller.Entities.Movies;
 using MediaBrowser.Controller.MediaSegments;
 using MediaBrowser.Model;
 using MediaBrowser.Model.Entities;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Xunit;
 
@@ -243,6 +245,55 @@ public sealed class SegmentBeheerTests : IDisposable
         Assert.Equal(voor, SHA256.HashData(await File.ReadAllBytesAsync(bestand, TestContext.Current.CancellationToken)));
     }
 
+    [Fact]
+    public void UitlijningVraagtDePlannerHoudtHetSlotNietVastEnSlaatEenFoutieveSerieOver()
+    {
+        Aan();
+        var andere = Guid.NewGuid();
+        var (a1, a2, b1, b2) = (Nieuw(1), Nieuw(2), Nieuw(1) with { Serie = andere }, Nieuw(2) with { Serie = andere });
+        foreach (var i in new[] { a1, a2, b1, b2 })
+        {
+            Module.BewaarAnalyse(i);
+        }
+
+        _h.Bibliotheek.Setup(b => b.GetItemById<Video>(It.Is<Guid>(g => g == a1.ItemId || g == a2.ItemId))).Throws(new IOException("synthetisch"));
+        var mag = false;
+        var vragen = 0;
+        SegmentDienst? dienst = null;
+        // Eigen featurecache: de echte keten (BatchWachtrij, ModuleRegistry) zou Plugin.Instance van een parallelle test raken.
+        var kenmerken = new Bestandskenmerken(Path.Combine(Path.GetTempPath(), "jl-geen-cache-" + Guid.NewGuid().ToString("N")), new GeenAanvragen());
+        var diensten = new Mock<IServiceProvider>();
+        diensten.Setup(d => d.GetService(It.IsAny<Type>())).Returns<Type>(t => t == typeof(Bestandskenmerken) ? kenmerken : _h.Diensten.GetService(t));
+        dienst = new SegmentDienst(diensten.Object, Module, _h.Schakelaars, _h.Klok, NullLogger<SegmentDienst>.Instance)
+        {
+            MagUitlijnen = () =>
+            {
+                // Publiceer en de synchronisatie wachten nooit op de uitlijning (R-TECH-1).
+                Assert.True(dienst!.SlotVrij);
+                vragen++;
+                return mag;
+            },
+        };
+
+        // Een kijksessie (planner zegt nee): geen enkel item gelezen.
+        Assert.Equal(0, dienst.Detecteer([_bib], TestContext.Current.CancellationToken));
+        Assert.Equal(1, vragen);
+        _h.Bibliotheek.Verify(b => b.GetItemById<Video>(It.IsAny<Guid>()), Times.Never);
+
+        // Toegestaan: de fout in de ene serie slaat alleen die serie over (R-TECH-3); de andere serie wordt wel gelezen.
+        mag = true;
+        Assert.Equal(0, dienst.Detecteer([_bib], TestContext.Current.CancellationToken));
+        Assert.Equal(3, vragen);
+        _h.Bibliotheek.Verify(b => b.GetItemById<Video>(b1.ItemId), Times.Once);
+        _h.Bibliotheek.Verify(b => b.GetItemById<Video>(b2.ItemId), Times.Once);
+        dienst.Dispose();
+    }
+
     /// <inheritdoc />
     public void Dispose() => _h.Dispose();
+
+    private sealed class GeenAanvragen : IBestandspasAanvragen
+    {
+        public bool VraagAan(string mediapad, string afnemer) => true;
+    }
 }

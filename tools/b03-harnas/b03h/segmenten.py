@@ -46,7 +46,8 @@ def voorwaarden(baseline: Path) -> list[str]:
         redenen.append("definitieve baseline S-P40-50 ontbreekt")
     else:
         b = json.loads(baseline.read_text())
-        if (b.get("label") != "definitief-forkbasis" or b.get("images", {}).get("stock") != STOCK_IMAGE or b.get("fasefouten")
+        # Regisseursbesluit 28-11 (S-G2-22): de voormeting op stock 12.4 telt als definitieve baseline bij gelijke stockdigest.
+        if (b.get("label") not in bewijs.LABELS or b.get("images", {}).get("stock") != STOCK_IMAGE or b.get("fasefouten")
                 or bewijs.controleer(b)):
             raise ValueError("ongeldig baselinebewijs S-P40-50")
         profielen = {m["systeem"] for m in b["metingen"] if m["id"] == "F6-a-mediasegments" and m["image"] == STOCK_IMAGE

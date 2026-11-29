@@ -55,6 +55,9 @@ internal sealed class Bestandskenmerken
     /// <summary>De naam van de cache-invoer: sha256 (kleine letters) van het pad in UTF-8, zoals <c>jl_werker.bestandspas.sleutel</c>.</summary>
     public static string Sleutel(string mediapad) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(mediapad)));
 
+    /// <summary>Het cachebestand van <paramref name="mediapad"/> (alleen voor metadata; lezen gaat via <see cref="Vraag"/>).</summary>
+    public FileInfo Cachebestand(string mediapad) => new(Path.Combine(_map, Sleutel(mediapad) + ".json"));
+
     /// <summary>De kenmerken van <paramref name="mediapad"/> voor module-functie <paramref name="afnemer"/> (F3, F4 of F6).</summary>
     public Kenmerkuitkomst Vraag(string mediapad, string afnemer)
     {

@@ -145,6 +145,9 @@ internal sealed partial class SegmentsModule : ModuleBasis
             }
             else
             {
+                // Afwijzingen van een mens blijven bij een nieuwe analyse staan, voor zover ze binnen de nieuwe duur vallen.
+                var afgewezen = oud?.Afgewezen?.Where(a => a.Einde <= item.Duur).ToArray();
+                item = item with { Afgewezen = afgewezen is { Length: > 0 } ? afgewezen : item.Afgewezen };
                 SchrijfItem(v, item);
                 ZetDoel(v, item);
             }
@@ -177,7 +180,7 @@ internal sealed partial class SegmentsModule : ModuleBasis
         }
 
         var vast = item.Kandidaten.Where(k => k.Bron != "detected").ToList();
-        var nieuw = vast.Concat(gedetecteerd.Where(d => d.Bron == "detected" && d.Einde <= item.Duur &&
+        var nieuw = vast.Concat(gedetecteerd.Where(d => d.Bron == "detected" && d.Einde <= item.Duur && !item.IsAfgewezen(d) &&
                 vast.All(k => k.Einde <= d.Start || k.Start >= d.Einde)))
             .OrderBy(k => k.Start).ToArray();
         if (nieuw.SequenceEqual(item.Kandidaten))
@@ -186,6 +189,25 @@ internal sealed partial class SegmentsModule : ModuleBasis
         }
 
         var bijgewerkt = item with { Kandidaten = nieuw };
+        bijgewerkt.Controleer();
+        SchrijfItem(v, bijgewerkt);
+        ZetDoel(v, bijgewerkt);
+        Verschuif(v);
+        return true;
+    });
+
+    /// <summary>
+    /// Een mens wijst een gedetecteerd vak af (afnemer: de correctieroute van golf 4). De afwijzing staat in segments.db en
+    /// in de export, dus ook na een herstart of herinstallatie komt een overlappende detectie niet terug (R-TECH-2).
+    /// </summary>
+    internal bool WijsAf(Guid id, Tijdvak vak) => Db.Transactioneel(v =>
+    {
+        if (Vind(v, id) is not { } item || vak.Bron != "detected" || !item.Kandidaten.Contains(vak))
+        {
+            return false;
+        }
+
+        var bijgewerkt = item with { Kandidaten = item.Kandidaten.Where(k => k != vak).ToArray(), Afgewezen = [.. item.Afgewezen ?? [], vak] };
         bijgewerkt.Controleer();
         SchrijfItem(v, bijgewerkt);
         ZetDoel(v, bijgewerkt);

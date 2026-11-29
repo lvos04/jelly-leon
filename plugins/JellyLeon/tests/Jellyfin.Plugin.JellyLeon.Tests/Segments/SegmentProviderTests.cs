@@ -132,6 +132,34 @@ public sealed class SegmentProviderTests
     }
 
     [Fact]
+    public void AfgewezenDetectieKomtNaHerstartEnNieuweAnalyseNietTerug()
+    {
+        using var h = new Harnas();
+        var module = h.Dienst<SegmentsModule>();
+        SegmentItem item = new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 1, 2, 1000, 1, null, []);
+        module.BewaarAnalyse(item);
+        Tijdvak intro = new(MediaSegmentType.Intro, 30, 60, "detected", .85);
+        Tijdvak preview = new(MediaSegmentType.Preview, 950, 1000, "detected", .85);
+        Assert.True(module.BewaarDetectie(item.ItemId, [intro, preview]));
+        Assert.False(module.WijsAf(item.ItemId, intro with { Bron = "manual" }));
+        Assert.True(module.WijsAf(item.ItemId, intro));
+        Assert.Equal([preview], module.Vind(item.ItemId)!.Kandidaten);
+
+        // Herstart: een nieuwe module op dezelfde segments.db, en een nieuwe bestandsanalyse (andere mtime).
+        var herstart = new SegmentsModule(h.Dienst<JlPaths>(), h.Dienst<Jellyfin.Plugin.JellyLeon.Core.Secrets.SecretStore>(),
+            h.Dienst<Jellyfin.Plugin.JellyLeon.Core.Outbox.Outbox>(), h.Schakelaars);
+        herstart.BewaarAnalyse(item with { Mtime = 2 });
+        Tijdvak verschoven = new(MediaSegmentType.Intro, 32, 61, "detected", .9);
+        Tijdvak ander = new(MediaSegmentType.Intro, 100, 130, "detected", .9);
+        Assert.True(herstart.BewaarDetectie(item.ItemId, [verschoven, ander, preview]));
+        var na = herstart.Vind(item.ItemId)!;
+        Assert.Equal([ander, preview], na.Kandidaten);
+        Assert.Equal([intro], na.Afgewezen!);
+        Assert.Contains("\"afgewezen\"", SegmentsModule.Schrijf(na), StringComparison.Ordinal);
+        Assert.DoesNotContain("afgewezen", SegmentsModule.Schrijf(item), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void MislukteMigratieBehoudtVorigeVersieEnCorrecties()
     {
         using var h = new Harnas();

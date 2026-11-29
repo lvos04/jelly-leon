@@ -144,6 +144,7 @@ internal static class PlannerRegels
     {
         "quality.inventory" => Kostenklasse.Geen,
         "rec.rebuild" => Kostenklasse.CpuLicht,
+        "segments.align" => Kostenklasse.CpuLicht,
         _ => Kostenklasse.Zwaar,
     };
 

@@ -243,3 +243,15 @@ def test_meetcommando_drie_runs_en_machinelast(tmp_path, monkeypatch):
     assert len(meting["runs"]) == 3 and meting["scores"]["per_type"]["intro"]["n"] == 1
     monkeypatch.setattr(segmenten.meetslot, "loadavg", lambda: (4.01, 1, 1))
     assert segmenten.main(args) == 3
+
+
+def test_voorwaarden_voormeting_telt_bij_gelijke_stockdigest(tmp_path, monkeypatch):
+    from pathlib import Path
+    monkeypatch.setattr(segmenten.meetslot, "loadavg", lambda: (1.0, 1.0, 1.0))
+    pad = Path(__file__).resolve().parents[3] / "docs/platform-v2/test-evidence/b03-016-baseline-voormeting-12.4.json"
+    assert segmenten.voorwaarden(pad) == []
+    doc = json.loads(pad.read_text())
+    for veld, waarde in (("label", "onbekend"), ("images", {"stock": doc["images"]["stock"].replace("fea863", "000000")})):
+        (tmp_path / "b.json").write_text(json.dumps({**doc, veld: waarde}))
+        with pytest.raises(ValueError, match="baselinebewijs"):
+            segmenten.voorwaarden(tmp_path / "b.json")

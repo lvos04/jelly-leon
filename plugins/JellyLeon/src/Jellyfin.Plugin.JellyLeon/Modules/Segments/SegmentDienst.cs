@@ -26,11 +26,20 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
     : BackgroundService
 {
     private bool _volgt;
-    private readonly Dictionary<Guid, string> _invoer = []; // per serie: de kenmerken van de laatste engine-run
+    // Per serie: items en cachebestanden van de laatste engine-run, en de paden zonder bruikbare kenmerken.
+    private readonly Dictionary<Guid, (string Sleutel, string[] Ontbrekend)> _invoer = [];
+    private bool _uitgesteld; // de planner hield de uitlijning tegen: eerder opnieuw proberen dan over een uur
     private readonly SemaphoreSlim _slot = new(1, 1);
     private readonly Channel<bool> _wakker = Channel.CreateBounded<bool>(1);
     private SegmentBibliotheek Bron => diensten.GetRequiredService<SegmentBibliotheek>();
     private SegmentPublicatie Publicatie => diensten.GetRequiredService<SegmentPublicatie>();
+
+    /// <summary>Gets of de planner de uitlijning (<c>segments.align</c>, licht) nu toelaat; een kijksessie pauzeert haar.</summary>
+    internal Func<bool> MagUitlijnen { get; init; } = () =>
+        diensten.GetService<BatchPlanner>()?.Mag(PlannerRegels.Kosten("segments.align")) ?? true;
+
+    /// <summary>Gets a value indicating whether niemand het slot van Publiceer en de synchronisatie vasthoudt (tests).</summary>
+    internal bool SlotVrij => _slot.CurrentCount == 1;
 
     public async Task<JsonObject> Publiceer(Guid bib, Guid? serie, string modus, string? reden, bool voorbeeld, string? hash, string actor, CancellationToken stop)
     {
@@ -152,6 +161,7 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
 
     internal async Task Controleer(CancellationToken stop)
     {
+        var teDetecteren = new List<Guid>();
         await _slot.WaitAsync(stop).ConfigureAwait(false);
         try
         {
@@ -206,7 +216,7 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
                     }
                 }
 
-                Detecteer(bib, stop);
+                teDetecteren.Add(bib);
             }
 
             await Synchroniseer(stop).ConfigureAwait(false);
@@ -215,55 +225,135 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
         {
             _slot.Release();
         }
+
+        // De uitlijning draait buiten het slot (Publiceer wacht dus niet op haar) en alleen als de planner het toelaat.
+        if (Detecteer(teDetecteren, stop) > 0)
+        {
+            await _slot.WaitAsync(stop).ConfigureAwait(false);
+            try
+            {
+                if (schakelaars.IsAan(SegmentsModule.ModuleSlug))
+                {
+                    await Synchroniseer(stop).ConfigureAwait(false);
+                }
+            }
+            finally
+            {
+                _slot.Release();
+            }
+        }
     }
 
     /// <summary>
     /// Audio-engine per serie (B03-072): de kenmerken komen uit de featurecache (afnemer F6); ontbreken ze, dan vraagt
-    /// <see cref="Bestandskenmerken"/> een bestandspas aan bij de planner. De engine draait opnieuw zodra de beschikbare
-    /// invoer van een serie verandert. Films hebben geen partners: hun intro- en aftitelingwerk volgt in S-G2-44.
+    /// <see cref="Bestandskenmerken"/> een bestandspas aan bij de planner. De engine draait opnieuw zodra een item of een
+    /// cachebestand van de serie verandert. Per serie vraagt ze de planner om toestemming (<c>segments.align</c>, licht), zodat
+    /// een kijksessie haar tussen twee series stilzet. Een fout in één serie slaat alleen die serie over. Films hebben geen
+    /// partners: hun intro- en aftitelingwerk volgt in S-G2-44.
     /// </summary>
-    private void Detecteer(Guid bib, CancellationToken stop)
+    /// <returns>Het aantal items met een gewijzigde detectie.</returns>
+    internal int Detecteer(IReadOnlyList<Guid> bibliotheken, CancellationToken stop)
     {
         var kenmerken = diensten.GetRequiredService<Bestandskenmerken>();
-        foreach (var serie in module.Selectie(bib).Where(i => i.Serie.HasValue && !i.Wees).GroupBy(i => i.Serie!.Value))
+        var gewijzigd = 0;
+        _uitgesteld = false;
+        foreach (var bib in bibliotheken)
         {
-            var invoer = new List<AudioAflevering>();
-            var vingerafdruk = new StringBuilder();
-            foreach (var item in serie.OrderBy(i => i.ItemId))
+            foreach (var serie in module.Selectie(bib).Where(i => i.Serie.HasValue && !i.Wees).GroupBy(i => i.Serie!.Value))
             {
                 stop.ThrowIfCancellationRequested();
-                if (Bron.Video(item.ItemId) is not { } video || !Bron.Past(video, item) || SegmentBibliotheek.Pad(video) is not { } pad)
+                if (!schakelaars.IsAan(SegmentsModule.ModuleSlug))
                 {
-                    continue;
+                    return gewijzigd;
                 }
 
-                var uitkomst = kenmerken.Vraag(pad, "F6");
-                if (uitkomst.Kenmerken is { } k &&
-                    AudioInvoer.Lees(item.ItemId, item.Seizoen ?? 0, item.Aflevering ?? 0, item.Duur / (double)TimeSpan.TicksPerSecond, k) is { } aflevering)
+                if (!MagUitlijnen())
                 {
-                    invoer.Add(aflevering);
-                    vingerafdruk.Append(item.ItemId).Append(':').Append(item.Mtime).Append(':').Append(k["audio"]!.ToJsonString()).Append('\n');
+                    _uitgesteld = true;
+                    return gewijzigd;
+                }
+
+                try
+                {
+                    gewijzigd += DetecteerSerie(kenmerken, serie.Key, serie.OrderBy(i => i.ItemId).ToList(), stop);
+                }
+                catch (Exception fout) when (fout is not OperationCanceledException)
+                {
+                    log.LogWarning("Uitlijning van een serie overgeslagen ({Soort}).", fout.GetType().Name);
                 }
             }
+        }
 
-            var sleutel = SegmentGegevens.Hash(vingerafdruk.ToString());
-            if (invoer.Count < 2 || _invoer.GetValueOrDefault(serie.Key) == sleutel)
+        return gewijzigd;
+    }
+
+    private int DetecteerSerie(Bestandskenmerken kenmerken, Guid serie, List<SegmentItem> items, CancellationToken stop)
+    {
+        var paden = new List<(SegmentItem Item, string Pad)>();
+        var vingerafdruk = new StringBuilder();
+        foreach (var item in items)
+        {
+            if (Bron.Video(item.ItemId) is not { } video || !Bron.Past(video, item) || SegmentBibliotheek.Pad(video) is not { } pad)
             {
                 continue;
             }
 
+            // Alleen metadata: een ongewijzigde serie leest en parst geen enkel cachebestand opnieuw.
+            var cache = kenmerken.Cachebestand(pad);
+            paden.Add((item, pad));
+            vingerafdruk.Append(item.ItemId).Append(':').Append(item.Mtime).Append(':')
+                .Append(cache.Exists ? cache.Length + ":" + cache.LastWriteTimeUtc.Ticks : "-").Append('\n');
+        }
+
+        var sleutel = SegmentGegevens.Hash(vingerafdruk.ToString());
+        if (paden.Count < 2)
+        {
+            return 0;
+        }
+
+        if (_invoer.TryGetValue(serie, out var vorig) && vorig.Sleutel == sleutel)
+        {
+            // Niets veranderd: alleen een ontbrekende of mislukte bestandspas opnieuw aanvragen.
+            foreach (var pad in vorig.Ontbrekend)
+            {
+                kenmerken.Vraag(pad, "F6");
+            }
+
+            return 0;
+        }
+
+        var invoer = new List<AudioAflevering>();
+        var ontbrekend = new List<string>();
+        foreach (var (item, pad) in paden)
+        {
+            stop.ThrowIfCancellationRequested();
+            if (kenmerken.Vraag(pad, "F6").Kenmerken is { } k &&
+                AudioInvoer.Lees(item.ItemId, item.Seizoen ?? 0, item.Aflevering ?? 0, item.Duur / (double)TimeSpan.TicksPerSecond, k) is { } aflevering)
+            {
+                invoer.Add(aflevering);
+            }
+            else
+            {
+                ontbrekend.Add(pad);
+            }
+        }
+
+        var gewijzigd = 0;
+        if (invoer.Count >= 2)
+        {
             var gevonden = AudioDetectie.Detecteer(invoer).ToLookup(s => s.Id);
             foreach (var aflevering in invoer)
             {
                 var duur = (long)Math.Round(aflevering.Duur * TimeSpan.TicksPerSecond);
-                module.BewaarDetectie(aflevering.Id, gevonden[aflevering.Id]
+                gewijzigd += module.BewaarDetectie(aflevering.Id, gevonden[aflevering.Id]
                     .Select(s => new Tijdvak(s.Type, Math.Clamp((long)Math.Round(s.Van * TimeSpan.TicksPerSecond), 0, duur),
                         Math.Clamp((long)Math.Round(s.Tot * TimeSpan.TicksPerSecond), 0, duur), "detected", s.Zekerheid))
-                    .Where(t => t.Start < t.Einde).ToArray());
+                    .Where(t => t.Start < t.Einde).ToArray()) ? 1 : 0;
             }
-
-            _invoer[serie.Key] = sleutel;
         }
+
+        _invoer[serie] = (sleutel, ontbrekend.ToArray());
+        return gewijzigd;
     }
 
     internal JsonObject Status()
@@ -332,7 +422,7 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
             }
 
             using var uur = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
-            uur.CancelAfter(TimeSpan.FromHours(1));
+            uur.CancelAfter(_uitgesteld ? TimeSpan.FromMinutes(5) : TimeSpan.FromHours(1));
             try
             {
                 await _wakker.Reader.ReadAsync(uur.Token).ConfigureAwait(false);

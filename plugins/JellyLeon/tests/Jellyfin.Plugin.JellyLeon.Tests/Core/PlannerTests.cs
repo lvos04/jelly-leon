@@ -211,6 +211,7 @@ public sealed class PlannerTests : IDisposable
     {
         Assert.Equal(Kostenklasse.Geen, PlannerRegels.Kosten("quality.inventory"));
         Assert.Equal(Kostenklasse.CpuLicht, PlannerRegels.Kosten("rec.rebuild"));
+        Assert.Equal(Kostenklasse.CpuLicht, PlannerRegels.Kosten("segments.align"));
         Assert.Equal(Kostenklasse.Zwaar, PlannerRegels.Kosten("quality.scan"));
         Assert.Equal(Kostenklasse.Zwaar, PlannerRegels.Kosten("onbekend.type"));
         Assert.Equal(1, PlannerRegels.MaxZwareTaken);
