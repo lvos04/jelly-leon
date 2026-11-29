@@ -118,9 +118,9 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.TryAddSingleton<IWerker>(sp => sp.GetRequiredService<WerkerBewaker>());
         serviceCollection.AddSingleton<IHealthBron>(sp => sp.GetRequiredService<WerkerBewaker>());
         serviceCollection.AddHostedService<OpslagDienst<WerkerBewaker>>();
-        // De featurecache van de bestandspas (S-G1-34): modules vragen kenmerken op, de planner (S-G1-36) neemt de aanvragen af.
-        serviceCollection.AddSingleton<BestandspasWachtrij>();
-        serviceCollection.AddSingleton<IBestandspasAanvragen>(sp => sp.GetRequiredService<BestandspasWachtrij>());
+        // De featurecache van de bestandspas (S-G1-34): modules vragen kenmerken op, de ene wachtrij van de planner (S-G1-36) neemt ze aan.
+        serviceCollection.AddSingleton<BatchWachtrij>();
+        serviceCollection.AddSingleton<IBestandspasAanvragen>(sp => sp.GetRequiredService<BatchWachtrij>());
         serviceCollection.AddSingleton<Bestandskenmerken>();
         serviceCollection.TryAddSingleton<IOvernameProces>(sp => new OvernameProces(sp.GetRequiredService<JlPaths>().OvernameDir));
         serviceCollection.AddSingleton<Core.Overname.OvernameDienst>();

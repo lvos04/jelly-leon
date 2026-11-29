@@ -1,4 +1,5 @@
 using System;
+using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -24,6 +25,15 @@ internal interface IWerker
 
     /// <summary>Laat de gepauzeerde taak verder gaan. Gooit nooit.</summary>
     Task<bool> HervatAsync(CancellationToken annulering);
+
+    /// <summary>Voert één zware taak uit en wacht op het antwoord (S-G1-36); null als de werker niet antwoordt. Gooit nooit.</summary>
+    Task<JsonObject?> VoerUitAsync(JsonObject verzoek, CancellationToken annulering) => Task.FromResult<JsonObject?>(null);
+
+    /// <summary>Het werkelijke gebruik van al het batchwerk (processen, threads, RSS, CPU-tijd en de gezette grenzen); null als onbekend.</summary>
+    Task<JsonObject?> MeetAsync(CancellationToken annulering) => Task.FromResult<JsonObject?>(null);
+
+    /// <summary>Stopt alle lopende toolgroepen (een taak boven de grens); de werker zelf blijft. Gooit nooit.</summary>
+    Task<bool> BreekAfAsync(CancellationToken annulering) => Task.FromResult(false);
 }
 
 /// <summary>Er is geen werker (geen interpreter in dit image, of geen module met jobs): er draait dan ook niets.</summary>

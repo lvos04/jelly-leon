@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.Json.Nodes;
@@ -8,6 +9,7 @@ using Jellyfin.Plugin.JellyLeon.Core.Budget;
 using Jellyfin.Plugin.JellyLeon.Core.Connector;
 using Jellyfin.Plugin.JellyLeon.Core.Media;
 using Jellyfin.Plugin.JellyLeon.Core.MediaGuard;
+using Jellyfin.Plugin.JellyLeon.Core.Modules;
 using Jellyfin.Plugin.JellyLeon.Core.Werker;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -19,11 +21,16 @@ namespace Jellyfin.Plugin.JellyLeon.Core.Planner;
 /// laat <see cref="PlannerRegels"/> beslissen en zet de werker stil of laat hem verder gaan. Bij het begin van elke
 /// kijksessie gaat het pauzesein meteen uit; een tik om de twee seconden vangt alles op wat een gebeurtenis mist.
 /// De pauze bij een kijksessie hangt aan geen enkele schakelaar en is niet uit te zetten.
+/// Sinds S-G1-36 voert hij ook uit: uit de ene <see cref="BatchWachtrij"/> hooguit één zware taak tegelijk, gemeten bij
+/// elke tik en gestopt boven de grens (twee kernen, 1 GiB, nice 19 en ionice idle).
 /// </summary>
 internal sealed class BatchPlanner : IHostedService, IDisposable
 {
     /// <summary>Interval van de controletik in seconden; ruim binnen de vijf seconden van de pauze-eis.</summary>
     public const int TikSeconden = 2;
+
+    /// <summary>Zonder beheerdersverzoek vraagt de planner de modules hooguit zo vaak om nieuwe taken.</summary>
+    public const int VulUren = 24;
 
     private readonly ISessieBron _sessies;
     private readonly MediaGuardClient _mediaGuard;
@@ -33,7 +40,23 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
     private readonly BudgetBeslisser _budget;
     private readonly TimeProvider _klok;
     private readonly ILogger<BatchPlanner> _log;
+    private readonly BatchWachtrij _rij;
+    private readonly IModuleSwitches _schakelaars;
     private readonly object _slot = new();
+    private readonly Dictionary<string, (int Aantal, double Seconden)> _duur = new(StringComparer.Ordinal);
+    private BatchTaak? _lopend;
+    private DateTimeOffset? _lopendSinds;
+    private (double Cpu, double Tijd)? _vorigeMeting;
+    private JsonObject? _meting;
+    private string? _afbraak;
+    private string? _laatsteAfbraak;
+    private string? _laatsteFout;
+    private int _afgebroken;
+    private int _klaar;
+    private int _mislukt;
+    private bool _beheerderNu;
+    private DateTimeOffset? _gevuld;
+    private int _meten;
     private DateTimeOffset _rustSinds;
     private DateTimeOffset? _laatsteStart;
     private DateTimeOffset? _pauzeGevraagdOp;
@@ -41,8 +64,11 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
     private ITimer? _timer;
     private int _bezig;
 
-    public BatchPlanner(ISessieBron sessies, MediaGuardClient mediaGuard, IMediaMappen media, IWerker werker, LeesfoutBreker breker, BudgetBeslisser budget, TimeProvider klok, ILogger<BatchPlanner> log)
+    public BatchPlanner(ISessieBron sessies, MediaGuardClient mediaGuard, IMediaMappen media, IWerker werker, LeesfoutBreker breker, BudgetBeslisser budget,
+        BatchWachtrij rij, IModuleSwitches schakelaars, TimeProvider klok, ILogger<BatchPlanner> log)
     {
+        _rij = rij;
+        _schakelaars = schakelaars;
         _sessies = sessies;
         _mediaGuard = mediaGuard;
         _media = media;
@@ -55,6 +81,15 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
         // Na een herstart is niet bekend wanneer er voor het laatst gekeken is: de rusttijd begint opnieuw.
         _rustSinds = klok.GetUtcNow();
     }
+
+    /// <summary>Gets a value indicating whether dit de NAS is; alleen <see cref="PlannerRegels.OntwikkelVlag"/>=1 zegt van niet (fail-closed).</summary>
+    internal bool OpDeNas { get; init; } = PlannerRegels.OpDeNas(Environment.GetEnvironmentVariable);
+
+    /// <summary>Gets de mountcontrole per mediamap; alleen een test vervangt haar (een alleen-lezen mount is daar niet te maken).</summary>
+    internal Func<string, MountCheck.Uitkomst> Mount { get; init; } = MountCheck.BeoordeelBibliotheek;
+
+    /// <summary>Gets de cgroup-marge van dit moment; alleen een test vervangt haar.</summary>
+    internal Func<long?> Marge { get; init; } = () => CgroupMarge.Lees();
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
@@ -96,7 +131,7 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
         // Stil is: de encoder is niet aantoonbaar bereikbaar, een lane staat op pauze of de kijkpauze van MediaGuard loopt.
         var gepauzeerd = mg.EncoderBereikbaar != true || mg.KijkpauzeActief == true || mg.Lanes.Any(l => l.Paused == true);
         var paden = _media.Paden();
-        var uitkomsten = paden.Select(MountCheck.BeoordeelBibliotheek).ToList();
+        var uitkomsten = paden.Select(Mount).ToList();
         var media = uitkomsten.Contains(MountCheck.Uitkomst.Schrijfbaar)
             ? MountCheck.Uitkomst.Schrijfbaar
             : uitkomsten.Count > 0 && uitkomsten.All(u => u == MountCheck.Uitkomst.AlleenLezen) ? MountCheck.Uitkomst.AlleenLezen : MountCheck.Uitkomst.Onbekend;
@@ -112,7 +147,10 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
             media,
             _werker.Klaar,
             _breker.Open,
-            CgroupMarge.Lees());
+            Marge(),
+            mg.Noodstop == true,
+            OpDeNas,
+            PlannerVenster.Uit(_schakelaars.Planner));
     }
 
     /// <summary>Het besluit van dit moment voor één kostenklasse.</summary>
@@ -128,7 +166,14 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
 
         try
         {
-            var besluit = PlannerRegels.Beslis(Meet());
+            bool beheerder;
+            lock (_slot)
+            {
+                beheerder = _beheerderNu;
+            }
+
+            var stand = Meet();
+            var besluit = PlannerRegels.Beslis(stand, beheerder);
             bool wasStil;
             lock (_slot)
             {
@@ -141,6 +186,12 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
             }
 
             _ = besluit.Zwaar ? StuurAsync(false) : StuurAsync(true);
+            if (besluit.Zwaar)
+            {
+                Verdeel(stand.Nu, beheerder);
+            }
+
+            _ = BewaakAsync();
         }
 #pragma warning disable CA1031 // De planner mag de server nooit laten stoppen; een mislukte ronde is "niet beslist", dus geen batch.
         catch (Exception fout)
@@ -169,7 +220,13 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
     public JsonObject Status()
     {
         var stand = Meet();
-        var besluit = PlannerRegels.Beslis(stand);
+        bool beheerder;
+        lock (_slot)
+        {
+            beheerder = _beheerderNu;
+        }
+
+        var besluit = PlannerRegels.Beslis(stand, beheerder);
         DateTimeOffset? start;
         DateTimeOffset? gevraagd;
         lock (_slot)
@@ -207,7 +264,11 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
             ["werker"] = _werker.Stand,
             ["werker_reden"] = _werker.Reden,
             ["leesfouten"] = _breker.Status(),
-            ["nachtvenster"] = PlannerRegels.InVenster(stand.LokaleTijd),
+            ["nachtvenster"] = (stand.Venster ?? PlannerVenster.Standaard).Bevat(stand.LokaleTijd),
+            ["op_de_nas"] = stand.OpDeNas,
+            ["mediaguard_noodstop"] = stand.MediaGuardNoodstop,
+            ["wachtrij"] = Wachtrij(),
+            ["achterstand"] = Achterstand(),
             ["cgroup_marge_bytes"] = stand.CgroupMargeBytes,
             ["grenzen"] = new JsonObject
             {
@@ -216,27 +277,354 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
                 ["batch_bytes"] = PlannerRegels.MaxBatchBytes,
                 ["pauze_seconden"] = PlannerRegels.PauzeBinnenSeconden,
                 ["hervat_minuten"] = PlannerRegels.HervatNaMinuten,
-                ["venster"] = "23:00-07:00",
+                ["venster"] = (stand.Venster ?? PlannerVenster.Standaard).Tekst,
+                ["alleen_venster"] = (stand.Venster ?? PlannerVenster.Standaard).AlleenVenster,
+                ["kernmarge"] = PlannerRegels.KernMarge,
+                ["nice"] = 19,
+                ["ionice"] = "idle",
             },
             ["budget"] = _budget.Status(_mediaGuard.Beeld, stand.Nu),
         };
     }
+
+    /// <summary>
+    /// Het uitdrukkelijke beheerdersverzoek "nu analyseren": vult de wachtrij uit de modules en laat zwaar werk toe tot de
+    /// wachtrij leeg is, ook bij een kijksessie, maar alleen als het nu mag (genoeg marge, geen software-transcode, geen
+    /// harde stilstandreden). Anders <see cref="Errors.Fouten.Conflict"/> met de reden; er verandert dan niets.
+    /// </summary>
+    public JsonObject NuAnalyseren()
+    {
+        var besluit = PlannerRegels.Beslis(Meet(), beheerderNu: true);
+        if (!besluit.Zwaar)
+        {
+            throw Errors.Fouten.Conflict(besluit.Reden);
+        }
+
+        var nu = _klok.GetUtcNow();
+        _rij.Vul(_media.Paden());
+        lock (_slot)
+        {
+            _gevuld = nu;
+            if (_rij.Aantal == 0 && _lopend is null)
+            {
+                throw Errors.Fouten.Conflict("geen_taken");
+            }
+
+            _beheerderNu = true;
+        }
+
+        Tik();
+        return Status();
+    }
+
+    /// <summary>Alleen vaste woorden uit het werkercontract naar de beheerroute; al het andere wordt "onbekend".</summary>
+    internal static string FoutWoord(string? code) => code switch
+    {
+        null => "geen_antwoord",
+        "validation_error" or "not_found" or "media_read_failed" or "media_decode_failed" or "media_changed"
+            or "storage_unavailable" or "dependency_unavailable" => code,
+        _ => "onbekend",
+    };
 
     private static string Milli(DateTimeOffset moment) => moment.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture);
 
     private void BijStart(object? sender, EventArgs e)
     {
         // Regel G6a: elke kijksessie pauzeert, ook Direct Play. Eerst het sein, dan pas de rest; nooit wachten of gooien.
+        // De enige uitzondering is een lopend beheerdersverzoek "nu" dat ook met deze sessie nog mag (marge, geen transcode).
         var nu = _klok.GetUtcNow();
+        bool beheerder;
         lock (_slot)
         {
             _laatsteStart = nu;
             _rustSinds = nu;
+            beheerder = _beheerderNu;
+        }
+
+        if (beheerder && MagBeheerderDoor())
+        {
+            return;
+        }
+
+        lock (_slot)
+        {
             _pauzeGevraagdOp = nu;
             _stil = true;
         }
 
         _ = StuurAsync(true);
+    }
+
+    private bool MagBeheerderDoor()
+    {
+        try
+        {
+            return PlannerRegels.Beslis(Meet(), beheerderNu: true).Zwaar;
+        }
+#pragma warning disable CA1031 // Niet te meten is niet toegestaan: dan geldt de gewone pauze.
+        catch (Exception)
+#pragma warning restore CA1031
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Start de volgende taak als er geen loopt; vult de rij hooguit eens per <see cref="VulUren"/> uur.</summary>
+    private void Verdeel(DateTimeOffset nu, bool beheerder)
+    {
+        lock (_slot)
+        {
+            if (_lopend is not null)
+            {
+                return;
+            }
+        }
+
+        if (_rij.Aantal == 0 && !beheerder)
+        {
+            DateTimeOffset? gevuld;
+            lock (_slot)
+            {
+                gevuld = _gevuld;
+            }
+
+            if (gevuld is null || nu - gevuld >= TimeSpan.FromHours(VulUren))
+            {
+                _rij.Vul(_media.Paden());
+                lock (_slot)
+                {
+                    _gevuld = nu;
+                }
+            }
+        }
+
+        BatchTaak? taak;
+        lock (_slot)
+        {
+            if (_lopend is not null)
+            {
+                return;
+            }
+
+            if (!_rij.ProbeerNeem(out taak) || taak is null)
+            {
+                // Het verzoek "nu" geldt tot de wachtrij leeg is.
+                _beheerderNu = false;
+                return;
+            }
+
+            _lopend = taak;
+            _lopendSinds = nu;
+            _vorigeMeting = null;
+            _meting = null;
+            _afbraak = null;
+        }
+
+        _ = VoerUitAsync(taak, nu);
+    }
+
+    private async Task VoerUitAsync(BatchTaak taak, DateTimeOffset begin)
+    {
+        JsonObject? antwoord = null;
+        try
+        {
+            antwoord = await _werker.VoerUitAsync(new JsonObject { ["taak"] = "bestandspas", ["bron"] = taak.Bron, ["afnemer"] = taak.Afnemer }, CancellationToken.None).ConfigureAwait(false);
+        }
+#pragma warning disable CA1031 // Een mislukte taak telt als mislukt; de planner en de server lopen door.
+        catch (Exception fout)
+#pragma warning restore CA1031
+        {
+            _log.LogWarning("Jelly Leon planner: zware taak niet uitgevoerd ({Soort}).", fout.GetType().Name);
+        }
+
+        var nu = _klok.GetUtcNow();
+        string? afbraak;
+        lock (_slot)
+        {
+            afbraak = _afbraak;
+            _lopend = null;
+            _lopendSinds = null;
+            _vorigeMeting = null;
+        }
+
+        var code = antwoord?["fout"]?.GetValue<string>();
+        if (afbraak is not null)
+        {
+            // Door de planner zelf gestopt: geen leesfout van het bestand, en niet opnieuw (dezelfde taak zou weer te groot zijn).
+            return;
+        }
+
+        if (code == "worker_unavailable")
+        {
+            // Op pauze geweigerd: later opnieuw.
+            _rij.Voeg(taak.Module, taak.JobType, taak.Prioriteit, taak.Bron);
+            return;
+        }
+
+        if (antwoord?["klaar"] is JsonObject klaar)
+        {
+            var seconden = klaar["duur_s"]?.GetValue<double>() ?? (nu - begin).TotalSeconds;
+            lock (_slot)
+            {
+                _klaar++;
+                var (aantal, totaal) = _duur.GetValueOrDefault(taak.JobType);
+                _duur[taak.JobType] = (aantal + 1, totaal + seconden);
+            }
+
+            return;
+        }
+
+        lock (_slot)
+        {
+            _mislukt++;
+            _laatsteFout = FoutWoord(antwoord is null ? null : code);
+        }
+
+        // Alleen een leesfout van het bestand telt voor de onderbreker, niet een decodeerfout of een werker die niet antwoordt.
+        if (code == "media_read_failed" && antwoord?["sleutel"]?.GetValue<string>() is string sleutel && _breker.Meld(sleutel, nu))
+        {
+            _log.LogWarning("Jelly Leon planner: leesfouten in {Aantal} bestanden; al het batchwerk staat stil.", LeesfoutBreker.Drempel);
+            _ = StuurAsync(true);
+        }
+    }
+
+    /// <summary>Meet de lopende taak en stopt hem boven de grens. Gooit nooit; hooguit één meting tegelijk.</summary>
+    private async Task BewaakAsync()
+    {
+        lock (_slot)
+        {
+            if (_lopend is null)
+            {
+                return;
+            }
+        }
+
+        if (Interlocked.Exchange(ref _meten, 1) == 1)
+        {
+            return;
+        }
+
+        try
+        {
+            var meting = await _werker.MeetAsync(CancellationToken.None).ConfigureAwait(false);
+            if (meting is null)
+            {
+                return;
+            }
+
+            var cpu = meting["cpu_s"]!.GetValue<double>();
+            var tijd = meting["tijd_s"]!.GetValue<double>();
+            var rss = meting["rss_bytes"]!.GetValue<long>();
+            double? kernen = null;
+            string? reden;
+            lock (_slot)
+            {
+                if (_lopend is null)
+                {
+                    return;
+                }
+
+                // Een proces dat intussen eindigde haalt CPU-tijd weg: een negatief verschil is geen meting.
+                if (_vorigeMeting is var (vCpu, vTijd) && tijd - vTijd >= 0.5 && cpu >= vCpu)
+                {
+                    kernen = Math.Round((cpu - vCpu) / (tijd - vTijd), 2);
+                }
+
+                _vorigeMeting = (cpu, tijd);
+                reden = PlannerRegels.Overschrijding(kernen, rss, meting["nice"]!.GetValue<int>(), meting["ionice"]!.GetValue<string>(), meting["kernen"]!.GetValue<int>());
+                _meting = new JsonObject
+                {
+                    ["processen"] = meting["processen"]!.GetValue<int>(),
+                    ["threads"] = meting["threads"]!.GetValue<int>(),
+                    ["rss_bytes"] = rss,
+                    ["kernen_bezig"] = kernen,
+                    ["nice"] = meting["nice"]!.GetValue<int>(),
+                    ["ionice"] = meting["ionice"]!.GetValue<string>(),
+                    ["affiniteit"] = meting["kernen"]!.GetValue<int>(),
+                };
+                if (reden is not null && _afbraak is null)
+                {
+                    _afbraak = reden;
+                    _laatsteAfbraak = reden;
+                    _afgebroken++;
+                }
+                else
+                {
+                    reden = null;
+                }
+            }
+
+            if (reden is not null)
+            {
+                _log.LogWarning("Jelly Leon planner: zware taak gestopt ({Reden}).", reden);
+                await _werker.BreekAfAsync(CancellationToken.None).ConfigureAwait(false);
+            }
+        }
+#pragma warning disable CA1031 // Een onleesbare meting is geen besluit; de volgende tik meet opnieuw.
+        catch (Exception fout)
+#pragma warning restore CA1031
+        {
+            _log.LogWarning("Jelly Leon planner: meting van de werker onleesbaar ({Soort}).", fout.GetType().Name);
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _meten, 0);
+        }
+    }
+
+    private JsonObject Wachtrij()
+    {
+        lock (_slot)
+        {
+            return new JsonObject
+            {
+                ["wachtend"] = _rij.Aantal,
+                ["beheerder_nu"] = _beheerderNu,
+                ["lopend"] = _lopend is BatchTaak t
+                    ? new JsonObject { ["module"] = t.Module, ["jobtype"] = t.JobType, ["sinds"] = _lopendSinds is DateTimeOffset z ? Milli(z) : null }
+                    : null,
+                ["meting"] = _meting?.DeepClone(),
+                ["klaar"] = _klaar,
+                ["mislukt"] = _mislukt,
+                ["afgebroken"] = _afgebroken,
+                ["laatste_afbraak"] = _laatsteAfbraak,
+                ["laatste_fout"] = _laatsteFout,
+            };
+        }
+    }
+
+    /// <summary>De achterstand per module: wachtende taken maal de gemeten gemiddelde duur, uitdrukkelijk een schatting.</summary>
+    private JsonArray Achterstand()
+    {
+        var lijst = new JsonArray();
+        foreach (var module in _rij.Bronnen)
+        {
+            var wachtend = _rij.PerJobType(module.Slug);
+            long? seconden = 0;
+            lock (_slot)
+            {
+                foreach (var job in module.JobTypes)
+                {
+                    var n = wachtend.GetValueOrDefault(job);
+                    if (n == 0)
+                    {
+                        continue;
+                    }
+
+                    seconden = _duur.TryGetValue(job, out var d) && d.Aantal > 0 && seconden is long s ? s + (long)Math.Ceiling(n * d.Seconden / d.Aantal) : null;
+                }
+            }
+
+            lijst.Add(new JsonObject
+            {
+                ["module"] = module.Slug,
+                ["wachtend"] = wachtend.Values.Sum(),
+                ["seconden"] = seconden,
+                ["soort"] = "schatting",
+            });
+        }
+
+        return lijst;
     }
 
     private void BijStop(object? sender, EventArgs e)

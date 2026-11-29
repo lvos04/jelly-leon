@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text.Json.Nodes;
 using Jellyfin.Plugin.JellyLeon.Core.Kenmerken;
+using Jellyfin.Plugin.JellyLeon.Core.Planner;
 using Jellyfin.Plugin.JellyLeon.Core.Storage;
 using Jellyfin.Plugin.JellyLeon.Tests.Hulp;
 using Xunit;
@@ -15,7 +17,7 @@ namespace Jellyfin.Plugin.JellyLeon.Tests.Core;
 public sealed class BestandskenmerkenTests : IDisposable
 {
     private readonly string _map = Directory.CreateTempSubdirectory("jl-bestandspas-").FullName;
-    private readonly BestandspasWachtrij _rij = new();
+    private readonly TelAanvragen _rij = new();
 
     public void Dispose() => Directory.Delete(_map, true);
 
@@ -76,10 +78,7 @@ public sealed class BestandskenmerkenTests : IDisposable
         var dienst = Dienst();
         Assert.Equal(new Kenmerkuitkomst("nog_niet_beschikbaar", null), dienst.Vraag(media, "F3"));
         Assert.Equal(new Kenmerkuitkomst("nog_niet_beschikbaar", null), dienst.Vraag(media, "F4"));
-        Assert.Equal(1, _rij.Aantal);
-        Assert.True(_rij.ProbeerNeem(out var pad, out var afnemer));
-        Assert.Equal((media, "F3"), (pad, afnemer));
-        Assert.False(_rij.ProbeerNeem(out _, out _));
+        Assert.Equal([(media, "F3"), (media, "F4")], _rij.Aanvragen);
         Assert.False(Directory.Exists(Cache));
     }
 
@@ -153,19 +152,6 @@ public sealed class BestandskenmerkenTests : IDisposable
     }
 
     [Fact]
-    public void WachtrijHeeftEenGrens()
-    {
-        for (var i = 0; i < BestandspasWachtrij.Max; i++)
-        {
-            Assert.True(_rij.VraagAan("/media/" + i, "F4"));
-        }
-
-        Assert.False(_rij.VraagAan("/media/een-te-veel", "F4"));
-        Assert.True(_rij.VraagAan("/media/0", "F6"));
-        Assert.Equal(BestandspasWachtrij.Max, _rij.Aantal);
-    }
-
-    [Fact]
     public void DeContainerGeeftDeDienstOpDeCachemapVanJellyLeon()
     {
         using var h = new Harnas();
@@ -175,8 +161,27 @@ public sealed class BestandskenmerkenTests : IDisposable
         var cache = Path.Combine(paden.CacheRoot, "bestandspas");
         Directory.CreateDirectory(cache);
         File.WriteAllText(Path.Combine(cache, Bestandskenmerken.Sleutel(media) + ".json"), "{");
-        Assert.Equal("nog_niet_beschikbaar", dienst.Vraag(media, "F3").Stand);
-        Assert.Equal(1, h.Dienst<BestandspasWachtrij>().Aantal);
-        Assert.Same(h.Dienst<BestandspasWachtrij>(), h.Dienst<IBestandspasAanvragen>());
+        Assert.Equal("nog_niet_beschikbaar", dienst.Vraag(media, "F4").Stand);
+
+        // De aanvraag gaat naar de ene wachtrij van de planner (S-G1-36), alleen voor een actieve module met dat jobtype.
+        Assert.Equal(0, h.Dienst<BatchWachtrij>().Aantal);
+        h.Schakelaars.Zet("quality", true);
+        Assert.Equal("nog_niet_beschikbaar", dienst.Vraag(media, "F4").Stand);
+        Assert.Equal(1, h.Dienst<BatchWachtrij>().Aantal);
+        Assert.Same(h.Dienst<BatchWachtrij>(), h.Dienst<IBestandspasAanvragen>());
+    }
+
+    /// <summary>Telt de aanvragen; de wachtrij zelf is getest in <c>BatchWachtrijTests</c>.</summary>
+    private sealed class TelAanvragen : IBestandspasAanvragen
+    {
+        public List<(string Pad, string Afnemer)> Aanvragen { get; } = [];
+
+        public int Aantal => Aanvragen.Count;
+
+        public bool VraagAan(string mediapad, string afnemer)
+        {
+            Aanvragen.Add((mediapad, afnemer));
+            return true;
+        }
     }
 }

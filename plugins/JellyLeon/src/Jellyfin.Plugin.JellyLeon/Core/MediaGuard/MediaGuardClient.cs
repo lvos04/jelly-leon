@@ -31,7 +31,11 @@ internal enum MgStatus
 /// <summary>Eén encoder-lane uit <c>/app/status</c> (alleen de vier velden van de witte lijst).</summary>
 internal sealed record MgLane(string Lane, int? Running, int? Slots, bool? Paused);
 
-/// <summary>Momentopname van de ene viewerclient; onveranderlijk, zodat lezers nooit een half beeld zien.</summary>
+/// <summary>
+/// Momentopname van de ene viewerclient; onveranderlijk, zodat lezers nooit een half beeld zien. <see cref="Noodstop"/> is
+/// de ingang voor de noodstop van MediaGuard (S-G1-36): de viewerclient vult hem pas als het contract een veld noemt
+/// (S-G1-50); tot dan is hij null (niet gemeten). <c>true</c> zet al het batchwerk stil.
+/// </summary>
 internal sealed record MgBeeld(
     MgStatus Status,
     string Reden,
@@ -40,7 +44,8 @@ internal sealed record MgBeeld(
     IReadOnlyList<MgLane> Lanes,
     bool? KijkpauzeActief,
     bool? ServerVerbonden,
-    string? ServerSoort)
+    string? ServerSoort,
+    bool? Noodstop = null)
 {
     public static MgBeeld Zonder(MgStatus status, string reden, DateTimeOffset? gemetenOp = null) =>
         new(status, reden, gemetenOp, null, [], null, null, null);
@@ -78,6 +83,9 @@ internal sealed class MediaGuardClient : IDisposable
 
     /// <summary>Gets de laatste momentopname.</summary>
     public MgBeeld Beeld => _beeld;
+
+    /// <summary>Zet het beeld van buitenaf: de nagebootste bron voor de noodstop (S-G1-36) tot de viewerclient hem leest (S-G1-50).</summary>
+    internal void ZetBeeld(MgBeeld beeld) => _beeld = beeld;
 
     /// <summary>Gets a value indicating whether er een weg naar MediaGuard is (anders hoeft niemand te pollen).</summary>
     public bool HeeftVervoer => _vervoer.Beschikbaar;

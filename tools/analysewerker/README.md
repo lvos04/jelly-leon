@@ -22,6 +22,8 @@ De offline rookproef start de werker, stuurt drie berichten, vergelijkt vier daa
 
 De werkerbewaker van de plugin (`Core/Werker/WerkerBewaker.cs`, ADR-0038) start `-m jl_werker stam` zodra een actieve module jobtypes heeft en `/run/jelly-leon` een eigen map is (0700, eigenaar 568; de start van de container maakt haar als root). De stam is een subreaper en start `-m jl_werker dienst`. De dienst maakt `/run/jelly-leon/werker.sock` (0600) en weigert elke verbinding van een andere uid (`SO_PEERCRED`) zonder antwoord. Elke tool krijgt een eigen sessie en procesgroep. Stopt de dienst hard, dan stopt de stam de overgebleven groepen (SIGTERM, na 5 s SIGKILL), ruimt elk proces op en eindigt met 1; de bewaker start hem dan opnieuw. Het einde van de invoer van de stam (de pijp van de server) is een nette stop.
 
+Grenzen (ADR-0018 punt 1, S-G1-36): de stam zet vóór de dienst voor zichzelf nice 19, ionice idle (`ioprio_set`, zonder extra rechten) en een CPU-affiniteit van de eerste twee toegestane kernen; de dienst en elke tool erven ze. Lukt dat niet, dan start er geen dienst (exit 3). "Twee threads" is zo: hooguit twee kernen tegelijk aan het rekenen. De planner meet via `meting` elke tik en breekt een taak af boven 2,2 kernen (CPU-tijd per seconde), boven 1 GiB RSS of als de grenzen niet gezet blijken; het aantal OS-threads staat alleen ter informatie in de stand (ffmpeg heeft er altijd veel).
+
 Elk bericht is 4 bytes lengte (big-endian) en daarna JSON, in beide richtingen hooguit 1 MiB.
 
 | Verzoek | Antwoord |
@@ -31,6 +33,8 @@ Elk bericht is 4 bytes lengte (big-endian) en daarna JSON, in beide richtingen h
 | `{"taak":"gereedschap","tool":…,"argumenten":[…]}` (vormen uit `opdrachten.bouw_opdracht`, hooguit 16 argumenten; een absoluut pad alleen onder `/media`, `/cache/jelly-leon` of `/config/data/jelly-leon`, ook na koppelingen) | `{"klaar":{"exitcode":…,"uitvoer_bytes":…}}`; tijdens een pauze `{"fout":"worker_unavailable"}` |
 | `{"taak":"pauzeer"}` / `{"taak":"hervat"}` (idempotent, SIGSTOP/SIGCONT op elke toolgroep) | `{"stand":"gepauzeerd"\|"klaar","groepen":…}` |
 | `{"taak":"bestandspas","bron":…,"afnemer":"F3"\|"F4"\|"F6"}` (optioneel `"audiospoor"`: 0 tot en met 15; de bron absoluut en onder de toegestane mappen) | `{"klaar":{"sleutel":…,"afnemer":…,"uit_cache":…,"bestandsgrootte":…,"gelezen_bytes":{…,"totaal":…},"duur_s":…}}`, of een vaste fout met code (zie Bestandspas) |
+| `{"taak":"meting"}` | `{"meting":{"processen":…,"threads":…,"rss_bytes":…,"cpu_s":…,"tijd_s":…,"nice":…,"ionice":…,"kernen":…}}`: het werkelijke gebruik van de dienst en al zijn toolgroepen (CPU-tijd en `tijd_s` monotoon, voor het verschil per interval) en de grenzen zoals de kernel ze aanhoudt |
+| `{"taak":"afbreken"}` | `{"stand":"afgebroken","groepen":…}`: de planner stopt alle toolgroepen van een taak boven de grens; de dienst blijft |
 | `{"taak":"stop"}` | `{"stand":"stopt"}`; de dienst stopt zijn tools en eindigt |
 | Ongeldig bericht, extra veld, onbekende taak of vorm | `{"fout":"validation_error"}` en de verbinding sluit |
 | Bericht groter dan 1 MiB | `{"fout":"payload_too_large"}` en de verbinding sluit |
@@ -43,7 +47,7 @@ De featurecache staat onder `/cache/jelly-leon/bestandspas/<sha256 van het pad>.
 
 Fouten: `validation_error` (ook `reden` `uitvoer_in_mediamap` als de cache onder `/media` zou komen), `not_found`, `media_read_failed`, `media_decode_failed` (`reden`: `sporen_onleesbaar`, `decodeerfout`, `geen_audio_gedecodeerd`, `geen_voortgang` na 120 s zonder voortgang, `tool_gestopt`), `media_changed`, `storage_unavailable`, `dependency_unavailable` en `worker_unavailable` (pauze). Een mediafout draagt de `sleutel`, nooit het pad.
 
-In de plugin vragen modules de kenmerken op bij `Core/Kenmerken/Bestandskenmerken.cs`: die leest alleen de cache en `stat` van het mediabestand, en geeft bij een ontbrekende of verouderde invoer `nog_niet_beschikbaar` en een aanvraag in `BestandspasWachtrij` (de planner van S-G1-36 neemt die af). De dienst start zelf nooit een tool; de analyzer staat procesaanroepen alleen in `Core.Werker` toe.
+In de plugin vragen modules de kenmerken op bij `Core/Kenmerken/Bestandskenmerken.cs`: die leest alleen de cache en `stat` van het mediabestand, en geeft bij een ontbrekende of verouderde invoer `nog_niet_beschikbaar` en een aanvraag in de ene wachtrij van de planner (`Core/Planner/BatchWachtrij.cs`, S-G1-36), alleen voor het jobtype van een actieve module met die afnemer. De planner voert hooguit één taak tegelijk uit via `bestandspas`; alleen `media_read_failed` met `sleutel` telt voor de leesfoutonderbreker. De dienst start zelf nooit een tool; de analyzer staat procesaanroepen alleen in `Core.Werker` toe.
 
 De meting `tools/jelly-leon/e2e/bestandspas_meting.py` (opties in `--help`) laat F3, F4 en F6 elk bestand van een corpus opvragen en toetst de gelezen bytes tegen 1,1 × de grootte, met de negatieve proeven en de sha256 van het corpus voor en na. Lokaal achter het stackslot: `flock .lokaal/stack.lock nice -n 10 python3 tools/jelly-leon/e2e/bestandspas_meting.py --image IMAGE --corpus TESTSET --werkmap MAP --rapport RAPPORT`; in CI met `--synthetisch`.
 

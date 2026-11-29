@@ -60,3 +60,53 @@ lezen), JLT-49/JLT-69 (NAS, *Geblokkeerd*).
   "Werker" (bewaker, kindproces, socket, health-ping), de vaste woorden voor `werker` en `werker_reden`, de grens van een
   kindproces (kop "Grens") en idempotent pauzeren aan de werkerkant. Herhaalproef en tests: zie ADR-0038. Echte NAS NIET
   GEVALIDEERD.
+- 2026-11-29, S-G1-36 (B03-018 deel c): wachtrij, grenzen en pauzemeting van de planner. Gebouwd:
+  - **Eén wachtrij** (`Core/Planner/BatchWachtrij`) voor alle modules: een module levert alleen jobtype, kostenklasse
+    (via `PlannerRegels.Kosten`) en prioriteit (`IBatchBron`); de planner start hooguit één zware taak tegelijk.
+    `quality.scan` is de eerste afnemer: één taak per videobestand in de mediamappen. De wachtrij vervangt
+    `BestandspasWachtrij` van S-G1-34. Taken van een uitgezette module vallen weg. Bijvullen gebeurt hooguit eens per
+    24 uur bij een lege rij, of op het beheerdersverzoek.
+  - **Grenzen voor al het batchwerk samen**: de stam van `jl_werker` zet `nice 19`, `ionice idle` en een CPU-affiniteit op
+    2 kernen; elk kindproces erft die. Kan de stam dat niet zetten, dan start hij niet (exit 3). Besluit (aanbevolen
+    optie): "2 threads" betekent hooguit 2 kernen tegelijk rekenen. Dat wordt gemeten als CPU-tijd per monotone tijd over
+    dienst en toolgroepen, met een meetmarge van 0,2 kern. De planner stopt de taak boven 2,2 kernen, boven 1 GiB RSS of
+    als nice, ionice of affiniteit niet klopt (`threads_boven_grens`, `geheugen_boven_grens`, `grenzen_niet_gezet`). Het
+    aantal OS-threads staat alleen ter informatie in de stand. Een door de planner gestopte taak komt niet terug en telt
+    niet als leesfout.
+  - **Kijkpauze**: niet uit te zetten, met een instelling noch een route. De enige uitzondering is
+    `POST /media/v1/planner/nu` (`planner.nu`), alleen voor een beheerder, met een Idempotency-Key. Die geeft 409 `conflict`
+    met de reden als de regels nu geen zwaar werk toestaan (onder andere `marge_te_klein` onder 1024 MiB cgroup-marge, of
+    `software_transcode`). Ook tijdens dat verzoek pauzeert elke `PlaybackStart`, tenzij de regels met die sessie erbij nog
+    steeds zwaar werk toestaan.
+  - **Stilstand**: bij software-transcode, een schrijfbare of onbekende mediamap, de noodstop van MediaGuard
+    (`mediaguard_noodstop`), MediaGuard `geweigerd` of `onbereikbaar`, en op de NAS ook bij `onbekend`. Besluit
+    (aanbevolen optie): alleen met `JELLY_LEON_ONTWIKKELMACHINE=1` geldt de container als ontwikkelmachine. Daar is
+    `onbekend` geen stilstand, omdat er geen MediaGuard te bewaken is. Dit wijkt alleen buiten de NAS af van ADR-0034
+    punt 9; zonder de vlag geldt punt 9 onverkort.
+  - **Leesfoutonderbreker**: alleen `media_read_failed` met een sleutel uit de werker telt. Een decodeerfout of een
+    werker die niet antwoordt telt niet. `worker_unavailable` (op pauze geweigerd) zet de taak terug in de rij.
+  - **Vensterbeleid**: één venster uit de pluginconfiguratie (`Planner.WindowStartHour`, `WindowEndHour`, `WindowOnly`;
+    standaard 23-7). De beheerroute toont het venster.
+  - **Achterstand per module**, als getal met `soort: "schatting"`: het aantal wachtende taken × de gemiddelde duur van de
+    klaar gemelde taken van dat jobtype. Zolang er niets klaar is, is de schatting `null`.
+  - **Herstel**: de werkerbewaker meldde "gepauzeerd" als niet klaar, waardoor de planner na een pauze nooit meer
+    hervatte. Gepauzeerd telt nu als klaar. `pauze_bevestigd_op` houdt het eerste moment van een lopende pauze vast, zodat
+    het herhaalde sein elke tik de latentie niet verschuift.
+  - **Herstel**: de bestandspas maakt `/cache/jelly-leon/bestandspas` nu met de oudermappen aan. Niemand anders maakt
+    `/cache/jelly-leon` aan, dus zonder dit eindigde elke pas in de image op `storage_unavailable`.
+  - **Open punten uit ADR-0035 die hiermee dicht zijn**: wachtrij en taakstart; `nice 19`/`ionice idle`; meting van
+    threads en geheugen; noodstop van MediaGuard; vensterinstellingen in de configuratie; pauzemeting in een container;
+    een aanroeper voor `Mag()`/de beheerdersuitzondering en voor `LeesfoutBreker.Meld()`; een test voor het hervat-pad;
+    een achterstandsschatting per module. Nog open zijn de kostenklasse per codec (alleen per jobtype), Δ-MG-AUTH als
+    voorwaarde, `media.gpu_lane.saturated` en de kosten van de controletik op de NAS.
+  - **Verificatie**:
+    - PlannerTests met de negatieve proeven: twee zware taken van twee modules nooit tegelijk; 3 kernen of meer dan
+      1 GiB gestopt; de pauze niet uit te zetten via instelling of route; het beheerdersverzoek tijdens een
+      CPU-transcode geweigerd; `onbekend` op de NAS en de noodstop starten geen batch (gesimuleerde bron).
+    - Pauzemeting `tools/jelly-leon/e2e/planner_pauzemeting.py` op een lokale proefimage (`--memory 1300m`, dus marge
+      onder 1 GiB; media alleen-lezen): 25 van 25 metingen gepauzeerd. Mediaan 0,0207 s, p95 0,0468 s, max 0,1764 s
+      (grens 5 s). De werker draaide met nice 19, ionice idle en kernen 0-1. Tegenproef V-003 (de tools blijven door
+      SIGCONT draaien, dus pauzeren staat uit): de meting faalt met `niet_stil`. Rapport:
+      `docs/platform-v2/test-evidence/b03-018-pauzemeting-s-g1-36.json`. De CI-job image draait 20 metingen.
+  - NIET GEVALIDEERD (echte NAS): pauzetijd en grenzen zijn op de ontwikkelmachine gemeten; op de NAS blijven de
+    batchmodules uit tot BG-07 en Δ-MG-AUTH.

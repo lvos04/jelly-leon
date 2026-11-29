@@ -86,7 +86,7 @@ def schrijf_cache(map_: Path, invoer: dict) -> None:
     """Atomair: een tijdelijk bestand (0600) in dezelfde map en dan hernoemen."""
     controleer_cachemap(map_)
     try:
-        map_.mkdir(mode=0o700, exist_ok=True)
+        map_.mkdir(mode=0o700, parents=True, exist_ok=True)  # /cache/jelly-leon maakt verder niemand aan (S-G1-36)
         tijdelijk = map_ / f".{invoer['sleutel']}.{os.getpid()}.{threading.get_ident()}"
         fd = os.open(tijdelijk, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as bestand:

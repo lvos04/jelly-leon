@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
 using Jellyfin.Plugin.JellyLeon.Core.Modules;
+using Jellyfin.Plugin.JellyLeon.Core.Planner;
 using Jellyfin.Plugin.JellyLeon.Core.Secrets;
 using Jellyfin.Plugin.JellyLeon.Core.Storage;
 
@@ -13,7 +15,7 @@ namespace Jellyfin.Plugin.JellyLeon.Modules.Quality;
 /// Module Quality (F4, prototype van golf 1): bewaart bevindingen over mediabestanden (alleen een code en een
 /// ondoorzichtige verwijzing) en wie een bevinding heeft onderdrukt. Wijzigt nooit een mediabestand of de bibliotheek.
 /// </summary>
-internal sealed class QualityModule : ModuleBasis
+internal sealed class QualityModule : ModuleBasis, IBatchBron
 {
     public const string ModuleSlug = "quality";
     public const string ScanJob = "quality.scan";
@@ -27,6 +29,9 @@ internal sealed class QualityModule : ModuleBasis
     private static readonly string[] _ernst = ["info", "waarschuwing", "fout"];
     private readonly SecretStore _geheimen;
     private readonly Core.Outbox.Outbox _outbox;
+
+    private const int MaxDiepte = 16;
+    private static readonly HashSet<string> _video = new(StringComparer.OrdinalIgnoreCase) { ".mkv", ".mp4", ".m4v", ".avi", ".mov", ".ts", ".m2ts", ".webm", ".wmv", ".mpg", ".mpeg" };
 
     public QualityModule(JlPaths paden, SecretStore geheimen, Core.Outbox.Outbox outbox)
         : base(paden, ModuleSlug, 90, _migraties, geheimen,
@@ -54,6 +59,44 @@ internal sealed class QualityModule : ModuleBasis
             "regel blijft bewaard, auteur tot accountverwijdering",
             "auteur pseudonimiseren, de onderdrukking behouden en een lokale beheerexport met diens pseudoniem intrekken"),
     ];
+
+    /// <summary>
+    /// De eerste afnemer van de ene wachtrij (S-G1-36): één <c>quality.scan</c> per videobestand onder de mediamappen,
+    /// hooguit <see cref="BatchWachtrij.Max"/>. Een onleesbare map wordt overgeslagen; de diepte is begrensd (een lus via
+    /// een koppeling eindigt) en de werker toetst elk pad nog eens op de mediamap. De module zelf start niets.
+    /// </summary>
+    public IEnumerable<BatchVraag> BatchTaken(IReadOnlyList<string> mediamappen) =>
+        mediamappen.SelectMany(map => Bestanden(map, 0))
+            .Where(pad => _video.Contains(Path.GetExtension(pad)))
+            .Take(BatchWachtrij.Max)
+            .Select(pad => new BatchVraag(ScanJob, 0, pad));
+
+    private static IEnumerable<string> Bestanden(string map, int diepte)
+    {
+        List<string> bestanden, mappen;
+        try
+        {
+            bestanden = Directory.EnumerateFiles(map).ToList();
+            mappen = diepte < MaxDiepte ? Directory.EnumerateDirectories(map).ToList() : [];
+        }
+        catch (Exception fout) when (fout is IOException or UnauthorizedAccessException)
+        {
+            yield break;
+        }
+
+        foreach (var bestand in bestanden.Order(StringComparer.Ordinal))
+        {
+            yield return bestand;
+        }
+
+        foreach (var sub in mappen.Order(StringComparer.Ordinal))
+        {
+            foreach (var bestand in Bestanden(sub, diepte + 1))
+            {
+                yield return bestand;
+            }
+        }
+    }
 
     /// <summary>De ondoorzichtige verwijzing naar een bibliotheekitem (niet terug te rekenen).</summary>
     public string ItemVerwijzing(Guid item) => "o_" + _geheimen.OpaakId("item", item.ToString("N"));

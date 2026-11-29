@@ -157,7 +157,13 @@ public sealed class WerkerBewakerTests : IDisposable
         Assert.True(await bewaker.PauzeerAsync(Ct));
         Assert.Equal(_h.Klok.Nu, bewaker.PauzeBevestigdOp);
         Assert.Equal("gepauzeerd", bewaker.Stand);
-        Assert.False(bewaker.Klaar);
+        var eerste = bewaker.PauzeBevestigdOp;
+        _h.Klok.Nu += TimeSpan.FromSeconds(2);
+        Assert.True(await bewaker.PauzeerAsync(Ct)); // het herhaalde sein van de volgende tik
+        Assert.Equal(eerste, bewaker.PauzeBevestigdOp);
+
+        // Gepauzeerd telt als klaar voor de planner (S-G1-36): anders kwam er na een pauze nooit meer een hervat-sein.
+        Assert.True(bewaker.Klaar);
         Assert.Equal("healthy", (string?)Assert.Single(bewaker.Checks(_h.Klok.Nu))["status"]);
         Assert.True(await bewaker.HervatAsync(Ct));
         Assert.Equal("klaar", bewaker.Stand);

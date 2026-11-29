@@ -15,72 +15,11 @@ namespace Jellyfin.Plugin.JellyLeon.Core.Kenmerken;
 /// <param name="Kenmerken">De kenmerken uit de cache (audio, cues, sporen); null als ze er nog niet zijn.</param>
 internal sealed record Kenmerkuitkomst(string Stand, JsonObject? Kenmerken);
 
-/// <summary>Waar de dienst een bestandspas aanvraagt; de planner (S-G1-36) haalt de aanvragen op en geeft ze aan de werker.</summary>
+/// <summary>Waar de dienst een bestandspas aanvraagt: de wachtrij van de planner (<c>Core.Planner.BatchWachtrij</c>, S-G1-36).</summary>
 internal interface IBestandspasAanvragen
 {
     /// <summary>Vraagt één pas aan. Een tweede aanvraag voor hetzelfde bestand is dezelfde aanvraag; <c>false</c> als de lijst vol is.</summary>
     bool VraagAan(string mediapad, string afnemer);
-}
-
-/// <summary>
-/// De aanvragen van dit moment, alleen in het geheugen (geen pad in een log of database), elk bestand één keer en hooguit
-/// <see cref="Max"/> tegelijk. Tot de wachtrij van de planner er is (S-G1-36) neemt niemand ze af: er draait dan ook niets.
-/// </summary>
-internal sealed class BestandspasWachtrij : IBestandspasAanvragen
-{
-    public const int Max = 10_000;
-
-    private readonly object _slot = new();
-    private readonly Queue<(string Pad, string Afnemer)> _rij = new();
-    private readonly HashSet<string> _gevraagd = new(StringComparer.Ordinal);
-
-    public int Aantal
-    {
-        get
-        {
-            lock (_slot)
-            {
-                return _rij.Count;
-            }
-        }
-    }
-
-    public bool VraagAan(string mediapad, string afnemer)
-    {
-        lock (_slot)
-        {
-            if (_gevraagd.Contains(mediapad))
-            {
-                return true;
-            }
-
-            if (_rij.Count >= Max)
-            {
-                return false;
-            }
-
-            _gevraagd.Add(mediapad);
-            _rij.Enqueue((mediapad, afnemer));
-            return true;
-        }
-    }
-
-    /// <summary>De oudste aanvraag; <c>false</c> als er geen is.</summary>
-    public bool ProbeerNeem(out string mediapad, out string afnemer)
-    {
-        lock (_slot)
-        {
-            if (_rij.TryDequeue(out var aanvraag))
-            {
-                _gevraagd.Remove(aanvraag.Pad);
-                (mediapad, afnemer) = aanvraag;
-                return true;
-            }
-
-            (mediapad, afnemer) = (string.Empty, string.Empty);
-            return false;
-        }
-    }
 }
 
 /// <summary>

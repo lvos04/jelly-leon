@@ -247,6 +247,12 @@ public sealed class BeheerController : ControllerBase
     [JlRoute("planner.status")]
     public IActionResult Planner() => JlResult.Ok(Batch.Status());
 
+    /// <summary>Nu analyseren op uitdrukkelijk verzoek van een beheerder; geweigerd (409) zonder marge of bij een software-transcode.</summary>
+    /// <returns>De stand van de planner na het verzoek.</returns>
+    [HttpPost("planner/nu")]
+    [JlRoute("planner.nu")]
+    public IActionResult PlannerNu() => JlResult.Ok(Batch.NuAnalyseren());
+
     private static JsonObject HubLinkJson(HubPinState? pin)
     {
         return new JsonObject

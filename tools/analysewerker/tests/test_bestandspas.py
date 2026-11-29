@@ -104,8 +104,7 @@ def omgeving(tmp_path, monkeypatch):
     media = tmp_path / "media"
     media.mkdir()
     monkeypatch.setattr(bestandspas, "MEDIA", media)
-    cache = tmp_path / "cache" / "jelly-leon" / "bestandspas"
-    cache.parent.mkdir(parents=True)
+    cache = tmp_path / "cache" / "jelly-leon" / "bestandspas"  # bewust niet aangemaakt: de eerste pas maakt de map
 
     def maak(naam="film.mkv", grootte=300_000, **gedrag) -> str:
         pad = media / naam

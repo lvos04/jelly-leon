@@ -298,7 +298,7 @@ internal static partial class OpenApiBouwer
       },
       "Planner": {
         "type": "object", "additionalProperties": false, "description": "Stand van de ene planner; alleen aantallen, tijden en vaste woorden",
-        "required": ["observed_at", "zwaar_toegestaan", "licht_toegestaan", "reden", "redenen", "sessies", "software_transcodes", "rust_sinds", "mediaguard", "media_mount", "werker", "werker_reden", "leesfouten", "nachtvenster", "grenzen", "budget"],
+        "required": ["observed_at", "zwaar_toegestaan", "licht_toegestaan", "reden", "redenen", "sessies", "software_transcodes", "rust_sinds", "mediaguard", "media_mount", "werker", "werker_reden", "leesfouten", "nachtvenster", "op_de_nas", "mediaguard_noodstop", "wachtrij", "achterstand", "grenzen", "budget"],
         "properties": {
           "observed_at": { "type": "string", "format": "date-time" },
           "zwaar_toegestaan": { "type": "boolean" },
@@ -326,13 +326,52 @@ internal static partial class OpenApiBouwer
               "venster_minuten": { "type": "integer" }
             }
           },
-          "nachtvenster": { "type": "boolean" },
+          "nachtvenster": { "type": "boolean", "description": "Binnen het ene venster uit de pluginconfiguratie (Planner)" },
+          "op_de_nas": { "type": "boolean", "description": "Onwaar alleen met JELLY_LEON_ONTWIKKELMACHINE=1; dan is MediaGuard onbekend geen stilstand" },
+          "mediaguard_noodstop": { "type": "boolean" },
+          "wachtrij": {
+            "type": "object", "additionalProperties": false, "description": "De ene wachtrij van alle modules; hooguit één zware taak tegelijk",
+            "required": ["wachtend", "beheerder_nu", "lopend", "meting", "klaar", "mislukt", "afgebroken", "laatste_afbraak", "laatste_fout"],
+            "properties": {
+              "wachtend": { "type": "integer", "minimum": 0 },
+              "beheerder_nu": { "type": "boolean" },
+              "lopend": {
+                "type": "object", "nullable": true, "additionalProperties": false, "required": ["module", "jobtype", "sinds"],
+                "properties": { "module": { "type": "string" }, "jobtype": { "type": "string" }, "sinds": { "type": "string", "nullable": true, "format": "date-time" } }
+              },
+              "meting": {
+                "type": "object", "nullable": true, "additionalProperties": false, "description": "Laatste meting van al het batchwerk; threads alleen ter informatie",
+                "required": ["processen", "threads", "rss_bytes", "kernen_bezig", "nice", "ionice", "affiniteit"],
+                "properties": {
+                  "processen": { "type": "integer", "minimum": 0 }, "threads": { "type": "integer", "minimum": 0 }, "rss_bytes": { "type": "integer", "minimum": 0 },
+                  "kernen_bezig": { "type": "number", "nullable": true, "minimum": 0 }, "nice": { "type": "integer" },
+                  "ionice": { "type": "string", "enum": ["geen", "realtime", "best_effort", "idle", "onbekend"] }, "affiniteit": { "type": "integer", "minimum": 0 }
+                }
+              },
+              "klaar": { "type": "integer", "minimum": 0 },
+              "mislukt": { "type": "integer", "minimum": 0 },
+              "afgebroken": { "type": "integer", "minimum": 0 },
+              "laatste_afbraak": { "type": "string", "nullable": true, "enum": ["threads_boven_grens", "geheugen_boven_grens", "grenzen_niet_gezet"] },
+              "laatste_fout": { "type": "string", "nullable": true, "enum": ["geen_antwoord", "validation_error", "not_found", "media_read_failed", "media_decode_failed", "media_changed", "storage_unavailable", "dependency_unavailable", "onbekend"] }
+            }
+          },
+          "achterstand": {
+            "type": "array", "description": "Per module met zware taken: wachtende taken maal de gemeten gemiddelde duur; altijd een schatting",
+            "items": {
+              "type": "object", "additionalProperties": false, "required": ["module", "wachtend", "seconden", "soort"],
+              "properties": {
+                "module": { "type": "string" }, "wachtend": { "type": "integer", "minimum": 0 },
+                "seconden": { "type": "integer", "nullable": true, "minimum": 0 }, "soort": { "type": "string", "enum": ["schatting"] }
+              }
+            }
+          },
           "cgroup_marge_bytes": { "type": "integer", "nullable": true, "minimum": 0 },
           "grenzen": {
-            "type": "object", "additionalProperties": false, "required": ["zware_taken", "threads", "batch_bytes", "pauze_seconden", "hervat_minuten", "venster"],
+            "type": "object", "additionalProperties": false, "required": ["zware_taken", "threads", "batch_bytes", "pauze_seconden", "hervat_minuten", "venster", "alleen_venster", "kernmarge", "nice", "ionice"],
             "properties": {
               "zware_taken": { "type": "integer" }, "threads": { "type": "integer" }, "batch_bytes": { "type": "integer" },
-              "pauze_seconden": { "type": "integer" }, "hervat_minuten": { "type": "integer" }, "venster": { "type": "string" }
+              "pauze_seconden": { "type": "integer" }, "hervat_minuten": { "type": "integer" }, "venster": { "type": "string", "pattern": "^[0-2][0-9]:00-[0-2][0-9]:00$" },
+              "alleen_venster": { "type": "boolean" }, "kernmarge": { "type": "number" }, "nice": { "type": "integer" }, "ionice": { "type": "string", "enum": ["idle"] }
             }
           },
           "budget": {

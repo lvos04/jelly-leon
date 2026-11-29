@@ -311,6 +311,11 @@ jobs:
           python3 tools/jelly-leon/e2e/bestandspas_meting.py --image jelly-leon:ci --synthetisch
           --werkmap "$RUNNER_TEMP" --rapport "$RUNNER_TEMP/bestandspas-meting.json"
 
+      - name: Pauzemeting planner (B03-018 deel c, S-G1-36)
+        run: >
+          python3 tools/jelly-leon/e2e/planner_pauzemeting.py --image jelly-leon:ci --metingen 20 --bestanden 3 --uren 1
+          --werkmap "$RUNNER_TEMP" --rapport "$RUNNER_TEMP/planner-pauzemeting.json"
+
       - name: Levenscyclustest (lege opslag, healthy, elk proces en healthcheck 568 zonder rechten, herkomst web, herstart, Custom User, weigeringen)
         env:
           WEB_REF: ${{ steps.web.outputs.commit }}

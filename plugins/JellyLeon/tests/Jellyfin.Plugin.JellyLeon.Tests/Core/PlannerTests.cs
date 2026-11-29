@@ -6,12 +6,16 @@ using System.Text;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
+using Jellyfin.Plugin.JellyLeon.Configuration;
 using Jellyfin.Plugin.JellyLeon.Core.Budget;
+using Jellyfin.Plugin.JellyLeon.Core.Errors;
 using Jellyfin.Plugin.JellyLeon.Core.Http;
 using Jellyfin.Plugin.JellyLeon.Core.Media;
 using Jellyfin.Plugin.JellyLeon.Core.MediaGuard;
+using Jellyfin.Plugin.JellyLeon.Core.Modules;
 using Jellyfin.Plugin.JellyLeon.Core.Planner;
 using Jellyfin.Plugin.JellyLeon.Core.Werker;
+using Jellyfin.Plugin.JellyLeon.Modules.Quality;
 using Jellyfin.Plugin.JellyLeon.Tests.Hulp;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Session;
@@ -26,9 +30,9 @@ namespace Jellyfin.Plugin.JellyLeon.Tests.Core;
 
 /// <summary>
 /// De planner zoals hij nu is (B03-018, stand na ronde 3; ADR-0035): de regels, de leesfoutonderbreker, de cgroup-marge,
-/// de sessiebron, de standaardwerker (er is geen werker) en de beheerroute <c>GET /media/v1/planner</c>. Er is nog geen
-/// wachtrij: de planner start zelf nooit een taak. Wachtrij, grenzen per procesgroep, noodstop en Δ-MG-AUTH horen bij
-/// S-G1-36; de echte werker bij S-G1-32.
+/// de sessiebron, de standaardwerker (er is geen werker) en de beheerroute <c>GET /media/v1/planner</c>. Sinds S-G1-36
+/// ook de ene wachtrij, het uitvoeren van hooguit één zware taak, de grensmeting met stoppen, de noodstop en "onbekend op
+/// de NAS" (beide met een nagebootste bron), de onderbreker uit werkerfouten, de achterstand en <c>POST /media/v1/planner/nu</c>.
 /// </summary>
 public sealed class PlannerTests : IDisposable
 {
@@ -72,6 +76,7 @@ public sealed class PlannerTests : IDisposable
         "mediaguard_lanes_onbekend" => InOrde() with { MediaGuardCpuBezig = null },
         "mediaguard_cpu_bezig" => InOrde() with { MediaGuardCpuBezig = 1 },
         "buiten_venster" => InOrde() with { LokaleTijd = new TimeOnly(12, 0) },
+        "mediaguard_noodstop" => InOrde() with { MediaGuardNoodstop = true },
         _ => throw new ArgumentOutOfRangeException(nameof(reden), reden, "onbekende reden in de test"),
     };
 
@@ -111,6 +116,7 @@ public sealed class PlannerTests : IDisposable
     [InlineData("software_transcode")]
     [InlineData("actieve_sessie")]
     [InlineData("wacht_na_kijken")]
+    [InlineData("mediaguard_noodstop")]
     public void Regels_StilstandVoorAlBatchwerk(string reden)
     {
         var besluit = PlannerRegels.Beslis(Verstoor(reden));
@@ -552,15 +558,451 @@ public sealed class PlannerTests : IDisposable
         Assert.Equal("kid_profile", kind.Reden);
     }
 
-    private BatchPlanner Planner(IWerker werker, ISessieBron sessies, MediaGuardClient? mediaGuard = null) => new(
+    private BatchPlanner Planner(IWerker werker, ISessieBron sessies, MediaGuardClient? mediaGuard = null, BatchWachtrij? rij = null, LeesfoutBreker? breker = null) => new(
         sessies,
         mediaGuard ?? _h.Dienst<MediaGuardClient>(),
         _h.Media,
         werker,
-        new LeesfoutBreker(),
+        breker ?? new LeesfoutBreker(),
         new BudgetBeslisser(),
+        rij ?? new BatchWachtrij(_h.Dienst<ModuleRegistry>()),
+        _h.Schakelaars,
         _klok,
         NullLogger<BatchPlanner>.Instance);
+
+    [Fact]
+    public void Regels_GrenzenVanAlHetBatchwerk()
+    {
+        // "Twee threads" is twee kernen tegelijk aan het rekenen (CPU-tijd per seconde), met 0,2 meetmarge.
+        Assert.Null(PlannerRegels.Overschrijding(null, 0, 19, "idle", 2));
+        Assert.Null(PlannerRegels.Overschrijding(2.2, PlannerRegels.MaxBatchBytes, 19, "idle", 2));
+        Assert.Equal("threads_boven_grens", PlannerRegels.Overschrijding(2.21, 0, 19, "idle", 2));
+        Assert.Equal("threads_boven_grens", PlannerRegels.Overschrijding(3.0, 0, 19, "idle", 2));
+        Assert.Equal("geheugen_boven_grens", PlannerRegels.Overschrijding(1.0, PlannerRegels.MaxBatchBytes + 1, 19, "idle", 2));
+        Assert.Equal("grenzen_niet_gezet", PlannerRegels.Overschrijding(1.0, 0, 0, "idle", 2));
+        Assert.Equal("grenzen_niet_gezet", PlannerRegels.Overschrijding(1.0, 0, 19, "best_effort", 2));
+        Assert.Equal("grenzen_niet_gezet", PlannerRegels.Overschrijding(1.0, 0, 19, "idle", 3));
+    }
+
+    [Fact]
+    public void Regels_OnbekendOpDeNasStaatStil_AlleenEenGemarkeerdeOntwikkelmachineNiet()
+    {
+        Assert.True(PlannerRegels.OpDeNas(_ => null));
+        Assert.True(PlannerRegels.OpDeNas(_ => "0"));
+        Assert.True(PlannerRegels.OpDeNas(_ => "ja"));
+        Assert.False(PlannerRegels.OpDeNas(n => n == PlannerRegels.OntwikkelVlag ? "1" : null));
+
+        var onbekend = Verstoor("mediaguard_onbekend");
+        Assert.True(onbekend.OpDeNas);
+        Assert.Equal(["mediaguard_onbekend"], PlannerRegels.Beslis(onbekend).Redenen);
+        Assert.True(PlannerRegels.Beslis(onbekend with { OpDeNas = false }).Zwaar);
+
+        // Geweigerd en onbereikbaar blijven overal stilstand, ook op een ontwikkelmachine.
+        Assert.Equal(["mediaguard_geweigerd"], PlannerRegels.Beslis(Verstoor("mediaguard_geweigerd") with { OpDeNas = false }).Redenen);
+        Assert.Equal(["mediaguard_onbereikbaar"], PlannerRegels.Beslis(Verstoor("mediaguard_onbereikbaar") with { OpDeNas = false }).Redenen);
+    }
+
+    [Fact]
+    public void Regels_EenVensterbeleidUitDeConfiguratie()
+    {
+        Assert.Equal(PlannerVenster.Standaard, PlannerVenster.Uit(null));
+        Assert.Equal(PlannerVenster.Standaard, PlannerVenster.Uit(new PlannerOptions()));
+        Assert.Equal(PlannerVenster.Standaard, PlannerVenster.Uit(new PlannerOptions { WindowStartHour = 24 }));
+        Assert.Equal(PlannerVenster.Standaard, PlannerVenster.Uit(new PlannerOptions { WindowEndHour = -1 }));
+        var dag = PlannerVenster.Uit(new PlannerOptions { WindowStartHour = 9, WindowEndHour = 17 });
+        Assert.Equal("09:00-17:00", dag.Tekst);
+        Assert.True(dag.Bevat(new TimeOnly(9, 0)));
+        Assert.False(dag.Bevat(new TimeOnly(17, 0)));
+        Assert.True(new PlannerVenster(3, 3, true).Bevat(new TimeOnly(12, 0)));
+
+        var stand = InOrde() with { Venster = dag };
+        Assert.Equal(["buiten_venster"], PlannerRegels.Beslis(stand).Redenen);
+        Assert.True(PlannerRegels.Beslis(stand with { Venster = dag with { AlleenVenster = false } }).Zwaar);
+
+        // Het venster schakelt nooit de kijkpauze uit.
+        var heleDag = stand with { Venster = new PlannerVenster(0, 0, false), Sessies = 1 };
+        Assert.Equal(["actieve_sessie"], PlannerRegels.Beslis(heleDag).Redenen);
+    }
+
+    [Fact]
+    public void Wachtrij_EenRijVoorAlleModules_HoogstePrioriteitEerst()
+    {
+        var (rij, _) = TweeModules();
+        Assert.True(rij.Voeg("quality", QualityModule.ScanJob, 0, "/media/a.mkv"));
+        Assert.True(rij.Voeg("nep", NepBatchModule.Job, 5, "/media/b.mkv"));
+        Assert.True(rij.Voeg("quality", QualityModule.ScanJob, 5, "/media/c.mkv"));
+        Assert.True(rij.Voeg("quality", QualityModule.ScanJob, 0, "/media/a.mkv"));
+        Assert.Equal(3, rij.Aantal);
+
+        // Alleen het eigen zware jobtype van een actieve module, met een absoluut pad.
+        Assert.False(rij.Voeg("nep", QualityModule.ScanJob, 0, "/media/x.mkv"));
+        Assert.False(rij.Voeg("quality", "quality.inventory", 0, "/media/x.mkv"));
+        Assert.False(rij.Voeg("quality", QualityModule.ScanJob, 0, "media/x.mkv"));
+        Assert.False(rij.Voeg("onbekend", QualityModule.ScanJob, 0, "/media/x.mkv"));
+
+        var volgorde = new List<string>();
+        while (rij.ProbeerNeem(out var taak))
+        {
+            volgorde.Add(taak!.Bron);
+        }
+
+        Assert.Equal(["/media/b.mkv", "/media/c.mkv", "/media/a.mkv"], volgorde);
+    }
+
+    [Fact]
+    public void Wachtrij_HeeftEenGrensEnLaatTakenVanEenUitgezetteModuleVallen()
+    {
+        var (rij, schakelaars) = TweeModules();
+        for (var i = 0; i < BatchWachtrij.Max; i++)
+        {
+            Assert.True(rij.Voeg("quality", QualityModule.ScanJob, 0, "/media/" + i));
+        }
+
+        Assert.False(rij.Voeg("nep", NepBatchModule.Job, 0, "/media/een-te-veel"));
+        Assert.Equal(BatchWachtrij.Max, rij.Aantal);
+
+        schakelaars.Zet("quality", false);
+        Assert.False(rij.ProbeerNeem(out _));
+        Assert.Equal(0, rij.Aantal);
+
+        // De kenmerkendienst vraagt via de afnemer; zonder actieve module met die afnemer komt er niets in de rij.
+        Assert.False(rij.VraagAan("/media/f.mkv", "F4"));
+        Assert.True(rij.VraagAan("/media/f.mkv", "F6"));
+        Assert.True(rij.ProbeerNeem(out var taak));
+        Assert.Equal(("nep", NepBatchModule.Job, "F6"), (taak!.Module, taak.JobType, taak.Afnemer));
+    }
+
+    [Fact]
+    public void QualityModule_LevertEenScanPerVideobestand()
+    {
+        var map = Path.Combine(_h.Map, "media");
+        Directory.CreateDirectory(Path.Combine(map, "serie", "s01"));
+        File.WriteAllText(Path.Combine(map, "film.MKV"), "x");
+        File.WriteAllText(Path.Combine(map, "serie", "s01", "e01.mp4"), "x");
+        File.WriteAllText(Path.Combine(map, "serie", "poster.jpg"), "x");
+        var taken = _h.Dienst<QualityModule>().BatchTaken([map, Path.Combine(_h.Map, "weg")]).ToList();
+        Assert.Equal(
+            [Path.Combine(map, "film.MKV"), Path.Combine(map, "serie", "s01", "e01.mp4")],
+            taken.Select(t => t.Bron));
+        Assert.All(taken, t => Assert.Equal((QualityModule.ScanJob, 0), (t.JobType, t.Prioriteit)));
+    }
+
+    [Fact]
+    public void BatchPlanner_TweeZwareTakenVanTweeModulesNooitTegelijk()
+    {
+        var (rij, _) = TweeModules();
+        var werker = new RijWerker();
+        using var planner = Vrij(werker, rij);
+        rij.Voeg("quality", QualityModule.ScanJob, 0, "/media/a.mkv");
+        rij.Voeg("nep", NepBatchModule.Job, 0, "/media/b.mkv");
+        for (var i = 0; i < 5; i++)
+        {
+            planner.Tik();
+        }
+
+        Assert.Single(werker.Verzoeken);
+        Assert.Equal(1, werker.MeesteTegelijk);
+        Assert.Equal("quality", planner.Status()["wachtrij"]!["lopend"]!["module"]!.GetValue<string>());
+
+        werker.Rond(new JsonObject { ["klaar"] = new JsonObject { ["duur_s"] = 30.0 } });
+        planner.Tik();
+        planner.Tik();
+        Assert.Equal(2, werker.Verzoeken.Count);
+        Assert.Equal(1, werker.MeesteTegelijk);
+        Assert.Equal(("bestandspas", "/media/b.mkv", "F6"), werker.Laatste());
+    }
+
+    [Theory]
+    [InlineData(6.0, 1000L, 19, "idle", 2, "threads_boven_grens")]
+    [InlineData(2.0, 1024L * 1024 * 1024 + 1, 19, "idle", 2, "geheugen_boven_grens")]
+    [InlineData(2.0, 1000L, 10, "idle", 2, "grenzen_niet_gezet")]
+    [InlineData(4.0, 1024L * 1024 * 1024, 19, "idle", 2, null)]
+    public void BatchPlanner_TaakBovenDeGrensWordtGestopt(double cpuNaTweeSeconden, long rss, int nice, string ionice, int affiniteit, string? reden)
+    {
+        var werker = new RijWerker();
+        var breker = new LeesfoutBreker();
+        var rij = new BatchWachtrij(_h.Dienst<ModuleRegistry>());
+        using var planner = Vrij(werker, rij, breker);
+        rij.Voeg("quality", QualityModule.ScanJob, 0, "/media/a.mkv");
+        werker.Meting = Meting(0, 100, rss, nice, ionice, affiniteit);
+        planner.Tik();
+        Assert.Single(werker.Verzoeken);
+        werker.Meting = Meting(cpuNaTweeSeconden, 102, rss, nice, ionice, affiniteit);
+        planner.Tik();
+
+        var wachtrij = planner.Status()["wachtrij"]!;
+        if (reden is null)
+        {
+            // Tegenproef: precies twee kernen en precies 1 GiB is binnen de grens.
+            Assert.Equal(0, werker.Afgebroken);
+            Assert.Equal(2.0, wachtrij["meting"]!["kernen_bezig"]!.GetValue<double>());
+            return;
+        }
+
+        Assert.Equal(1, werker.Afgebroken);
+        Assert.Equal(reden, wachtrij["laatste_afbraak"]!.GetValue<string>());
+        Assert.Equal(1, wachtrij["afgebroken"]!.GetValue<int>());
+
+        // De afgebroken taak eindigt met een fout van de tool: geen leesfout, en niet opnieuw in de rij.
+        werker.Rond(new JsonObject { ["fout"] = "media_read_failed", ["sleutel"] = new string('a', 64) });
+        Assert.Null(planner.Status()["wachtrij"]!["lopend"]);
+        Assert.Equal(0, rij.Aantal);
+        Assert.Equal(0, breker.Status()["bestanden"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public void BatchPlanner_LeesfoutenUitDeWerkerOpenenDeOnderbreker_DecodeerfoutenNiet()
+    {
+        var werker = new RijWerker();
+        var breker = new LeesfoutBreker();
+        var rij = new BatchWachtrij(_h.Dienst<ModuleRegistry>());
+        using var planner = Vrij(werker, rij, breker);
+        for (var i = 0; i < 4; i++)
+        {
+            rij.Voeg("quality", QualityModule.ScanJob, 0, "/media/" + i + ".mkv");
+        }
+
+        planner.Tik();
+        werker.Rond(new JsonObject { ["fout"] = "media_decode_failed", ["reden"] = "decodeerfout", ["sleutel"] = new string('0', 64) });
+        for (var i = 1; i <= 3; i++)
+        {
+            planner.Tik();
+            werker.Rond(new JsonObject { ["fout"] = "media_read_failed", ["sleutel"] = new string((char)('0' + i), 64) });
+        }
+
+        Assert.True(breker.Open);
+        Assert.Equal(3, breker.Status()["bestanden"]!.GetValue<int>());
+        var pauzes = werker.Pauzeer;
+        planner.Tik();
+        Assert.Equal(4, werker.Verzoeken.Count);
+        Assert.True(werker.Pauzeer > pauzes);
+        Assert.Contains("leesfouten", planner.Status()["redenen"]!.AsArray().Select(r => r!.GetValue<string>()));
+        Assert.Equal("media_read_failed", planner.Status()["wachtrij"]!["laatste_fout"]!.GetValue<string>());
+    }
+
+    [Theory]
+    [InlineData(null, "geen_antwoord")]
+    [InlineData("media_changed", "media_changed")]
+    [InlineData("/media/films/titel.mkv", "onbekend")] // nooit een pad of vrije tekst naar de beheerroute
+    public void BatchPlanner_LaatsteFoutIsAlleenEenVastWoord(string? code, string woord) =>
+        Assert.Equal(woord, BatchPlanner.FoutWoord(code));
+
+    [Fact]
+    public void BatchPlanner_WerkerOpPauzeZetDeTaakTerug_AchterstandIsEenSchatting()
+    {
+        var werker = new RijWerker();
+        var rij = new BatchWachtrij(_h.Dienst<ModuleRegistry>());
+        using var planner = Vrij(werker, rij);
+        rij.Voeg("quality", QualityModule.ScanJob, 0, "/media/a.mkv");
+        rij.Voeg("quality", QualityModule.ScanJob, 0, "/media/b.mkv");
+        rij.Voeg("quality", QualityModule.ScanJob, 0, "/media/c.mkv");
+        var achterstand = planner.Status()["achterstand"]!.AsArray().Single()!;
+        Assert.Equal(("quality", 3, "schatting"), (achterstand["module"]!.GetValue<string>(), achterstand["wachtend"]!.GetValue<int>(), achterstand["soort"]!.GetValue<string>()));
+        Assert.Null(achterstand["seconden"]);
+
+        planner.Tik();
+        werker.Rond(new JsonObject { ["fout"] = "worker_unavailable" });
+        Assert.Equal(3, rij.Aantal);
+
+        planner.Tik();
+        werker.Rond(new JsonObject { ["klaar"] = new JsonObject { ["duur_s"] = 40.0 } });
+        var na = planner.Status();
+        Assert.Empty(SchemaControle.Afwijkingen(_openapi, "Planner", JsonNode.Parse(na.ToJsonString())));
+        Assert.Equal(80, na["achterstand"]![0]!["seconden"]!.GetValue<long>());
+        Assert.Equal(1, na["wachtrij"]!["klaar"]!.GetValue<int>());
+    }
+
+    [Theory]
+    [InlineData(true, "Onbekend", null, "mediaguard_onbekend")]
+    [InlineData(false, "Onbekend", null, null)]
+    [InlineData(false, "Ok", true, "mediaguard_noodstop")]
+    [InlineData(true, "Ok", false, null)]
+    public void BatchPlanner_OnbekendOpDeNasOfNoodstop_StartGeenBatch(bool opDeNas, string mgStatus, bool? noodstop, string? reden)
+    {
+        var status = Enum.Parse<MgStatus>(mgStatus);
+        // Nagebootste bron: het beeld van de viewerclient wordt gezet zoals een meting het zou geven.
+        var werker = new RijWerker();
+        var rij = new BatchWachtrij(_h.Dienst<ModuleRegistry>());
+        var mg = _h.Dienst<MediaGuardClient>();
+        using var planner = Vrij(werker, rij, opDeNas: opDeNas);
+        mg.ZetBeeld(status == MgStatus.Ok ? VrijBeeld() with { Noodstop = noodstop } : MgBeeld.Zonder(status, "geen_route_via_hub", _klok.Nu));
+        rij.Voeg("quality", QualityModule.ScanJob, 0, "/media/a.mkv");
+        planner.Tik();
+        if (reden is null)
+        {
+            Assert.Single(werker.Verzoeken);
+            return;
+        }
+
+        Assert.Empty(werker.Verzoeken);
+        Assert.Equal(1, werker.Pauzeer);
+        Assert.Contains(reden, planner.Status()["redenen"]!.AsArray().Select(r => r!.GetValue<string>()));
+        var fout = Assert.Throws<JlException>(() => planner.NuAnalyseren());
+        Assert.Equal((409, "conflict", reden), (fout.Status, fout.Code, fout.Details!["reason"]!.GetValue<string>()));
+        Assert.Empty(werker.Verzoeken);
+    }
+
+    [Fact]
+    public void BatchPlanner_KijkpauzeIsNietUitTeZetten_GeenInstellingOfRoute()
+    {
+        // Geen instelling van de planner of de plugin noemt de pauze; geen route buiten status en "nu".
+        foreach (var type in new[] { typeof(PlannerOptions), typeof(PluginConfiguration) })
+        {
+            Assert.DoesNotContain(type.GetProperties(), p => p.Name.Contains("Pauze", StringComparison.OrdinalIgnoreCase) || p.Name.Contains("Pause", StringComparison.OrdinalIgnoreCase));
+        }
+
+        Assert.Equal(["planner.nu", "planner.status"], RouteTable.Alle.Where(r => r.Pad.StartsWith("/media/v1/planner", StringComparison.Ordinal)).Select(r => r.Id).Order(StringComparer.Ordinal));
+
+        // Met elk venster, ook "altijd en overal", pauzeert een kijksessie meteen een lopende taak.
+        foreach (var opties in new[] { new PlannerOptions(), new PlannerOptions { WindowOnly = false }, new PlannerOptions { WindowStartHour = 0, WindowEndHour = 0, WindowOnly = false } })
+        {
+            _h.Schakelaars.Planner = opties;
+            var werker = new RijWerker();
+            var sessies = new NepSessieBron();
+            var rij = new BatchWachtrij(_h.Dienst<ModuleRegistry>());
+            using var planner = Vrij(werker, rij, sessies: sessies);
+            rij.Voeg("quality", QualityModule.ScanJob, 0, "/media/a.mkv");
+            planner.Tik();
+            Assert.Single(werker.Verzoeken);
+            var pauzes = werker.Pauzeer;
+            sessies.Start();
+            Assert.Equal(pauzes + 1, werker.Pauzeer);
+            sessies.Beeld = new SessieBeeld(1, 0);
+            planner.Tik();
+            Assert.Equal(pauzes + 2, werker.Pauzeer);
+        }
+    }
+
+    [Fact]
+    public void BatchPlanner_BeheerderNu_AlleenMetMarge_TijdensCpuTranscodeGeweigerd()
+    {
+        var werker = new RijWerker();
+        var sessies = new NepSessieBron { Beeld = new SessieBeeld(1, 1) };
+        var rij = new BatchWachtrij(_h.Dienst<ModuleRegistry>());
+        var map = Path.Combine(_h.Map, "media");
+        Directory.CreateDirectory(map);
+        File.WriteAllText(Path.Combine(map, "a.mkv"), "x");
+        File.WriteAllText(Path.Combine(map, "b.mkv"), "x");
+        _h.Media.Mappen.Add(map);
+        var marge = PlannerRegels.BeheerMargeBytes;
+        using var planner = Vrij(werker, rij, sessies: sessies, marge: () => marge);
+
+        // Tijdens een software-transcode: 409 met de reden, geen taak, geen vlag.
+        var fout = Assert.Throws<JlException>(() => planner.NuAnalyseren());
+        Assert.Equal((409, "software_transcode"), (fout.Status, fout.Details!["reason"]!.GetValue<string>()));
+        Assert.Empty(werker.Verzoeken);
+        Assert.False(planner.Status()["wachtrij"]!["beheerder_nu"]!.GetValue<bool>());
+
+        // Zonder transcode en met genoeg marge: de wachtrij vult zich uit de modules en de eerste taak start, ook bij een kijksessie.
+        sessies.Beeld = new SessieBeeld(1, 0);
+        var status = planner.NuAnalyseren();
+        Assert.Empty(SchemaControle.Afwijkingen(_openapi, "Planner", JsonNode.Parse(status.ToJsonString())));
+        Assert.True(status["wachtrij"]!["beheerder_nu"]!.GetValue<bool>());
+        Assert.Single(werker.Verzoeken);
+        var pauzes = werker.Pauzeer;
+        sessies.Start();
+        Assert.Equal(pauzes, werker.Pauzeer);
+
+        // Zakt de marge onder 1 GiB, dan pauzeert de volgende sessie of tik alsnog.
+        marge = PlannerRegels.BeheerMargeBytes - 1;
+        sessies.Start();
+        Assert.Equal(pauzes + 1, werker.Pauzeer);
+
+        // De vlag geldt tot de wachtrij leeg is.
+        marge = PlannerRegels.BeheerMargeBytes;
+        werker.Rond(new JsonObject { ["klaar"] = new JsonObject { ["duur_s"] = 1.0 } });
+        planner.Tik();
+        werker.Rond(new JsonObject { ["klaar"] = new JsonObject { ["duur_s"] = 1.0 } });
+        planner.Tik();
+        Assert.Equal(2, werker.Verzoeken.Count);
+        Assert.False(planner.Status()["wachtrij"]!["beheerder_nu"]!.GetValue<bool>());
+        Assert.Contains("actieve_sessie", planner.Status()["redenen"]!.AsArray().Select(r => r!.GetValue<string>()));
+    }
+
+    [Fact]
+    public async Task Route_PlannerNu_AlleenVoorEenBeheerderMetSleutel_ZonderWerker409()
+    {
+        var spec = RouteTable.Zoek("planner.nu");
+        Assert.Equal(("POST", "/media/v1/planner/nu", JlAuth.SessieBeheerder, JlIdem.Verplicht), (spec.Methode, spec.Pad, spec.Auth, spec.Idempotentie));
+
+        var geweigerd = await _h.Roep("planner.nu", kop: ["Idempotency-Key: " + Guid.NewGuid()]);
+        Assert.Equal((409, "conflict"), (geweigerd.Status, geweigerd.Code));
+        Assert.Empty(SchemaControle.Afwijkingen(_openapi, "Fout", geweigerd.Json));
+
+        var zonderSleutel = await _h.Roep("planner.nu");
+        Assert.Equal(400, zonderSleutel.Status);
+
+        _h.Sessies.Wie = new SessieIdentiteit(Guid.NewGuid(), false, false);
+        var gewoon = await _h.Roep("planner.nu", kop: ["Idempotency-Key: " + Guid.NewGuid()]);
+        Assert.Equal((403, "forbidden"), (gewoon.Status, gewoon.Code));
+
+        _h.Sessies.Wie = null;
+        Assert.Equal(401, (await _h.Roep("planner.nu", kop: ["Idempotency-Key: " + Guid.NewGuid()])).Status);
+    }
+
+    [Fact]
+    public void BatchPlanner_VensterUitDeConfiguratieInDeStatus()
+    {
+        _h.Schakelaars.Planner = new PlannerOptions { WindowStartHour = 1, WindowEndHour = 2 };
+        var werker = new RijWerker();
+        var rij = new BatchWachtrij(_h.Dienst<ModuleRegistry>());
+        using var planner = Vrij(werker, rij);
+        rij.Voeg("quality", QualityModule.ScanJob, 0, "/media/a.mkv");
+        planner.Tik();
+        Assert.Empty(werker.Verzoeken);
+        var status = planner.Status();
+        Assert.Equal("01:00-02:00", status["grenzen"]!["venster"]!.GetValue<string>());
+        Assert.False(status["nachtvenster"]!.GetValue<bool>());
+        Assert.Equal(["buiten_venster"], status["redenen"]!.AsArray().Select(r => r!.GetValue<string>()));
+    }
+
+    private static JsonObject Meting(double cpu, double tijd, long rss, int nice, string ionice, int affiniteit) => new()
+    {
+        ["processen"] = 3,
+        ["threads"] = 9,
+        ["rss_bytes"] = rss,
+        ["cpu_s"] = cpu,
+        ["tijd_s"] = tijd,
+        ["nice"] = nice,
+        ["ionice"] = ionice,
+        ["kernen"] = affiniteit,
+    };
+
+    private MgBeeld VrijBeeld() => new(MgStatus.Ok, "ok", _klok.Nu, true, [new MgLane("cpu", 0, 2, false)], false, true, "emby");
+
+    /// <summary>Quality en een tweede module met een eigen zwaar jobtype, beide aan, in een eigen register.</summary>
+    private (BatchWachtrij Rij, NepSchakelaars Schakelaars) TweeModules()
+    {
+        var schakelaars = new NepSchakelaars();
+        schakelaars.Zet("quality", true);
+        schakelaars.Zet("nep", true);
+        return (new BatchWachtrij(new ModuleRegistry([_h.Dienst<QualityModule>(), new NepBatchModule()], schakelaars)), schakelaars);
+    }
+
+    /// <summary>Een planner waarvoor alles in orde is: 's nachts, al 11 minuten niemand, MediaGuard vrij, media alleen-lezen.</summary>
+    private BatchPlanner Vrij(RijWerker werker, BatchWachtrij rij, LeesfoutBreker? breker = null, NepSessieBron? sessies = null, bool opDeNas = true, Func<long?>? marge = null)
+    {
+        _h.Schakelaars.Zet("quality", true);
+        _klok.Nu = new DateTimeOffset(2026, 11, 11, 23, 0, 0, TimeSpan.Zero);
+        var mg = _h.Dienst<MediaGuardClient>();
+        mg.ZetBeeld(VrijBeeld());
+        if (_h.Media.Mappen.Count == 0)
+        {
+            _h.Media.Mappen.Add(_h.Map);
+        }
+
+        var planner = new BatchPlanner(sessies ?? new NepSessieBron(), mg, _h.Media, werker, breker ?? new LeesfoutBreker(), new BudgetBeslisser(), rij, _h.Schakelaars, _klok, NullLogger<BatchPlanner>.Instance)
+        {
+            Mount = _ => MountCheck.Uitkomst.AlleenLezen,
+            OpDeNas = opDeNas,
+            Marge = marge ?? (() => 2L * 1024 * 1024 * 1024),
+        };
+        _klok.Nu = _klok.Nu.AddMinutes(11);
+
+        // Abonneert op sessiestarts; de timer van de stille klok gaat nooit vanzelf af.
+        planner.StartAsync(Ct).GetAwaiter().GetResult();
+        return planner;
+    }
 
     /// <summary>Een klok in UTC waarvan de timer nooit vanzelf afgaat: de test roept <see cref="BatchPlanner.Tik"/> zelf aan.</summary>
     private sealed class StilleKlok : TimeProvider
@@ -617,6 +1059,106 @@ public sealed class PlannerTests : IDisposable
             Hervat++;
             return Task.FromResult(false);
         }
+    }
+
+    /// <summary>Een werker die klaar is, taken aanneemt tot de test ze afrondt, en een vaste meting geeft.</summary>
+    private sealed class RijWerker : IWerker
+    {
+        private TaskCompletionSource<JsonObject?>? _open;
+        private int _tegelijk;
+
+        public List<JsonObject> Verzoeken { get; } = [];
+
+        public int MeesteTegelijk { get; private set; }
+
+        public int Pauzeer { get; private set; }
+
+        public int Afgebroken { get; private set; }
+
+        public JsonObject? Meting { get; set; }
+
+        public bool Klaar => true;
+
+        public string Stand => "klaar";
+
+        public string Reden => "ok";
+
+        public DateTimeOffset? PauzeBevestigdOp => null;
+
+        public Task<bool> PauzeerAsync(CancellationToken annulering)
+        {
+            Pauzeer++;
+            return Task.FromResult(true);
+        }
+
+        public Task<bool> HervatAsync(CancellationToken annulering) => Task.FromResult(true);
+
+        public Task<JsonObject?> VoerUitAsync(JsonObject verzoek, CancellationToken annulering)
+        {
+            Verzoeken.Add(verzoek);
+            MeesteTegelijk = Math.Max(MeesteTegelijk, ++_tegelijk);
+            _open = new TaskCompletionSource<JsonObject?>();
+            return _open.Task;
+        }
+
+        public Task<JsonObject?> MeetAsync(CancellationToken annulering) => Task.FromResult(Meting?.DeepClone().AsObject());
+
+        public Task<bool> BreekAfAsync(CancellationToken annulering)
+        {
+            Afgebroken++;
+            return Task.FromResult(true);
+        }
+
+        public (string Taak, string Bron, string Afnemer) Laatste() =>
+            (Verzoeken[^1]["taak"]!.GetValue<string>(), Verzoeken[^1]["bron"]!.GetValue<string>(), Verzoeken[^1]["afnemer"]!.GetValue<string>());
+
+        public void Rond(JsonObject antwoord)
+        {
+            _tegelijk--;
+            var open = _open!;
+            _open = null;
+            open.SetResult(antwoord);
+        }
+    }
+
+    /// <summary>Een tweede module met een eigen zwaar jobtype (afnemer F6), om "één rij voor alle modules" te bewijzen.</summary>
+    private sealed class NepBatchModule : IJellyLeonModule, IBatchBron
+    {
+        public const string Job = "segments.nep";
+
+        public string Slug => "nep";
+
+        public string Naam => "Nep";
+
+        public IReadOnlyList<string> ItemTypes => [];
+
+        public IReadOnlyList<string> EventTypes => [];
+
+        public IReadOnlyList<string> JobTypes => [Job];
+
+        public IReadOnlyList<PersoonsgegevenRegel> Persoonsgegevens => [];
+
+        public IEnumerable<BatchVraag> BatchTaken(IReadOnlyList<string> mediamappen) => [new(Job, 1, "/media/nep.mkv")];
+
+        public IReadOnlyList<JsonObject> Items(string type, DateTimeOffset nu) => [];
+
+        public int VerwijderGebruiker(Guid gebruiker) => 0;
+
+        public int TelGebruiker(Guid gebruiker) => 0;
+
+        public void WisSporen()
+        {
+        }
+
+        public void ControleerOpslag()
+        {
+        }
+
+        public JsonObject Exporteer() => [];
+
+        public JsonObject ImporteerVoorbeeld(JsonObject bundel, string aanvrager, DateTimeOffset nu) => [];
+
+        public JsonObject Importeer(string previewHash, string aanvrager, DateTimeOffset nu) => [];
     }
 
     private sealed class NepSessieBron : ISessieBron

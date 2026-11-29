@@ -9,6 +9,7 @@ de server (PID 1 in de container) ruimt alleen zijn eigen kinderen op. De dienst
 import ctypes
 import json
 import os
+import platform
 import signal
 import socket
 import stat
@@ -30,6 +31,13 @@ APP_UID = 568
 STOP_WACHT = 5.0
 MAX_ARGUMENTEN = 16
 PR_SET_CHILD_SUBREAPER = 36
+# Grenzen van al het batchwerk (ADR-0018 punt 1, S-G1-36): de stam zet ze voor zichzelf, de dienst en elke tool erft ze.
+BATCH_NICE = 19
+BATCH_KERNEN = 2
+IOPRIO_KLASSE_IDLE = 3
+IOPRIO_WIE_PROCES = 1
+IOPRIO_SYSCALLS = {"x86_64": (251, 252), "aarch64": (30, 31)}  # (ioprio_set, ioprio_get)
+IOPRIO_KLASSEN = {0: "geen", 1: "realtime", 2: "best_effort", 3: "idle"}
 # Na deze foutcodes (uit de foutcatalogus van de plugin) sluit de dienst de verbinding.
 SLUITEND = {"payload_too_large", "validation_error"}
 # Invoerpaden alleen uit de mediamap en de eigen mappen (ADR-0035, kop "Grens"); uitvoer gaat altijd naar stdout.
@@ -40,6 +48,34 @@ def subreaper() -> None:
     libc = ctypes.CDLL(None, use_errno=True)
     if libc.prctl(PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0) != 0:
         raise OSError(ctypes.get_errno(), "PR_SET_CHILD_SUBREAPER geweigerd")
+
+
+def _ioprio(nummer: int, *args: int) -> int:
+    libc = ctypes.CDLL(None, use_errno=True)
+    uitkomst = libc.syscall(IOPRIO_SYSCALLS[platform.machine()][nummer], IOPRIO_WIE_PROCES, 0, *args)
+    if uitkomst < 0:
+        raise OSError(ctypes.get_errno(), "ioprio geweigerd")
+    return uitkomst
+
+
+def begrens() -> dict:
+    """nice 19, ionice idle en hooguit 2 kernen voor dit proces; alle kinderen erven ze. OSError als één niet lukt.
+
+    Alleen omlaag en zonder extra rechten: een hogere nice, de idle-klasse en een kleinere affiniteit mag elk proces zelf.
+    """
+    os.setpriority(os.PRIO_PROCESS, 0, BATCH_NICE)
+    _ioprio(0, IOPRIO_KLASSE_IDLE << 13)
+    os.sched_setaffinity(0, sorted(os.sched_getaffinity(0))[:BATCH_KERNEN])
+    return grenzen()
+
+
+def grenzen() -> dict:
+    """De grenzen zoals de kernel ze voor dit proces nu aanhoudt."""
+    try:
+        klasse = IOPRIO_KLASSEN.get(_ioprio(1) >> 13, "onbekend")
+    except (OSError, KeyError):
+        klasse = "onbekend"
+    return {"nice": os.getpriority(os.PRIO_PROCESS, 0), "ionice": klasse, "kernen": len(os.sched_getaffinity(0))}
 
 
 def controleer_map(map_: Path, uid: int) -> str | None:
@@ -189,6 +225,26 @@ class Taken:
                 signaleer(pid, sein)
             return len(self._lopend)
 
+    def meet(self) -> dict:
+        """Het werkelijke gebruik van de dienst en al zijn toolgroepen: processen, threads, RSS en verbruikte CPU-tijd."""
+        groepen, eigen = self.pids(), os.getpid()
+        pagina, tik = os.sysconf("SC_PAGE_SIZE"), os.sysconf("SC_CLK_TCK")
+        aantal = threads = rss = cpu = 0
+        for ingang in os.scandir("/proc"):
+            if not ingang.name.isdigit():
+                continue
+            try:
+                tekst = Path(ingang.path, "stat").read_text()
+            except OSError:
+                continue
+            v = tekst[tekst.rindex(")") + 2:].split()  # v[0] is veld 3 (toestand) van proc(5)
+            if v[0] == "Z" or (int(ingang.name) != eigen and int(v[2]) not in groepen):
+                continue
+            aantal, threads = aantal + 1, threads + int(v[17])
+            rss, cpu = rss + int(v[21]) * pagina, cpu + int(v[11]) + int(v[12])
+        return {"processen": aantal, "threads": threads, "rss_bytes": rss, "cpu_s": round(cpu / tik, 3),
+                "tijd_s": round(time.monotonic(), 3), **grenzen()}
+
     def stop_alles(self) -> None:
         with self._slot:
             lopend = list(self._lopend.values())
@@ -233,6 +289,13 @@ def antwoord(verzoek: object, taken: Taken) -> dict:
             return {"stand": "gepauzeerd", "groepen": taken.sein(signal.SIGSTOP, True)}
         case {"taak": "hervat"} if len(verzoek) == 1:
             return {"stand": "klaar", "groepen": taken.sein(signal.SIGCONT, False)}
+        case {"taak": "meting"} if len(verzoek) == 1:
+            return {"meting": taken.meet()}
+        case {"taak": "afbreken"} if len(verzoek) == 1:
+            # De planner stopt een taak boven de grens: alle toolgroepen weg, de dienst zelf blijft.
+            groepen = len(taken.pids())
+            taken.stop_alles()
+            return {"stand": "afgebroken", "groepen": groepen}
         case {"taak": "stop"} if len(verzoek) == 1:
             # Nette stop door de server (.NET kan geen SIGTERM sturen): de dienst stopt de tools en eindigt.
             taken.stoppen.set()
@@ -370,6 +433,12 @@ def ruim_nakomelingen(wacht: float = STOP_WACHT) -> None:
 def stam(programma: list[str], invoer: int = 0) -> int:
     """Start de dienst en wacht. Einde van de invoer (de server stopt of sluit de pijp) of SIGTERM: de dienst stopt netjes."""
     subreaper()
+    try:
+        begrens()
+    except (OSError, KeyError) as fout:
+        # Zonder de grenzen geen batchwerk: liever geen werker dan een werker die het kijken kan hinderen.
+        print(f"Analysewerker: grenzen niet gezet ({type(fout).__name__}).", file=sys.stderr, flush=True)
+        return 3
     stoppen = threading.Event()
     dienst = subprocess.Popen(programma, stdin=subprocess.DEVNULL, close_fds=True)
     noodrem = threading.Timer(STOP_WACHT + 2, signaleer_pid, (dienst.pid, signal.SIGKILL))

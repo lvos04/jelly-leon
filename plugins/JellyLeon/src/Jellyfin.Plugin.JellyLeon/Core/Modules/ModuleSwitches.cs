@@ -28,6 +28,9 @@ internal interface IModuleSwitches
     bool IsSegmentEditor(Guid gebruiker) => false;
 
     void Zet(string slug, bool aan);
+
+    /// <summary>Gets het ene vensterbeleid van de planner (S-G1-36); null geeft het standaardvenster.</summary>
+    PlannerOptions? Planner => null;
 }
 
 /// <summary>Schakelaars uit de pluginconfiguratie (alleen aan/uit; nooit een geheim).</summary>
@@ -75,6 +78,8 @@ internal sealed class PluginModuleSwitches : IModuleSwitches
         var stand = string.Join(';', config.Schakelaars().Select(s => s.Slug + "=" + (s.Schakelaar.Enabled ? "1" : "0")));
         return "\"" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(stand)).AsSpan(0, 8)) + "\"";
     }
+
+    public PlannerOptions? Planner => Config?.Planner;
 
     public int GroepBewaarUren => Math.Clamp(Config?.WatchTogether?.GroupRetentionHours ?? 6, 1, 24 * 365);
 

@@ -387,6 +387,15 @@ jobs:
           python3 tools/jelly-leon/e2e/bestandspas_meting.py --image "$JL_CI_IMAGE" --synthetisch \
             --werkmap "$JL_PROEFMAP" --rapport "$RUNNER_TEMP/bestandspas-meting.json"
 
+      # B03-018 deel (c): een lopende zware taak staat binnen 5 s stil na elke kijksessie (20 metingen), met de tegenproef
+      # waarin de pauze in de testopstelling uit staat (V-003). Het volledige aantal staat in docs/platform-v2/test-evidence/.
+      - name: Pauzemeting planner (B03-018 deel c, S-G1-36)
+        if: ${{ !cancelled() }}
+        shell: bash .forgejo/proeven/proefomgeving.sh voer {0}
+        run: |
+          python3 tools/jelly-leon/e2e/planner_pauzemeting.py --image "$JL_CI_IMAGE" --metingen 20 --bestanden 3 --uren 1 \
+            --werkmap "$JL_PROEFMAP" --rapport "$RUNNER_TEMP/planner-pauzemeting.json"
+
       # Elke volgende proef maakt eigen testdata en kan ook na een eerdere fout bewijs leveren.
       # B03-016: de image bevat geen beperkt gelicentieerde testdata (MovieLens, Pioneer One, fanondertitels, afgeleide labels).
       - name: CI-guard testdatalicenties op de image

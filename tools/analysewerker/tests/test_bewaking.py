@@ -277,3 +277,70 @@ def test_hoofdprogramma_kent_alleen_vaste_standen(monkeypatch):
     monkeypatch.setattr(werker.os, "geteuid", lambda: 568)
     monkeypatch.setattr(werker.os, "getegid", lambda: 568)
     assert werker.main(["sh"]) == 2
+
+
+def test_begrens_zet_nice_19_ionice_idle_en_twee_kernen_en_een_kind_erft_ze():
+    """S-G1-36: zonder extra rechten; het kind (zoals elke tool) erft alle drie de grenzen van de stam."""
+    code = (
+        "import json, os, subprocess, sys; from jl_werker import bewaking\n"
+        "eigen = bewaking.begrens()\n"
+        "kind = subprocess.run([sys.executable, '-c', 'import json; from jl_werker import bewaking; print(json.dumps(bewaking.grenzen()))'],"
+        " capture_output=True, text=True, check=True, cwd=sys.argv[1]).stdout\n"
+        "print(json.dumps({'eigen': eigen, 'kind': json.loads(kind)}))"
+    )
+    map_ = str(Path(__file__).parents[1])
+    uit = json.loads(subprocess.run([sys.executable, "-c", code, map_], capture_output=True, text=True, check=True, cwd=map_).stdout)
+    verwacht = {"nice": 19, "ionice": "idle", "kernen": min(2, len(os.sched_getaffinity(0)))}
+    assert uit["eigen"] == verwacht
+    assert uit["kind"] == verwacht
+
+
+def test_stam_zonder_grenzen_start_geen_dienst(tmp_path, monkeypatch):
+    """Lukt een grens niet (bijvoorbeeld ionice geweigerd), dan start de stam de dienst niet en eindigt met 3."""
+    monkeypatch.setattr(bewaking, "subreaper", lambda: None)
+    monkeypatch.setattr(bewaking, "begrens", lambda: (_ for _ in ()).throw(PermissionError(1, "geweigerd")))
+    gestart = tmp_path / "gestart"
+    assert bewaking.stam([sys.executable, "-c", f"open({str(gestart)!r}, 'w')"]) == 3
+    time.sleep(0.3)
+    assert not gestart.exists()
+
+
+def test_meting_telt_threads_rss_en_cpu_van_de_toolgroep_en_afbreken_stopt_hem(nep_ffmpeg, tmp_path):
+    """De planner meet het echte gebruik: een tool die met zijn kinderen op 3 kernen rekent, is in de CPU-tijd van zijn
+    procesgroep te zien (> 2 kernen over het interval als de machine ze vrij heeft); afbreken stopt de hele groep en laat
+    de dienst staan."""
+    pids = tmp_path / "pids"
+    nep_ffmpeg(
+        "import os, subprocess, sys\n"
+        "kinderen = [subprocess.Popen([sys.executable, '-c', 'while True: pass']) for _ in range(2)]\n"
+        f"open({str(pids)!r}, 'w').write(str(os.getpid()))\n"
+        "while True: pass"
+    )
+    taken = bewaking.Taken()
+    leeg = bewaking.antwoord({"taak": "meting"}, taken)["meting"]
+    assert leeg["processen"] == 1 and leeg["rss_bytes"] > 0  # alleen de dienst zelf
+    draad = threading.Thread(target=taken.voer_uit, args=("ffmpeg", ["-i", "/media/a", "-f", "null", "-"]), daemon=True)
+    draad.start()
+    for _ in range(250):
+        if pids.exists() and pids.read_text():
+            break
+        time.sleep(0.02)
+    tool = int(pids.read_text())
+    time.sleep(0.5)
+    a = bewaking.antwoord({"taak": "meting"}, taken)["meting"]
+    time.sleep(1.0)
+    b = bewaking.antwoord({"taak": "meting"}, taken)["meting"]
+    assert b["processen"] == 4 and b["threads"] >= leeg["threads"] + 3  # de tool en zijn 2 kinderen, in één groep
+    kernen = (b["cpu_s"] - a["cpu_s"]) / (b["tijd_s"] - a["tijd_s"])
+    if len(os.sched_getaffinity(0)) >= 4 and os.getloadavg()[0] < len(os.sched_getaffinity(0)) - 4:
+        assert kernen > 2.0
+    assert bewaking.antwoord({"taak": "afbreken"}, taken) == {"stand": "afgebroken", "groepen": 1}
+    draad.join(10)
+    assert not leeft(tool)
+    assert bewaking.antwoord({"taak": "meting"}, taken)["meting"]["processen"] == 1
+    assert bewaking.antwoord({"taak": "ping"}, taken) == {"antwoord": "pong"}
+
+
+@pytest.mark.parametrize("verzoek", [{"taak": "meting", "x": 1}, {"taak": "afbreken", "groepen": 0}])
+def test_meting_en_afbreken_weigeren_extra_velden(verzoek):
+    assert bewaking.antwoord(verzoek, bewaking.Taken()) == {"fout": "validation_error"}

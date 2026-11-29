@@ -70,6 +70,9 @@ internal sealed class WerkerBewaker : IWerker, IHealthBron, IHostedService, IDis
     /// <summary>Gets zo lang wacht de bewaker na een nette stopvraag, daarna stopt hij de hele procesboom hard.</summary>
     internal TimeSpan StopWacht { get; init; } = TimeSpan.FromSeconds(12);
 
+    /// <summary>Gets hoe lang één zware taak (een bestandspas, met pauzes) mag duren voordat het antwoord als verloren telt.</summary>
+    internal TimeSpan TaakWacht { get; init; } = TimeSpan.FromHours(24);
+
     /// <summary>Gets het aantal keren dat een gestarte werker eindigde zonder dat de bewaker dat vroeg.</summary>
     internal int Herstarts
     {
@@ -82,7 +85,8 @@ internal sealed class WerkerBewaker : IWerker, IHealthBron, IHostedService, IDis
         }
     }
 
-    public bool Klaar => Toestand().Stand == "klaar";
+    // Een gepauzeerde werker draait en neemt na het hervat-sein weer taken aan; anders zou een pauze nooit meer opgeheven worden.
+    public bool Klaar => Toestand().Stand is "klaar" or "gepauzeerd";
 
     public string Stand => Toestand().Stand;
 
@@ -118,6 +122,14 @@ internal sealed class WerkerBewaker : IWerker, IHealthBron, IHostedService, IDis
 
         return SeinAsync("hervat", annulering);
     }
+
+    public Task<JsonObject?> VoerUitAsync(JsonObject verzoek, CancellationToken annulering) => VraagAsync(verzoek, TaakWacht, annulering);
+
+    public async Task<JsonObject?> MeetAsync(CancellationToken annulering) =>
+        (await VraagAsync("meting", annulering).ConfigureAwait(false))?["meting"] as JsonObject;
+
+    public async Task<bool> BreekAfAsync(CancellationToken annulering) =>
+        (await VraagAsync(new JsonObject { ["taak"] = "afbreken" }, TimeSpan.FromSeconds(15), annulering).ConfigureAwait(false))?["stand"]?.GetValue<string>() == "afgebroken";
 
     public IEnumerable<JsonObject> Checks(DateTimeOffset nu)
     {
@@ -228,8 +240,11 @@ internal sealed class WerkerBewaker : IWerker, IHealthBron, IHostedService, IDis
         }
     }
 
-    private async Task<JsonObject?> VraagAsync(string taak, CancellationToken annulering) =>
-        _uid is { } uid ? await WerkerSocket.VraagAsync(_socket, new JsonObject { ["taak"] = taak }, uid, TimeSpan.FromSeconds(5), annulering).ConfigureAwait(false) : null;
+    private Task<JsonObject?> VraagAsync(string taak, CancellationToken annulering) =>
+        VraagAsync(new JsonObject { ["taak"] = taak }, TimeSpan.FromSeconds(5), annulering);
+
+    private async Task<JsonObject?> VraagAsync(JsonObject verzoek, TimeSpan wachttijd, CancellationToken annulering) =>
+        _uid is { } uid ? await WerkerSocket.VraagAsync(_socket, verzoek, uid, wachttijd, annulering).ConfigureAwait(false) : null;
 
     private async Task<bool> SeinAsync(string taak, CancellationToken annulering)
     {
@@ -242,7 +257,8 @@ internal sealed class WerkerBewaker : IWerker, IHealthBron, IHostedService, IDis
         var pauze = taak == "pauzeer";
         lock (_slot)
         {
-            if (pauze)
+            // Het eerste moment van een lopende pauze: de planner herhaalt het sein elke tik, dat verschuift de latentie niet.
+            if (pauze && _stand != "gepauzeerd")
             {
                 _pauzeBevestigd = _klok.GetUtcNow();
             }

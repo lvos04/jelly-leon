@@ -1,0 +1,550 @@
+{
+  "stap": "S-G1-36",
+  "eis": "B03-018 (c)",
+  "image": "jelly-leon:s-g1-36-proef",
+  "grens_s": 5.0,
+  "geheugen": "1300m",
+  "belasting_voor": {
+    "loadavg": [
+      1.77,
+      1.67,
+      1.54
+    ],
+    "cpus": 22
+  },
+  "volledig": true,
+  "media": {
+    "bestanden": [
+      "lang-00.mkv",
+      "lang-01.mkv",
+      "lang-02.mkv",
+      "lang-03.mkv",
+      "lang-04.mkv",
+      "lang-05.mkv",
+      "kijkfilm.mkv"
+    ],
+    "uren": 3.0
+  },
+  "image_id": "sha256:dae6b426e6311b094bbc60f3a33d17cae805a25fcc2cb2866035a29b71dd20a4",
+  "planner_nu": {
+    "status": 200,
+    "antwoord": {
+      "observed_at": "2026-11-29T00:44:22Z",
+      "zwaar_toegestaan": true,
+      "licht_toegestaan": true,
+      "reden": "beheerder_nu",
+      "redenen": [],
+      "sessies": 0,
+      "software_transcodes": 0,
+      "rust_sinds": "2026-11-29T00:43:40Z",
+      "laatste_sessiestart": null,
+      "pauze_gevraagd_op": "2026-11-29T00:43:43.015Z",
+      "pauze_bevestigd_op": null,
+      "pauze_latentie_ms": null,
+      "mediaguard": "onbekend",
+      "media_mount": "alleen_lezen",
+      "werker": "klaar",
+      "werker_reden": "ok",
+      "leesfouten": {
+        "open": false,
+        "open_sinds": null,
+        "bestanden": 0,
+        "drempel": 3,
+        "venster_minuten": 60
+      },
+      "nachtvenster": true,
+      "op_de_nas": false,
+      "mediaguard_noodstop": false,
+      "wachtrij": {
+        "wachtend": 6,
+        "beheerder_nu": true,
+        "lopend": {
+          "module": "quality",
+          "jobtype": "quality.scan",
+          "sinds": "2026-11-29T00:44:22.763Z"
+        },
+        "meting": {
+          "processen": 2,
+          "threads": 6,
+          "rss_bytes": 29327360,
+          "kernen_bezig": null,
+          "nice": 19,
+          "ionice": "idle",
+          "affiniteit": 2
+        },
+        "klaar": 0,
+        "mislukt": 0,
+        "afgebroken": 0,
+        "laatste_afbraak": null,
+        "laatste_fout": null
+      },
+      "achterstand": [
+        {
+          "module": "quality",
+          "wachtend": 6,
+          "seconden": null,
+          "soort": "schatting"
+        }
+      ],
+      "cgroup_marge_bytes": 924323840,
+      "grenzen": {
+        "zware_taken": 1,
+        "threads": 2,
+        "batch_bytes": 1073741824,
+        "pauze_seconden": 5,
+        "hervat_minuten": 10,
+        "venster": "23:00-07:00",
+        "alleen_venster": true,
+        "kernmarge": 0.2,
+        "nice": 19,
+        "ionice": "idle"
+      },
+      "budget": {
+        "topologie": "onbekend",
+        "batch_node": "geen",
+        "gpu_voor_batch": false,
+        "reden": "mediaguard_niet_gemeten",
+        "reserveringen": {},
+        "hold_minuten": 30
+      }
+    }
+  },
+  "planner_start": {
+    "op_de_nas": false,
+    "zwaar_toegestaan": true,
+    "reden": "beheerder_nu",
+    "wachtrij": {
+      "wachtend": 6,
+      "beheerder_nu": true,
+      "lopend": {
+        "module": "quality",
+        "jobtype": "quality.scan",
+        "sinds": "2026-11-29T00:44:22.763Z"
+      },
+      "meting": {
+        "processen": 2,
+        "threads": 6,
+        "rss_bytes": 29327360,
+        "kernen_bezig": null,
+        "nice": 19,
+        "ionice": "idle",
+        "affiniteit": 2
+      },
+      "klaar": 0,
+      "mislukt": 0,
+      "afgebroken": 0,
+      "laatste_afbraak": null,
+      "laatste_fout": null
+    },
+    "achterstand": [
+      {
+        "module": "quality",
+        "wachtend": 6,
+        "seconden": null,
+        "soort": "schatting"
+      }
+    ],
+    "cgroup_marge_bytes": 918409216,
+    "grenzen": {
+      "zware_taken": 1,
+      "threads": 2,
+      "batch_bytes": 1073741824,
+      "pauze_seconden": 5,
+      "hervat_minuten": 10,
+      "venster": "23:00-07:00",
+      "alleen_venster": true,
+      "kernmarge": 0.2,
+      "nice": 19,
+      "ionice": "idle"
+    }
+  },
+  "grenzen_werker": [
+    {
+      "rol": "stam",
+      "nice": 19,
+      "kernen": "0-1"
+    },
+    {
+      "rol": "dienst",
+      "nice": 19,
+      "kernen": "0-1"
+    }
+  ],
+  "rondes": [
+    {
+      "ronde": 1,
+      "tegenproef": false,
+      "melding_s": 0.1712,
+      "cgroup_marge_bytes": 895348736,
+      "plugin_latentie_ms": 2,
+      "redenen": [
+        "marge_te_klein"
+      ],
+      "pauze_s": 0.1764,
+      "sessies": 1
+    },
+    {
+      "ronde": 2,
+      "tegenproef": false,
+      "melding_s": 0.0183,
+      "cgroup_marge_bytes": 895991808,
+      "plugin_latentie_ms": 1,
+      "redenen": [
+        "marge_te_klein"
+      ],
+      "pauze_s": 0.0207,
+      "sessies": 1
+    },
+    {
+      "ronde": 3,
+      "tegenproef": false,
+      "melding_s": 0.0225,
+      "cgroup_marge_bytes": 913326080,
+      "plugin_latentie_ms": 1,
+      "redenen": [
+        "marge_te_klein"
+      ],
+      "pauze_s": 0.0154,
+      "sessies": 1
+    },
+    {
+      "ronde": 4,
+      "tegenproef": false,
+      "melding_s": 0.021,
+      "cgroup_marge_bytes": 902660096,
+      "plugin_latentie_ms": 2,
+      "redenen": [
+        "marge_te_klein"
+      ],
+      "pauze_s": 0.0262,
+      "sessies": 1
+    },
+    {
+      "ronde": 5,
+      "tegenproef": false,
+      "melding_s": 0.0156,
+      "cgroup_marge_bytes": 905273344,
+      "plugin_latentie_ms": 1,
+      "redenen": [
+        "marge_te_klein"
+      ],
+      "pauze_s": 0.0208,
+      "sessies": 1
+    },
+    {
+      "ronde": 6,
+      "tegenproef": false,
+      "melding_s": 0.0207,
+      "cgroup_marge_bytes": 898756608,
+      "plugin_latentie_ms": 1,
+      "redenen": [
+        "marge_te_klein"
+      ],
+      "pauze_s": 0.0261,
+      "sessies": 1
+    },
+    {
+      "ronde": 7,
+      "tegenproef": false,
+      "melding_s": 0.015,
+      "cgroup_marge_bytes": 899317760,
+      "plugin_latentie_ms": 3,
+      "redenen": [
+        "marge_te_klein"
+      ],
+      "pauze_s": 0.0206,
+      "sessies": 1
+    },
+    {
+      "ronde": 8,
+      "tegenproef": false,
+      "melding_s": 0.018,
+      "cgroup_marge_bytes": 898256896,
+      "plugin_latentie_ms": 1,
+      "redenen": [
+        "marge_te_klein"
+      ],
+      "pauze_s": 0.0207,
+      "sessies": 1
+    },
+    {
+      "ronde": 9,
+      "tegenproef": false,
+      "melding_s": 0.0164,
+      "cgroup_marge_bytes": 899543040,
+      "plugin_latentie_ms": 0,
+      "redenen": [
+        "marge_te_klein"
+      ],
+      "pauze_s": 0.0208,
+      "sessies": 1
+    },
+    {
+      "ronde": 10,
+      "tegenproef": false,
+      "melding_s": 0.0435,
+      "cgroup_marge_bytes": 899407872,
+      "plugin_latentie_ms": 1,
+      "redenen": [
+        "marge_te_klein"
+      ],
+      "pauze_s": 0.0468,
+      "sessies": 1
+    },
+    {
+      "ronde": 11,
+      "tegenproef": false,
+      "melding_s": 0.0147,
+      "cgroup_marge_bytes": 900382720,
+      "plugin_latentie_ms": 1,
+      "redenen": [
+        "marge_te_klein"
+      ],
+      "pauze_s": 0.0158,
+      "sessies": 1
+    },
+    {
+      "ronde": 12,
+      "tegenproef": false,
+      "melding_s": 0.0148,
+      "cgroup_marge_bytes": 899796992,
+      "plugin_latentie_ms": 0,
+      "redenen": [
+        "marge_te_klein"
+      ],
+      "pauze_s": 0.0153,
+      "sessies": 1
+    },
+    {
+      "ronde": 13,
+      "tegenproef": false,
+      "melding_s": 0.0201,
+      "cgroup_marge_bytes": 899788800,
+      "plugin_latentie_ms": 0,
+      "redenen": [
+        "marge_te_klein"
+      ],
+      "pauze_s": 0.0205,
+      "sessies": 1
+    },
+    {
+      "ronde": 14,
+      "tegenproef": false,
+      "melding_s": 0.0188,
+      "cgroup_marge_bytes": 899223552,
+      "plugin_latentie_ms": 1,
+      "redenen": [
+        "marge_te_klein"
+      ],
+      "pauze_s": 0.021,
+      "sessies": 1
+    },
+    {
+      "ronde": 15,
+      "tegenproef": false,
+      "melding_s": 0.0219,
+      "cgroup_marge_bytes": 900046848,
+      "plugin_latentie_ms": 0,
+      "redenen": [
+        "marge_te_klein"
+      ],
+      "pauze_s": 0.0257,
+      "sessies": 1
+    },
+    {
+      "ronde": 16,
+      "tegenproef": false,
+      "melding_s": 0.0151,
+      "cgroup_marge_bytes": 899022848,
+      "plugin_latentie_ms": 1,
+      "redenen": [
+        "marge_te_klein"
+      ],
+      "pauze_s": 0.0205,
+      "sessies": 1
+    },
+    {
+      "ronde": 17,
+      "tegenproef": false,
+      "melding_s": 0.0154,
+      "cgroup_marge_bytes": 895795200,
+      "plugin_latentie_ms": 1,
+      "redenen": [
+        "marge_te_klein"
+      ],
+      "pauze_s": 0.0207,
+      "sessies": 1
+    },
+    {
+      "ronde": 18,
+      "tegenproef": false,
+      "melding_s": 0.0148,
+      "cgroup_marge_bytes": 895688704,
+      "plugin_latentie_ms": 1,
+      "redenen": [
+        "marge_te_klein"
+      ],
+      "pauze_s": 0.0203,
+      "sessies": 1
+    },
+    {
+      "ronde": 19,
+      "tegenproef": false,
+      "melding_s": 0.0149,
+      "cgroup_marge_bytes": 896237568,
+      "plugin_latentie_ms": 0,
+      "redenen": [
+        "marge_te_klein"
+      ],
+      "pauze_s": 0.0154,
+      "sessies": 1
+    },
+    {
+      "ronde": 20,
+      "tegenproef": false,
+      "melding_s": 0.0151,
+      "cgroup_marge_bytes": 895549440,
+      "plugin_latentie_ms": 0,
+      "redenen": [
+        "marge_te_klein"
+      ],
+      "pauze_s": 0.0154,
+      "sessies": 1
+    },
+    {
+      "ronde": 21,
+      "tegenproef": false,
+      "melding_s": 0.0154,
+      "cgroup_marge_bytes": 895897600,
+      "plugin_latentie_ms": 0,
+      "redenen": [
+        "marge_te_klein"
+      ],
+      "pauze_s": 0.0158,
+      "sessies": 1
+    },
+    {
+      "ronde": 22,
+      "tegenproef": false,
+      "melding_s": 0.017,
+      "cgroup_marge_bytes": 896577536,
+      "plugin_latentie_ms": 1,
+      "redenen": [
+        "marge_te_klein"
+      ],
+      "pauze_s": 0.0207,
+      "sessies": 1
+    },
+    {
+      "ronde": 23,
+      "tegenproef": false,
+      "melding_s": 0.0154,
+      "cgroup_marge_bytes": 896143360,
+      "plugin_latentie_ms": 1,
+      "redenen": [
+        "marge_te_klein"
+      ],
+      "pauze_s": 0.0158,
+      "sessies": 1
+    },
+    {
+      "ronde": 24,
+      "tegenproef": false,
+      "melding_s": 0.015,
+      "cgroup_marge_bytes": 895778816,
+      "plugin_latentie_ms": 0,
+      "redenen": [
+        "marge_te_klein"
+      ],
+      "pauze_s": 0.0168,
+      "sessies": 1
+    },
+    {
+      "ronde": 25,
+      "tegenproef": false,
+      "melding_s": 0.0155,
+      "cgroup_marge_bytes": 896581632,
+      "plugin_latentie_ms": 0,
+      "redenen": [
+        "marge_te_klein"
+      ],
+      "pauze_s": 0.0208,
+      "sessies": 1
+    }
+  ],
+  "samenvatting": {
+    "metingen": 25,
+    "geslaagd": 25,
+    "mislukt": 0,
+    "boven_grens": 0,
+    "marge_boven_1gib": 0,
+    "pauze_s": {
+      "min": 0.0153,
+      "mediaan": 0.0207,
+      "p95": 0.0468,
+      "max": 0.1764
+    }
+  },
+  "tegenproef": {
+    "ronde": 0,
+    "tegenproef": true,
+    "melding_s": 0.0136,
+    "cgroup_marge_bytes": 815099904,
+    "plugin_latentie_ms": 0,
+    "redenen": [
+      "marge_te_klein"
+    ],
+    "fout": "niet_stil",
+    "standen": "SS",
+    "sessies": 1
+  },
+  "planner_eind": {
+    "wachtrij": {
+      "wachtend": 5,
+      "beheerder_nu": true,
+      "lopend": {
+        "module": "quality",
+        "jobtype": "quality.scan",
+        "sinds": "2026-11-29T00:44:29.005Z"
+      },
+      "meting": {
+        "processen": 3,
+        "threads": 23,
+        "rss_bytes": 90796032,
+        "kernen_bezig": 1.41,
+        "nice": 19,
+        "ionice": "idle",
+        "affiniteit": 2
+      },
+      "klaar": 1,
+      "mislukt": 0,
+      "afgebroken": 0,
+      "laatste_afbraak": null,
+      "laatste_fout": null
+    },
+    "achterstand": [
+      {
+        "module": "quality",
+        "wachtend": 5,
+        "seconden": 22,
+        "soort": "schatting"
+      }
+    ],
+    "leesfouten": {
+      "open": false,
+      "open_sinds": null,
+      "bestanden": 0,
+      "drempel": 3,
+      "venster_minuten": 60
+    }
+  },
+  "belasting_na": {
+    "loadavg": [
+      2.39,
+      1.88,
+      1.63
+    ],
+    "cpus": 22
+  },
+  "werkerregels": []
+}

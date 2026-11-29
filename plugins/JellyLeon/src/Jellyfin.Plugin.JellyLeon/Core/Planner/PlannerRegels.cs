@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using Jellyfin.Plugin.JellyLeon.Configuration;
 using Jellyfin.Plugin.JellyLeon.Core.Media;
 using Jellyfin.Plugin.JellyLeon.Core.MediaGuard;
 
@@ -18,7 +20,32 @@ internal enum Kostenklasse
     Zwaar,
 }
 
-/// <summary>Alles wat de planner meet voordat hij beslist. Onbekend is nooit "in orde".</summary>
+/// <summary>
+/// Het ene vensterbeleid voor al het batchwerk (ADR-0018 punt 1), uit de pluginconfiguratie (<c>Planner</c>), nooit per
+/// module. Hele uren in lokale tijd; begin gelijk aan einde is de hele dag. Met <see cref="AlleenVenster"/> uit mag zwaar
+/// werk ook buiten het venster, maar alleen "bij rust" (de andere regels blijven gelden).
+/// </summary>
+internal sealed record PlannerVenster(int BeginUur, int EindUur, bool AlleenVenster)
+{
+    /// <summary>Het nachtvenster van het plan (23:00–07:00, gelijk aan het AV1-venster van MediaGuard), alleen daarbinnen.</summary>
+    public static readonly PlannerVenster Standaard = new(23, 7, true);
+
+    public string Tekst => string.Create(CultureInfo.InvariantCulture, $"{BeginUur:00}:00-{EindUur:00}:00");
+
+    /// <summary>Het venster uit de configuratie; een ontbrekende of ongeldige instelling geeft het standaardvenster.</summary>
+    public static PlannerVenster Uit(PlannerOptions? opties) =>
+        opties is null || opties.WindowStartHour is < 0 or > 23 || opties.WindowEndHour is < 0 or > 23
+            ? Standaard
+            : new(opties.WindowStartHour, opties.WindowEndHour, opties.WindowOnly);
+
+    public bool Bevat(TimeOnly lokaal) => BeginUur == EindUur
+        || (BeginUur < EindUur ? lokaal.Hour >= BeginUur && lokaal.Hour < EindUur : lokaal.Hour >= BeginUur || lokaal.Hour < EindUur);
+}
+
+/// <summary>
+/// Alles wat de planner meet voordat hij beslist. Onbekend is nooit "in orde". <paramref name="OpDeNas"/> is standaard
+/// waar: alleen een uitdrukkelijk gemarkeerde ontwikkelmachine mag zonder bekende MediaGuard-status batch draaien.
+/// </summary>
 internal sealed record PlannerStand(
     DateTimeOffset Nu,
     TimeOnly LokaleTijd,
@@ -31,7 +58,10 @@ internal sealed record PlannerStand(
     MountCheck.Uitkomst Media,
     bool WerkerKlaar,
     bool LeesfoutenOpen,
-    long? CgroupMargeBytes);
+    long? CgroupMargeBytes,
+    bool MediaGuardNoodstop = false,
+    bool OpDeNas = true,
+    PlannerVenster? Venster = null);
 
 /// <summary>De uitkomst: mag zwaar werk, mag licht werk, en alle redenen waarom niet (vaste woorden).</summary>
 internal sealed record PlannerBesluit(bool Zwaar, bool Licht, string Reden, IReadOnlyList<string> Redenen);
@@ -66,7 +96,46 @@ internal static class PlannerRegels
     /// <summary>Einde van het nachtvenster, lokale tijd van de server.</summary>
     public static readonly TimeOnly VensterEinde = new(7, 0);
 
+    /// <summary>
+    /// De omgevingsvariabele die een ontwikkelmachine markeert (waarde <c>1</c>). Zonder haar geldt de regel van de NAS:
+    /// zolang Δ-MG-AUTH ontbreekt is MediaGuard daar onbekend en draait er geen batch.
+    /// </summary>
+    public const string OntwikkelVlag = "JELLY_LEON_ONTWIKKELMACHINE";
+
+    /// <summary>Meetmarge boven <see cref="MaxThreads"/> rekenende kernen (afronding van CPU-tijd per meetinterval).</summary>
+    public const double KernMarge = 0.2;
+
+    /// <summary>
+    /// Toetst één meting van al het batchwerk aan de grenzen. "Twee threads" is: hooguit twee kernen tegelijk aan het
+    /// rekenen (<paramref name="kernen"/> = CPU-tijd per seconde; null bij de eerste meting). Ook niet gezette grenzen
+    /// (nice 19, ionice idle, affiniteit van hooguit twee kernen) tellen als overschrijding. Null: binnen de grenzen.
+    /// </summary>
+    public static string? Overschrijding(double? kernen, long rssBytes, int nice, string ionice, int affiniteit)
+    {
+        if (nice < 19 || ionice != "idle" || affiniteit > MaxThreads)
+        {
+            return "grenzen_niet_gezet";
+        }
+
+        if (rssBytes > MaxBatchBytes)
+        {
+            return "geheugen_boven_grens";
+        }
+
+        return kernen > MaxThreads + KernMarge ? "threads_boven_grens" : null;
+    }
+
     public static bool InVenster(TimeOnly lokaal) => lokaal >= VensterBegin || lokaal < VensterEinde;
+
+    /// <summary>Op de NAS, tenzij de omgeving uitdrukkelijk een ontwikkelmachine meldt (fail-closed).</summary>
+    public static bool OpDeNas(Func<string, string?> omgeving) => omgeving(OntwikkelVlag) != "1";
+
+    /// <summary>De afnemer (bestandspas) van een zwaar jobtype; null als het jobtype geen bestandspas vraagt.</summary>
+    public static string? Afnemer(string jobType) =>
+        jobType.StartsWith("subtitle.", StringComparison.Ordinal) ? "F3"
+        : jobType.StartsWith("quality.", StringComparison.Ordinal) ? "F4"
+        : jobType.StartsWith("segments.", StringComparison.Ordinal) ? "F6"
+        : null;
 
     /// <summary>De kostenklasse van een jobtype. Wat hier niet staat is zwaar: nooit per ongeluk overdag draaien.</summary>
     public static Kostenklasse Kosten(string jobType) => jobType switch
@@ -95,6 +164,11 @@ internal static class PlannerRegels
             hard.Add("leesfouten");
         }
 
+        if (stand.MediaGuardNoodstop)
+        {
+            hard.Add("mediaguard_noodstop");
+        }
+
         if (stand.Media == MountCheck.Uitkomst.Schrijfbaar)
         {
             hard.Add("media_schrijfbaar");
@@ -120,7 +194,12 @@ internal static class PlannerRegels
                 hard.Add("mediaguard_onbereikbaar");
                 break;
             default:
-                hard.Add("mediaguard_onbekend");
+                // Buiten de NAS (uitdrukkelijk gemarkeerd) is "onbekend" geen stilstand: daar is geen MediaGuard te bewaken.
+                if (stand.OpDeNas)
+                {
+                    hard.Add("mediaguard_onbekend");
+                }
+
                 break;
         }
 
@@ -175,7 +254,8 @@ internal static class PlannerRegels
             }
         }
 
-        if (!beheerderNu && !InVenster(stand.LokaleTijd))
+        var venster = stand.Venster ?? PlannerVenster.Standaard;
+        if (!beheerderNu && venster.AlleenVenster && !venster.Bevat(stand.LokaleTijd))
         {
             zwaar.Add("buiten_venster");
         }
