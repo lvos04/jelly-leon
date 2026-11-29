@@ -238,4 +238,49 @@ public sealed class AudioDetectieTests
         Assert.Equal(serie[1].Id, preview.Id);
         Assert.InRange(preview.Van, serie[1].Duur - 52 - 1, serie[1].Duur - 52 + 1);
     }
+
+    [Fact]
+    public void GedeeldeInhoudWordtGeenIntroEnElkeAfleveringKrijgtHooguitEenIntro()
+    {
+        // Deel 3: inhoud die ook in een of twee andere afleveringen terugkomt (C1 in E2/E4, C2 in E1/E3/E5) is geen intro.
+        var serie = Serie(6, 42);
+        var rng = new Random(8);
+        var c1 = Willekeurig(rng, Items(25));
+        var c2 = Willekeurig(rng, Items(30));
+        var plekken = new Dictionary<int, (uint[] Blok, double Van)> { [1] = (c2, 110), [2] = (c1, 150), [3] = (c2, 140), [4] = (c1, 200), [5] = (c2, 170) };
+        foreach (var (e, (blok, van)) in plekken)
+        {
+            var waarden = (uint[])serie[e - 1].Afdrukken[0].Waarden.Clone();
+            Plak(Ruis(rng, blok, 2), 0, waarden, Items(van), blok.Length);
+            serie[e - 1] = serie[e - 1] with { Afdrukken = [new Afdruk(waarden, 1)] };
+        }
+
+        var gevonden = AudioDetectie.Detecteer(serie);
+        foreach (var a in serie)
+        {
+            var intro = Assert.Single(gevonden, s => s.Id == a.Id && s.Type == MediaSegmentType.Intro);
+            Assert.InRange(intro.Van, 30 + (a.Aflevering * 7) - 1.5, 30 + (a.Aflevering * 7) + 1.5);
+            Assert.Equal(6, intro.Leden);
+            if (plekken.TryGetValue(a.Aflevering, out var p))
+            {
+                Assert.DoesNotContain(gevonden, s => s.Id == a.Id && Overlap(s.Van, s.Tot, p.Van, p.Van + 20) > 0);
+            }
+        }
+    }
+
+    [Fact]
+    public void HooguitEenRecapblokPerAflevering()
+    {
+        // Twee losse stukken uit E1 in de kop van E2 (0–20 s en 24–32 s, gat 4 s): alleen het langste blijft recap.
+        var serie = Serie(3, 23);
+        var e1 = serie[0].Afdrukken[0].Waarden;
+        var e2 = (uint[])serie[1].Afdrukken[0].Waarden.Clone();
+        Plak(e1, Items(150), e2, 0, Items(20));
+        Plak(e1, Items(200), e2, Items(24), Items(8));
+        serie[1] = serie[1] with { Afdrukken = [new Afdruk(e2, 1)] };
+        var recap = Assert.Single(AudioDetectie.Detecteer(serie), s => s.Type == MediaSegmentType.Recap);
+        Assert.Equal(serie[1].Id, recap.Id);
+        Assert.InRange(recap.Van, 0, 1);
+        Assert.InRange(recap.Tot, 19, 21);
+    }
 }

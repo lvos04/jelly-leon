@@ -297,7 +297,7 @@ internal static class AudioDetectie
             foreach (var perAflevering in groep.Select(i => knopen[i]).GroupBy(l => l.Aflevering).OrderBy(g => g.Key))
             {
                 // Overlappende knopen van één aflevering zijn één lid; losse plekken blijven aparte leden.
-                foreach (var cluster in Clusters(perAflevering.OrderBy(l => l.Van).ToList()))
+                foreach (var cluster in Clusters(perAflevering.OrderBy(l => l.Van).ToList(), l => l.Van, l => l.Tot))
                 {
                     var van = cluster.Max(l => l.Van);
                     var tot = cluster.Min(l => l.Tot);
@@ -317,20 +317,20 @@ internal static class AudioDetectie
         return families;
     }
 
-    private static IEnumerable<List<Lid>> Clusters(List<Lid> gesorteerd)
+    private static IEnumerable<List<T>> Clusters<T>(List<T> gesorteerd, Func<T, double> van, Func<T, double> tot)
     {
-        var huidig = new List<Lid>();
+        var huidig = new List<T>();
         var einde = double.MinValue;
         foreach (var lid in gesorteerd)
         {
-            if (huidig.Count > 0 && lid.Van >= einde)
+            if (huidig.Count > 0 && van(lid) >= einde)
             {
                 yield return huidig;
                 huidig = [];
             }
 
             huidig.Add(lid);
-            einde = Math.Max(huidig.Count == 1 ? lid.Tot : einde, lid.Tot);
+            einde = Math.Max(huidig.Count == 1 ? tot(lid) : einde, tot(lid));
         }
 
         if (huidig.Count > 0)
@@ -446,6 +446,8 @@ internal static class AudioDetectie
             }
         }
 
+        kandidaten = EenIntroPerAflevering(kandidaten);
+
         // Per aflevering wint het langste vak (terugkerende fragmenten het laatst); een introfamilie die daarna in minder dan twee afleveringen overblijft vervalt.
         var gekozen = new List<Kandidaat>();
         foreach (var groep in kandidaten.GroupBy(c => c.Aflevering))
@@ -471,6 +473,7 @@ internal static class AudioDetectie
         foreach (var groep in gekozen.Where(c => c.Rol != Rol.Intro || over[c.Familie] >= 2).GroupBy(c => c.Aflevering).OrderBy(g => pos[g.Key]))
         {
             var id = serie[groep.Key].Id;
+            var hier = new List<AudioSegment>();
             AudioSegment? vorige = null;
             foreach (var c in groep.Where(c => c.Rol is Rol.Intro or Rol.Recap or Rol.Preview).OrderBy(c => c.Van))
             {
@@ -482,13 +485,38 @@ internal static class AudioDetectie
                 };
                 if (vorige is { Type: MediaSegmentType.Recap } && segment.Type == MediaSegmentType.Recap && segment.Van - vorige.Tot <= Aansluiting)
                 {
-                    uit[^1] = vorige = vorige with { Tot = segment.Tot };
+                    hier[^1] = vorige = vorige with { Tot = segment.Tot };
                     continue;
                 }
 
-                uit.Add(segment);
+                hier.Add(segment);
                 vorige = segment;
             }
+
+            // Hoogstens één recapblok en één preview per aflevering: het langste (gelijk: het eerste).
+            uit.AddRange(hier.Where(s => s.Type == MediaSegmentType.Intro
+                || ReferenceEquals(s, hier.Where(h => h.Type == s.Type).MaxBy(h => h.Tot - h.Van))));
+        }
+
+        return uit;
+    }
+
+    /// <summary>
+    /// Hoogstens één intro per aflevering (S-G2-42 deel 3, regels vastgelegd vóór de meting). De introkandidaten van een
+    /// aflevering vormen plekken (overlappende vakken). Wint de plek met de grootste herhaling: het hoogste aantal
+    /// afleveringen van een familie in die plek. Gelijk: het langste vak, dan de vroegste start. Positie en duur
+    /// (5–180 s) zoals F6.3.3 stap 5: overal in de aflevering. Binnen de plek blijven alle kandidaten intro, zodat een
+    /// ingekorte variant meetelt; de rest wordt een terugkerend fragment (intern).
+    /// </summary>
+    private static List<Kandidaat> EenIntroPerAflevering(List<Kandidaat> kandidaten)
+    {
+        var uit = kandidaten.Where(c => c.Rol != Rol.Intro).ToList();
+        foreach (var groep in kandidaten.Where(c => c.Rol == Rol.Intro).GroupBy(c => c.Aflevering))
+        {
+            var plekken = Clusters(groep.OrderBy(c => c.Van).ToList(), c => c.Van, c => c.Tot).ToList();
+            var beste = plekken.OrderByDescending(p => p.Max(c => c.Leden)).ThenByDescending(p => p.Max(c => c.Tot - c.Van))
+                .ThenBy(p => p.Min(c => c.Van)).First();
+            uit.AddRange(groep.Select(c => beste.Contains(c) ? c : c with { Rol = Rol.Terugkerend }));
         }
 
         return uit;
