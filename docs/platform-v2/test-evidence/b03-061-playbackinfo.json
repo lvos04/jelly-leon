@@ -1,0 +1,68 @@
+{
+ "schema": "jelly-leon/b03-061-playbackinfo/1",
+ "begin": "2026-11-29T20:22:59Z",
+ "image": "docker.io/jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771",
+ "plugin_dll_sha256": "71d92772bc829d1c6e49c9ac2a6b1ed33b9c74276ac1e4eab84e61463700abec",
+ "items": 25,
+ "profielen": [
+  "chromium",
+  "firefox",
+  "mediaguard-tv",
+  "webkit"
+ ],
+ "combinaties_per_systeem": 100,
+ "niet_gedraaid": [
+  "Android TV-profiel: niet gevangen (vraagt de emulatorbaan); NIET GEDRAAID"
+ ],
+ "vaste_velden": [
+  "SupportsDirectPlay",
+  "SupportsDirectStream",
+  "SupportsTranscoding",
+  "TranscodingSubProtocol",
+  "TranscodingContainer",
+  "TranscodingUrl (zonder PlaySessionId, DeviceId, api_key)",
+  "ondertitels: DeliveryMethod"
+ ],
+ "encoding_xml_gelijk": true,
+ "module_actief": true,
+ "systemen": {
+  "stock": {
+   "encoding_sha256": "517e6982992dcdfbbf5af1cc7aaa86647e8c350bd664c5cc48a5198f3c87bff6"
+  },
+  "plugin-aan": {
+   "encoding_sha256": "517e6982992dcdfbbf5af1cc7aaa86647e8c350bd664c5cc48a5198f3c87bff6",
+   "actieve_modules": [
+    "devices"
+   ],
+   "waargenomen_starts": 1
+  },
+  "plugin-uit": {
+   "encoding_sha256": "517e6982992dcdfbbf5af1cc7aaa86647e8c350bd664c5cc48a5198f3c87bff6",
+   "actieve_modules": []
+  }
+ },
+ "afwijkend_tegen_stock": {
+  "plugin-aan": [],
+  "plugin-uit": []
+ },
+ "stock_beslissingen": {
+  "chromium": {
+   "direct_play": 16,
+   "met_transcodeurl": 9
+  },
+  "firefox": {
+   "direct_play": 17,
+   "met_transcodeurl": 8
+  },
+  "mediaguard-tv": {
+   "direct_play": 24,
+   "met_transcodeurl": 1
+  },
+  "webkit": {
+   "direct_play": 21,
+   "met_transcodeurl": 4
+  }
+ },
+ "uitkomst": "GESLAAGD",
+ "validatie": "Sim-getest (lokale wegwerpcontainers op kopieën van één datamap)"
+}
