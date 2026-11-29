@@ -1,0 +1,252 @@
+{
+ "id": "JLT-64",
+ "stap": "S-G1-90 (G1-B)",
+ "datum": "2026-11-29",
+ "bronrevisie": "0dab369a95afdfce0287489bcfc75314091fe577",
+ "sdk": "mcr.microsoft.com/dotnet/sdk:10.0.403@sha256:212fe4cb74627d5adf9817a4088906ae3edff1bd853bb27565d4b46731efe61e",
+ "werkwijze": "dotnet test Jellyfin.sln -c Release (17 testprojecten) op een git-archive-kopie, eerst zonder plugin (baseline) en daarna met de plugin-DLL van dezelfde revisie in <testserverdata>/plugins/JellyLeon_0.1.0.0 (alleen in de kopie toegevoegd aan JellyfinApplicationFactory; geen test gewijzigd of overgeslagen). De plugin laadt alleen in Jellyfin.Server.Integration.Tests; de andere projecten hosten geen server.",
+ "zonder_plugin": {
+  "exitcode": 0,
+  "totaal": {
+   "geslaagd": 4190,
+   "gefaald": 0,
+   "overgeslagen": 16,
+   "totaal": 4206
+  },
+  "projecten": {
+   "jellyfin.api.tests.dll": {
+    "geslaagd": 156,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 156
+   },
+   "jellyfin.common.tests.dll": {
+    "geslaagd": 30,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 30
+   },
+   "jellyfin.controller.tests.dll": {
+    "geslaagd": 219,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 219
+   },
+   "jellyfin.drawing.skia.tests.dll": {
+    "geslaagd": 28,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 28
+   },
+   "jellyfin.extensions.tests.dll": {
+    "geslaagd": 164,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 164
+   },
+   "jellyfin.livetv.tests.dll": {
+    "geslaagd": 78,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 78
+   },
+   "jellyfin.mediaencoding.hls.tests.dll": {
+    "geslaagd": 18,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 18
+   },
+   "jellyfin.mediaencoding.keyframes.tests.dll": {
+    "geslaagd": 2,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 2
+   },
+   "jellyfin.mediaencoding.tests.dll": {
+    "geslaagd": 103,
+    "gefaald": 0,
+    "overgeslagen": 1,
+    "totaal": 104
+   },
+   "jellyfin.model.tests.dll": {
+    "geslaagd": 748,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 748
+   },
+   "jellyfin.naming.tests.dll": {
+    "geslaagd": 701,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 701
+   },
+   "jellyfin.networking.tests.dll": {
+    "geslaagd": 147,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 147
+   },
+   "jellyfin.providers.tests.dll": {
+    "geslaagd": 515,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 515
+   },
+   "jellyfin.server.implementations.tests.dll": {
+    "geslaagd": 1074,
+    "gefaald": 0,
+    "overgeslagen": 12,
+    "totaal": 1086
+   },
+   "jellyfin.server.integration.tests.dll": {
+    "geslaagd": 129,
+    "gefaald": 0,
+    "overgeslagen": 3,
+    "totaal": 132
+   },
+   "jellyfin.server.tests.dll": {
+    "geslaagd": 39,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 39
+   },
+   "jellyfin.xbmcmetadata.tests.dll": {
+    "geslaagd": 39,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 39
+   }
+  }
+ },
+ "met_plugin": {
+  "exitcode": 1,
+  "totaal": {
+   "geslaagd": 4188,
+   "gefaald": 2,
+   "overgeslagen": 16,
+   "totaal": 4206
+  },
+  "projecten": {
+   "jellyfin.api.tests.dll": {
+    "geslaagd": 156,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 156
+   },
+   "jellyfin.common.tests.dll": {
+    "geslaagd": 30,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 30
+   },
+   "jellyfin.controller.tests.dll": {
+    "geslaagd": 218,
+    "gefaald": 1,
+    "overgeslagen": 0,
+    "totaal": 219
+   },
+   "jellyfin.drawing.skia.tests.dll": {
+    "geslaagd": 28,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 28
+   },
+   "jellyfin.extensions.tests.dll": {
+    "geslaagd": 164,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 164
+   },
+   "jellyfin.livetv.tests.dll": {
+    "geslaagd": 78,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 78
+   },
+   "jellyfin.mediaencoding.hls.tests.dll": {
+    "geslaagd": 18,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 18
+   },
+   "jellyfin.mediaencoding.keyframes.tests.dll": {
+    "geslaagd": 2,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 2
+   },
+   "jellyfin.mediaencoding.tests.dll": {
+    "geslaagd": 103,
+    "gefaald": 0,
+    "overgeslagen": 1,
+    "totaal": 104
+   },
+   "jellyfin.model.tests.dll": {
+    "geslaagd": 748,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 748
+   },
+   "jellyfin.naming.tests.dll": {
+    "geslaagd": 701,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 701
+   },
+   "jellyfin.networking.tests.dll": {
+    "geslaagd": 147,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 147
+   },
+   "jellyfin.providers.tests.dll": {
+    "geslaagd": 515,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 515
+   },
+   "jellyfin.server.implementations.tests.dll": {
+    "geslaagd": 1074,
+    "gefaald": 0,
+    "overgeslagen": 12,
+    "totaal": 1086
+   },
+   "jellyfin.server.integration.tests.dll": {
+    "geslaagd": 128,
+    "gefaald": 1,
+    "overgeslagen": 3,
+    "totaal": 132
+   },
+   "jellyfin.server.tests.dll": {
+    "geslaagd": 39,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 39
+   },
+   "jellyfin.xbmcmetadata.tests.dll": {
+    "geslaagd": 39,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 39
+   }
+  }
+ },
+ "extra_fouten_met_plugin": [
+  {
+   "test": "Jellyfin.Server.Integration.Tests.Controllers.DashboardControllerTests.GetConfigurationPages_True_MainMenuConfigurationPages",
+   "melding": "Assert.Empty() Failure: Collection was not empty; Collection: [ConfigurationPageInfo { DisplayName = \"Overname uit Emby\", EnableInMainMenu = True, Name = \"JellyLeonOvername\" }]",
+   "verklaring": "Bewust additief gedrag: Plugin.GetPages zet de pagina 'Overname uit Emby' met EnableInMainMenu in het beheermenu (ADR-0036; witte lijst ADR-0032). De upstream-test verwacht een server zonder enige plugin met menupagina. Er verdwijnt of wijzigt niets van upstream; de lijst bevat alleen de eigen pagina.",
+   "oordeel": "verklaard, geen regressie"
+  },
+  {
+   "test": "Jellyfin.Controller.Tests.LibraryTaskScheduler.LimitedConcurrencyLibrarySchedulerTests.Enqueue_RetiresIdleRunnersAfterEveryOperation",
+   "melding": "no runner spawned in round 0",
+   "verklaring": "Tijdsgevoelige upstream-schedulertest; Controller.Tests laadt de plugin niet en draaide met --no-build op dezelfde binaries als de baseline. Herhaling op die binaries: los 0 van 30 mislukt, volle Controller.Tests 0 van 10 mislukt.",
+   "oordeel": "verklaard (wisselvallig, plugin niet betrokken), geen regressie"
+  }
+ ],
+ "regressies": 0,
+ "openapi_extra_paden_met_plugin": 75,
+ "openapi_extra_paden_buiten_media_en_connector": [],
+ "opmerking": "Testnamen met tijd- of willekeurige waarden (3 theorie-gevallen) verschillen per run; de aantallen per project zijn gelijk."
+}
