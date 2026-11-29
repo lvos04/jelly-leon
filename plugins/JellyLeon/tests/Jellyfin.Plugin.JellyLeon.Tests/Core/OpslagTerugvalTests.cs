@@ -93,6 +93,8 @@ public sealed class OpslagTerugvalTests : IDisposable
             var schakelaars = host.Services.GetRequiredService<IModuleSwitches>();
             Assert.False(schakelaars.IsAan("devices"));
             Assert.False(schakelaars.IsAan("quality"));
+            // De server maakt SimilarProvider bij de start; faalt dat op de opslag, dan zet hij de plugin blijvend op Malfunctioned.
+            Assert.NotNull(host.Services.GetRequiredService<Jellyfin.Plugin.JellyLeon.Modules.Recommendations.LeesSimilarMetadata>());
             Assert.Equal("storage_unavailable", Assert.Throws<JlException>(() => schakelaars.Zet("devices", true)).Code);
             foreach (var consumer in host.Services.GetServices<IEventConsumer<UserDeletedEventArgs>>())
             {
@@ -462,6 +464,9 @@ public sealed class OpslagTerugvalTests : IDisposable
                 diensten.AddSingleton(_sessies.Object);
                 diensten.AddSingleton(Mock.Of<MediaBrowser.Controller.MediaEncoding.ITranscodeManager>());
                 diensten.AddSingleton(Mock.Of<ILibraryManager>());
+                diensten.AddSingleton(Mock.Of<IUserDataManager>());
+                diensten.AddSingleton(Mock.Of<IUserManager>());
+                diensten.AddSingleton(Mock.Of<MediaBrowser.Controller.TV.ITVSeriesManager>());
                 diensten.AddSingleton(Mock.Of<IAuthService>());
                 new PluginServiceRegistrator().RegisterServices(diensten, Mock.Of<IServerApplicationHost>());
                 if (proefSchakelaars is not null)

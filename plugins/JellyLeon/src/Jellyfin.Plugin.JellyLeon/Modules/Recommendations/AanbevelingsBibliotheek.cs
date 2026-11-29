@@ -20,10 +20,11 @@ namespace Jellyfin.Plugin.JellyLeon.Modules.Recommendations;
 /// <summary>
 /// Leest de bibliotheek voor F2, altijd door de bril van één gebruiker: kandidaten alleen via
 /// <c>InternalItemsQuery(user)</c> plus <see cref="BaseItem.IsVisibleStandalone"/> als tweede slot (B03-034).
-/// Zonder <paramref name="profielen"/> staan de huishoudsignalen uit.
+/// Zonder <paramref name="profielen"/> (of zonder veilige opslag) staan de huishoudsignalen uit; pas bij gebruik opgehaald,
+/// zodat SimilarProvider bij de serverstart nooit op de eigen opslag faalt (anders schakelt de server de plugin uit).
 /// </summary>
 internal sealed class AanbevelingsBibliotheek(ILibraryManager bibliotheek, IUserDataManager gebruikersdata,
-    ITVSeriesManager series, TimeProvider klok, Func<AnimeOptions> leesAnime, AanbevelingsProfielen? profielen = null)
+    ITVSeriesManager series, TimeProvider klok, Func<AnimeOptions> leesAnime, Func<AanbevelingsProfielen?>? profielen = null)
 {
     public bool SimilarIngesteld(BaseItem bron)
     {
@@ -71,7 +72,7 @@ internal sealed class AanbevelingsBibliotheek(ILibraryManager bibliotheek, IUser
     internal AanbevelingsOpname Opname(User gebruiker, CancellationToken stop)
     {
         var (titels, items, profiel) = Lees(gebruiker, stop);
-        return new(titels, items, profielen?.Verrijk(gebruiker, profiel) ?? profiel, klok, stop);
+        return new(titels, items, profielen?.Invoke()?.Verrijk(gebruiker, profiel) ?? profiel, klok, stop);
     }
 
     /// <summary>Nachtelijke momentopname: per deler de items die hij zelf mag zien en bekeken heeft. Alleen lezen.</summary>
