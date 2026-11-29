@@ -18,6 +18,16 @@ public sealed class RecommendationsOptions : ModuleSwitch
 
     /// <summary>Gets or sets de afzonderlijke schakelaar voor Meer zoals dit.</summary>
     public ModuleSwitch Similar { get; set; } = new() { Enabled = true };
+
+    /// <summary>Gets or sets de huishoudsignalen. Standaard uit; daarnaast is per gebruiker een opt-in nodig (BG-16).</summary>
+    public HouseholdOptions Household { get; set; } = new();
+}
+
+/// <summary>Huishoudsignalen voor aanbevelingen (B03-034). Een item telt pas mee als minstens k andere delers het keken.</summary>
+public sealed class HouseholdOptions : ModuleSwitch
+{
+    /// <summary>Gets or sets k: het minimale aantal andere opt-in-delers (3 tot en met 10).</summary>
+    public int MinimumSharers { get; set; } = 3;
 }
 
 /// <summary>Herkenning van anime voor de klassieke aanbevelingen.</summary>

@@ -24,7 +24,7 @@ internal sealed partial class RecommendationsModule : ModuleBasis
 {
     public const string ModuleSlug = "recommendations";
     public const string DegradedEvent = "media.recommender.degraded";
-    internal const int SchemaVersie = 1;
+    internal const int SchemaVersie = 2;
 
     // Alleen voorwaartse migraties; elke nieuwe versie een nieuwe regel met bijbehorende forward-schematest.
     private static readonly string[] _migraties =
@@ -42,10 +42,15 @@ internal sealed partial class RecommendationsModule : ModuleBasis
         CREATE TABLE rec_status(id INTEGER PRIMARY KEY CHECK(id = 1), orphan_surge INTEGER);
         INSERT INTO rec_status VALUES(1, NULL);
         """,
+        // B03-034: nachtelijke momentopname van wat opt-in-delers keken (alleen volwassenen; niet in een export).
+        """
+        CREATE TABLE rec_household(gebruiker TEXT NOT NULL, item TEXT NOT NULL, PRIMARY KEY(gebruiker, item));
+        UPDATE rec_model_meta SET waarde='2' WHERE sleutel='schema_version';
+        """,
     ];
 
     // Tabellen met een gebruikers-GUID: wissen bij vergeten en bij UserDeleted.
-    private static readonly string[] _gebruikersTabellen = ["rec_user_settings", "rec_feedback", "rec_onboarding", "rec_interaction"];
+    private static readonly string[] _gebruikersTabellen = ["rec_user_settings", "rec_feedback", "rec_onboarding", "rec_interaction", "rec_household"];
     private readonly JlPaths _paden;
     private readonly SecretStore _geheimen;
     private readonly Core.Outbox.Outbox _outbox;
@@ -54,14 +59,14 @@ internal sealed partial class RecommendationsModule : ModuleBasis
     public RecommendationsModule(JlPaths paden, SecretStore geheimen, Core.Outbox.Outbox outbox)
         : base(paden, ModuleSlug, 365, _migraties, geheimen,
             [
-                // rec_interaction ontbreekt bewust: de beheerexport bevat nooit de interactielog. rec_model_meta en
+                // rec_interaction en rec_household ontbreken bewust: de beheerexport bevat nooit kijkgedrag. rec_model_meta en
                 // rec_status bevatten geen persoonsgegevens en blijven bij wissen staan (anders werkt de stroomonderbreker niet meer).
                 new("rec_user_settings", "gebruiker", "inhoud", "gewijzigd"),
                 new("rec_feedback", "gebruiker", "item", "soort", "presentatie", "providers", "gemaakt", "wees_sinds"),
                 new("rec_onboarding", "gebruiker", "soort", "waarde", "presentatie", "providers", "gemaakt", "wees_sinds"),
                 new("rec_config_backup", "bibliotheek", "type", "opties", "gemaakt"),
             ],
-            zonderExportWissen: ["rec_interaction"])
+            zonderExportWissen: ["rec_interaction", "rec_household"])
     {
         _paden = paden;
         _geheimen = geheimen;
@@ -83,6 +88,7 @@ internal sealed partial class RecommendationsModule : ModuleBasis
         new(ModuleSlug, "rec_feedback", "account-ID met item en soort feedback", "niet-interessant en duim respecteren", "tot ongedaan maken", "wissen; ook in pre-migratiekopieën"),
         new(ModuleSlug, "rec_onboarding", "account-ID met gekozen genres en titels", "koude start", "tot wijziging", "wissen; ook in pre-migratiekopieën"),
         new(ModuleSlug, "rec_interaction", "account-ID met item, tijdstip en fractie (optionele log, standaard uit)", "leren van kijkgedrag", "365 dagen", "wissen; nooit in een export"),
+        new(ModuleSlug, "rec_household", "account-ID met bekeken items van volwassenen met opt-in (nachtelijke momentopname)", "huishoudsignalen met k-anonimiteit", "tot de volgende nacht of opt-out", "wissen; nooit in een export; weg zodra huishoudsignalen uit staan"),
         new(ModuleSlug, "antwoordcache", "account-ID met ranglijst", "snelle thuisrij", "cache", "bestand wissen"),
         new(ModuleSlug, "backups", "kopieën en exports met bovenstaande gegevens", "herstel", "hooguit 3 kopieën en 30 dagen", "verdwijnen uiterlijk na 30 dagen of direct via copies/purge"),
     ];

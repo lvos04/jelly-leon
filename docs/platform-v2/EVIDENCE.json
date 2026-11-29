@@ -243,11 +243,11 @@
     "id": "JLT-11",
     "status": "Bezig",
     "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS)",
-    "bewijs": "De CLI-proef doorliep alle zes koude scenario’s per fictief profiel. Tests dekken onboardinggenres en zichtbare onboardingtitels, de kindergrens, dezelfde huishouding, drie verschillende volwassen delers en hun toestemming. D-SYN: 3 offline herhalingen, waarvan 0 binnen de lastgrens. Een eerdere reeks van 3 leverde dezelfde metriekuitkomsten. Identieke volledige rijen bij vaste klok: True. Geschudde lektest: True. D-ML: 3 offline herhalingen, waarvan 0 binnen de lastgrens. Een eerdere reeks van 3 leverde dezelfde metriekuitkomsten. Identieke volledige rijen bij vaste klok: True. Geschudde lektest: True. B03-032_AANBEVELINGEN.md, test-evidence/b03-032-meetprotocol.json, test-evidence/b03-032-gewichten.json en test-evidence/b03-032-proeven.json.",
+    "bewijs": "De CLI-proef doorliep alle zes koude scenario’s per fictief profiel. Tests dekken onboardinggenres en zichtbare onboardingtitels, de kindergrens, dezelfde huishouding, drie verschillende volwassen delers en hun toestemming. D-SYN: 3 offline herhalingen, waarvan 0 binnen de lastgrens. Een eerdere reeks van 3 leverde dezelfde metriekuitkomsten. Identieke volledige rijen bij vaste klok: True. Geschudde lektest: True. D-ML: 3 offline herhalingen, waarvan 0 binnen de lastgrens. Een eerdere reeks van 3 leverde dezelfde metriekuitkomsten. Identieke volledige rijen bij vaste klok: True. Geschudde lektest: True. B03-032_AANBEVELINGEN.md, test-evidence/b03-032-meetprotocol.json, test-evidence/b03-032-gewichten.json en test-evidence/b03-032-proeven.json. B03-034: huishoudsignalen nu via opt-in in twee richtingen met een nachtelijke momentopname; kinderen in beide richtingen uitgesloten (ProfielPrivacyTests).",
     "blokkade": "NIET GEVALIDEERD (echte NAS): echte historie (JLT-15).",
     "opmerking": "M2 tegen S-LAT, S-RND en POP is open. Het koude kwaliteitsdeel is hier onderzocht. De echte historie valt onder JLT-15. Er zijn nul geldige stockruns en geen voormetingsinterval. D-ML bevat 29 van de vereiste 100 testprofielen. G-F2-2 staat open. D-SYN: rangschikkingswinst niet aangetoond; functioneel aangetoond (synthetisch).",
     "repo": "jelly-leon",
-    "bijgewerkt": "2026-11-28"
+    "bijgewerkt": "2026-11-29"
   },
   {
     "id": "B03-014",
@@ -598,5 +598,25 @@
     "opmerking": "module uit geeft 404 volgens ADR-0030 en besluit Z-19; WP-JSON B03-033 zegt 501. Alleen het unitdeel is uitgevoerd. NIET GEDRAAID: vergrendelde of corrupte eigen db, time-out in de provider, /home (volgt in S-G2-28), plugin verwijderen en terug naar de stock-image op een wegwerpserver.",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-11-28"
+  },
+  {
+    "id": "B03-034",
+    "status": "Bezig",
+    "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "Kandidaten alleen via InternalItemsQuery(user) plus IsVisibleStandalone(user) als tweede slot; thuisrij, why, similar, onboarding/candidates en de Similar-provider rekenen op dezelfde momentopname van zichtbare items. Verborgen = onbestaand: zelfde 404 not_found met gelijke code, melding en details. Kind = KidPolicy.IsKid: huishoudvelden uit en vergrendeld, evaluation_opt_out vast aan, wijzigen 403 kid_profile. Huishoudsignalen server standaard uit, opt-in in twee richtingen, k telt alleen andere volwassen delers (3-10), alleen nachtelijk 03-05 uur, intrekken direct; admin/users/{id}/settings vergrendelt alleen op uit, true geeft 403 consent_required_from_user; userId in query en body genegeerd. rec_household (schema 2) valt onder vergeten en UserDeleted en staat nooit in een export. ProfielPrivacyTests met eigenschapstest over 20 willekeurige huishoudens; zonder het tweede slot of met kinderen als deler worden 4 tests rood. Volledige plugin-suite 676 tests groen. E2E profiel_proef.py op stock 12.4 met de plugin: 7 controles. B03-034_PROFIELPRIVACY.md.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): echte gebruikers en kinderprofielen van het huishouden (JLT-15).",
+    "opmerking": "module uit geeft 404 volgens ADR-0030 en besluit Z-19. Een verborgen of onbestaand item geeft not_found, niet item_not_found zoals in het plandeel F2 §5. Evaluatieruns (evaluation_opt_out en kinderen uitsluiten), feedback, onboarding/me, events en A-HUB volgen in B03-035 (S-G2-28). F2 heeft nog geen Hub-routes; Hub-rol kind geeft 403 role_kind via de gedeelde pijplijn.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-11-29"
+  },
+  {
+    "id": "JLT-13",
+    "status": "Bezig",
+    "validatie": "Sim-geslaagd; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "E2E tools/jelly-leon/e2e/profiel_proef.py op een wegwerpserver (stock 12.4 met de plugin, synthetische media): kind met MaxParentalRating 6 ziet Sintel (NL-12) niet in home en onboarding/candidates; why en similar op Sintel geven dezelfde 404 als een onbestaand ID; de volwassene ziet Sintel wel; kind vergrendeld (403 kid_profile); beheerder kan household_* niet aanzetten (403 consent_required_from_user); userId in query en body werkt alleen op het eigen profiel; kijkgegevens gelijk voor en na. Plugintests ProfielPrivacyTests: vrager + 2 delers bij k=3 geeft 0 household_popular, vrager + 3 wel zonder profielnaam of -ID; twee gebruikers krijgen elk hun eigen uitkomst; eigenschapstest over willekeurige huishoudens (0 items buiten de toegang, ref_item_id alleen uit de eigen geschiedenis).",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): echte gebruikers en kinderprofielen van het huishouden (JLT-15).",
+    "opmerking": "Synthetisch corpus in plaats van het echte corpus; BlockedTags en de Similar-provider op de server zijn in deze E2E niet apart gezet (wel in similar_proef.py en in de plugintests). De k-anonimiteit is alleen in de plugintests gemeten. Hub-JWT met rol kind: gedeelde test HubKindKrijgtOpElkeConnectorrouteDezelfdeWeigering; F2 heeft nog geen Hub-route.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-11-29"
   }
 ]

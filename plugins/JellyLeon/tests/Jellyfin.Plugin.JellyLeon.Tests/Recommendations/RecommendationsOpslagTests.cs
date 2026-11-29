@@ -27,7 +27,7 @@ namespace Jellyfin.Plugin.JellyLeon.Tests.Recommendations;
 /// <summary>B03-033: eigen opslag, vergeten, export en bewaartermijn, wezen en de providervolgorde (JLT-16, JLT-17).</summary>
 public sealed class RecommendationsOpslagTests : IDisposable
 {
-    private static readonly string[] _tabellen = ["rec_user_settings", "rec_feedback", "rec_onboarding", "rec_interaction"];
+    private static readonly string[] _tabellen = ["rec_user_settings", "rec_feedback", "rec_onboarding", "rec_interaction", "rec_household"];
     private readonly Mock<IUserDataManager> _kijkdata = new(MockBehavior.Strict);
     private readonly Harnas _h;
     private readonly Guid _ik = Guid.Parse("11111111-2222-4333-8444-555555555555");
@@ -74,7 +74,7 @@ public sealed class RecommendationsOpslagTests : IDisposable
     private static ItemRef Titel(int n, string? providers = null) =>
         new(new Guid(n, 0, 0, new byte[8]), "pres-" + n, providers ?? "tmdb=" + n);
 
-    // Vult alle vier gebruikerstabellen en de cache voor een gebruiker.
+    // Vult alle vijf gebruikerstabellen en de cache voor een gebruiker.
     private void Vul(Guid gebruiker)
     {
         _ = Module.Status(_h.Klok.Nu);
@@ -82,7 +82,8 @@ public sealed class RecommendationsOpslagTests : IDisposable
         Module.BewaarFeedback(gebruiker, Titel(1), "not_interested", _h.Klok.Nu);
         Voer(DbPad, $"INSERT INTO rec_user_settings VALUES('{id}', '{{\"opt_in\":true}}', 1);"
             + $"INSERT INTO rec_onboarding VALUES('{id}', 'genre', 'Drama', NULL, '', 1, NULL);"
-            + $"INSERT INTO rec_interaction VALUES('{id}', 'x', 1, 50, 'play');");
+            + $"INSERT INTO rec_interaction VALUES('{id}', 'x', 1, 50, 'play');"
+            + $"INSERT INTO rec_household VALUES('{id}', 'x');");
         _h.Dienst<InternalWriteScope>().SchrijfAtomisch(Module.CachePad(gebruiker), "[]"u8);
     }
 
@@ -98,7 +99,7 @@ public sealed class RecommendationsOpslagTests : IDisposable
             Assert.Equal(1, Getal(DbPad, $"SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='{tabel}'"));
         }
 
-        Assert.Equal(1, Getal(DbPad, "SELECT COUNT(*) FROM rec_model_meta WHERE sleutel='schema_version' AND waarde='1'"));
+        Assert.Equal(1, Getal(DbPad, "SELECT COUNT(*) FROM rec_model_meta WHERE sleutel='schema_version' AND waarde='2'"));
     }
 
     [Fact]
@@ -138,7 +139,7 @@ public sealed class RecommendationsOpslagTests : IDisposable
         Assert.All(_tabellen, t => Assert.Equal(1, (int)antwoord.Json!["deleted"]![t]!));
         Assert.Equal(1, (int)antwoord.Json!["deleted"]!["antwoordcache"]!);
         Assert.Equal(0, Module.TelGebruiker(_ik));
-        Assert.Equal(5, Module.TelGebruiker(_ander));
+        Assert.Equal(6, Module.TelGebruiker(_ander));
         Assert.False(File.Exists(Module.CachePad(_ik)));
         _kijkdata.VerifyNoOtherCalls();
 
@@ -152,7 +153,7 @@ public sealed class RecommendationsOpslagTests : IDisposable
     public async Task UserDeleted_WistAlleF2Gegevens()
     {
         Vul(_ik);
-        Assert.Equal(5, Module.TelGebruiker(_ik));
+        Assert.Equal(6, Module.TelGebruiker(_ik));
 
         await _h.Dienst<IEventConsumer<UserDeletedEventArgs>>().OnEvent(new UserDeletedEventArgs(new User("ik", "proef", "proef") { Id = _ik }));
 
@@ -172,6 +173,7 @@ public sealed class RecommendationsOpslagTests : IDisposable
         Assert.Equal(Hash(bestand), (string)manifest["sha256"]!);
         Assert.False((bool)manifest["include_interactions"]!);
         Assert.Equal(0, Getal(bestand, "SELECT COUNT(*) FROM rec_interaction"));
+        Assert.Equal(0, Getal(bestand, "SELECT COUNT(*) FROM rec_household"));
         Assert.Equal(1, (long)manifest["counts"]!["rec_feedback"]!);
         Assert.Equal(Hash(bestand), JsonNode.Parse(File.ReadAllText(bestand + ".json"))!["sha256"]!.GetValue<string>());
 
@@ -319,6 +321,7 @@ public sealed class RecommendationsOpslagTests : IDisposable
         Assert.Equal(200, (await _h.Roep("recommendations.export")).Status);
         var export = Path.Combine(_h.Dienst<JlPaths>().ModuleDir(RecommendationsModule.ModuleSlug), "beheerexport.json");
         Assert.DoesNotContain("rec_interaction", await File.ReadAllTextAsync(export, TestContext.Current.CancellationToken), StringComparison.Ordinal);
+        Assert.DoesNotContain("rec_household", await File.ReadAllTextAsync(export, TestContext.Current.CancellationToken), StringComparison.Ordinal);
         var sha = Convert.ToHexStringLower(SHA256.HashData(await File.ReadAllBytesAsync(export, TestContext.Current.CancellationToken)));
 
         var wis = await _h.Roep("recommendations.purge", new JsonObject { ["export_sha256"] = sha }.ToJsonString(), ["Idempotency-Key: " + Guid.NewGuid()], query: "dry_run=false");
@@ -326,6 +329,7 @@ public sealed class RecommendationsOpslagTests : IDisposable
         Assert.Equal(200, wis.Status);
         Assert.Equal(0, Getal(DbPad, "SELECT COUNT(*) FROM rec_feedback"));
         Assert.Equal(0, Getal(DbPad, "SELECT COUNT(*) FROM rec_interaction"));
+        Assert.Equal(0, Getal(DbPad, "SELECT COUNT(*) FROM rec_household"));
     }
 
     private (ProviderOrderService Dienst, Guid Bibliotheek, CollectionFolder Map) Proefmap(TypeOptions[] typen)

@@ -17,8 +17,13 @@ using MediaBrowser.Model.Querying;
 
 namespace Jellyfin.Plugin.JellyLeon.Modules.Recommendations;
 
+/// <summary>
+/// Leest de bibliotheek voor F2, altijd door de bril van één gebruiker: kandidaten alleen via
+/// <c>InternalItemsQuery(user)</c> plus <see cref="BaseItem.IsVisibleStandalone"/> als tweede slot (B03-034).
+/// Zonder <paramref name="profielen"/> staan de huishoudsignalen uit.
+/// </summary>
 internal sealed class AanbevelingsBibliotheek(ILibraryManager bibliotheek, IUserDataManager gebruikersdata,
-    ITVSeriesManager series, TimeProvider klok, Func<AnimeOptions> leesAnime)
+    ITVSeriesManager series, TimeProvider klok, Func<AnimeOptions> leesAnime, AanbevelingsProfielen? profielen = null)
 {
     public bool SimilarIngesteld(BaseItem bron)
     {
@@ -53,21 +58,26 @@ internal sealed class AanbevelingsBibliotheek(ILibraryManager bibliotheek, IUser
     public IReadOnlyList<BaseItem> Similar(BaseItem bron, SimilarItemsQuery vraag, CancellationToken stop)
     {
         if (vraag.User is not { } gebruiker) { return []; }
-        var opname = Lees(gebruiker, stop);
+        var opname = Opname(gebruiker, stop);
         var bronId = bron.Id.ToString("N");
         if (!opname.Items.ContainsKey(bronId)) { return []; }
-        var profiel = opname.Profiel with { NietInteressant = vraag.ExcludeItemIds.Select(id => id.ToString("N")).ToHashSet() };
-        var soort = bron is Series ? "Series" : "Movie";
-        var rij = new KlassiekeEngine(klok).Rangschik(opname.Titels.Where(t => t.Soort == soort), profiel,
-            Math.Min(vraag.Limit ?? 20, opname.Titels.Count), bronId, stop: stop);
-        return rij.Select(r => opname.Items[r.Item]).ToArray();
+        return opname.Similar(bronId, vraag.Limit ?? 20, vraag.ExcludeItemIds.Select(id => id.ToString("N")).ToHashSet())
+            .Select(r => opname.Items[r.Item]).ToArray();
     }
 
-    public IReadOnlyList<Aanbeveling> VoorGebruiker(User gebruiker, CancellationToken stop)
+    public IReadOnlyList<Aanbeveling> VoorGebruiker(User gebruiker, CancellationToken stop) => Opname(gebruiker, stop).Rangschik();
+
+    /// <summary>Wat deze gebruiker mag zien en de bijbehorende ranglijsten; zie <see cref="AanbevelingsOpname"/>.</summary>
+    internal AanbevelingsOpname Opname(User gebruiker, CancellationToken stop)
     {
-        var opname = Lees(gebruiker, stop);
-        return new KlassiekeEngine(klok).Rangschik(opname.Titels, opname.Profiel, stop: stop);
+        var (titels, items, profiel) = Lees(gebruiker, stop);
+        return new(titels, items, profielen?.Verrijk(gebruiker, profiel) ?? profiel, klok, stop);
     }
+
+    /// <summary>Nachtelijke momentopname: per deler de items die hij zelf mag zien en bekeken heeft. Alleen lezen.</summary>
+    internal IReadOnlyDictionary<Guid, IReadOnlyCollection<string>> HuishoudKijkgedrag(IEnumerable<User> delers, CancellationToken stop) =>
+        delers.ToDictionary(d => d.Id, d => (IReadOnlyCollection<string>)Lees(d, stop).Profiel.Toestand
+            .Where(t => t.Bekeken).Select(t => t.Item).ToArray());
 
     private (List<Titel> Titels, Dictionary<string, BaseItem> Items, Kijkprofiel Profiel) Lees(User gebruiker, CancellationToken stop)
     {
@@ -106,7 +116,7 @@ internal sealed class AanbevelingsBibliotheek(ILibraryManager bibliotheek, IUser
                         lijst.Add(groep.Id.ToString("N"));
                     }
                 }
-                else if (item is Movie or Series && map.CollectionType != CollectionTypeOptions.boxsets)
+                else if (item is Movie or Series && map.CollectionType != CollectionTypeOptions.boxsets && item.IsVisibleStandalone(gebruiker))
                 {
                     items.TryAdd(item.Id.ToString("N"), item);
                     if (anime.LibraryIds?.Contains(id) == true) { animeItems.Add(item.Id); }

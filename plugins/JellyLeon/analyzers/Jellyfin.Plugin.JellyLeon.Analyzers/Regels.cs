@@ -660,6 +660,12 @@ internal static class Regels
         new ServerWit("MediaBrowser.Controller.Dto.DtoOptions", ".ctor", PluginNamespace + ".Modules.Recommendations.AanbevelingsBibliotheek", "EnableImages"),
         new ServerWit("MediaBrowser.Controller.Entities.InternalItemsQuery", ".ctor", PluginNamespace + ".Modules.Recommendations.AanbevelingsBibliotheek", "ParentId", "Recursive", "IncludeItemTypes", "EnableTotalRecordCount", "DtoOptions"),
         new ServerWit("MediaBrowser.Model.Querying.NextUpQuery", ".ctor", PluginNamespace + ".Modules.Recommendations.AanbevelingsBibliotheek", "User"),
+        new ServerWit("MediaBrowser.Controller.Entities.BaseItem", "IsVisibleStandalone", PluginNamespace + ".Modules.Recommendations.AanbevelingsBibliotheek"),
+        new ServerWit("Jellyfin.Database.Implementations.Entities.User", "Id", PluginNamespace + ".Modules.Recommendations.AanbevelingsProfielen"),
+        new ServerWit("MediaBrowser.Controller.Library.IUserManager", "GetUserById", PluginNamespace + ".Modules.Recommendations.AanbevelingsProfielen"),
+        new ServerWit("MediaBrowser.Controller.Library.IUserManager", "GetUsers", PluginNamespace + ".Modules.Recommendations.AanbevelingsProfielen"),
+        new ServerWit("Jellyfin.Database.Implementations.Entities.User", "Id", PluginNamespace + ".Modules.Recommendations.AanbevelingsProfielController"),
+        new ServerWit("MediaBrowser.Controller.Library.IUserManager", "GetUserById", PluginNamespace + ".Modules.Recommendations.AanbevelingsProfielController"),
         // F6-S1: alleen deze serverleden in hun benoemde adapter.
         new ServerWit("MediaBrowser.Common.Extensions.BaseExtensions", "GetMD5", PluginNamespace + ".Modules.Segments.SegmentProvider"),
         new ServerWit("MediaBrowser.Controller.Library.ILibraryManager", "GetCollectionFolders", PluginNamespace + ".Modules.Segments.SegmentProvider"),

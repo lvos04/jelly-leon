@@ -13,6 +13,7 @@ likes, afspeellijsten, collecties, NFO's en media blijven bij Jellyfin. F2 schri
 | `rec_feedback` | niet-interessant en duim, met provider-ID's en presentatiesleutel | ja |
 | `rec_onboarding` | gekozen genres en titels | ja |
 | `rec_interaction` | optionele interactielog (standaard uit) | ja |
+| `rec_household` | nachtelijke momentopname van huishoudsignalen (B03-034); nooit in een export | ja |
 | `rec_config_backup` | de oude `TypeOptions` van een bibliotheek vóór "Zet bovenaan" | nee |
 | `rec_status` | stand van de stroomonderbreker voor wezen | nee |
 
@@ -23,7 +24,7 @@ blijft het origineel byte-gelijk.
 
 ## Vergeten en UserDeleted
 
-`POST /media/v1/recommendations/me/forget` wist de eigen rijen van de aanvrager in de vier accounttabellen,
+`POST /media/v1/recommendations/me/forget` wist de eigen rijen van de aanvrager in de vijf accounttabellen,
 ook in de pre-migratiekopieën, en het cachebestand met de ranglijst. Staat het exportpseudoniem van de
 aanvrager in de laatste beheerexport (`beheerexport.json`), dan verdwijnt dat bestand ook, net als bij Devices
 en Quality. Staat de module uit, dan geeft de route
@@ -32,7 +33,7 @@ en Quality. Staat de module uit, dan geeft de route
 ## Export en bewaartermijn
 
 `POST /media/v1/recommendations/admin/backup` maakt een consistente kopie in `backups/`, zonder
-`rec_interaction`. Een manifest (`.json`) noemt tijdstip, vervaldatum, schemaversie, sha256 en aantallen per
+`rec_interaction` en `rec_household`. Een manifest (`.json`) noemt tijdstip, vervaldatum, schemaversie, sha256 en aantallen per
 tabel. F2 heeft geen geheimen, dus de export bevat er geen. Herstel: zet de module uit, zet het exportbestand
 terug als `recommendations.db` en zet de module weer aan.
 
@@ -40,7 +41,7 @@ Er staan hooguit drie pre-migratiekopieën. Kopieën en exports verdwijnen na 30
 uur, ook als de module uit staat. `POST /media/v1/recommendations/admin/copies/purge` wist ze allemaal direct.
 De bestaande beheerexport en het wissen werken zoals bij Devices en Quality, via
 `GET /media/v1/recommendations/export` en `POST /media/v1/recommendations/data/purge`. De beheerexport bevat
-`rec_interaction` nooit; het wissen maakt die tabel wel leeg.
+`rec_interaction` en `rec_household` nooit; het wissen maakt die tabellen wel leeg.
 
 ## Wezen en heraankoppelen
 

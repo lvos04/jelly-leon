@@ -11,8 +11,8 @@ using Microsoft.Extensions.Logging;
 namespace Jellyfin.Plugin.JellyLeon.Modules.Recommendations;
 
 /// <summary>
-/// Elk uur en na ItemAdded/ItemRemoved (gebundeld): wezen afstemmen als de module aan staat, en altijd de
-/// bewaartermijn van kopieën en exports handhaven. Schrijft alleen in de eigen database en <c>backups/</c>.
+/// Elk uur en na ItemAdded/ItemRemoved (gebundeld): wezen afstemmen als de module aan staat, 's nachts de
+/// momentopname van huishoudsignalen bijwerken, en altijd de bewaartermijn van kopieën en exports handhaven. Schrijft alleen in de eigen database en <c>backups/</c>.
 /// </summary>
 internal sealed class AanbevelingsOnderhoud(IServiceProvider diensten, RecommendationsModule module, IModuleSwitches schakelaars,
     TimeProvider klok, ILogger<AanbevelingsOnderhoud> log) : BackgroundService
@@ -23,11 +23,24 @@ internal sealed class AanbevelingsOnderhoud(IServiceProvider diensten, Recommend
     // Pas bij gebruik: zo faalt het aanmaken van de achtergrondtaak niet op een ontbrekende serverdienst.
     private AanbevelingsBibliotheek Bron => diensten.GetRequiredService<AanbevelingsBibliotheek>();
 
+    private AanbevelingsProfielen Profielen => diensten.GetRequiredService<AanbevelingsProfielen>();
+
     internal void Ronde()
     {
-        if (schakelaars.IsAan(RecommendationsModule.ModuleSlug))
+        var aan = schakelaars.IsAan(RecommendationsModule.ModuleSlug);
+        if (aan)
         {
             module.Afstemmen(Bron.Index(), klok.GetUtcNow());
+        }
+
+        // B03-034: huishoudsignalen alleen als nachtelijke momentopname; uit = de momentopname verdwijnt.
+        if (!aan || !Profielen.HuishoudenAan)
+        {
+            module.WisHuishouden();
+        }
+        else if (Profielen.NachtAanDeBeurt(klok.GetUtcNow()))
+        {
+            module.ZetHuishouden(Bron.HuishoudKijkgedrag(Profielen.Delers(), CancellationToken.None), klok.GetUtcNow());
         }
 
         module.RuimOp(klok.GetUtcNow(), alles: false);

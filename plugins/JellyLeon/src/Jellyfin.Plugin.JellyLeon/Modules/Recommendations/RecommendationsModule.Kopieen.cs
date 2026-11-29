@@ -16,7 +16,7 @@ internal sealed partial class RecommendationsModule
     private const string ExportVoorvoegsel = "recommendations-export-";
 
     /// <summary>
-    /// Een consistente kopie van de eigen database in <c>backups/</c>, standaard zonder <c>rec_interaction</c>, met een
+    /// Een consistente kopie van de eigen database in <c>backups/</c>, zonder <c>rec_interaction</c> en <c>rec_household</c>, met een
     /// manifest (sha256, aantallen). Bevat geen geheimen: F2 heeft er geen. Herstel: module uit, bestand terugzetten.
     /// </summary>
     internal JsonObject MaakExport(DateTimeOffset nu)
@@ -24,7 +24,7 @@ internal sealed partial class RecommendationsModule
         RuimOp(nu, alles: false);
         var naam = ExportVoorvoegsel + Stempel(nu) + "-" + Guid.NewGuid().ToString("N")[..8] + ".db";
         var pad = Path.Combine(BackupDir, naam);
-        var (sha256, aantallen) = Db.MaakKopieZonder(pad, ["rec_interaction"]);
+        var (sha256, aantallen) = Db.MaakKopieZonder(pad, ["rec_interaction", "rec_household"]);
         var manifest = new JsonObject
         {
             ["created_at"] = Core.Outbox.Outbox.Iso(nu),

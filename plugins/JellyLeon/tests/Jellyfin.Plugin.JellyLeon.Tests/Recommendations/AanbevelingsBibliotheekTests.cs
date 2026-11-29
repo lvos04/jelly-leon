@@ -52,7 +52,7 @@ public sealed class AanbevelingsBibliotheekTests
         var gebruiker = new User("test", "lokaal", "lokaal") { Id = Guid.NewGuid() };
         var map = new CollectionFolder { Id = Guid.NewGuid() };
         var geweigerd = Guid.NewGuid();
-        Movie Film() => new() { Id = Guid.NewGuid(), Genres = ["Drama"], RunTimeTicks = 1000 };
+        Movie Film() => new ProefFilm { Id = Guid.NewGuid(), Genres = ["Drama"], RunTimeTicks = 1000 };
         var bron = Film();
         var keuze = Film();
         var uitgesloten = Film();
@@ -90,4 +90,56 @@ public sealed class AanbevelingsBibliotheekTests
         gegevens.VerifyAll();
         gegevens.VerifyNoOtherCalls();
     }
+
+    // B03-034: het tweede slot. Een item dat de query wel geeft maar dat de vrager niet los mag zien, telt nergens mee.
+    [Fact]
+    public void TweedeSlot_VerborgenItemUitDeQueryGedraagtZichAlsOnbestaand()
+    {
+        var gebruiker = new User("test", "lokaal", "lokaal") { Id = Guid.NewGuid() };
+        var map = new CollectionFolder { Id = Guid.NewGuid() };
+        var zichtbaar = new ProefFilm { Id = Guid.NewGuid(), Genres = ["Drama"], RunTimeTicks = 1000 };
+        var nogEen = new ProefFilm { Id = Guid.NewGuid(), Genres = ["Drama"], RunTimeTicks = 1000 };
+        var verborgen = new ProefFilm { Id = Guid.NewGuid(), Genres = ["Drama"], RunTimeTicks = 1000, Zichtbaar = false };
+        var bibliotheek = new Mock<ILibraryManager>(MockBehavior.Strict);
+        var gegevens = new Mock<IUserDataManager>(MockBehavior.Strict);
+        bibliotheek.Setup(b => b.GetVirtualFolders(false)).Returns([new() { ItemId = map.Id.ToString(), CollectionType = CollectionTypeOptions.movies }]);
+        bibliotheek.Setup(b => b.GetItemById<CollectionFolder>(map.Id, gebruiker)).Returns(map);
+        bibliotheek.Setup(b => b.GetItemList(It.IsAny<InternalItemsQuery>(), false)).Returns([zichtbaar, verborgen, nogEen]);
+        bibliotheek.Setup(b => b.GetPeopleByItems(It.Is<IReadOnlyList<Guid>>(ids => !ids.Contains(verborgen.Id))))
+            .Returns(new Dictionary<Guid, IReadOnlyList<PersonInfo>>());
+        gegevens.Setup(g => g.GetUserDataBatch(It.Is<IReadOnlyList<BaseItem>>(rij => !rij.Contains(verborgen)), gebruiker))
+            .Returns(new Dictionary<Guid, UserItemData>());
+        var adapter = new AanbevelingsBibliotheek(bibliotheek.Object, gegevens.Object, Mock.Of<ITVSeriesManager>(MockBehavior.Strict),
+            TimeProvider.System, () => new AnimeOptions());
+
+        var opname = adapter.Opname(gebruiker, CancellationToken.None);
+
+        Assert.False(opname.IsZichtbaar(verborgen.Id));
+        Assert.True(opname.IsZichtbaar(zichtbaar.Id));
+        Assert.DoesNotContain(verborgen.Id.ToString("N"), opname.Rangschik(100).Select(r => r.Item));
+        Assert.Null(opname.Waarom(verborgen.Id));
+        var vraag = new SimilarItemsQuery { User = gebruiker, Limit = 8 };
+        Assert.Empty(adapter.Similar(verborgen, vraag, CancellationToken.None));
+        Assert.DoesNotContain(verborgen, adapter.Similar(zichtbaar, vraag, CancellationToken.None));
+        Assert.DoesNotContain(verborgen.Id.ToString("N"), opname.Onboarding(100).Titels.Select(t => t.Id));
+    }
+}
+
+/// <summary>Een film met een vaste uitkomst voor het tweede slot (de echte controle leest statische serverdiensten).</summary>
+internal sealed class ProefFilm : Movie
+{
+    public bool Zichtbaar { get; init; } = true;
+
+    /// <summary>Per gebruiker, bijvoorbeeld de leeftijdsgrens van een kinderprofiel.</summary>
+    public Func<User, bool>? Voor { get; init; }
+
+    public override bool IsVisibleStandalone(User user) => Zichtbaar && (Voor?.Invoke(user) ?? true);
+}
+
+/// <summary>Een serie met een vaste uitkomst voor het tweede slot.</summary>
+internal sealed class ProefSerie : Series
+{
+    public bool Zichtbaar { get; init; } = true;
+
+    public override bool IsVisibleStandalone(User user) => Zichtbaar;
 }

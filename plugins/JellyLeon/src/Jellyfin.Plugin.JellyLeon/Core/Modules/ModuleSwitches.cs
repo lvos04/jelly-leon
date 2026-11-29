@@ -118,6 +118,9 @@ internal sealed class PluginModuleSwitches : IModuleSwitches
 
     internal AnimeOptions AnimeInstellingen() => Config?.Recommendations?.Anime ?? new AnimeOptions();
 
+    // Zonder leesbare configuratie blijven de huishoudsignalen uit.
+    internal HouseholdOptions HuishoudInstellingen() => _opslag.Beschikbaar ? Config?.Recommendations?.Household ?? new HouseholdOptions() : new HouseholdOptions();
+
     internal bool SimilarAan() => _opslag.Beschikbaar && Config?.Recommendations is { Enabled: true, Similar.Enabled: true };
 
     public void Zet(string slug, bool aan)

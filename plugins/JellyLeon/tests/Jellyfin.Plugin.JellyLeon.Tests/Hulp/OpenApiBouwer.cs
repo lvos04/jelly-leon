@@ -454,6 +454,88 @@ internal static partial class OpenApiBouwer
           "export": { "$ref": "#/components/schemas/RecExport" }
         }
       },
+      "RecReden": {
+        "type": "object", "additionalProperties": false, "required": ["code", "text_nl", "ref_item_id"],
+        "properties": {
+          "code": { "type": "string", "enum": ["because_watched", "because_favorite", "genre_match", "same_director", "same_actor", "same_collection", "same_studio", "onboarding_choice", "household_popular", "highly_rated", "recently_added", "semantic_match", "exploration"] },
+          "text_nl": { "type": "string", "description": "Noemt nooit een ander profiel of een titel" },
+          "ref_item_id": { "type": "string", "format": "uuid", "nullable": true, "description": "Alleen een item uit de eigen geschiedenis" }
+        }
+      },
+      "RecAanbeveling": {
+        "type": "object", "additionalProperties": false, "required": ["item_id", "item_type", "is_anime", "score", "exploration", "reasons"],
+        "properties": {
+          "item_id": { "type": "string", "format": "uuid" },
+          "item_type": { "type": "string", "enum": ["Movie", "Series"] },
+          "is_anime": { "type": "boolean" },
+          "score": { "type": "number", "minimum": 0, "maximum": 1 },
+          "exploration": { "type": "boolean" },
+          "reasons": { "type": "array", "items": { "$ref": "#/components/schemas/RecReden" } }
+        }
+      },
+      "RecLijst": {
+        "type": "object", "additionalProperties": false, "required": ["items"], "description": "Alleen items binnen de toegang van de aanvrager",
+        "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/RecAanbeveling" } } }
+      },
+      "RecThuis": {
+        "type": "object", "additionalProperties": false, "required": ["generated_at", "user_state", "rows"],
+        "properties": {
+          "generated_at": { "type": "string", "format": "date-time" },
+          "user_state": { "type": "string", "enum": ["cold", "warm"] },
+          "rows": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["row_id", "kind", "title_nl", "seed_item_id", "items"],
+            "properties": {
+              "row_id": { "type": "string" },
+              "kind": { "type": "string", "enum": ["for_you"] },
+              "title_nl": { "type": "string" },
+              "seed_item_id": { "type": "string", "format": "uuid", "nullable": true },
+              "items": { "type": "array", "items": { "$ref": "#/components/schemas/RecAanbeveling" } }
+            } } }
+        }
+      },
+      "RecWaarom": {
+        "type": "object", "additionalProperties": false, "required": ["item_id", "reasons", "excluded", "excluded_reason"],
+        "properties": {
+          "item_id": { "type": "string", "format": "uuid" },
+          "reasons": { "type": "array", "items": { "$ref": "#/components/schemas/RecReden" } },
+          "excluded": { "type": "boolean" },
+          "excluded_reason": { "type": "string", "enum": ["not_eligible"], "nullable": true }
+        }
+      },
+      "RecKandidaten": {
+        "type": "object", "additionalProperties": false, "required": ["genres", "items"],
+        "properties": {
+          "genres": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["name_nl", "count"], "properties": { "name_nl": { "type": "string" }, "count": { "type": "integer", "minimum": 1 } } } },
+          "items": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["item_id", "item_type"], "properties": { "item_id": { "type": "string", "format": "uuid" }, "item_type": { "type": "string", "enum": ["Movie", "Series"] } } } }
+        }
+      },
+      "RecProfielKeuzes": {
+        "type": "object", "additionalProperties": false, "required": ["household_share_mine", "household_use_others", "evaluation_opt_out", "locked_fields"],
+        "description": "Voor een kinderprofiel vast: household_* false, evaluation_opt_out true, alles vergrendeld",
+        "properties": {
+          "household_share_mine": { "type": "boolean" },
+          "household_use_others": { "type": "boolean" },
+          "evaluation_opt_out": { "type": "boolean" },
+          "locked_fields": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "RecProfielKeuzesVerzoek": {
+        "type": "object", "additionalProperties": false, "description": "userId/user_id worden genegeerd: het profiel komt altijd uit de sessie",
+        "properties": {
+          "household_share_mine": { "type": "boolean" },
+          "household_use_others": { "type": "boolean" },
+          "evaluation_opt_out": { "type": "boolean" },
+          "userId": { "description": "Wordt genegeerd" },
+          "user_id": { "description": "Wordt genegeerd" }
+        }
+      },
+      "RecVergrendelVerzoek": {
+        "type": "object", "additionalProperties": false, "description": "Alleen op uit vergrendelen; zonder locked_fields blijven de vergrendelingen staan; true geeft 403 consent_required_from_user",
+        "properties": {
+          "locked_fields": { "type": "array", "items": { "type": "string", "enum": ["household_share_mine", "household_use_others"] } },
+          "household_share_mine": { "type": "boolean" },
+          "household_use_others": { "type": "boolean" }
+        }
+      },
       "ModuleAantallen": {
         "type": "object", "additionalProperties": { "type": "integer", "format": "int64", "minimum": 0 },
         "description": "Aantal rijen per eigen moduletabel, inclusief instellingen."
@@ -806,7 +888,8 @@ internal static partial class OpenApiBouwer
             codes.UnionWith([400, 409, 422]);
         }
 
-        if (route.HeeftBody || route.Id is "connector.items" or "connector.events" or "watch.groups" or "segments.item" or "segments.orphans" or "segments.export")
+        if (route.HeeftBody || route.Id is "connector.items" or "connector.events" or "watch.groups" or "segments.item" or "segments.orphans" or "segments.export"
+            or "recommendations.home" or "recommendations.similar" or "recommendations.onboarding.candidates")
         {
             codes.Add(422);
         }
@@ -858,6 +941,11 @@ internal static partial class OpenApiBouwer
         {
             parameters.Add(Parameter("cursor", "query", false, "string", "De next_cursor van de vorige pagina"));
             parameters.Add(Parameter("limit", "query", false, "integer", "1 tot 200"));
+        }
+
+        if (route.Id is "recommendations.home" or "recommendations.similar" or "recommendations.onboarding.candidates")
+        {
+            parameters.Add(Parameter("limit", "query", false, "integer", "1 tot 50"));
         }
 
         if (route.WisModule is not null)
