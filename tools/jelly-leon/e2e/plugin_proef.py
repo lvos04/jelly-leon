@@ -56,6 +56,8 @@ sys.path.insert(0, str(E2E))
 import proef_lib as pl  # noqa: E402
 import watch_contract  # noqa: E402
 from b03h.jfapi import Http, wacht_klaar  # noqa: E402
+from bestandspas_meting import MEDIA_EXT  # noqa: E402
+from bestandspas_meting import PYTHON as WERKER_PYTHON  # noqa: E402
 from hub_sim import HubSim, Sleutel, vingerafdruk  # noqa: E402
 from upgrade_proef import FILM_REL, FILMS, GUEST_PREFS, maak_sporenfilm  # noqa: E402
 
@@ -64,6 +66,27 @@ OPENAPI = REPO / "docs" / "openapi" / "jelly-leon-plugin.openapi.json"
 PLUGIN_ID = "6a0c5f2e3b9d4c719e0a4f1d2b8c7e51"
 PLUGIN_DLL = "Jellyfin.Plugin.JellyLeon.dll"
 VERWACHTE_MODULES = ("devices", "quality", "recommendations", "segments", "watch")
+# Modules met de gedeelde instellingenroute (ModuleBasis): daarop meet de foutcatalogus (ADR-0030).
+CATALOGUS_MODULES = ("devices", "quality", "recommendations")
+# Per module een route die alleen antwoordt (200) als die module aan staat, anders 404.
+PEILROUTE = {"devices": "/media/v1/devices/status", "quality": "/media/v1/quality/status",
+             "recommendations": "/media/v1/recommendations/status", "segments": "/media/v1/segments/status",
+             "watch": "/media/v1/watch/capabilities"}
+# Eén bestandspas per mediabestand via de berichtafhandeling van de werker (dezelfde als op de socket).
+BESTANDSPAS = r'''
+import json, os, sys
+from pathlib import Path
+from jl_werker import bewaking
+os.makedirs("/cache/jelly-leon", 0o700, exist_ok=True)
+taken = bewaking.Taken()
+uit = []
+for pad in sorted(p for p in Path("/media").rglob("*") if p.is_file() and p.suffix.lower() in set(json.loads(sys.argv[1]))):
+    a = bewaking.antwoord({"taak": "bestandspas", "bron": str(pad), "afnemer": "F3"}, taken)
+    k = a.get("klaar") or {}
+    uit.append({"klaar": "klaar" in a, "uit_cache": k.get("uit_cache"), "gelezen_bytes": (k.get("gelezen_bytes") or {}).get("totaal"),
+                "grootte": pad.stat().st_size, "fout": a.get("fout"), "reden": a.get("reden")})
+print(json.dumps(uit))
+'''
 MUZIEK = "/media/muziek"
 BEHEER, KIJKER, WEG = "jl-proef-beheer", "Kijker-Zeldzaam-7391", "Weg-Zeldzaam-5527"
 TOESTEL_BEHEER, TOESTEL_WEG = "Beheertoestel-Zeldzaam-4418", "Toestel-Zeldzaam-8846"
@@ -145,6 +168,7 @@ class Server:
         self.naam, self.image, self.map, self.media, self.geheugen = naam, image, map_, media, geheugen
         self.appgebruiker = appgebruiker or f"{os.getuid()}:{os.getgid()}"
         self.media_schrijfbaar = False
+        self.koppelingen: list[str] = []
         self.container_id = ""
         self.url = ""
         self.log = ""
@@ -160,7 +184,8 @@ class Server:
             "create", "--name", self.naam, "--user", self.appgebruiker, "--cap-drop", "ALL",
             "--security-opt", "no-new-privileges", "--memory", self.geheugen, "--cpus", "2", "-e", "TZ=UTC",
             "-p", f"{IPv4Address(INADDR_LOOPBACK)}::8096", "-v", f"{self.config}:/config", "-v", f"{self.map / 'cache'}:/cache",
-            "-v", f"{self.media}:/media:{'rw' if self.media_schrijfbaar else 'ro'}", self.image).stdout.strip()
+            "-v", f"{self.media}:/media:{'rw' if self.media_schrijfbaar else 'ro'}",
+            *[x for k in self.koppelingen for x in ("-v", k)], self.image).stdout.strip()
         docker("start", self.container_id)
         adres = docker("port", self.container_id, "8096/tcp").stdout.strip()
         self.url = f"http://{adres}"
@@ -487,7 +512,10 @@ class Plugin:
         self.v.test("JLT-64", f"modules staan uit ({moment})", standen == verwacht, f"{standen}")
         self._laatste = ("GET", "/media/v1/watch/capabilities")
         self.fout("JLT-64", f"Watch Together uit ({moment})", self.sessie_vraag(self.beheer, *self._laatste), 404, "not_found")
-        for slug in ("devices", "quality"):
+        self._laatste = ("GET", PEILROUTE["segments"])
+        self.fout("JLT-64", f"module segments uit → GET {PEILROUTE['segments']} is weg ({moment})",
+                  self.sessie_vraag(self.beheer, *self._laatste), 404, "not_found")
+        for slug in CATALOGUS_MODULES:
             for pad in (f"/media/v1/{slug}/status", f"/media/v1/{slug}/settings"):
                 self._laatste = ("GET", pad)
                 antwoord = self.sessie_vraag(self.beheer, "GET", pad)
@@ -600,6 +628,13 @@ class Plugin:
         ]
         for naam, token, status, code, reden in gevallen:
             self.fout("JLT-68", f"Hub: {naam}", self.hub_vraag(*d, token), status, code, reden)
+        # Rol kind krijgt op elke connectorroute 403, ook op de routes die verder nog 501 of 422 zouden geven.
+        for methode, pad in sorted(r for r in pl.routes(self.doc, PREFIXEN) if r[1].startswith("/connector/v1/")):
+            self._laatste = (methode, pad)
+            self.fout("JLT-68", f"Hub: rol kind op {methode} {pad} → 403",
+                      self.hub_vraag(methode, pad.replace("{id}", "abc"), hub.token(rollen=["kind"]),
+                                     body={} if methode in ("POST", "PUT") else None), 403, "forbidden", "role_kind")
+        self._laatste = d
         # Een tweede mutatie met dezelfde jti is een herhaling; de eerste krijgt het eerlijke 501.
         token = hub.token()
         for route in ("propose", "apply", "rollback"):
@@ -707,9 +742,7 @@ class Plugin:
     def _code(antwoord: tuple[int, Any, Any]) -> tuple[int, str]:
         return antwoord[0], antwoord[1].get("code", "") if isinstance(antwoord[1], dict) else ""
 
-    def foutcatalogus(self) -> None:
-        """Dezelfde situatie geeft in elke module dezelfde status en code (één catalogus, ADR-0030)."""
-        verwacht = {
+    CATALOGUS = {
             "zonder aanmelding": (401, "unauthorized"), "gewone kijker": (403, "forbidden"),
             "zonder Idempotency-Key": (400, "idempotency_key_required"), "ongeldige Idempotency-Key": (400, "idempotency_key_invalid"),
             "zonder If-Match": (428, "precondition_required"), "oude If-Match": (412, "precondition_failed"),
@@ -718,13 +751,31 @@ class Plugin:
             "geslaagd": (200, ""), "herhaling zelfde sleutel en body": (200, ""),
             "zelfde sleutel, andere body": (422, "idempotency_key_reused"), "module uit → GET status": (404, "not_found"),
         }
-        for slug in ("devices", "quality"):
+
+    def foutcatalogus(self) -> None:
+        """Dezelfde situatie geeft in elke module dezelfde status en code (één catalogus, ADR-0030)."""
+        _, inhoud, _ = self.sessie_vraag(self.beheer, "GET", "/media/v1/modules")
+        tijdelijk = [m["slug"] for m in inhoud.get("items", []) if m["slug"] in CATALOGUS_MODULES and not m["enabled"]]
+        try:
+            for slug in tijdelijk:
+                self.schakel(slug, True)
+            self._foutcatalogus_meten()
+        finally:
+            for slug in tijdelijk:
+                self.schakel(slug, False)
+        for naam, per_module in sorted(self.catalogus.items()):
+            gelijk = len(set(per_module.values())) == 1 and set(per_module) == set(CATALOGUS_MODULES)
+            self.v.test("JLT-68", f"foutcatalogus: {naam}", gelijk and per_module["devices"] == self.CATALOGUS[naam],
+                        f"{per_module} (verwacht {self.CATALOGUS[naam]})")
+
+    def _foutcatalogus_meten(self) -> None:
+        for slug in CATALOGUS_MODULES:
             pad = f"/media/v1/{slug}/settings"
             status, inhoud, kop = self.sessie_vraag(self.beheer, "GET", pad)
             etag = kop.get("etag", "")
             self.v.test("JLT-68", f"{slug}: instellingen leesbaar met ETag", status == 200 and bool(etag) and pl.valideer(
                 inhoud, pl.antwoordschema(self.doc, "GET", pad, 200) or {}, self.doc) == [], f"HTTP {status}, ETag {etag}")
-            nieuw = {"bewaar_dagen": 14 if slug == "devices" else 60}
+            nieuw = {"bewaar_dagen": {"devices": 14, "quality": 60}.get(slug, 45)}
 
             def k(**extra: str) -> dict[str, str]:
                 return {"Idempotency-Key": str(uuid.uuid4()), "If-Match": etag, **extra}  # noqa: B023 - direct gebruikt
@@ -755,10 +806,6 @@ class Plugin:
             self.v.test("JLT-68", f"{slug}: alleen de geslaagde wijziging is doorgevoerd", inhoud == nieuw, f"{inhoud}")
             self.schema("JLT-68", f"{slug}: status volgt het schema", "GET", f"/media/v1/{slug}/status",
                         (*self.sessie_vraag(self.beheer, "GET", f"/media/v1/{slug}/status")[:2], b""))
-        for naam, per_module in sorted(self.catalogus.items()):
-            gelijk = len(set(per_module.values())) == 1 and set(per_module) == {"devices", "quality"}
-            self.v.test("JLT-68", f"foutcatalogus: {naam}", gelijk and per_module["devices"] == verwacht[naam],
-                        f"{per_module} (verwacht {verwacht[naam]})")
 
     def connector(self, verboden: dict[str, str]) -> None:
         hub = self.hub
@@ -923,8 +970,9 @@ def geheimen_scan(v: Verslag, b: Server, plugin: Plugin, zouten: dict[str, bytes
            xml.exists() and not in_xml and not in_api,
            f"XML {xml.stat().st_size if xml.exists() else 0} bytes; in XML: {in_xml}; via de API: {in_api}")
     treffers = {naam for naam, inhoud in exports.items() if any(waarde in inhoud for waarde in byte_naalden.values())}
-    verwacht = {"bundel-" + slug for slug in VERWACHTE_MODULES} | {"archief-devices", "archief-quality", "segmentgegevens"}
-    v.test("JLT-65", "alle modulebundels, beheerarchieven en segmentgegevens zonder een van de testgeheimen",
+    verwacht = {"bundel-" + slug for slug in VERWACHTE_MODULES} | {"archief-" + slug for slug in CATALOGUS_MODULES} \
+        | {"backup-recommendations", "segmentgegevens"}
+    v.test("JLT-65", "alle modulebundels, beheerarchieven, back-ups en segmentgegevens zonder een van de testgeheimen",
            set(exports) == verwacht and set(zouten) == {"kernzout", "watchzout"} and not treffers,
            f"{len(exports)} exports, {len(byte_naalden)} waardevormen, {len(treffers)} exports met een treffer")
     buiten = pl.ruwe_treffers(b.config / "data" / "jelly-leon", byte_naalden, overslaan=("secrets/",))
@@ -935,6 +983,94 @@ def geheimen_scan(v: Verslag, b: Server, plugin: Plugin, zouten: dict[str, bytes
     eigenaar = bool(modi) and all(p.stat().st_uid == 568 for p in [map_, *map_.iterdir()])
     v.test("JLT-65", "geheimenmap en bestanden van 568 met 0700 en 0600", goed and eigenaar, f"{ {n: oct(m) for n, m in modi.items()} }")
     return {"upstream_logt_zelf": [{"soort": k[0], "logcategorie": k[1], "sjabloon": k[2], "aantal": n} for k, n in sorted(upstream.items())]}
+
+
+def containerwijzigingen(server: Server) -> set[str]:
+    """`docker diff` van de container, met cijfers genormaliseerd (proces-ID's in /tmp-namen)."""
+    return {re.sub(r"\d+", "#", r.strip()) for r in docker("diff", server.container_id).stdout.splitlines() if r.strip()}
+
+
+def nieuw_buiten(voor: dict[str, str], na: dict[str, str], toegestaan: str) -> list[str]:
+    """Paden die tussen twee momentopnamen erbij kwamen of veranderden en niet onder `toegestaan` vallen."""
+    return sorted(p for p, h in na.items() if voor.get(p) != h and not p.startswith(toegestaan))
+
+
+def werker_bestandspas(v: Verslag, server: Server) -> dict[str, Any]:
+    """B03-018: een bestandspas per mediabestand via de werker; hij schrijft alleen in /cache/jelly-leon en /config/data/jelly-leon."""
+    if docker("exec", server.container_id, "test", "-x", WERKER_PYTHON, check=False).returncode != 0:
+        return {"uitgevoerd": False, "reden": "image zonder werker (stock met losse DLL)"}
+    laag_voor, cache_voor, config_voor = containerwijzigingen(server), pl.boom(server.map / "cache"), pl.boom(server.config)
+    uit = docker("exec", server.container_id, WERKER_PYTHON, "-IB", "-c", BESTANDSPAS, json.dumps(sorted(MEDIA_EXT)),
+                 check=False, timeout=1800)
+    try:
+        passen = json.loads(uit.stdout.strip().splitlines()[-1]) if uit.returncode == 0 else []
+    except (ValueError, IndexError):
+        passen = []
+    # Niet vacuüm: elke pas las echt bytes (geen cachetreffer) en er waren minstens de film en het nummer.
+    echt = len(passen) >= 2 and all(p["klaar"] and p["uit_cache"] is False and (p["gelezen_bytes"] or 0) > 0 for p in passen)
+    v.test("JLT-65", "werker: bestandspas over elk mediabestand gelezen", echt,
+           f"exit {uit.returncode}, {len(passen)} bestanden; {[(p['klaar'], p['uit_cache'], p['gelezen_bytes'], p['fout']) for p in passen]}")
+    laag = sorted(containerwijzigingen(server) - laag_voor)
+    cache = nieuw_buiten(cache_voor, pl.boom(server.map / "cache"), "jelly-leon/")
+    config = nieuw_buiten(config_voor, pl.boom(server.config), "data/jelly-leon/")
+    v.test("JLT-65", "werker laat niets achter buiten /cache/jelly-leon en /config/data/jelly-leon",
+           echt and not laag and not cache and not config,
+           f"containerlaag erbij: {laag[:6]}; cache buiten jelly-leon/: {cache[:6]}; config buiten data/jelly-leon/: {config[:6]}")
+    return {"uitgevoerd": True, "bestanden": len(passen), "gelezen_bytes": sum(p["gelezen_bytes"] or 0 for p in passen)}
+
+
+def mg_ruwe_antwoorden(merk: dict[str, str]) -> dict[str, Any]:
+    """Ruwe MediaGuard-antwoorden: de witte-lijstvelden plus unieke merktekens in velden die de client niet mag overnemen."""
+    lanes = [{"lane": "cpu", "running": 0, "slots": 1, "paused": False, "owner": merk["lane"]},
+             {"lane": "gpu", "running": 0, "slots": 1, "paused": False}]
+    return {"auth.me": {"role": "viewer", "username": merk["gebruiker"], "email": merk["email"]},
+            "app.status": {"encoder": {"reachable": True, "lanes": lanes, "api_key": merk["sleutel"]},
+                           "jobs": [{"path": f"/media/{merk['pad']}.mkv", "user": merk["taakgebruiker"]}]},
+            "mediaserver.status": {"kind": "jellyfin", "connected": True, "hold": {"active": False, "reason": merk["reden"]},
+                                   "sessions": [{"user": merk["sessie"], "title": merk["titel"]}]}}
+
+
+def mediaguard_run(v: Verslag, args: argparse.Namespace, bron: Path, werk: Path, media: Path, wachtwoord: str,
+                   servers: list[Server]) -> dict[str, Any]:
+    """JLT-65 run E: de echte viewerclient leest de MediaGuard-simulator; geen ruw antwoordveld buiten de witte lijst lekt."""
+    e = Server(f"{werk.name}-e", args.image, werk / "e", media)
+    shutil.copytree(bron, e.map, symlinks=True)
+    doel = e.config / "plugins" / "JellyLeon_0.1.0.0"
+    doel.mkdir(parents=True, exist_ok=True)
+    if args.plugin_map is not None:
+        shutil.copy2(args.plugin_map / PLUGIN_DLL, doel / PLUGIN_DLL)
+    shutil.copy2(args.mediaguard_dll, doel / args.mediaguard_dll.name)
+    merk = {n: f"mg{uuid.uuid4().hex}" for n in ("lane", "gebruiker", "email", "sleutel", "pad", "taakgebruiker", "reden", "sessie", "titel")}
+    proefmap = werk / "e-proef"
+    (proefmap / "mediaguard").mkdir(parents=True)
+    for route, antwoord in mg_ruwe_antwoorden(merk).items():
+        (proefmap / "mediaguard" / f"{route}.json").write_text(json.dumps(antwoord), encoding="utf-8")
+    e.koppelingen.append(f"{proefmap}:/jl-belastingproef:ro")
+    servers.append(e)
+    e.start()
+    beheer = Sessie(e, BEHEER, wachtwoord, TOESTEL_BEHEER, "jl-proef-beheer")
+    v.geheim("sessietoken:e-beheer", beheer.token)
+    for slug in VERWACHTE_MODULES:
+        _, _, kop = beheer.http.ruw("GET", "/media/v1/modules")
+        beheer.http.doe("PUT", f"/media/v1/modules/{slug}", body={"enabled": True},
+                        headers={"Idempotency-Key": str(uuid.uuid4()), "If-Match": {k.lower(): w for k, w in kop.items()}.get("etag", "")})
+    einde, planner = time.monotonic() + 90, {}
+    while time.monotonic() < einde and planner.get("mediaguard") != "ok":
+        planner = beheer.http.doe("GET", "/media/v1/planner")
+        time.sleep(2)
+    v.test("JLT-65", "MediaGuard-simulator: de viewerclient leest de antwoorden (planner mediaguard ok)",
+           planner.get("mediaguard") == "ok", f"mediaguard {planner.get('mediaguard')}")
+    uitvoer = [planner, beheer.http.doe("GET", "/media/v1/segments/status")]
+    e.stop()
+    naalden = {n: w.encode() for n, w in merk.items()}
+    tekst = (e.logtekst() + json.dumps(uitvoer)).encode("utf-8", "surrogateescape")
+    in_tekst = sorted(n for n, w in naalden.items() if w in tekst)
+    in_map = pl.ruwe_treffers(e.map, naalden)
+    v.test("JLT-65", "MediaGuard: geen ruw antwoordveld buiten de witte lijst in logs, plugindata, cache of API-uitvoer",
+           planner.get("mediaguard") == "ok" and not in_tekst and not in_map and len(e.logtekst().splitlines()) > 20,
+           f"{len(naalden)} merktekens in velden buiten de witte lijst; in logs/API: {in_tekst}; in datamap/cache: {sorted(in_map)}")
+    return {"uitgevoerd": True, "proef_dll_sha256": hashlib.sha256(args.mediaguard_dll.read_bytes()).hexdigest(),
+            "merktekens": len(naalden)}
 
 
 def corpus(media: Path) -> dict[str, tuple[str, int, int]]:
@@ -1010,6 +1146,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--plugin-map", type=Path, default=None, help="map met de gebouwde plugin-DLL; weglaten als de image hem meelevert")
     parser.add_argument("--openapi-bestand", type=Path, default=OPENAPI,
                         help="plugincontract van de geteste bronrevisie (standaard: het bestand in deze checkout)")
+    parser.add_argument("--mediaguard-dll", type=Path, default=None,
+                        help="proefassembly met de MediaGuard-simulator (Belastingproef); voegt run E toe")
     parser.add_argument("--werkmap", default=None, help="map met minstens 2 GiB vrij (geen tmpfs)")
     parser.add_argument("--rapport", type=Path)
     parser.add_argument("--alleen-hub", action="store_true", help="alleen JL4 op één lokale wegwerpserver, inclusief herstart en rotatie")
@@ -1018,6 +1156,9 @@ def main(argv: list[str] | None = None) -> int:
     stock = args.stock_image or args.image
     if args.plugin_map is not None and not (args.plugin_map / PLUGIN_DLL).is_file():
         print(f"[FOUT] {args.plugin_map / PLUGIN_DLL} bestaat niet", file=sys.stderr)
+        return 2
+    if args.mediaguard_dll is not None and not args.mediaguard_dll.is_file():
+        print(f"[FOUT] {args.mediaguard_dll} bestaat niet", file=sys.stderr)
         return 2
     openapi_bytes = args.openapi_bestand.read_bytes()
     if args.alleen_segmenten:
@@ -1035,6 +1176,8 @@ def main(argv: list[str] | None = None) -> int:
     ww_weg = v.geheim("wachtwoord:tijdelijk", uuid.uuid4().hex)
     servers: list[Server] = []
     info: dict[str, Any] = {}
+    werker: dict[str, Any] = {"uitgevoerd": False, "reden": "run B niet bereikt"}
+    mediaguard: dict[str, Any] = {"uitgevoerd": False, "reden": "zonder --mediaguard-dll"}
     db_rapport: dict[str, Any] = {}
     log_rapport: dict[str, Any] = {}
     stock_log: dict[tuple[str, str, str], int] = {}
@@ -1086,8 +1229,11 @@ def main(argv: list[str] | None = None) -> int:
             meet_kijkgegevens(v, kijker, film, f"{naam} voor")
             watch_stock.append(watch_contract.groepsopname(beheer.http))
             meet(s, f"{naam}-voor")
-            for slug in ("devices", "quality"):
+            for slug in (*VERWACHTE_MODULES, "alle"):
                 meet(s, f"{naam}-{slug}")
+                if slug != "alle":
+                    # Run B meet ook na het uitzetten; elke meting is een aanmelding (ActivityLogs) en moet hier ook gebeuren.
+                    meet(s, f"{naam}-{slug}-uit")
             v.geheim(f"sessietoken:{naam}-tijdelijk", afspelen_en_verwijderen(s, beheer, audio, ww_weg))
             meet_kijkgegevens(v, kijker, film, f"{naam} na")
             meet(s, f"{naam}-na")
@@ -1146,15 +1292,22 @@ def main(argv: list[str] | None = None) -> int:
         vergelijk_opnames(v, "plugin geladen, modules uit", opnames["a1-voor"], opnames["a2-voor"], opnames["b-voor"])
         plugin.pin()
         plugin.hub_weigeringen()
-        for slug, ander in (("devices", "quality"), ("quality", "devices")):
-            plugin.schakel(slug, True)
-            status_aan, _, _ = plugin.sessie_vraag(beheer, "GET", f"/media/v1/{slug}/status")
-            status_uit, fout, _ = plugin.sessie_vraag(beheer, "GET", f"/media/v1/{ander}/status")
-            v.test("JLT-64", f"alleen module {slug} actief", status_aan == 200 and status_uit == 404 and fout.get("code") == "not_found",
-                   f"{slug} HTTP {status_aan}, {ander} HTTP {status_uit}")
+        # JLT-64 per module: aan (alleen die module), daarna weer uit, en tot slot alle modules tegelijk aan.
+        for slug in (*VERWACHTE_MODULES, "alle"):
+            aan = VERWACHTE_MODULES if slug == "alle" else (slug,)
+            for m in aan:
+                plugin.schakel(m, True)
+            peil = {m: plugin.sessie_vraag(beheer, "GET", PEILROUTE[m])[0] for m in VERWACHTE_MODULES}
+            v.test("JLT-64", f"alleen {'alle modules' if slug == 'alle' else 'module ' + slug} actief",
+                   peil == {m: 200 if m in aan else 404 for m in VERWACHTE_MODULES}, f"{peil}")
             meet(b, f"b-{slug}")
-            vergelijk_opnames(v, f"alleen {slug} aan", opnames[f"a1-{slug}"], opnames[f"a2-{slug}"], opnames[f"b-{slug}"])
-            plugin.schakel(slug, False)
+            vergelijk_opnames(v, f"{slug} aan", opnames[f"a1-{slug}"], opnames[f"a2-{slug}"], opnames[f"b-{slug}"])
+            for m in aan:
+                plugin.schakel(m, False)
+            if slug != "alle":
+                meet(b, f"b-{slug}-uit")
+                vergelijk_opnames(v, f"{slug} weer uit", opnames[f"a1-{slug}-uit"], opnames[f"a2-{slug}-uit"],
+                                 opnames[f"b-{slug}-uit"])
         plugin.modules_aan()
         # Een uniek leesbaar proefgeheim vangt ook een generieke dump van de geheimenmap.
         proefgeheim = v.geheim("geheimenmap:proef", uuid.uuid4().hex)
@@ -1227,7 +1380,7 @@ def main(argv: list[str] | None = None) -> int:
                 plugin.schakel(slug, True)
             basis = f"/media/v1/modules/{slug}"
             routes = [("bundel", basis + "/export")]
-            if slug in ("devices", "quality"):
+            if slug in CATALOGUS_MODULES:
                 routes.append(("archief", f"/media/v1/{slug}/export"))
             for soort, pad in routes:
                 status, inhoud, _ = beheer.http.ruw("GET", pad)
@@ -1247,6 +1400,20 @@ def main(argv: list[str] | None = None) -> int:
                     status, _, _ = plugin.sessie_vraag(beheer, "POST", basis + "/import/apply", {"preview_hash": bevestigd},
                                                         {"Idempotency-Key": str(uuid.uuid4())})
                     v.test("JLT-68", f"bevestiging {slug} verwacht HTTP {verwacht}", status == verwacht, f"HTTP {status}")
+            if slug == "recommendations":
+                plugin._laatste = ("POST", "/media/v1/recommendations/admin/backup")
+                antwoord = plugin.sessie_vraag(beheer, *plugin._laatste, None, {"Idempotency-Key": str(uuid.uuid4())})
+                plugin.schema("JLT-65", "back-up van recommendations volgt het schema", *plugin._laatste, (*antwoord[:2], b""))
+                manifest = antwoord[1] if isinstance(antwoord[1], dict) else {}
+                kopie = sorted(data.rglob(str(manifest.get("file", "-")))) if manifest.get("file") else []
+                inhoud = kopie[0].read_bytes() if len(kopie) == 1 else b""
+                geldig = bool(inhoud) and hashlib.sha256(inhoud).hexdigest() == str(manifest.get("sha256", "")).lower() \
+                    and manifest.get("include_interactions") is False
+                v.test("JLT-65", "back-up van recommendations na UserDeleted: bestand klopt met het manifest, zonder account-ID", geldig and
+                       not any(waarde in inhoud for waarde in gemeten["naalden"].values()),
+                       f"{[p.relative_to(data).as_posix() for p in kopie]}, {len(inhoud)} bytes")
+                if geldig:
+                    exports["backup-recommendations"] = inhoud
             if slug == "segments":
                 status, inhoud, _ = beheer.http.ruw("GET", "/media/v1/segments/export")
                 gegevens = _json(inhoud)
@@ -1271,6 +1438,7 @@ def main(argv: list[str] | None = None) -> int:
         plugin._laatste = ("GET", "/connector/v1/discover")
         plugin.fout("JLT-68", "na het verwijderen van de pin weigert de connector weer",
                     plugin.hub_vraag("GET", "/connector/v1/discover", plugin.hub.token()), 401, "unauthorized", "not_linked")
+        werker = werker_bestandspas(v, b)
         b.stop()
         print("[INFO] run B klaar", flush=True)
 
@@ -1305,6 +1473,8 @@ def main(argv: list[str] | None = None) -> int:
             d.stop()
             v.test("JLT-65", "plugin verwijderd: de plugindata blijft onaangeroerd staan (nooit automatisch wissen)",
                    pl.boom(d.config / "data" / "jelly-leon") == data_voor and len(data_voor) > 0, f"{len(data_voor)} bestanden")
+        if args.mediaguard_dll is not None:
+            mediaguard = mediaguard_run(v, args, zaaier.map, werk, media, ww[BEHEER], servers)
     except (RuntimeError, subprocess.SubprocessError, OSError, KeyError, ValueError) as fout:
         v.test("opzet", "de proef liep vast", False, f"{type(fout).__name__}: {str(fout)[:400]}")
     finally:
@@ -1327,7 +1497,7 @@ def main(argv: list[str] | None = None) -> int:
             "plugin": "los gebouwde DLL" if args.plugin_map is not None else "meegeleverd in de image",
             "server": {"versie": info.get("Version"), "product": info.get("ProductName")},
             "tijd": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"), "geslaagd": geslaagd, "per_test": per_jlt,
-            "tests": v.regels, "databases": db_rapport, "logs": log_rapport,
+            "tests": v.regels, "databases": db_rapport, "logs": log_rapport, "werker": werker, "mediaguard_simulator": mediaguard,
             "soort": "Sim-getest (lokale wegwerpcontainers, Hub-simulator; geen echte Hub, NAS of clients)",
         }, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"RESULTAAT: {'GESLAAGD' if geslaagd else 'MISLUKT'} {per_jlt}")

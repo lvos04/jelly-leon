@@ -194,7 +194,8 @@ def test_lekcontrole_herkent_de_waarde_in_log_xml_configuratie_en_export(tmp_pat
     xml.write_text(marker)
     server = Mock(config=tmp_path)
     server.logtekst.return_value = ("meetregel\n" * 21) + base64.b64encode(zouten["watchzout"]).decode()
-    namen = {"bundel-" + slug for slug in pp.VERWACHTE_MODULES} | {"archief-devices", "archief-quality", "segmentgegevens"}
+    namen = {"bundel-" + slug for slug in pp.VERWACHTE_MODULES} | {"archief-" + slug for slug in pp.CATALOGUS_MODULES} \
+        | {"backup-recommendations", "segmentgegevens"}
     exports = dict.fromkeys(namen, b"{}")
     controle = pp.Verslag()
     pp.geheimen_scan(controle, server, Mock(tokens=[]), zouten, "", exports, {})

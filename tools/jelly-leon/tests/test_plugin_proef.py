@@ -154,3 +154,91 @@ def test_extra_bestand_buiten_plugindata_keurt_proef_af(servers: list[proef.Serv
     proef.vergelijk_bomen(verslag, *servers)
     assert not verslag.geslaagd
     assert any("toegestane plekken" in r["test"] and not r["geslaagd"] for r in verslag.regels)
+
+
+def test_nieuw_buiten_meldt_alleen_wijzigingen_buiten_de_toegestane_map() -> None:
+    voor = {"jelly-leon/a": "1", "images/x": "1"}
+    na = {"jelly-leon/a": "2", "jelly-leon/b": "1", "images/x": "1", "images/y": "1", "transcodes/z": "1"}
+    assert proef.nieuw_buiten(voor, na, "jelly-leon/") == ["images/y", "transcodes/z"]
+    assert proef.nieuw_buiten(voor, {**voor, "images/x": "2"}, "jelly-leon/") == ["images/x"]
+
+
+class _Werker:
+    """Nagebootste `docker exec`/`docker diff` voor de werkerproef, zonder container."""
+
+    def __init__(self, server: proef.Server, passen: list[dict], laag_na: str = "", schrijf: str = "") -> None:
+        self.server, self.passen, self.laag_na, self.schrijf = server, passen, laag_na, schrijf
+        self.laag = "C /tmp\nA /tmp/clr-debug-pipe-12-in\n"
+
+    def __call__(self, *args: str, check: bool = True, timeout: int = 600):
+        from subprocess import CompletedProcess
+        if args[0] == "diff":
+            return CompletedProcess(args, 0, self.laag, "")
+        if "test" in args:
+            return CompletedProcess(args, 0 if self.passen is not None else 1, "", "")
+        if self.schrijf:
+            (self.server.map / self.schrijf).parent.mkdir(parents=True, exist_ok=True)
+            (self.server.map / self.schrijf).write_bytes(b"x")
+        self.laag += self.laag_na
+        return CompletedProcess(args, 0, json.dumps(self.passen) + "\n", "")
+
+
+@pytest.fixture
+def werkserver(tmp_path: Path) -> proef.Server:
+    server = proef.Server("proef-b", "proef", tmp_path / "b", tmp_path / "media")
+    (server.map / "cache").mkdir(parents=True)
+    server.config.mkdir()
+    server.container_id = "proef"
+    return server
+
+
+GOEDE_PAS = {"klaar": True, "uit_cache": False, "gelezen_bytes": 1000, "grootte": 1000, "fout": None, "reden": None}
+
+
+@pytest.mark.parametrize(("passen", "laag_na", "schrijf", "goed"), [
+    ([GOEDE_PAS, GOEDE_PAS], "", "cache/jelly-leon/bestandspas/a.json", True),
+    ([GOEDE_PAS, GOEDE_PAS], "A /tmp/ffmpeg-4411.log\n", "", False),
+    ([GOEDE_PAS, GOEDE_PAS], "", "cache/transcodes/a.ts", False),
+    ([GOEDE_PAS, GOEDE_PAS], "", "config/data/elders.json", False),
+    ([GOEDE_PAS, {**GOEDE_PAS, "uit_cache": True}], "", "", False),
+    ([GOEDE_PAS], "", "", False),
+])
+def test_werker_bestandspas_eist_echte_passen_en_niets_buiten_de_eigen_mappen(
+        monkeypatch, werkserver: proef.Server, passen: list[dict], laag_na: str, schrijf: str, goed: bool) -> None:
+    monkeypatch.setattr(proef, "docker", _Werker(werkserver, passen, laag_na, schrijf))
+    verslag = proef.Verslag()
+    assert proef.werker_bestandspas(verslag, werkserver)["uitgevoerd"]
+    assert verslag.geslaagd is goed
+
+
+def test_werker_bestandspas_op_stock_zonder_werker_meet_niets(monkeypatch, werkserver: proef.Server) -> None:
+    monkeypatch.setattr(proef, "docker", _Werker(werkserver, None))
+    verslag = proef.Verslag()
+    assert proef.werker_bestandspas(verslag, werkserver) == {"uitgevoerd": False, "reden": "image zonder werker (stock met losse DLL)"}
+    assert verslag.regels == []
+
+
+def test_ruwe_mediaguard_antwoorden_dragen_elk_merkteken_buiten_de_witte_lijst() -> None:
+    merk = {n: f"mg-{n}" for n in ("lane", "gebruiker", "email", "sleutel", "pad", "taakgebruiker", "reden", "sessie", "titel")}
+    antwoorden = proef.mg_ruwe_antwoorden(merk)
+    assert set(antwoorden) == {"auth.me", "app.status", "mediaserver.status"}
+    tekst = json.dumps(antwoorden)
+    assert all(w in tekst for w in merk.values())
+    assert antwoorden["auth.me"]["role"] == "viewer" and antwoorden["mediaserver.status"]["connected"] is True
+
+
+def test_hub_rol_kind_wordt_op_elke_connectorroute_gemeten(monkeypatch) -> None:
+    doc = {"paths": {"/connector/v1/discover": {"get": {}}, "/connector/v1/propose": {"post": {}},
+                     "/connector/v1/evidence/{id}": {"get": {}}, "/media/v1/version": {"get": {}}}}
+    plugin = proef.Plugin.__new__(proef.Plugin)
+    plugin.v, plugin.doc, plugin.hub, plugin.tokens = proef.Verslag(), doc, proef.HubSim(), []
+    gevraagd: list[tuple[str, str]] = []
+    verwacht: list[tuple[str, int, str | None]] = []
+    monkeypatch.setattr(plugin, "hub_vraag", lambda m, p, *_a, **_k: gevraagd.append((m, p)) or (403, {}, b""))
+    monkeypatch.setattr(plugin, "schema", lambda *a, **k: True)
+    monkeypatch.setattr(plugin, "fout", lambda _j, naam, _a, status, _c, reden=None: verwacht.append((naam, status, reden)) or True)
+    plugin.hub_weigeringen()
+    kind = {n for n, s, r in verwacht if "rol kind op" in n and s == 403 and r == "role_kind"}
+    assert kind == {"Hub: rol kind op GET /connector/v1/discover → 403", "Hub: rol kind op POST /connector/v1/propose → 403",
+                    "Hub: rol kind op GET /connector/v1/evidence/{id} → 403"}
+    assert ("GET", "/connector/v1/evidence/abc") in gevraagd
