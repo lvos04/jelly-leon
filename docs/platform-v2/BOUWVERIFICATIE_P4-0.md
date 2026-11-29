@@ -207,10 +207,13 @@ aldaar; overzicht in `CLIENT_COMPAT_MATRIX.md` §4. Geen eigen meting in deze st
 
 - **JLT-60: Sim-getest.** Het emulatordeel is gemeten: telefoon en tv na de upgrade naar 12.4.0-jl.2 Sim-geslaagd,
   0 verschillen per veld. Nog open: stock-web (de webclient uit de stock-image) inloggen en hervatten na de upgrade;
-  het webdeel in jelly-leon-web gebruikte de fork-build. De delen zijn op verschillende builds van 12.4 gemeten.
-- **JLT-70: Sim-geslaagd.** Overname (corpus), stock-web in Chromium en de Android-emulator (fork-app en officiële
-  app op de telefoon) hebben elk een eigen bewijsregel. Het emulatordeel draaide één keer per app, met één gewone
-  gebruiker en de synthetische testbibliotheek.
+  het webdeel in jelly-leon-web gebruikte de fork-build. Het serverdeel (18/18) draait in de Forgejo-CI op elke
+  commit.
+- **JLT-70: Sim-getest.** Overname (corpus), stock-web in Chromium en de Android-emulator (fork-app en officiële
+  app op de telefoon) hebben elk een eigen bewijsregel. Het emulatordeel is Sim-geslaagd; het draaide één keer per
+  app, met één gewone gebruiker en de synthetische testbibliotheek. Het stock-web-deel is niet stabiel: de
+  CI-controle op het hervatpunt in Chromium faalde op 2026-11-29 in 2 van 4 pogingen (Forgejo-runs 747 en 751,
+  eerste poging); oorzaak open.
 - **Tablet: Sim-mislukt** (binnen 4 GiB OOM-kills; met 5,5 GiB 8 van 10, segfault van de emulator). Besluit regisseur:
   VERSIE 2. Telefoon en tv tellen voor P4-0.
 - **JLT-63:** SyncPlay, skipknoppen, downloaden, de MediaGuard-afspeeltest en alle modules aan blijven open.
