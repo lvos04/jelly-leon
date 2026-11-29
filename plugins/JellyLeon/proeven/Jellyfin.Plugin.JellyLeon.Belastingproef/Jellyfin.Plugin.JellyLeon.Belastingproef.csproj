@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Uitsluitend testopstelling van de belastingtest JLT-66 (S-G1-40, ADR-0018 kop "Verificatie"): een nagebootst
+    MediaGuard-vervoer dat alleen in de proefcontainer naast de plugin wordt gezet. Wordt nooit geleverd: de image en de
+    CI kopiëren uitsluitend Jellyfin.Plugin.JellyLeon.dll; tools/jelly-leon/e2e/belastingtest.py controleert dat deze
+    assembly niet in de image staat.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Jellyfin.Plugin.JellyLeon.Belastingproef</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Jellyfin.Controller" ExcludeAssets="runtime" />
+    <PackageReference Include="Jellyfin.Model" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- De plugin zelf laadt de server al uit dezelfde pluginmap: niet meekopiëren. -->
+    <ProjectReference Include="../../src/Jellyfin.Plugin.JellyLeon/Jellyfin.Plugin.JellyLeon.csproj" Private="false" />
+  </ItemGroup>
+
+</Project>

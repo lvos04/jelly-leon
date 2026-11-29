@@ -26,6 +26,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Jellyfin.Plugin.JellyLeon.Tests" />
+    <!-- Alleen de testopstelling van JLT-66 (nagebootst MediaGuard-vervoer, S-G1-40); die assembly wordt nooit geleverd. -->
+    <InternalsVisibleTo Include="Jellyfin.Plugin.JellyLeon.Belastingproef" />
   </ItemGroup>
 
   <!--
