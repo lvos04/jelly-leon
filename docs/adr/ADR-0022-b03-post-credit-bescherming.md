@@ -43,3 +43,21 @@
 
 JLT-51: **0** post-credit-schendingen op de bevroren testset (n ≥ 30 beschermde scènes, Wilson-bovengrens vermeld) en in
 elke geteste client; JLT-55 (knoppen en SyncPlay).
+
+## Uitvoering serverdeel (S-G2-44, B03-073)
+
+- `Modules/Segments/Beeld/Aftiteling.cs` werkt op de beeldpas van de werker (`tools/analysewerker/README.md`, kop
+  Beeldpas). Per aftitelingblok maakt hij één Outro:
+  - **Start:** op de scènewissel, anders 0,5 s na het eerste aftitelingbeeld.
+  - **Eind:** het eind van de aftiteling, maar nooit later dan `PostCreditGuardSeconds` (2,0 s) vóór het vroegst mogelijke
+    begin van niet-zwart beeld.
+  - **Alleen zwart tot het einde:** de Outro loopt tot `RunTime − 1,0 s`.
+  - **Onzeker deel:** alles na een Outro dat niet bemonsterd of niet zwart is, is beschermd. Een split screen is geen
+    aftiteling.
+- Een audiovak dat een Outro raakt, vervalt. Een audiovak dat een beschermd interval raakt, vervalt ook; een Preview
+  mag dat wel. De beschermde intervallen staan bij het item in `segments.db`.
+- Regel 6 werkt bij elke publicatie: lengtegrenzen per type, en geen overslaanbaar segment in een beschermd interval.
+  Faalt een regel, dan blijft de vorige gepubliceerde set staan.
+- Afwijking: er is nog geen reviewitem in een reviewlijst. Die lijst komt met de correctieroute in golf 4.
+- Unknown wordt nooit opgeslagen of gepubliceerd: `SegmentItem.ControleerVakken` weigert het.
+- Clientdeel JLT-51: afspeelpositie na "Sla aftiteling over" in elke client. Dat volgt met de knoppen in golf 4.
