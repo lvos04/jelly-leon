@@ -1,0 +1,745 @@
+{
+  "stap": "S-G1-40",
+  "test": "JLT-66",
+  "werkpakket": "B03-018 (e)",
+  "image": "jelly-leon:s-g1-40-1a932b92fe",
+  "image_id": "sha256:e8341b0759a5d09d0bc98efc38e43dd472a09b33239291d31fbac33cb51c75ea",
+  "commit": "1a932b92fec5c3e8b790b76283be314d68275b26",
+  "grens_pauze_s": 5.0,
+  "runs_gevraagd": 3,
+  "opstelling": {
+    "geheugen": "4g",
+    "cpus": "4",
+    "render": "/dev/dri/renderD128",
+    "qsv": "profiel stock-best",
+    "streams": [
+      "Direct Play",
+      "QSV-transcode",
+      "Direct Play",
+      "QSV-transcode"
+    ],
+    "stroom_s": 90,
+    "mediaguard": "simulator via de proefassembly; A310-lane bezet (gpu running=1) in deel A en de streamfase",
+    "tegenproef": false
+  },
+  "niet_uitgevoerd": [
+    "Watch Together-groepspauze en hervatten: de module bestaat nog niet (S-G2-50 herhaalt JLT-66 met dat deel)",
+    "hervatten houdt dezelfde lane: hoort bij de groepspauze, niet uitgevoerd"
+  ],
+  "proefassembly_in_image": [],
+  "media": {
+    "lange_films": 4,
+    "uren": 2.0,
+    "kijkfilm": "1920x1080 h264 8 Mbit/s",
+    "kijkfilm_s": 600
+  },
+  "runs": [
+    {
+      "run": 1,
+      "geheugen": "4g",
+      "cpus": "4",
+      "tegenproef": false,
+      "belasting_voor": {
+        "loadavg": [
+          8.52,
+          4.08,
+          2.52
+        ],
+        "cpus": 22
+      },
+      "modules": {
+        "devices": true,
+        "quality": true,
+        "recommendations": true,
+        "segments": true,
+        "watch": true
+      },
+      "modules_alle_aan": true,
+      "deel_a": {
+        "reden": "mediaguard_bestand_onbekend",
+        "redenen": [
+          "mediaguard_bestand_onbekend"
+        ],
+        "zwaar_toegestaan": false,
+        "batch_taken": 0,
+        "tools_actief": 0,
+        "achterstand": [
+          {
+            "module": "quality",
+            "wachtend": 0,
+            "seconden": 0,
+            "soort": "schatting"
+          }
+        ]
+      },
+      "deel_b": {
+        "batch_gestart": true,
+        "planner": {
+          "reden": "vrij",
+          "wachtrij": {
+            "wachtend": 4,
+            "beheerder_nu": false,
+            "lopend": {
+              "module": "quality",
+              "jobtype": "quality.scan",
+              "sinds": "2026-11-29T05:17:36.205Z"
+            },
+            "meting": {
+              "processen": 2,
+              "threads": 6,
+              "rss_bytes": 29310976,
+              "kernen_bezig": null,
+              "nice": 19,
+              "ionice": "idle",
+              "affiniteit": 2
+            },
+            "klaar": 0,
+            "mislukt": 0,
+            "afgebroken": 0,
+            "laatste_afbraak": null,
+            "laatste_fout": null
+          },
+          "achterstand": [
+            {
+              "module": "quality",
+              "wachtend": 4,
+              "seconden": null,
+              "soort": "schatting"
+            }
+          ],
+          "budget": {
+            "topologie": "single_other",
+            "batch_node": "cpu",
+            "gpu_voor_batch": false,
+            "reden": "gpu_niet_voor_batch_tot_d08",
+            "reserveringen": {},
+            "hold_minuten": 30,
+            "live": {
+              "hardware": 0,
+              "software": 0
+            },
+            "koppeling": "gekoppeld",
+            "conflict": "onbekend",
+            "verzadigd": 0
+          }
+        }
+      },
+      "starts": [
+        {
+          "stream": 1,
+          "soort": "direct",
+          "batch_liep": true,
+          "pauze_s": 0.0764
+        },
+        {
+          "stream": 2,
+          "soort": "transcode",
+          "batch_liep": false,
+          "pauze_s": 0.044
+        },
+        {
+          "stream": 3,
+          "soort": "direct",
+          "batch_liep": false,
+          "pauze_s": 0.0512
+        },
+        {
+          "stream": 4,
+          "soort": "transcode",
+          "batch_liep": false,
+          "pauze_s": 0.0532
+        }
+      ],
+      "streamfase": {
+        "seconden": 90,
+        "mediaguard": "A310-lane bezet (gpu running=1) vanaf 5 s na de vierde start",
+        "planner": [
+          {
+            "reden": "actieve_sessie",
+            "lopend": true,
+            "software_transcodes": 0,
+            "sessies": 4
+          },
+          {
+            "reden": "actieve_sessie",
+            "lopend": true,
+            "software_transcodes": 0,
+            "sessies": 4
+          },
+          {
+            "reden": "actieve_sessie",
+            "lopend": true,
+            "software_transcodes": 0,
+            "sessies": 4
+          }
+        ],
+        "sessies_max": 4,
+        "software_transcodes_max": 0,
+        "batch_taken_bij_bezet": 0,
+        "zwaar_toegestaan_bij_bezet": 0,
+        "live_transcodes_max": 1
+      },
+      "streams": [
+        {
+          "stream": 1,
+          "soort": "direct",
+          "media_s": 154.29,
+          "haperingen": 0,
+          "buffering_s": 0.0,
+          "aanlevering_x": 1885.32,
+          "fout": null
+        },
+        {
+          "stream": 2,
+          "soort": "transcode",
+          "media_s": 150.0,
+          "haperingen": 0,
+          "buffering_s": 0.0,
+          "aanlevering_x": 78.84,
+          "fout": null,
+          "encoder": "h264_qsv",
+          "hwaccel": "vaapi",
+          "speed_laatste": 24.4,
+          "speed_min_na_start": 21.8
+        },
+        {
+          "stream": 3,
+          "soort": "direct",
+          "media_s": 137.4,
+          "haperingen": 0,
+          "buffering_s": 0.0,
+          "aanlevering_x": 2028.22,
+          "fout": null
+        },
+        {
+          "stream": 4,
+          "soort": "transcode",
+          "media_s": 132.0,
+          "haperingen": 0,
+          "buffering_s": 0.0,
+          "aanlevering_x": 41.15,
+          "fout": null,
+          "encoder": "h264_qsv",
+          "hwaccel": "vaapi",
+          "speed_laatste": 23.0,
+          "speed_min_na_start": 10.2
+        }
+      ],
+      "transcodelogs": 2,
+      "piek": {
+        "cgroup_bytes": 1074143232,
+        "server_rss_bytes": 382115840,
+        "kernen": 1.59,
+        "kernen_gemiddeld": 0.07
+      },
+      "batch_piek": {
+        "processen": 4,
+        "threads": 20,
+        "rss_bytes": 118140928,
+        "planner_meting": {
+          "processen": 3,
+          "threads": 19,
+          "rss_bytes": 93265920,
+          "kernen_bezig": 0,
+          "nice": 19,
+          "ionice": "idle",
+          "affiniteit": 2
+        },
+        "kernen": 0
+      },
+      "oom_kills": 0,
+      "oom_killed": false,
+      "container_liep_nog": true,
+      "oom_onbekend": false,
+      "logregels": [
+        "[05:06:52.312] [INF] [10] Emby.Server.Implementations.Plugins.PluginManager: Loaded assembly Jellyfin.Plugin.JellyLeon.Belastingproef, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null from /config/plugins/JellyLeon_0.1.0.0/Jellyfin.Plugin.JellyLeon.Belastingproef.dll"
+      ],
+      "belasting_na": {
+        "loadavg": [
+          1.18,
+          1.35,
+          1.71
+        ],
+        "cpus": 22
+      },
+      "niet_gehaald": []
+    },
+    {
+      "run": 2,
+      "geheugen": "4g",
+      "cpus": "4",
+      "tegenproef": false,
+      "belasting_voor": {
+        "loadavg": [
+          1.18,
+          1.35,
+          1.71
+        ],
+        "cpus": 22
+      },
+      "modules": {
+        "devices": true,
+        "quality": true,
+        "recommendations": true,
+        "segments": true,
+        "watch": true
+      },
+      "modules_alle_aan": true,
+      "deel_a": {
+        "reden": "mediaguard_bestand_onbekend",
+        "redenen": [
+          "mediaguard_bestand_onbekend"
+        ],
+        "zwaar_toegestaan": false,
+        "batch_taken": 0,
+        "tools_actief": 0,
+        "achterstand": [
+          {
+            "module": "quality",
+            "wachtend": 0,
+            "seconden": 0,
+            "soort": "schatting"
+          }
+        ]
+      },
+      "deel_b": {
+        "batch_gestart": true,
+        "planner": {
+          "reden": "vrij",
+          "wachtrij": {
+            "wachtend": 4,
+            "beheerder_nu": false,
+            "lopend": {
+              "module": "quality",
+              "jobtype": "quality.scan",
+              "sinds": "2026-11-29T05:30:30.362Z"
+            },
+            "meting": {
+              "processen": 2,
+              "threads": 6,
+              "rss_bytes": 26644480,
+              "kernen_bezig": null,
+              "nice": 19,
+              "ionice": "idle",
+              "affiniteit": 2
+            },
+            "klaar": 0,
+            "mislukt": 0,
+            "afgebroken": 0,
+            "laatste_afbraak": null,
+            "laatste_fout": null
+          },
+          "achterstand": [
+            {
+              "module": "quality",
+              "wachtend": 4,
+              "seconden": null,
+              "soort": "schatting"
+            }
+          ],
+          "budget": {
+            "topologie": "single_other",
+            "batch_node": "cpu",
+            "gpu_voor_batch": false,
+            "reden": "gpu_niet_voor_batch_tot_d08",
+            "reserveringen": {},
+            "hold_minuten": 30,
+            "live": {
+              "hardware": 0,
+              "software": 0
+            },
+            "koppeling": "gekoppeld",
+            "conflict": "onbekend",
+            "verzadigd": 0
+          }
+        }
+      },
+      "starts": [
+        {
+          "stream": 1,
+          "soort": "direct",
+          "batch_liep": true,
+          "pauze_s": 0.1044
+        },
+        {
+          "stream": 2,
+          "soort": "transcode",
+          "batch_liep": false,
+          "pauze_s": 0.0554
+        },
+        {
+          "stream": 3,
+          "soort": "direct",
+          "batch_liep": false,
+          "pauze_s": 0.0543
+        },
+        {
+          "stream": 4,
+          "soort": "transcode",
+          "batch_liep": false,
+          "pauze_s": 0.0564
+        }
+      ],
+      "streamfase": {
+        "seconden": 90,
+        "mediaguard": "A310-lane bezet (gpu running=1) vanaf 5 s na de vierde start",
+        "planner": [
+          {
+            "reden": "actieve_sessie",
+            "lopend": true,
+            "software_transcodes": 0,
+            "sessies": 4
+          },
+          {
+            "reden": "actieve_sessie",
+            "lopend": true,
+            "software_transcodes": 0,
+            "sessies": 4
+          },
+          {
+            "reden": "actieve_sessie",
+            "lopend": true,
+            "software_transcodes": 0,
+            "sessies": 4
+          }
+        ],
+        "sessies_max": 4,
+        "software_transcodes_max": 0,
+        "batch_taken_bij_bezet": 0,
+        "zwaar_toegestaan_bij_bezet": 0,
+        "live_transcodes_max": 1
+      },
+      "streams": [
+        {
+          "stream": 1,
+          "soort": "direct",
+          "media_s": 154.29,
+          "haperingen": 0,
+          "buffering_s": 0.0,
+          "aanlevering_x": 1914.86,
+          "fout": null
+        },
+        {
+          "stream": 2,
+          "soort": "transcode",
+          "media_s": 150.0,
+          "haperingen": 0,
+          "buffering_s": 0.0,
+          "aanlevering_x": 77.77,
+          "fout": null,
+          "encoder": "h264_qsv",
+          "hwaccel": "vaapi",
+          "speed_laatste": 24.7,
+          "speed_min_na_start": 21.9
+        },
+        {
+          "stream": 3,
+          "soort": "direct",
+          "media_s": 137.4,
+          "haperingen": 0,
+          "buffering_s": 0.0,
+          "aanlevering_x": 1857.9,
+          "fout": null
+        },
+        {
+          "stream": 4,
+          "soort": "transcode",
+          "media_s": 132.0,
+          "haperingen": 0,
+          "buffering_s": 0.0,
+          "aanlevering_x": 41.0,
+          "fout": null,
+          "encoder": "h264_qsv",
+          "hwaccel": "vaapi",
+          "speed_laatste": 23.3,
+          "speed_min_na_start": 10.2
+        }
+      ],
+      "transcodelogs": 2,
+      "piek": {
+        "cgroup_bytes": 1049579520,
+        "server_rss_bytes": 383500288,
+        "kernen": 1.55,
+        "kernen_gemiddeld": 0.08
+      },
+      "batch_piek": {
+        "processen": 4,
+        "threads": 20,
+        "rss_bytes": 117907456,
+        "planner_meting": {
+          "processen": 3,
+          "threads": 19,
+          "rss_bytes": 93679616,
+          "kernen_bezig": 0,
+          "nice": 19,
+          "ionice": "idle",
+          "affiniteit": 2
+        },
+        "kernen": 0
+      },
+      "oom_kills": 0,
+      "oom_killed": false,
+      "container_liep_nog": true,
+      "oom_onbekend": false,
+      "logregels": [
+        "[05:19:46.506] [INF] [6] Emby.Server.Implementations.Plugins.PluginManager: Loaded assembly Jellyfin.Plugin.JellyLeon.Belastingproef, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null from /config/plugins/JellyLeon_0.1.0.0/Jellyfin.Plugin.JellyLeon.Belastingproef.dll"
+      ],
+      "belasting_na": {
+        "loadavg": [
+          1.26,
+          1.22,
+          1.41
+        ],
+        "cpus": 22
+      },
+      "niet_gehaald": []
+    },
+    {
+      "run": 3,
+      "geheugen": "4g",
+      "cpus": "4",
+      "tegenproef": false,
+      "belasting_voor": {
+        "loadavg": [
+          1.8,
+          1.34,
+          1.45
+        ],
+        "cpus": 22
+      },
+      "modules": {
+        "devices": true,
+        "quality": true,
+        "recommendations": true,
+        "segments": true,
+        "watch": true
+      },
+      "modules_alle_aan": true,
+      "deel_a": {
+        "reden": "mediaguard_bestand_onbekend",
+        "redenen": [
+          "mediaguard_bestand_onbekend"
+        ],
+        "zwaar_toegestaan": false,
+        "batch_taken": 0,
+        "tools_actief": 0,
+        "achterstand": [
+          {
+            "module": "quality",
+            "wachtend": 0,
+            "seconden": 0,
+            "soort": "schatting"
+          }
+        ]
+      },
+      "deel_b": {
+        "batch_gestart": true,
+        "planner": {
+          "reden": "vrij",
+          "wachtrij": {
+            "wachtend": 4,
+            "beheerder_nu": false,
+            "lopend": {
+              "module": "quality",
+              "jobtype": "quality.scan",
+              "sinds": "2026-11-29T05:43:24.290Z"
+            },
+            "meting": {
+              "processen": 2,
+              "threads": 6,
+              "rss_bytes": 28602368,
+              "kernen_bezig": null,
+              "nice": 19,
+              "ionice": "idle",
+              "affiniteit": 2
+            },
+            "klaar": 0,
+            "mislukt": 0,
+            "afgebroken": 0,
+            "laatste_afbraak": null,
+            "laatste_fout": null
+          },
+          "achterstand": [
+            {
+              "module": "quality",
+              "wachtend": 4,
+              "seconden": null,
+              "soort": "schatting"
+            }
+          ],
+          "budget": {
+            "topologie": "single_other",
+            "batch_node": "cpu",
+            "gpu_voor_batch": false,
+            "reden": "gpu_niet_voor_batch_tot_d08",
+            "reserveringen": {},
+            "hold_minuten": 30,
+            "live": {
+              "hardware": 0,
+              "software": 0
+            },
+            "koppeling": "gekoppeld",
+            "conflict": "onbekend",
+            "verzadigd": 0
+          }
+        }
+      },
+      "starts": [
+        {
+          "stream": 1,
+          "soort": "direct",
+          "batch_liep": true,
+          "pauze_s": 0.0856
+        },
+        {
+          "stream": 2,
+          "soort": "transcode",
+          "batch_liep": false,
+          "pauze_s": 0.049
+        },
+        {
+          "stream": 3,
+          "soort": "direct",
+          "batch_liep": false,
+          "pauze_s": 0.0563
+        },
+        {
+          "stream": 4,
+          "soort": "transcode",
+          "batch_liep": false,
+          "pauze_s": 0.0478
+        }
+      ],
+      "streamfase": {
+        "seconden": 90,
+        "mediaguard": "A310-lane bezet (gpu running=1) vanaf 5 s na de vierde start",
+        "planner": [
+          {
+            "reden": "actieve_sessie",
+            "lopend": true,
+            "software_transcodes": 0,
+            "sessies": 4
+          },
+          {
+            "reden": "actieve_sessie",
+            "lopend": true,
+            "software_transcodes": 0,
+            "sessies": 4
+          },
+          {
+            "reden": "actieve_sessie",
+            "lopend": true,
+            "software_transcodes": 0,
+            "sessies": 4
+          }
+        ],
+        "sessies_max": 4,
+        "software_transcodes_max": 0,
+        "batch_taken_bij_bezet": 0,
+        "zwaar_toegestaan_bij_bezet": 0,
+        "live_transcodes_max": 1
+      },
+      "streams": [
+        {
+          "stream": 1,
+          "soort": "direct",
+          "media_s": 154.29,
+          "haperingen": 0,
+          "buffering_s": 0.0,
+          "aanlevering_x": 1967.95,
+          "fout": null
+        },
+        {
+          "stream": 2,
+          "soort": "transcode",
+          "media_s": 150.0,
+          "haperingen": 0,
+          "buffering_s": 0.0,
+          "aanlevering_x": 81.56,
+          "fout": null,
+          "encoder": "h264_qsv",
+          "hwaccel": "vaapi",
+          "speed_laatste": 24.5,
+          "speed_min_na_start": 21.9
+        },
+        {
+          "stream": 3,
+          "soort": "direct",
+          "media_s": 137.65,
+          "haperingen": 0,
+          "buffering_s": 0.0,
+          "aanlevering_x": 2168.61,
+          "fout": null
+        },
+        {
+          "stream": 4,
+          "soort": "transcode",
+          "media_s": 132.0,
+          "haperingen": 0,
+          "buffering_s": 0.0,
+          "aanlevering_x": 40.98,
+          "fout": null,
+          "encoder": "h264_qsv",
+          "hwaccel": "vaapi",
+          "speed_laatste": 23.1,
+          "speed_min_na_start": 10.2
+        }
+      ],
+      "transcodelogs": 2,
+      "piek": {
+        "cgroup_bytes": 1055490048,
+        "server_rss_bytes": 382545920,
+        "kernen": 1.56,
+        "kernen_gemiddeld": 0.07
+      },
+      "batch_piek": {
+        "processen": 4,
+        "threads": 20,
+        "rss_bytes": 118210560,
+        "planner_meting": {
+          "processen": 3,
+          "threads": 19,
+          "rss_bytes": 93638656,
+          "kernen_bezig": 0,
+          "nice": 19,
+          "ionice": "idle",
+          "affiniteit": 2
+        },
+        "kernen": 0
+      },
+      "oom_kills": 0,
+      "oom_killed": false,
+      "container_liep_nog": true,
+      "oom_onbekend": false,
+      "logregels": [
+        "[05:32:40.688] [INF] [10] Emby.Server.Implementations.Plugins.PluginManager: Loaded assembly Jellyfin.Plugin.JellyLeon.Belastingproef, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null from /config/plugins/JellyLeon_0.1.0.0/Jellyfin.Plugin.JellyLeon.Belastingproef.dll"
+      ],
+      "belasting_na": {
+        "loadavg": [
+          1.32,
+          1.27,
+          1.31
+        ],
+        "cpus": 22
+      },
+      "niet_gehaald": []
+    }
+  ],
+  "samenvatting": {
+    "runs": 3,
+    "geslaagd": 3,
+    "niet_gehaald": [],
+    "oom_kills": 0,
+    "geheugen_piek_bytes": 1074143232,
+    "server_rss_piek_bytes": 383500288,
+    "cpu_kernen_piek": 1.59,
+    "pauze_eerste_start_s": {
+      "min": 0.0764,
+      "mediaan": 0.0856,
+      "max": 0.1044
+    },
+    "aanlevering_x_min": 40.98
+  },
+  "geslaagd": true,
+  "validatie": "Sim-getest"
+}

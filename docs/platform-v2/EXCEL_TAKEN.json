@@ -282,11 +282,11 @@
   "id": "B03-018",
   "status": "Bezig",
   "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware)",
-  "bewijs": "S-G1-30, uitsluitend de runtime van deel (a). edeff037960c levert het JSON-proces en de opdrachtbouwer. 6de81e91af24 verpakt de gedeelde interpreter en voegt de software-inventaris, de offline rookproef en de groeipoort toe. 30 werkertests, inclusief weigering van schrijfopties, te grote berichten, een verboden pakket in een synthetische SBOM en een distributie zonder hash. Twee synthetische SQLite-bestanden bleven na geweigerde uitvoer bytegelijk en leesbaar op respectievelijk 15.000.000 ticks en 37. pip-audit vond geen bekende kwetsbaarheden in de 16 runtimepakketten en de bouwbackend. De nulmeting van S-G1-16 is 865.208.951 bytes. Het grensvoorstel is 201.326.592 bytes.",
+  "bewijs": "S-G1-30, uitsluitend de runtime van deel (a). edeff037960c levert het JSON-proces en de opdrachtbouwer. 6de81e91af24 verpakt de gedeelde interpreter en voegt de software-inventaris, de offline rookproef en de groeipoort toe. 30 werkertests, inclusief weigering van schrijfopties, te grote berichten, een verboden pakket in een synthetische SBOM en een distributie zonder hash. Twee synthetische SQLite-bestanden bleven na geweigerde uitvoer bytegelijk en leesbaar op respectievelijk 15.000.000 ticks en 37. pip-audit vond geen bekende kwetsbaarheden in de 16 runtimepakketten en de bouwbackend. De nulmeting van S-G1-16 is 865.208.951 bytes. Het grensvoorstel is 201.326.592 bytes. S-G1-40, deel (e): belastingtest JLT-66 (zie die rij), 3 van 3 runs zonder afwijking; pauze na PlaybackStart max 0,1044 s; 0 OOM-kills.",
   "blokkade": "Lokale eindmeting en imagerookproef staan open. NIET GEVALIDEERD (echte NAS): de image is niet op TrueNAS gestart. NIET GEVALIDEERD (hardware): A310 en UHD 770.",
   "opmerking": "De overname-assistent krijgt dezelfde interpreter in S-P40-82. De socket en bewaker vallen onder S-G1-32. De bestandspas en de overige onderdelen van B03-018 hebben eigen stappen. Gate P4-0 en de bevestiging van de groeigrens staan open.",
   "repo": "jelly-leon",
-  "bijgewerkt": "2026-11-28"
+  "bijgewerkt": "2026-11-29"
  },
  {
   "ID": "B03-019",
@@ -2161,7 +2161,15 @@
   "Prioriteit": "P1",
   "Afhankelijkheid": "Testrij (blad Testmatrix); startstatus Niet gestart; bewijs bij B03-018",
   "Bron": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md",
-  "Document": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md"
+  "Document": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md",
+  "id": "JLT-66",
+  "status": "Bezig",
+  "validatie": "Sim-getest; Intel-iGPU-getest (ontwikkelmachine); NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware)",
+  "bewijs": "S-G1-40: tools/jelly-leon/e2e/belastingtest.py op de lokale image jelly-leon:s-g1-40-1a932b92fe (image-ID sha256:e8341b0759a5d09d0bc98efc38e43dd472a09b33239291d31fbac33cb51c75ea, commit 1a932b92fec5), --cpus 4 --memory 4g, /dev/dri/renderD128, alle modules aan met een achterstand van quality.scan, 4 streams (2 Direct Play, 2 QSV-transcodes), MediaGuard via een nagebootst vervoer alleen in de proefcontainer (ADR-0018, Verificatie). 3 van 3 runs zonder afwijking: pauze na de eerste PlaybackStart min 0,0764 s, mediaan 0,0856 s, max 0,1044 s (grens 5 s), bij de starts 2 tot en met 4 stil binnen 5 s; h264_qsv, laagste snelheid 10,2x realtime, 0 haperingen en 0 s buffering; 0 batchtaken op de als bezet gemelde A310-lane; batch-RSS-piek 118 MB, affiniteit 2 kernen, nice 19; 0 OOM-kills. Meetinvoer BG-07 (bovengrens, ontwikkelmachine): geheugenpiek 1.074.143.232 bytes, server-RSS-piek 383.500.288 bytes, CPU-piek 1,59 kernen; geen waarde in het manifest. Tegenproeven: pauze uitgezet in de testopstelling faalt op pauze_binnen_5s; --memory 300m staat als oom en niet geslaagd. Rapport: docs/platform-v2/test-evidence/jlt-66-belastingtest-s-g1-40.json en .md.",
+  "blokkade": "NIET GEVALIDEERD (hardware): A310 en UHD 770; NIET GEVALIDEERD (echte NAS): de manifestresources zijn niet op de NAS gemeten; de NAS-uitvoering staat in <WERKMAP>/.lokaal/plan/uit/STAPPEN_P6.md.",
+  "opmerking": "Intel-iGPU-getest (ontwikkelmachine); deel groepspauze niet uitgevoerd (module bestaat nog niet). Daarom Sim-getest en niet Sim-geslaagd (V-098); S-G2-50 herhaalt JLT-66 met de Watch Together-groepspauze en het hervatten op dezelfde lane. De CPU van de batch is niet als piek gemeten, alleen de grens via de affiniteit. Het meetslot is een van drie sloten, geen exclusief venster; loadavg staat per run in het rapport.",
+  "repo": "jelly-leon",
+  "bijgewerkt": "2026-11-29"
  },
  {
   "ID": "JLT-67",

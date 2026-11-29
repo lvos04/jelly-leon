@@ -142,3 +142,25 @@ lezen), JLT-49/JLT-69 (NAS, *Geblokkeerd*).
     node. `planner_pauzemeting.py` zet nu ook Devices aan.
   - NIET GEVALIDEERD (hardware): A310 en UHD 770 en het gedrag met twee kaarten zijn niet gemeten; D08 is onbekend.
     NIET GEVALIDEERD (echte NAS): de echte MediaGuard is niet gebruikt, alleen een gesimuleerd beeld.
+- 2026-11-29, S-G1-40 (JLT-66, B03-018 deel e): gecombineerde belastingtest `tools/jelly-leon/e2e/belastingtest.py`.
+  - **Nagebootst MediaGuard-vervoer alleen in de testopstelling**: de proefassembly
+    `plugins/JellyLeon/proeven/Jellyfin.Plugin.JellyLeon.Belastingproef` vervangt `IMediaGuardVervoer` (eigen
+    `IPluginServiceRegistrator`: `RemoveAll` en dan `AddSingleton`, dus onafhankelijk van de volgorde) door een vervoer
+    dat per route-ID een JSON-bestand leest uit een alleen-lezen mount. De test zet de DLL vóór de eerste start in de
+    pluginmap van de proefcontainer. De geleverde plugin krijgt alleen een `InternalsVisibleTo` voor die assembly; er is
+    geen simulator en geen schakelaar in de geleverde DLL. De imagebouw bouwt alleen het pluginproject, en de test
+    controleert per run dat de proefassembly niet in de image staat.
+  - **Opzet, omdat G6(c) bij een bezette MediaGuard-lane geen batch toestaat**: deel A met de A310-lane bezet (na de rust
+    van 10 minuten): 0 batchtaken. Deel B met MediaGuard vrij: de batch start, daarna 4 streams (2 Direct Play, 2
+    QSV-transcodes); de pauze wordt gemeten na de eerste `PlaybackStart`, bij de starts 2 tot en met 4 de stilstand
+    binnen 5 s. Daarna de lane weer bezet tijdens de streamfase. `POST /media/v1/planner/nu` wordt niet gebruikt (die
+    uitzondering laat de batch bij genoeg marge doorlopen); het venster staat uit (`WindowOnly=false`). Geen
+    `JELLY_LEON_ONTWIKKELMACHINE`, dus het NAS-gedrag.
+  - **Verificatie**: 3 van 3 runs (`--cpus 4 --memory 4g`) zonder afwijking; pauze na de eerste start max 0,1044 s;
+    `h264_qsv`, laagste snelheid 10,2× realtime, 0 s buffering; 0 batchtaken op de bezette node; 0 OOM-kills;
+    geheugenpiek 1.074.143.232 bytes, CPU-piek 1,59 kernen (meetinvoer BG-07, bovengrens van de ontwikkelmachine).
+    Tegenproeven: pauze uitgezet in de testopstelling → `pauze_binnen_5s`; `--memory 300m` → `oom`. Rapport:
+    `docs/platform-v2/test-evidence/jlt-66-belastingtest-s-g1-40.json` met samenvatting `.md`. De Watch
+    Together-groepspauze is niet uitgevoerd (de module bestaat nog niet; S-G2-50 herhaalt dat deel).
+  - NIET GEVALIDEERD (hardware): A310 en UHD 770. NIET GEVALIDEERD (echte NAS): de manifestresources zijn niet op de NAS
+    gemeten.
