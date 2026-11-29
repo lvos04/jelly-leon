@@ -1,6 +1,9 @@
 using System;
+using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
+using System.Xml.Serialization;
+using Jellyfin.Plugin.JellyLeon.Configuration;
 using Jellyfin.Plugin.JellyLeon.Core.Modules;
 using Jellyfin.Plugin.JellyLeon.Core.Outbox;
 using Jellyfin.Plugin.JellyLeon.Modules.Devices;
@@ -141,6 +144,20 @@ public sealed class ModuleTests : IDisposable
         Assert.Equal(7, devices.LeesInstellingen().Waarde["bewaar_dagen"]!.GetValue<int>());
         Assert.Equal(90, quality.LeesInstellingen().Waarde["bewaar_dagen"]!.GetValue<int>());
         Assert.NotEqual(devices.LeesInstellingen().Etag, quality.LeesInstellingen().Etag);
+    }
+
+    [Fact]
+    public void NieuweConfiguratie_ZetElkeModuleUit_OokDeBatchmodules()
+    {
+        // BG-07 (optie b, 2026-11-29): de batchmodules (Quality, Segments) blijven op de NAS uit tot er een NAS-meting is.
+        var leeg = (PluginConfiguration)new XmlSerializer(typeof(PluginConfiguration)).Deserialize(System.Xml.XmlReader.Create(new StringReader("<PluginConfiguration />")))!;
+        foreach (var config in new[] { new PluginConfiguration(), leeg })
+        {
+            var stand = config.Schakelaars().ToDictionary(s => s.Slug, s => s.Schakelaar.Enabled);
+            Assert.Contains("quality", stand.Keys);
+            Assert.Contains("segments", stand.Keys);
+            Assert.All(stand, s => Assert.False(s.Value, s.Key));
+        }
     }
 
     [Fact]
