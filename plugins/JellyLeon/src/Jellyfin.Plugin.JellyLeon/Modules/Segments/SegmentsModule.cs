@@ -48,8 +48,8 @@ internal sealed partial class SegmentsModule : ModuleBasis
 
     public override string Naam => "Intro’s en aftiteling";
     public override IReadOnlyList<string> ItemTypes => [];
-    // De bestandspas voor F6 (afnemer via PlannerRegels.Afnemer); de engine zelf rekent in de segmentdienst.
-    public override IReadOnlyList<string> JobTypes => ["segments.audio"];
+    // De bestandspas (audio) en de beeldpas voor F6 (afnemer via PlannerRegels.Afnemer); de engine rekent in de segmentdienst.
+    public override IReadOnlyList<string> JobTypes => ["segments.audio", Core.Planner.BatchTaak.BeeldJob];
     public override IReadOnlyList<string> EventTypes => ["media.segment_orphans.frozen"];
     public override IReadOnlyList<PersoonsgegevenRegel> Persoonsgegevens => [
         new(ModuleSlug, "audit", "sessiepseudoniem van beheerder", "publicatie en wezenbeheer verantwoorden", "365 dagen", "actor pseudonimiseren en de beheeractie behouden"),
@@ -162,6 +162,11 @@ internal sealed partial class SegmentsModule : ModuleBasis
         var steekproef = modus == "published" && (item.Bevestigd || (item.Serie.HasValue &&
             Steekproef(Selectie(v, item.Bibliotheek, item.Serie).Where(i => i.Seizoen == item.Seizoen)) >= 3));
         var doel = steekproef ? Doel(item, modus) : [];
+        if (!item.Veilig(doel))
+        {
+            return; // regel 6: de vorige gepubliceerde set blijft
+        }
+
         JlDatabase.Voer(v, "UPDATE items SET gepubliceerd=$set, afstemmen=1 WHERE id=$id",
             ("$set", Schrijf(doel)), ("$id", Id(item.ItemId)));
     }
@@ -171,7 +176,7 @@ internal sealed partial class SegmentsModule : ModuleBasis
     /// Hoofdstuk-, hand- en bevestigde vakken gaan voor (mens &gt; afgeleid &gt; gedetecteerd): een overlappend
     /// gedetecteerd vak vervalt. Een bevestigd, verweesd of te herlijnen item blijft ongemoeid.
     /// </summary>
-    internal bool BewaarDetectie(Guid id, IReadOnlyList<Tijdvak> gedetecteerd) => Db.Transactioneel(v =>
+    internal bool BewaarDetectie(Guid id, IReadOnlyList<Tijdvak> gedetecteerd, long[][]? beschermd = null) => Db.Transactioneel(v =>
     {
         var item = Vind(v, id);
         if (item is null || item.Wees || item.Heruitlijnen || item.Bevestigd)
@@ -183,12 +188,13 @@ internal sealed partial class SegmentsModule : ModuleBasis
         var nieuw = vast.Concat(gedetecteerd.Where(d => d.Bron == "detected" && d.Einde <= item.Duur && !item.IsAfgewezen(d) &&
                 vast.All(k => k.Einde <= d.Start || k.Start >= d.Einde)))
             .OrderBy(k => k.Start).ToArray();
-        if (nieuw.SequenceEqual(item.Kandidaten))
+        beschermd = beschermd is { Length: > 0 } ? beschermd : null;
+        if (nieuw.SequenceEqual(item.Kandidaten) && Schrijf(beschermd) == Schrijf(item.Beschermd))
         {
             return false;
         }
 
-        var bijgewerkt = item with { Kandidaten = nieuw };
+        var bijgewerkt = item with { Kandidaten = nieuw, Beschermd = beschermd };
         bijgewerkt.Controleer();
         SchrijfItem(v, bijgewerkt);
         ZetDoel(v, bijgewerkt);

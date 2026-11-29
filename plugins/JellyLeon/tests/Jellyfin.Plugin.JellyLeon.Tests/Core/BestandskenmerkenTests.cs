@@ -54,6 +54,33 @@ public sealed class BestandskenmerkenTests : IDisposable
     }
 
     [Fact]
+    public void BeeldpasAlleenVoorHetzelfdeStaartbeginEnAndersEenAanvraag()
+    {
+        // S-G2-44: de beeldpas ligt naast de bestandspas (/cache/jelly-leon/beeldpas) met dezelfde vingerafdruk.
+        var media = Media();
+        var dienst = Dienst();
+        Assert.Null(dienst.VraagBeeld(media, 1122));
+        Assert.Equal((media, "beeld@1122"), Assert.Single(_rij.Aanvragen));
+
+        var info = new FileInfo(media);
+        var map = Path.Combine(_map, "beeldpas");
+        Directory.CreateDirectory(map);
+        File.WriteAllText(Path.Combine(map, Bestandskenmerken.Sleutel(media) + ".json"), new JsonObject
+        {
+            ["versie"] = Bestandskenmerken.BeeldVersie, ["sleutel"] = Bestandskenmerken.Sleutel(media), ["grootte"] = info.Length,
+            ["mtime_ns"] = (info.LastWriteTimeUtc - DateTime.UnixEpoch).Ticks * 100, ["kenmerken"] = new JsonObject { ["van_s"] = 1122.0 },
+        }.ToJsonString());
+        Assert.Equal(dienst.Beeldbestand(media).FullName, Path.Combine(map, Bestandskenmerken.Sleutel(media) + ".json"));
+        Assert.Equal(1122.0, dienst.VraagBeeld(media, 1122)!["van_s"]!.GetValue<double>());
+        Assert.Single(_rij.Aanvragen);
+
+        // Een ander staartbegin (de duur veranderde) telt als ontbrekend; de bestandspas zelf staat er los van.
+        Assert.Null(dienst.VraagBeeld(media, 1100.5));
+        Assert.Equal((media, "beeld@1100.5"), _rij.Aanvragen[^1]);
+        Assert.Equal("nog_niet_beschikbaar", dienst.Vraag(media, "F6").Stand);
+    }
+
+    [Fact]
     public void SleutelIsGelijkAanDieVanDeWerker()
     {
         // Zelfde vector als test_sleutel_is_gelijk_aan_die_van_de_plugin in tools/analysewerker.
@@ -181,6 +208,12 @@ public sealed class BestandskenmerkenTests : IDisposable
         public bool VraagAan(string mediapad, string afnemer)
         {
             Aanvragen.Add((mediapad, afnemer));
+            return true;
+        }
+
+        public bool VraagBeeldAan(string mediapad, double van)
+        {
+            Aanvragen.Add((mediapad, "beeld@" + van.ToString(System.Globalization.CultureInfo.InvariantCulture)));
             return true;
         }
     }

@@ -31,8 +31,9 @@ public sealed class SegmentBeheerTests : IDisposable
     private readonly Guid _bib = Guid.NewGuid();
     private readonly Guid _serie = Guid.NewGuid();
     private SegmentsModule Module => _h.Dienst<SegmentsModule>();
-    private SegmentItem Nieuw(int ep = 1) => new(Guid.NewGuid(), _bib, _serie, 1, ep, 100, 12345,
-        SegmentGegevens.Hash("synthetisch-" + ep), [new(MediaSegmentType.Intro, 10, 30, "chapter", .9)]);
+    private const long S = TimeSpan.TicksPerSecond; // regel 6 (F6.3.4): echte lengtegrenzen, dus echte seconden
+    private SegmentItem Nieuw(int ep = 1) => new(Guid.NewGuid(), _bib, _serie, 1, ep, 100 * S, 12345,
+        SegmentGegevens.Hash("synthetisch-" + ep), [new(MediaSegmentType.Intro, 10 * S, 30 * S, "chapter", .9)]);
     private void Aan() => _h.Schakelaars.Zet("segments", true);
     private static string[] Sleutel() => ["Idempotency-Key: " + Guid.NewGuid().ToString("D")];
 
@@ -41,7 +42,7 @@ public sealed class SegmentBeheerTests : IDisposable
     {
         var eerste = Nieuw() with { Bevestigd = true };
         var tweede = Nieuw(2) with { Bevestigd = true };
-        var derde = Nieuw(3) with { Bevestigd = true, Kandidaten = [new(MediaSegmentType.Intro, 10, 30, "hint", 1)] };
+        var derde = Nieuw(3) with { Bevestigd = true, Kandidaten = [new(MediaSegmentType.Intro, 10 * S, 30 * S, "hint", 1)] };
         foreach (var i in new[] { eerste, tweede, eerste with { ItemId = Guid.NewGuid() } })
         {
             Module.BewaarAnalyse(i);
@@ -55,6 +56,30 @@ public sealed class SegmentBeheerTests : IDisposable
         Assert.Equal(eerste.Kandidaten, Module.Gepubliceerd(eerste.ItemId));
         Assert.Empty(Module.Gepubliceerd(derde.ItemId));
         Assert.Equal(0, SegmentsModule.Steekproef([eerste, tweede, derde, Nieuw() with { Seizoen = 2 }]));
+    }
+
+    [Fact]
+    public void Regel6HoudtDeVorigeSetAlsEenVakEenBeschermdIntervalRaakt()
+    {
+        // F6.3.4 regel 6: faalt één regel, dan wordt niets nieuws gepubliceerd voor dat item en blijft de vorige set.
+        foreach (var ep in new[] { 1, 2, 3 })
+        {
+            Module.BewaarAnalyse(Nieuw(ep) with { Bevestigd = true });
+        }
+
+        var item = Nieuw(4);
+        Module.BewaarAnalyse(item);
+        Module.LegPublicatieVast(_bib, null, "published", Module.Versie, "testinstantie", "beheer", _h.Klok.Nu);
+        Assert.Equal(item.Kandidaten, Module.Gepubliceerd(item.ItemId));
+
+        Tijdvak recap = new(MediaSegmentType.Recap, 40 * S, 60 * S, "detected", .85);
+        Assert.True(Module.BewaarDetectie(item.ItemId, [recap], [[20 * S, 100 * S]]));
+        Assert.Equal(item.Kandidaten, Module.Gepubliceerd(item.ItemId));
+        Assert.Equal([[20 * S, 100 * S]], Module.Vind(item.ItemId)!.Beschermd);
+
+        Assert.True(Module.BewaarDetectie(item.ItemId, [recap], [[70 * S, 100 * S]]));
+        Assert.Equal([.. item.Kandidaten, recap], Module.Gepubliceerd(item.ItemId));
+        Assert.False(Module.BewaarDetectie(item.ItemId, [recap], [[70 * S, 100 * S]]));
     }
 
     [Fact]

@@ -157,6 +157,19 @@ def test_publicatie_op_een_tick_en_schaduw_afzonderlijk():
         segmentbron.lees_set(jf, [item()], False, False)
 
 
+def test_publicatiemodus_vergelijkt_alleen_gepubliceerde_kandidaten():
+    # S-G2-44: een kandidaat onder de drempel (review) staat niet in GET /MediaSegments en telt alleen als kandidaat.
+    jf = Testserver()
+    jf.kandidaat["segments"][1]["status"] = "review"
+    jf.publiek = {"TotalRecordCount": 1, "Items": jf.publiek["Items"][1:]}
+    kandidaten, gepubliceerd = segmentbron.lees_set(jf, [item()], True, False)
+    assert len(kandidaten[PAD]) == 2 and len(gepubliceerd[PAD]) == 1
+    # Negatief: een review-kandidaat die toch in MediaSegments staat.
+    jf.publiek = {"TotalRecordCount": 2, "Items": Testserver().publiek["Items"]}
+    with pytest.raises(ValueError, match="verschilt"):
+        segmentbron.lees_set(jf, [item()], True, False)
+
+
 def test_lezer_op_lokale_http_simulator_weigert_ontbrekend_recht():
     class Antwoord(BaseHTTPRequestHandler):
         def do_GET(self):  # noqa: N802 - callback van de standaardbibliotheek

@@ -53,6 +53,27 @@ Fouten: `validation_error` (ook `reden` `uitvoer_in_mediamap` als de cache onder
 
 In de plugin vragen modules de kenmerken op bij `Core/Kenmerken/Bestandskenmerken.cs`: die leest alleen de cache en `stat` van het mediabestand, en geeft bij een ontbrekende of verouderde invoer `nog_niet_beschikbaar` en een aanvraag in de ene wachtrij van de planner (`Core/Planner/BatchWachtrij.cs`, S-G1-36), alleen voor het jobtype van een actieve module met die afnemer. De planner voert hooguit één taak tegelijk uit via `bestandspas`; alleen `media_read_failed` met `sleutel` telt voor de leesfoutonderbreker. De dienst start zelf nooit een tool; de analyzer staat procesaanroepen alleen in `Core.Werker` toe.
 
+## Beeldpas
+
+`jl_werker.beeldpas` (S-G2-44, B03-073, BOUWPLAN F6.3.3 stap 4 en F6.3.5) is de socket-taak `{"taak":"beeldpas","bron":…,"van_s":…}`: precies die drie velden, `van_s` een getal in [0, 10⁶). De plugin rekent het staartbegin uit (laatste min(15 %, 12 min) van een aflevering, de laatste 15 min van een film). In één taak volgen drie stappen; alleen de staart en kleine vensters worden gedecodeerd:
+
+1. **4a**: de staart vanaf `van_s`, alleen sleutelbeelden (`-skip_frame nokey`), 1 beeld per seconde, 64×36 rgb24 op `pipe:1`;
+2. **4b**: 2 beelden per seconde in elk vak van ±15 s rond een aftitelingbeeld uit 4a (hooguit 16 vakken). Per beeld: luminantie, verzadiging, egaalheid, tekstdeel en een 64-bit dHash. De spec noemt een 32×32-hash; het verschil is gedocumenteerd: dHash 9×8 op het 64×36-beeld;
+3. **4c**: scdet op volle fps (drempel 10, echte tijden met `-copyts`, metadata als tekst naar stdout) alleen ±3 s rond elke grens van een aftitelingblok.
+
+Decode gebeurt alleen op de CPU (BG-35: hardware-decode pas op de UHD 770 na D08; geen `-hwaccel`). De beeldklasse per beeld is A, Z of I (vaste grenzen in `beeldpas.py`, vóór elke meting op de ontwikkelset vastgelegd):
+- A: een egale kaart met tekst, dus tekst op zwart of op een egale kaart met lage verzadiging;
+- Z: zwart, of een lege kaart;
+- I: overig.
+
+Wat een blok betekent, beslist de plugin (`Modules/Segments/Beeld/Aftiteling.cs`):
+- per aftitelingblok één Outro;
+- elk niet-zwart beeld na een Outro, en elk niet bemonsterd stuk na een Outro, is beschermd;
+- de Outro eindigt minstens `PostCreditGuardSeconds` (2,0 s) vóór zulk beeld;
+- staat er tot het einde alleen zwart, dan loopt de Outro tot het einde min `OutroEofGuardSeconds` (1,0 s).
+
+De cache ligt onder `/cache/jelly-leon/beeldpas/<sha256 van het pad>.json`, met dezelfde vingerafdruk en dezelfde rechten als de bestandspas (cacheversie 1). Een treffer voor hetzelfde `van_s` leest 0 bytes van de media. Een ander staartbegin rekent opnieuw. De planner kent hiervoor het jobtype `segments.window_video` (zwaar, afnemer F6). Afwijking van F6.3.5: de taaktypen `segments.tail_keyframes` en `segments.window_video` zijn samen één werkertaak, met één cache-invoer per item en niet per stap.
+
 De meting `tools/jelly-leon/e2e/bestandspas_meting.py` (opties in `--help`) laat F3, F4 en F6 elk bestand van een corpus opvragen en toetst de gelezen bytes tegen 1,1 × de grootte, met de negatieve proeven en de sha256 van het corpus voor en na. Lokaal achter het stackslot: `flock .lokaal/stack.lock nice -n 10 python3 tools/jelly-leon/e2e/bestandspas_meting.py --image IMAGE --corpus TESTSET --werkmap MAP --rapport RAPPORT`; in CI met `--synthetisch`.
 
 De herhaalproef `tools/jelly-leon/e2e/werker_herhaal.py` (opties in `--help`) stopt de dienst herhaald hard terwijl een tool loopt en meet de hersteltijd, wezen en zombies.

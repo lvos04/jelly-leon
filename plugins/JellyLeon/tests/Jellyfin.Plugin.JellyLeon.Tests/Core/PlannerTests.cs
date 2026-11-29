@@ -715,6 +715,25 @@ public sealed class PlannerTests : IDisposable
         Assert.Equal(("bestandspas", "/media/b.mkv", "F6"), werker.Laatste());
     }
 
+    [Fact]
+    public void BatchPlanner_BeeldpasStuurtAlleenDeVasteVormMetStaartbegin()
+    {
+        var (rij, _) = TweeModules();
+        var werker = new RijWerker();
+        using var planner = Vrij(werker, rij);
+
+        // Een beeldpas vraagt een staartbegin; elk ander jobtype weigert er een (S-G2-44).
+        Assert.False(rij.Voeg("nep", BatchTaak.BeeldJob, 0, "/media/a.mkv"));
+        Assert.False(rij.Voeg("nep", BatchTaak.BeeldJob, 0, "/media/a.mkv", -1));
+        Assert.False(rij.Voeg("nep", BatchTaak.BeeldJob, 0, "/media/a.mkv", double.NaN));
+        Assert.False(rij.Voeg("quality", QualityModule.ScanJob, 0, "/media/a.mkv", 10));
+        Assert.False(rij.Voeg("quality", BatchTaak.BeeldJob, 0, "/media/a.mkv", 10)); // niet het jobtype van die module
+        Assert.True(rij.VraagBeeldAan("/media/a.mkv", 1122.0));
+        planner.Tik();
+        var verzoek = Assert.Single(werker.Verzoeken);
+        Assert.Equal("""{"taak":"beeldpas","bron":"/media/a.mkv","van_s":1122}""", verzoek.ToJsonString());
+    }
+
     [Theory]
     [InlineData(6.0, 1000L, 19, "idle", 2, "threads_boven_grens")]
     [InlineData(2.0, 1024L * 1024 * 1024 + 1, 19, "idle", 2, "geheugen_boven_grens")]
@@ -1194,7 +1213,7 @@ public sealed class PlannerTests : IDisposable
 
         public IReadOnlyList<string> EventTypes => [];
 
-        public IReadOnlyList<string> JobTypes => [Job];
+        public IReadOnlyList<string> JobTypes => [Job, BatchTaak.BeeldJob];
 
         public IReadOnlyList<PersoonsgegevenRegel> Persoonsgegevens => [];
 

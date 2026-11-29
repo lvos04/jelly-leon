@@ -63,8 +63,12 @@ internal sealed partial class SegmentsModule
                 ("$l", Id(bibliotheek)), ("$s", Id(serie)), ("$m", modus));
             foreach (var item in items)
             {
-                JlDatabase.Voer(v, "UPDATE items SET gepubliceerd=$j, afstemmen=1 WHERE id=$id",
-                    ("$j", Schrijf(Doel(item, modus))), ("$id", Id(item.ItemId)));
+                var doel = Doel(item, modus);
+                if (item.Veilig(doel))
+                {
+                    JlDatabase.Voer(v, "UPDATE items SET gepubliceerd=$j, afstemmen=1 WHERE id=$id",
+                        ("$j", Schrijf(doel)), ("$id", Id(item.ItemId)));
+                }
             }
 
             if (reden != null)

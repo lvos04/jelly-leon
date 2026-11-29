@@ -20,8 +20,23 @@ internal sealed record Tijdvak(MediaSegmentType Type, long Start, long Einde, st
 internal sealed record SegmentItem(
     Guid ItemId, Guid Bibliotheek, Guid? Serie, int? Seizoen, int? Aflevering, long Duur,
     long Mtime, string? Herkomst, Tijdvak[] Kandidaten, bool Bevestigd = false, bool Wees = false, bool Heruitlijnen = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Tijdvak[]? Afgewezen = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Tijdvak[]? Afgewezen = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long[][]? Beschermd = null)
 {
+    /// <summary>
+    /// Regel 6 van F6.3.4 voor de publiceerbare set: lengtegrenzen per type en geen overslaanbaar segment (alles behalve
+    /// Preview) dat een beschermd interval raakt. Faalt één regel, dan blijft de vorige gepubliceerde set staan.
+    /// </summary>
+    public bool Veilig(IEnumerable<Tijdvak> doel) => doel.All(v =>
+        (v.Einde - v.Start) is var lengte && lengte >= (v.Type switch
+        {
+            MediaSegmentType.Outro => 10, MediaSegmentType.Preview => 3, _ => 5,
+        }) * TimeSpan.TicksPerSecond && lengte <= (v.Type switch
+        {
+            MediaSegmentType.Intro => 180, MediaSegmentType.Recap => 300, _ => long.MaxValue / TimeSpan.TicksPerSecond,
+        }) * TimeSpan.TicksPerSecond && (v.Type == MediaSegmentType.Preview ||
+            Beschermd?.Any(b => Math.Min(b[1], v.Einde) > Math.Max(b[0], v.Start)) != true));
+
     /// <summary>Of een detectie een door een mens afgewezen vak van hetzelfde type raakt (IoU ≥ 0,5, zoals de meetlat).</summary>
     public bool IsAfgewezen(Tijdvak vak) => Afgewezen?.Any(a => a.Type == vak.Type &&
         2 * Math.Max(0, Math.Min(a.Einde, vak.Einde) - Math.Max(a.Start, vak.Start)) >=
@@ -32,7 +47,8 @@ internal sealed record SegmentItem(
         if (ItemId == Guid.Empty || Bibliotheek == Guid.Empty || Serie == Guid.Empty || Duur <= 0 ||
             Mtime < 0 || Seizoen < 0 || Aflevering < 0 || (Herkomst is not null &&
             (Herkomst.Length != 64 || !Herkomst.All(char.IsAsciiHexDigit))) || Kandidaten is null || Kandidaten.Length > 2048 ||
-            Afgewezen is { Length: > 2048 })
+            Afgewezen is { Length: > 2048 } || Beschermd is { Length: > 64 } ||
+            Beschermd?.Any(b => b is not { Length: 2 } || b[0] < 0 || b[0] >= b[1] || b[1] > Duur) == true)
         {
             throw Fouten.Validatie(("item", "invalid_item", "Ongeldige itemgegevens."));
         }

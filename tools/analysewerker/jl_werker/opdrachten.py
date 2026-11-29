@@ -89,6 +89,38 @@ def bouw_bestandspas(bron: str, audio: int | None, tekstsporen: list[int]) -> li
     return opdracht
 
 
+# Beeldpas F6 (S-G2-44, BOUWPLAN F6.3.3 stap 4): kleine rgb24-beelden of scdet-regels naar stdout, nooit een bestand.
+# Alleen de CPU (BG-35: decode op de UHD 770 pas na D08; de A310 nooit), dus geen -hwaccel.
+BEELD_B, BEELD_H = 64, 36
+
+
+def _tijd(waarde: float) -> str:
+    if type(waarde) not in (int, float) or not 0 <= waarde < 1e6:
+        raise ValueError("opdracht of uitvoer geweigerd")
+    return f"{waarde:.3f}"
+
+
+def bouw_beeld(bron: str, van: float, duur: float | None, fps: int, sleutelbeelden: bool) -> list[str]:
+    """Videospoor 0 vanaf `van` (s), `fps` beelden per seconde (start_time 0: beeld i hoort bij van + i/fps), rgb24 op pipe:1."""
+    if not Path(bron).is_absolute() or fps not in (1, 2):
+        raise ValueError("opdracht of uitvoer geweigerd")
+    opdracht = [str(FFMPEG_MAP / "ffmpeg"), "-nostdin", "-hide_banner", "-nostats", "-loglevel", "error",
+                "-protocol_whitelist", "file,pipe", *(["-skip_frame", "nokey"] if sleutelbeelden else []),
+                "-ss", _tijd(van), *(["-t", _tijd(duur)] if duur is not None else []), "-i", bron, "-map", "0:v:0", "-an", "-sn",
+                "-vf", f"fps={fps}:start_time=0,scale={BEELD_B}:{BEELD_H}:flags=area,format=rgb24", "-f", "rawvideo", "pipe:1"]
+    return opdracht
+
+
+def bouw_scenewissels(bron: str, van: float, duur: float) -> list[str]:
+    """scdet op volle fps in [van, van + duur], met echte tijden (-copyts); de metadata gaat als tekst naar stdout."""
+    if not Path(bron).is_absolute():
+        raise ValueError("opdracht of uitvoer geweigerd")
+    return [str(FFMPEG_MAP / "ffmpeg"), "-nostdin", "-hide_banner", "-nostats", "-loglevel", "error",
+            "-protocol_whitelist", "file,pipe", "-copyts", "-ss", _tijd(van), "-t", _tijd(duur), "-i", bron,
+            "-map", "0:v:0", "-an", "-sn", "-vf", f"scale={BEELD_B}:{BEELD_H}:flags=area,scdet=threshold=10,metadata=mode=print:file=-",
+            "-f", "null", "-"]
+
+
 def versies() -> dict[str, str]:
     resultaat = {}
     for tool, optie in VERSIEOPTIES.items():

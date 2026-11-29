@@ -52,7 +52,7 @@ def lees_item(jf: Jellyfin, item_id: str, duur: int, *, kandidaat: bool, schaduw
         raise ValueError("kandidaatset onvolledig, uitgeschakeld of in de verkeerde publicatiemodus")
     if abs(ticks(r["duration_s"]) - duur) > ticks(0.1):
         raise ValueError("mediaduur kandidaatantwoord verschilt")
-    kandidaten = []
+    kandidaten, als_gepubliceerd = [], []
     for s in r["segments"]:
         if s["status"] == "suppressed":
             continue
@@ -60,8 +60,12 @@ def lees_item(jf: Jellyfin, item_id: str, duur: int, *, kandidaat: bool, schaduw
         if soort != s["jellyfin_type"].lower() or s["status"] not in ("published", "review", "shadow"):
             raise ValueError("type of status kandidaat wijkt af")
         kandidaten.append(vak(s["jellyfin_type"], s["start_ticks"], s["end_ticks"]))
+        if s["status"] == "published":
+            als_gepubliceerd.append(kandidaten[-1])
     kandidaten.sort()
-    if not schaduw and kandidaten != gepubliceerd:
+    # Publicatiemodus: wat de module "published" noemt, is precies wat GET /MediaSegments geeft. Kandidaten onder de
+    # publicatiedrempel (review) of buiten regel 6 tellen wel mee voor JLT-50, maar nooit als gepubliceerd (JLT-51).
+    if not schaduw and sorted(als_gepubliceerd) != gepubliceerd:
         raise ValueError("kandidaatset verschilt van GET /MediaSegments in publicatiemodus")
     return kandidaten, gepubliceerd
 

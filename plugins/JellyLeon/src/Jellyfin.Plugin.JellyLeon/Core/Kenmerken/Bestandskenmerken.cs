@@ -20,6 +20,9 @@ internal interface IBestandspasAanvragen
 {
     /// <summary>Vraagt één pas aan. Een tweede aanvraag voor hetzelfde bestand is dezelfde aanvraag; <c>false</c> als de lijst vol is.</summary>
     bool VraagAan(string mediapad, string afnemer);
+
+    /// <summary>Vraagt de beeldpas van F6 aan (staart vanaf <paramref name="van"/> s); <c>false</c> als dat niet kan.</summary>
+    bool VraagBeeldAan(string mediapad, double van) => false;
 }
 
 /// <summary>
@@ -33,12 +36,16 @@ internal sealed class Bestandskenmerken
 {
     public const int Versie = 2; // zelfde als jl_werker.bestandspas.VERSIE
 
+    /// <summary>Versie van de beeldpas-cache (<c>jl_werker.beeldpas.VERSIE</c>).</summary>
+    public const int BeeldVersie = 1;
+
     /// <summary>Groter dan dit leest de dienst een cachebestand niet (zelfde grens als de werker).</summary>
     public const long MaxBestand = 64L * 1024 * 1024;
 
     private static readonly string[] _afnemers = ["F3", "F4", "F6"];
 
     private readonly string _map;
+    private readonly string _beeldMap;
     private readonly IBestandspasAanvragen _aanvragen;
 
     public Bestandskenmerken(JlPaths paden, IBestandspasAanvragen aanvragen)
@@ -49,6 +56,7 @@ internal sealed class Bestandskenmerken
     internal Bestandskenmerken(string map, IBestandspasAanvragen aanvragen)
     {
         _map = map;
+        _beeldMap = Path.Combine(Path.GetDirectoryName(map) ?? map, "beeldpas");
         _aanvragen = aanvragen;
     }
 
@@ -57,6 +65,37 @@ internal sealed class Bestandskenmerken
 
     /// <summary>Het cachebestand van <paramref name="mediapad"/> (alleen voor metadata; lezen gaat via <see cref="Vraag"/>).</summary>
     public FileInfo Cachebestand(string mediapad) => new(Path.Combine(_map, Sleutel(mediapad) + ".json"));
+
+    /// <summary>Het beeldpas-cachebestand van <paramref name="mediapad"/> (alleen metadata).</summary>
+    public FileInfo Beeldbestand(string mediapad) => new(Path.Combine(_beeldMap, Sleutel(mediapad) + ".json"));
+
+    /// <summary>
+    /// De beeldkenmerken van F6 (S-G2-44) voor een staart vanaf <paramref name="van"/> s, of null; dan is de beeldpas
+    /// aangevraagd. Een invoer voor een ander staartbegin telt als ontbrekend.
+    /// </summary>
+    public JsonObject? VraagBeeld(string mediapad, double van)
+    {
+        ArgumentNullException.ThrowIfNull(mediapad);
+        if (!Path.IsPathFullyQualified(mediapad) || mediapad.Contains('\0', StringComparison.Ordinal))
+        {
+            throw new ArgumentException("Een mediapad is absoluut.", nameof(mediapad));
+        }
+
+        var bestand = new FileInfo(mediapad);
+        if (!bestand.Exists)
+        {
+            return null;
+        }
+
+        if (Lees(mediapad, bestand, _beeldMap, BeeldVersie) is { } kenmerken && kenmerken["van_s"]?.GetValueKind() == JsonValueKind.Number
+            && kenmerken["van_s"]!.GetValue<double>() == van)
+        {
+            return kenmerken;
+        }
+
+        _aanvragen.VraagBeeldAan(mediapad, van);
+        return null;
+    }
 
     /// <summary>De kenmerken van <paramref name="mediapad"/> voor module-functie <paramref name="afnemer"/> (F3, F4 of F6).</summary>
     public Kenmerkuitkomst Vraag(string mediapad, string afnemer)
@@ -78,7 +117,7 @@ internal sealed class Bestandskenmerken
             return new("nog_niet_beschikbaar", null);
         }
 
-        if (Lees(mediapad, bestand) is { } kenmerken)
+        if (Lees(mediapad, bestand, _map, Versie) is { } kenmerken)
         {
             return new("beschikbaar", kenmerken);
         }
@@ -87,10 +126,10 @@ internal sealed class Bestandskenmerken
         return new("nog_niet_beschikbaar", null);
     }
 
-    private JsonObject? Lees(string mediapad, FileInfo bestand)
+    private static JsonObject? Lees(string mediapad, FileInfo bestand, string map, int versie)
     {
         var sleutel = Sleutel(mediapad);
-        var doel = new FileInfo(Path.Combine(_map, sleutel + ".json"));
+        var doel = new FileInfo(Path.Combine(map, sleutel + ".json"));
         try
         {
             if (!doel.Exists || doel.LinkTarget is not null || doel.Length > MaxBestand)
@@ -100,7 +139,7 @@ internal sealed class Bestandskenmerken
 
             using var stroom = doel.OpenRead();
             if (JsonNode.Parse(stroom) is not JsonObject invoer
-                || invoer["versie"]?.GetValueKind() != JsonValueKind.Number || invoer["versie"]!.GetValue<long>() != Versie
+                || invoer["versie"]?.GetValueKind() != JsonValueKind.Number || invoer["versie"]!.GetValue<long>() != versie
                 || invoer["sleutel"]?.GetValueKind() != JsonValueKind.String || invoer["sleutel"]!.GetValue<string>() != sleutel
                 || invoer["grootte"]?.GetValueKind() != JsonValueKind.Number || invoer["grootte"]!.GetValue<long>() != bestand.Length
                 || invoer["mtime_ns"]?.GetValueKind() != JsonValueKind.Number

@@ -20,7 +20,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import bestandspas, opdrachten
+from . import beeldpas, bestandspas, opdrachten
 
 MAX_BERICHT = 1024 * 1024
 KOP = struct.Struct(">I")
@@ -205,9 +205,9 @@ class Taken:
             self.einde(proces)
         return {"klaar": {"exitcode": code, "uitvoer_bytes": gelezen}}
 
-    def bestandspas(self, verzoek: dict) -> dict:
+    def bestandspas(self, verzoek: dict, pas=bestandspas) -> dict:
         try:
-            return {"klaar": bestandspas.voer_uit(self, verzoek)}
+            return {"klaar": pas.voer_uit(self, verzoek)}
         except Gepauzeerd:
             return {"fout": "worker_unavailable"}
         except bestandspas.PasFout as fout:
@@ -285,6 +285,12 @@ def antwoord(verzoek: object, taken: Taken) -> dict:
         ):
             # Geen uitvoerveld: de cachemap ligt vast en ffmpeg schrijft alleen naar pijpen en -f null.
             return taken.bestandspas(verzoek)
+        case {"taak": "beeldpas", "bron": str(bron), "van_s": int(van) | float(van)} if (
+            len(verzoek) == 3 and type(van) is not bool and 0 <= van < 1e6 and bron.startswith("/") and "\0" not in bron
+            and invoer_toegestaan(bron)
+        ):
+            # F6 stap 4 (S-G2-44): alleen de staart vanaf van_s en kleine vensters; ook hier geen uitvoerveld.
+            return taken.bestandspas(verzoek, beeldpas)
         case {"taak": "pauzeer"} if len(verzoek) == 1:
             return {"stand": "gepauzeerd", "groepen": taken.sein(signal.SIGSTOP, True)}
         case {"taak": "hervat"} if len(verzoek) == 1:

@@ -65,7 +65,7 @@ def controleer_cachemap(map_: Path) -> None:
         raise PasFout("validation_error", "uitvoer_in_mediamap")
 
 
-def lees_cache(pad: str, map_: Path = CACHE) -> dict | None:
+def lees_cache(pad: str, map_: Path = CACHE, versie: int = VERSIE) -> dict | None:
     """De geldige invoer voor `pad`, of None (ontbreekt, beschadigd, andere versie of vingerafdruk). Leest 0 bytes media."""
     try:
         afdruk = vingerafdruk(pad)
@@ -75,7 +75,7 @@ def lees_cache(pad: str, map_: Path = CACHE) -> dict | None:
         invoer = json.loads(doel.read_text(encoding="utf-8"))
     except (OSError, ValueError, RecursionError):
         return None
-    if not isinstance(invoer, dict) or invoer.get("versie") != VERSIE or invoer.get("sleutel") != sleutel(pad):
+    if not isinstance(invoer, dict) or invoer.get("versie") != versie or invoer.get("sleutel") != sleutel(pad):
         return None
     if {k: invoer.get(k) for k in afdruk} != afdruk or not isinstance(invoer.get("kenmerken"), dict):
         return None

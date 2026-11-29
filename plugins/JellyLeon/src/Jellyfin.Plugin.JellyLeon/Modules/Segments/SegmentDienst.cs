@@ -12,6 +12,8 @@ using Jellyfin.Plugin.JellyLeon.Core.Modules;
 using Jellyfin.Plugin.JellyLeon.Core.MediaGuard;
 using Jellyfin.Plugin.JellyLeon.Core.Planner;
 using Jellyfin.Plugin.JellyLeon.Modules.Segments.Audio;
+using Jellyfin.Plugin.JellyLeon.Modules.Segments.Beeld;
+using Jellyfin.Database.Implementations.Enums;
 using MediaBrowser.Controller.MediaSegments;
 using MediaBrowser.Controller.Library;
 using System.Threading.Channels;
@@ -26,8 +28,8 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
     : BackgroundService
 {
     private bool _volgt;
-    // Per serie: items en cachebestanden van de laatste engine-run, en de paden zonder bruikbare kenmerken.
-    private readonly Dictionary<Guid, (string Sleutel, string[] Ontbrekend)> _invoer = [];
+    // Per serie (films per item): items en cachebestanden van de laatste engine-run, en de paden zonder bruikbare kenmerken.
+    private readonly Dictionary<Guid, (string Sleutel, (string Pad, double? Van)[] Ontbrekend)> _invoer = [];
     private bool _uitgesteld; // de planner hield de uitlijning tegen: eerder opnieuw proberen dan over een uur
     private readonly SemaphoreSlim _slot = new(1, 1);
     private readonly Channel<bool> _wakker = Channel.CreateBounded<bool>(1);
@@ -72,6 +74,7 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
                 }
 
                 var doel = SegmentsModule.Doel(item, modus);
+                doel = item.Veilig(doel) ? doel : module.Gepubliceerd(item.ItemId); // regel 6: de vorige set blijft
                 if (doel.Length > 0 && !Bron.Past(video, item))
                 {
                     throw Fouten.Conflict("realign_needed");
@@ -245,11 +248,11 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
     }
 
     /// <summary>
-    /// Audio-engine per serie (B03-072): de kenmerken komen uit de featurecache (afnemer F6); ontbreken ze, dan vraagt
-    /// <see cref="Bestandskenmerken"/> een bestandspas aan bij de planner. De engine draait opnieuw zodra een item of een
-    /// cachebestand van de serie verandert. Per serie vraagt ze de planner om toestemming (<c>segments.align</c>, licht), zodat
-    /// een kijksessie haar tussen twee series stilzet. Een fout in één serie slaat alleen die serie over. Films hebben geen
-    /// partners: hun intro- en aftitelingwerk volgt in S-G2-44.
+    /// Detectie per serie (films per item): de audio-engine (B03-072) en de beeldpas met aftiteling en post-credit-bescherming
+    /// (B03-073). De kenmerken komen uit de featurecache (afnemer F6); ontbreken ze, dan vraagt <see cref="Bestandskenmerken"/>
+    /// een bestandspas of beeldpas aan bij de planner. De engine draait opnieuw zodra een item of een cachebestand van de groep
+    /// verandert. Per groep vraagt ze de planner om toestemming (<c>segments.align</c>, licht), zodat een kijksessie haar
+    /// tussen twee groepen stilzet. Een fout in één groep slaat alleen die groep over.
     /// </summary>
     /// <returns>Het aantal items met een gewijzigde detectie.</returns>
     internal int Detecteer(IReadOnlyList<Guid> bibliotheken, CancellationToken stop)
@@ -259,7 +262,7 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
         _uitgesteld = false;
         foreach (var bib in bibliotheken)
         {
-            foreach (var serie in module.Selectie(bib).Where(i => i.Serie.HasValue && !i.Wees).GroupBy(i => i.Serie!.Value))
+            foreach (var groep in module.Selectie(bib).Where(i => !i.Wees).GroupBy(i => i.Serie ?? i.ItemId))
             {
                 stop.ThrowIfCancellationRequested();
                 if (!schakelaars.IsAan(SegmentsModule.ModuleSlug))
@@ -275,11 +278,11 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
 
                 try
                 {
-                    gewijzigd += DetecteerSerie(kenmerken, serie.Key, serie.OrderBy(i => i.ItemId).ToList(), stop);
+                    gewijzigd += DetecteerGroep(kenmerken, groep.Key, groep.OrderBy(i => i.ItemId).ToList(), stop);
                 }
                 catch (Exception fout) when (fout is not OperationCanceledException)
                 {
-                    log.LogWarning("Uitlijning van een serie overgeslagen ({Soort}).", fout.GetType().Name);
+                    log.LogWarning("Uitlijning van een serie of film overgeslagen ({Soort}).", fout.GetType().Name);
                 }
             }
         }
@@ -287,9 +290,9 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
         return gewijzigd;
     }
 
-    private int DetecteerSerie(Bestandskenmerken kenmerken, Guid serie, List<SegmentItem> items, CancellationToken stop)
+    private int DetecteerGroep(Bestandskenmerken kenmerken, Guid groep, List<SegmentItem> items, CancellationToken stop)
     {
-        var paden = new List<(SegmentItem Item, string Pad)>();
+        var paden = new List<(SegmentItem Item, string Pad, double Duur, double Van)>();
         var vingerafdruk = new StringBuilder();
         foreach (var item in items)
         {
@@ -298,62 +301,118 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
                 continue;
             }
 
-            // Alleen metadata: een ongewijzigde serie leest en parst geen enkel cachebestand opnieuw.
-            var cache = kenmerken.Cachebestand(pad);
-            paden.Add((item, pad));
-            vingerafdruk.Append(item.ItemId).Append(':').Append(item.Mtime).Append(':')
-                .Append(cache.Exists ? cache.Length + ":" + cache.LastWriteTimeUtc.Ticks : "-").Append('\n');
+            // Alleen metadata: een ongewijzigde groep leest en parst geen enkel cachebestand opnieuw.
+            var duur = item.Duur / (double)TimeSpan.TicksPerSecond;
+            paden.Add((item, pad, duur, Aftiteling.Staart(duur, !item.Serie.HasValue)));
+            vingerafdruk.Append(item.ItemId).Append(':').Append(item.Mtime);
+            foreach (var cache in new[] { kenmerken.Cachebestand(pad), kenmerken.Beeldbestand(pad) })
+            {
+                vingerafdruk.Append(':').Append(cache.Exists ? cache.Length + ":" + cache.LastWriteTimeUtc.Ticks : "-");
+            }
+
+            vingerafdruk.Append('\n');
         }
 
         var sleutel = SegmentGegevens.Hash(vingerafdruk.ToString());
-        if (paden.Count < 2)
+        if (paden.Count == 0)
         {
             return 0;
         }
 
-        if (_invoer.TryGetValue(serie, out var vorig) && vorig.Sleutel == sleutel)
+        if (_invoer.TryGetValue(groep, out var vorig) && vorig.Sleutel == sleutel)
         {
-            // Niets veranderd: alleen een ontbrekende of mislukte bestandspas opnieuw aanvragen.
-            foreach (var pad in vorig.Ontbrekend)
+            // Niets veranderd: alleen een ontbrekende of mislukte pas opnieuw aanvragen.
+            foreach (var (pad, van) in vorig.Ontbrekend)
             {
-                kenmerken.Vraag(pad, "F6");
+                if (van is double v)
+                {
+                    kenmerken.VraagBeeld(pad, v);
+                }
+                else
+                {
+                    kenmerken.Vraag(pad, "F6");
+                }
             }
 
             return 0;
         }
 
+        // Audio alleen met partners (series met minstens twee afleveringen); films en losse afleveringen alleen beeld.
         var invoer = new List<AudioAflevering>();
-        var ontbrekend = new List<string>();
-        foreach (var (item, pad) in paden)
+        var beeld = new Dictionary<Guid, Aftitelinguitkomst>();
+        var ontbrekend = new List<(string Pad, double? Van)>();
+        foreach (var (item, pad, duur, van) in paden)
         {
             stop.ThrowIfCancellationRequested();
-            if (kenmerken.Vraag(pad, "F6").Kenmerken is { } k &&
-                AudioInvoer.Lees(item.ItemId, item.Seizoen ?? 0, item.Aflevering ?? 0, item.Duur / (double)TimeSpan.TicksPerSecond, k) is { } aflevering)
+            if (item.Serie.HasValue && paden.Count >= 2)
             {
-                invoer.Add(aflevering);
+                if (kenmerken.Vraag(pad, "F6").Kenmerken is { } k &&
+                    AudioInvoer.Lees(item.ItemId, item.Seizoen ?? 0, item.Aflevering ?? 0, duur, k) is { } aflevering)
+                {
+                    invoer.Add(aflevering);
+                }
+                else
+                {
+                    ontbrekend.Add((pad, null));
+                }
+            }
+
+            if (Beeldinvoer.Lees(kenmerken.VraagBeeld(pad, van)) is { } b)
+            {
+                beeld[item.ItemId] = Aftiteling.Detecteer(b, duur);
             }
             else
             {
-                ontbrekend.Add(pad);
+                ontbrekend.Add((pad, van));
             }
         }
 
+        var gevonden = (invoer.Count >= 2 ? AudioDetectie.Detecteer(invoer) : []).ToLookup(s => s.Id);
         var gewijzigd = 0;
-        if (invoer.Count >= 2)
+        foreach (var (item, _, duur, _) in paden)
         {
-            var gevonden = AudioDetectie.Detecteer(invoer).ToLookup(s => s.Id);
-            foreach (var aflevering in invoer)
+            var heeftAudio = invoer.Count >= 2 && invoer.Any(a => a.Id == item.ItemId);
+            if (!heeftAudio && !beeld.ContainsKey(item.ItemId))
             {
-                var duur = (long)Math.Round(aflevering.Duur * TimeSpan.TicksPerSecond);
-                gewijzigd += module.BewaarDetectie(aflevering.Id, gevonden[aflevering.Id]
-                    .Select(s => new Tijdvak(s.Type, Math.Clamp((long)Math.Round(s.Van * TimeSpan.TicksPerSecond), 0, duur),
-                        Math.Clamp((long)Math.Round(s.Tot * TimeSpan.TicksPerSecond), 0, duur), "detected", s.Zekerheid))
-                    .Where(t => t.Start < t.Einde).ToArray()) ? 1 : 0;
+                continue;
             }
+
+            var (vakken, beschermd) = Combineer(gevonden[item.ItemId], beeld.GetValueOrDefault(item.ItemId), duur);
+            gewijzigd += module.BewaarDetectie(item.ItemId, vakken, beschermd) ? 1 : 0;
         }
 
-        _invoer[serie] = (sleutel, ontbrekend.ToArray());
+        _invoer[groep] = (sleutel, ontbrekend.ToArray());
         return gewijzigd;
+    }
+
+    /// <summary>
+    /// Voegt audio en beeld samen (F6.3.4): Outro's komen alleen uit het beeld; een audiovak dat een Outro raakt of (behalve
+    /// een Preview) een beschermd interval, vervalt; lengtegrenzen per type (regel 6); grenzen naar binnen op 10 ms (regel 7).
+    /// </summary>
+    internal static (Tijdvak[] Vakken, long[][] Beschermd) Combineer(IEnumerable<AudioSegment> audio, Aftitelinguitkomst? beeld, double duur)
+    {
+        static long Tik(double s, bool omhoog) => (omhoog ? (long)Math.Ceiling(Math.Round(s * 100, 6)) : (long)Math.Floor(Math.Round(s * 100, 6)))
+            * (TimeSpan.TicksPerSecond / 100);
+        var outros = beeld?.Outros ?? [];
+        var beschermd = beeld?.Beschermd ?? [];
+        static bool Raakt(double a0, double a1, (double Van, double Tot) b) => Math.Min(a1, b.Tot) > Math.Max(a0, b.Van);
+        var vakken = audio.Where(s => !outros.Any(o => Raakt(s.Van, s.Tot, o)) &&
+                (s.Type == MediaSegmentType.Preview || !beschermd.Any(b => Raakt(s.Van, s.Tot, b))))
+            .Select(s => new Tijdvak(s.Type, Tik(Math.Max(0, s.Van), true), Tik(Math.Min(duur, s.Tot), false), "detected", s.Zekerheid))
+            .Concat(outros.Select(o => new Tijdvak(MediaSegmentType.Outro, Tik(o.Van, true), Tik(o.Tot, false), "detected", .9)))
+            .Where(t => t.Start < t.Einde && t.Einde <= (long)Math.Round(duur * TimeSpan.TicksPerSecond)
+                && t.Einde - t.Start >= (t.Type switch { MediaSegmentType.Outro => 10, MediaSegmentType.Preview => 3, _ => 5 }) * TimeSpan.TicksPerSecond
+                && t.Einde - t.Start <= (t.Type switch { MediaSegmentType.Intro => 180, MediaSegmentType.Recap => 300, _ => 86400 }) * TimeSpan.TicksPerSecond)
+            .OrderBy(t => t.Start).ToList();
+        // Overlap tussen audiovakken onderling bestond al niet (de engine kiest per aflevering); voor de zekerheid de eerste wint.
+        var zonderOverlap = new List<Tijdvak>();
+        foreach (var vak in vakken.Where(vak => zonderOverlap.Count == 0 || vak.Start >= zonderOverlap[^1].Einde))
+        {
+            zonderOverlap.Add(vak);
+        }
+
+        return (zonderOverlap.ToArray(), beschermd.Select(b => new[] { Tik(b.Van, false), Math.Min(Tik(b.Tot, true), (long)Math.Round(duur * TimeSpan.TicksPerSecond)) })
+            .Where(b => b[0] < b[1]).ToArray());
     }
 
     internal JsonObject Status()

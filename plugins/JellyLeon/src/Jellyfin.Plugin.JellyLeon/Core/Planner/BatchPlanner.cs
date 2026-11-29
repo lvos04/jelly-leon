@@ -428,7 +428,10 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
         JsonObject? antwoord = null;
         try
         {
-            antwoord = await _werker.VoerUitAsync(new JsonObject { ["taak"] = "bestandspas", ["bron"] = taak.Bron, ["afnemer"] = taak.Afnemer }, CancellationToken.None).ConfigureAwait(false);
+            var verzoek = taak.Van is double van
+                ? new JsonObject { ["taak"] = "beeldpas", ["bron"] = taak.Bron, ["van_s"] = van }
+                : new JsonObject { ["taak"] = "bestandspas", ["bron"] = taak.Bron, ["afnemer"] = taak.Afnemer };
+            antwoord = await _werker.VoerUitAsync(verzoek, CancellationToken.None).ConfigureAwait(false);
         }
 #pragma warning disable CA1031 // Een mislukte taak telt als mislukt; de planner en de server lopen door.
         catch (Exception fout)
@@ -457,7 +460,7 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
         if (code == "worker_unavailable")
         {
             // Op pauze geweigerd: later opnieuw.
-            _rij.Voeg(taak.Module, taak.JobType, taak.Prioriteit, taak.Bron);
+            _rij.Voeg(taak.Module, taak.JobType, taak.Prioriteit, taak.Bron, taak.Van);
             return;
         }
 
