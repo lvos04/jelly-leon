@@ -18,7 +18,7 @@ namespace Jellyfin.Plugin.JellyLeon.Modules.Devices;
 /// omgezet). Leest alleen de officiële sessiegebeurtenissen van de server en schrijft uitsluitend in het eigen
 /// SQLite-bestand; nooit in de bibliotheek, de kijkgeschiedenis of de gebruikersgegevens.
 /// </summary>
-internal sealed class DevicesModule : ModuleBasis
+internal sealed partial class DevicesModule : ModuleBasis
 {
     public const string ModuleSlug = "devices";
     private const int StandaardDagen = 30;
@@ -27,6 +27,7 @@ internal sealed class DevicesModule : ModuleBasis
         "CREATE TABLE playback_sessions(sessie TEXT NOT NULL, gebruiker TEXT NOT NULL, apparaat TEXT NOT NULL, methode TEXT NOT NULL, "
         + "hardware INTEGER NOT NULL, gestart INTEGER NOT NULL, gestopt INTEGER, PRIMARY KEY(sessie, gebruiker));"
         + "CREATE INDEX playback_sessions_gestart ON playback_sessions(gestart);",
+        Migratie2,
     ];
 
     private readonly SecretStore _geheimen;
@@ -36,7 +37,8 @@ internal sealed class DevicesModule : ModuleBasis
 
     public DevicesModule(JlPaths paden, SecretStore geheimen, Core.Outbox.Outbox outbox, BudgetBeslisser budget, MediaGuardClient mediaGuard)
         : base(paden, ModuleSlug, StandaardDagen, _migraties, geheimen,
-            [new("playback_sessions", "sessie", "gebruiker", "apparaat", "methode", "hardware", "gestart", "gestopt")], RuimVerlopenSessiesOp)
+            [new("playback_sessions", "sessie", "gebruiker", "apparaat", "methode", "hardware", "gestart", "gestopt")],
+            RuimVerlopenSessiesOp, zonderExportWissen: ["playback_outcome", "outcome_aggregate", "device_profile"])
     {
         _geheimen = geheimen;
         _outbox = outbox;
@@ -48,7 +50,7 @@ internal sealed class DevicesModule : ModuleBasis
 
     public override IReadOnlyList<string> ItemTypes { get; } = ["playback_stats", "device", "gpu_lane"];
 
-    public override IReadOnlyList<string> EventTypes { get; } = ["media.transcode.started", "media.transcode.stopped", "media.gpu_lane.saturated"];
+    public override IReadOnlyList<string> EventTypes { get; } = ["media.transcode.started", "media.transcode.stopped", "media.gpu_lane.saturated", "media.playback_attempt.failed"];
 
     public override IReadOnlyList<string> JobTypes { get; } = [];
 
@@ -57,6 +59,15 @@ internal sealed class DevicesModule : ModuleBasis
         new(ModuleSlug, "playback_sessions", "account-ID, pseudoniem van apparaat en sessie, afspeelmethode, begin en eind",
             "afspeelstatistiek en diagnose per apparaat", "instelbaar, standaard 30 dagen",
             "afspeelrijen van het account wissen en een lokale beheerexport met diens pseudoniem intrekken"),
+        new(ModuleSlug, "device_profile", "pseudoniem van apparaat, clientnaam en -versie, HMAC van de laatste gebruiker, eerst en laatst gezien",
+            "uitkomsten per apparaat bundelen en de eigen apparaatpagina", "tot het verwijderen van de gebruiker of een opruimactie; na 365 dagen inactief",
+            "apparaatrijen met de HMAC van het account en hun uitkomsten en aggregaten wissen"),
+        new(ModuleSlug, "playback_outcome", "pseudoniem van sessie, apparaat en (24 uur) item, HMAC van de gebruiker, combinatiesleutel, methode, redenen en uitkomst",
+            "waarnemen hoe afspelen verloopt en uitleg per sessie", "item_id 24 uur, ruwe rij volgens bewaar_dagen (standaard 30), daarna alleen het aggregaat",
+            "uitkomstrijen van het account en van diens apparaten wissen"),
+        new(ModuleSlug, "outcome_aggregate", "pseudoniem van apparaat, combinatiesleutel, methode, uitkomst, aantal en laatste dag; geen account",
+            "afspeelstatistiek over langere tijd zonder ruwe rijen", "365 dagen na de laatste dag",
+            "aggregaten van de apparaten van het account wissen"),
     ];
 
     /// <summary>Legt het begin van een afspeelsessie vast. Methode: direct_play, direct_stream of transcode.</summary>
@@ -140,7 +151,8 @@ internal sealed class DevicesModule : ModuleBasis
     }
 
     public override int VerwijderGebruiker(Guid gebruiker) =>
-        Db.VerwijderModuleGebruiker(Gegevensbeheer, gebruiker, "playback_sessions", "DELETE FROM playback_sessions WHERE gebruiker=$g");
+        Db.VerwijderModuleGebruiker(Gegevensbeheer, gebruiker, "playback_sessions", "DELETE FROM playback_sessions WHERE gebruiker=$g")
+        + VerwijderHmacRijen(_geheimen.AccountPseudoniem(gebruiker));
 
     public void RuimVerlopenSessiesOp(DateTimeOffset nu)
     {
@@ -150,13 +162,18 @@ internal sealed class DevicesModule : ModuleBasis
         }
     }
 
-    private static void RuimVerlopenSessiesOp(SqliteConnection v, DateTimeOffset nu) => JlDatabase.Voer(v, """
-        DELETE FROM playback_sessions
-        WHERE gestart < $nu - 86400 * COALESCE((SELECT bewaar_dagen FROM instellingen WHERE id=1), $standaard)
-        """, ("$nu", nu.ToUnixTimeSeconds()), ("$standaard", StandaardDagen));
+    private static void RuimVerlopenSessiesOp(SqliteConnection v, DateTimeOffset nu)
+    {
+        JlDatabase.Voer(v, """
+            DELETE FROM playback_sessions
+            WHERE gestart < $nu - 86400 * COALESCE((SELECT bewaar_dagen FROM instellingen WHERE id=1), $standaard)
+            """, ("$nu", nu.ToUnixTimeSeconds()), ("$standaard", StandaardDagen));
+        RuimUitkomstenOp(v, nu);
+    }
 
     public override int TelGebruiker(Guid gebruiker) =>
-        (int)Db.Met(v => JlDatabase.Getal(v, "SELECT COUNT(*) FROM playback_sessions WHERE gebruiker = $g", ("$g", gebruiker.ToString("N"))));
+        (int)Db.Met(v => JlDatabase.Getal(v, "SELECT COUNT(*) FROM playback_sessions WHERE gebruiker = $g", ("$g", gebruiker.ToString("N"))))
+        + TelHmacRijen(_geheimen.AccountPseudoniem(gebruiker));
 
     protected override IReadOnlyList<string> ExportTellingen => ["sessies"];
 

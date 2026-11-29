@@ -173,6 +173,22 @@ elke regel in deze tabel staat):
 | `TranscodingInfo` | `IsVideoDirect`, `HardwareAccelerationType` | `Modules.Devices.DevicesLiveBron` | Hardware- of softwaretranscode tellen. |
 | `ITranscodeManager` | `GetTranscodingJob` | `Modules.Devices.DevicesLiveBron` | Loopt er voor deze afspeelsessie een transcode? Alleen opvragen. |
 | `TranscodingJob` | `HasExited` | `Modules.Devices.DevicesLiveBron` | Automatische eigenschap, alleen gelezen. |
+| `ISessionManager` | `PlaybackProgress` (abonneren en afmelden) | `Modules.Devices.DevicesListener` | B03-061: methodewissel en terugval tijdens het afspelen waarnemen; weigert of verlaagt nooit een start. |
+| `PlaybackProgressEventArgs` | `ClientName`, `Item`, `MediaInfo` | `Modules.Devices.DevicesListener` | B03-061: clientnaam voor het apparaatprofiel; het item alleen als pseudoniem (24 uur), nooit de titel. |
+| `BaseItem` | `Id` | `Modules.Devices.DevicesListener` | B03-061: item-ID, direct gepseudonimiseerd. |
+| `SessionInfo` | `ApplicationVersion`, `NowPlayingItem` | `Modules.Devices.DevicesListener` | B03-061: clientversie en de mediabron als terugval voor de combinatiesleutel. |
+| `BaseItemDto` | `Id`, `Container`, `MediaSources`, `MediaStreams` | `Modules.Devices.DevicesListener` | B03-061: formaatkenmerken voor de combinatiesleutel; alleen gelezen. |
+| `MediaSourceInfo` | `Id`, `Container`, `MediaStreams` | `Modules.Devices.DevicesListener` | B03-061: de gekozen bron en haar stromen; alleen gelezen. |
+| `PlayerStateInfo` | `AudioStreamIndex`, `SubtitleStreamIndex` | `Modules.Devices.DevicesListener` | B03-061: de gekozen audio- en ondertitelstroom. |
+| `TranscodingInfo` | `TranscodeReasons` | `Modules.Devices.DevicesListener` | B03-061: de upstream-redenen als vaste namen. |
+| `ITranscodeManager` | `GetTranscodingJob` | `Modules.Devices.DevicesListener` | B03-061: loopt de job (GetTranscodingJob); alleen opvragen, geen pad of PID opgeslagen. |
+| `TranscodingJob` | `HasExited`, `Path`, `MediaSource` | `Modules.Devices.DevicesListener` | B03-061: job loopt ja of nee en de bron van de job; het pad wordt alleen op leegte getest. |
+| `IDeviceManager` | `GetDevices` | `Modules.Devices.DevicesListener` | B03-061: dagelijkse afstemming; verdwenen apparaten worden inactief, nooit gewist (met stroomonderbreker). |
+| `DeviceQuery` | `new` | `Modules.Devices.DevicesListener` | B03-061: lege query voor GetDevices. |
+| `QueryResult` | `Items` | `Modules.Devices.DevicesListener` | B03-061: de apparatenlijst uit GetDevices. |
+| `Device` | `DeviceId` | `Modules.Devices.DevicesListener` | B03-061: het apparaat-ID, direct gepseudonimiseerd. |
+| `MediaStream` | `Type`, `Index`, `IsDefault`, `VideoRangeType`, `DvProfile`, `Codec`, `Profile`, `Height`, `Channels` | `Modules.Devices.Combinatie` | B03-061: alleen formaatkenmerken voor de combinatiesleutel; geen titel, taal of pad. |
+| `AuthorizationInfo` | `DeviceId` | `Core.Http.JellyfinSessionAuthenticator` | B03-061: het eigen apparaat van de sessie voor devices/self en uitkomstmeldingen. |
 
 | `SimilarItemsQuery` | `User`, `Limit` | `Modules.Recommendations.SimilarProvider` | Controleert de gebruikerscontext en de gevraagde limiet. |
 | `BaseItem` | `Id` | `Modules.Recommendations.SimilarProvider` | Controleert of de bron een bibliotheekitem is. |

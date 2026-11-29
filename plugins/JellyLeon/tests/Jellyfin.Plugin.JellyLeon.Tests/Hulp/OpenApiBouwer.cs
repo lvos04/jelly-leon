@@ -877,6 +877,88 @@ internal static partial class OpenApiBouwer
         }
       },
       "SegmentOntdooid": {"type": "object", "additionalProperties": false, "required": ["frozen"], "properties": {"frozen": {"type": "boolean"}}},
+      "Combinatie": {
+        "type": "object", "additionalProperties": false, "description": "Combinatiesleutel (F5.5.1): alleen formaatkenmerken, geen titel, pad of ID",
+        "properties": {
+          "container": {"type": "string", "nullable": true}, "video_codec": {"type": "string", "nullable": true}, "video_profile": {"type": "string", "nullable": true},
+          "video_range": {"type": "string", "nullable": true, "enum": ["SDR", "HDR10", "HDR10Plus", "HLG", "DOVI", "DOVIWithHDR10", "DOVIWithHLG", "DOVIWithSDR", "DOVIWithEL", "unknown", null]},
+          "dv_profile": {"type": "integer", "nullable": true}, "audio_codec": {"type": "string", "nullable": true},
+          "audio_channels": {"type": "integer", "minimum": 1, "maximum": 16, "nullable": true}, "subtitle_format": {"type": "string", "nullable": true},
+          "max_height": {"type": "integer", "nullable": true}
+        }
+      },
+      "AfspeelGroep": {
+        "type": "object", "additionalProperties": false, "required": ["key", "starts", "direct_play_ok", "direct_stream", "transcode", "failed", "hw_share", "avg_first_frame_ms"],
+        "properties": {
+          "key": {"type": "string"}, "starts": {"type": "integer", "minimum": 0}, "direct_play_ok": {"type": "integer", "minimum": 0},
+          "direct_stream": {"type": "integer", "minimum": 0}, "transcode": {"type": "integer", "minimum": 0}, "failed": {"type": "integer", "minimum": 0},
+          "hw_share": {"type": "number", "nullable": true}, "avg_first_frame_ms": {"type": "integer", "nullable": true}
+        }
+      },
+      "ApparaatZelf": {
+        "type": "object", "additionalProperties": false, "required": ["device_id", "role", "client", "client_version", "state", "first_seen", "last_seen", "rules", "client_advice", "observed_at"],
+        "description": "Het eigen apparaat; stats ontbreekt voor een kinderprofiel. Regels en advies komen met B03-066 en B03-068.",
+        "properties": {
+          "device_id": {"type": "string", "pattern": "^o_[0-9a-f]{32}$"}, "role": {"type": "string", "enum": ["unknown"]},
+          "client": {"type": "string", "nullable": true}, "client_version": {"type": "string", "nullable": true},
+          "state": {"type": "string", "enum": ["actief", "inactief", "onbekend"]},
+          "first_seen": {"type": "string", "format": "date-time", "nullable": true}, "last_seen": {"type": "string", "format": "date-time", "nullable": true},
+          "rules": {"type": "array", "items": {"type": "object"}}, "client_advice": {"type": "boolean"},
+          "stats": {"$ref": "#/components/schemas/AfspeelGroep"}, "observed_at": {"type": "string", "format": "date-time"}
+        }
+      },
+      "ApparatenPagina": {
+        "type": "object", "additionalProperties": false, "required": ["items", "next_cursor"],
+        "properties": {
+          "items": {"type": "array", "items": {"type": "object", "additionalProperties": false,
+            "required": ["device_id", "client", "client_version", "state", "first_seen", "last_seen", "starts", "direct_play_ratio"],
+            "properties": {
+              "device_id": {"type": "string", "pattern": "^o_[0-9a-f]{32}$"}, "client": {"type": "string"}, "client_version": {"type": "string"},
+              "state": {"type": "string", "enum": ["actief", "inactief"]}, "first_seen": {"type": "string", "format": "date-time"},
+              "last_seen": {"type": "string", "format": "date-time"}, "starts": {"type": "integer", "minimum": 0},
+              "direct_play_ratio": {"type": "number", "nullable": true}
+            }}},
+          "next_cursor": {"type": "string", "nullable": true}
+        }
+      },
+      "UitkomstVerzoek": {
+        "type": "object", "additionalProperties": false, "required": ["play_session_id", "item_id", "method", "outcome"],
+        "properties": {
+          "play_session_id": {"type": "string", "maxLength": 128}, "item_id": {"type": "string", "maxLength": 64, "description": "Alleen als pseudoniem bewaard en na 24 uur gewist"},
+          "media_source_id": {"type": "string", "maxLength": 64}, "method": {"type": "string", "enum": ["DirectPlay", "DirectStream", "Transcode"]},
+          "outcome": {"type": "string", "enum": ["ok", "stall", "decode_error", "network_error", "unsupported", "user_abort"]},
+          "first_frame_ms": {"type": "integer", "minimum": 0, "nullable": true}, "stall_ms": {"type": "integer", "minimum": 0, "nullable": true},
+          "fallback_from": {"type": "string", "enum": ["DirectPlay", "DirectStream", null], "nullable": true},
+          "combination": {"$ref": "#/components/schemas/Combinatie"}, "bitrate_test_kbps": {"type": "integer", "minimum": 0, "nullable": true}
+        }
+      },
+      "UitkomstOntvangen": {
+        "type": "object", "additionalProperties": false, "required": ["accepted", "rule_changes"],
+        "properties": {"accepted": {"type": "boolean", "enum": [true]}, "rule_changes": {"type": "array", "items": {"type": "string"}}}
+      },
+      "AfspeelUitleg": {
+        "type": "object", "additionalProperties": false, "required": ["play_session_id", "method", "role", "reasons", "applied_rules", "outcome", "fallback_from", "combination", "hardware", "quality_label"],
+        "properties": {
+          "play_session_id": {"type": "string"}, "method": {"type": "string", "enum": ["DirectPlay", "DirectStream", "Transcode"]}, "role": {"type": "string", "enum": ["unknown"]},
+          "reasons": {"type": "array", "items": {"type": "string", "description": "upstream TranscodeReason-namen"}}, "applied_rules": {"type": "array", "items": {"type": "string"}},
+          "outcome": {"type": "string", "enum": ["onbekend", "ok", "stall", "decode_error", "network_error", "unsupported", "user_abort"]},
+          "fallback_from": {"type": "string", "enum": ["DirectPlay", "DirectStream", null], "nullable": true},
+          "combination": {"$ref": "#/components/schemas/Combinatie"},
+          "hardware": {"type": "object", "additionalProperties": false, "required": ["acceleration", "lane_role", "routing"],
+            "properties": {"acceleration": {"type": "string"}, "lane_role": {"type": "string", "enum": ["single_node", "software", "unknown"]}, "routing": {"type": "string", "enum": ["passthrough"]}}},
+          "quality_label": {"type": "object", "additionalProperties": false, "required": ["code", "text_nl", "reasons"],
+            "properties": {"code": {"type": "string", "enum": ["original", "audio_transcoded", "video_transcoded", "software_transcode"]}, "text_nl": {"type": "string"},
+              "reasons": {"type": "array", "items": {"type": "string"}}}}
+        }
+      },
+      "AfspeelStatistiek": {
+        "type": "object", "additionalProperties": false, "required": ["window", "group_by", "groups"],
+        "properties": {
+          "window": {"type": "object", "additionalProperties": false, "required": ["from", "to"], "properties": {"from": {"type": "string", "format": "date-time"}, "to": {"type": "string", "format": "date-time"}}},
+          "group_by": {"type": "string", "enum": ["client", "device", "combination"]},
+          "groups": {"type": "array", "items": {"$ref": "#/components/schemas/AfspeelGroep"}}
+        }
+      },
       "ModuleBundel": {
         "type": "object", "additionalProperties": false, "required": ["module"],
         "properties": {
@@ -1036,7 +1118,7 @@ internal static partial class OpenApiBouwer
         }
         else
         {
-            codes.Add(route.Id switch { "watch.purge" => 202, "recommendations.feedback.post" => 201, "recommendations.feedback.delete" => 204, "recommendations.rebuild" or "recommendations.evaluate" or "recommendations.export.create" => 202, _ => 200 });
+            codes.Add(route.Id switch { "watch.purge" => 202, "recommendations.feedback.post" => 201, "recommendations.feedback.delete" => 204, "recommendations.rebuild" or "recommendations.evaluate" or "recommendations.export.create" or "playback.outcomes" => 202, _ => 200 });
         }
 
         if (route.Module is not null || heeftPadParameter || route.Id == "privacy.kid.confirm")
@@ -1055,7 +1137,8 @@ internal static partial class OpenApiBouwer
         }
 
         if (route.HeeftBody || route.Id is "connector.items" or "connector.events" or "watch.groups" or "segments.item" or "segments.orphans" or "segments.export"
-            or "recommendations.home" or "recommendations.similar" or "recommendations.onboarding.candidates" or "recommendations.feedback.list")
+            or "recommendations.home" or "recommendations.similar" or "recommendations.onboarding.candidates" or "recommendations.feedback.list"
+            or "devices.list" or "playback.stats")
         {
             codes.Add(422);
         }
@@ -1070,7 +1153,7 @@ internal static partial class OpenApiBouwer
             codes.Add(412);
         }
 
-        if (route.Id is "recommendations.feedback.post" or "recommendations.evaluate")
+        if (route.Id is "recommendations.feedback.post" or "recommendations.evaluate" or "playback.outcomes")
         {
             codes.Add(429);
         }
@@ -1117,6 +1200,24 @@ internal static partial class OpenApiBouwer
         if (route.Id is "recommendations.home" or "recommendations.similar" or "recommendations.onboarding.candidates")
         {
             parameters.Add(Parameter("limit", "query", false, "integer", "1 tot 50"));
+        }
+
+        if (route.Id == "devices.list")
+        {
+            parameters.Add(Parameter("cursor", "query", false, "string", "De next_cursor van de vorige pagina"));
+            parameters.Add(Parameter("limit", "query", false, "integer", "1 tot 200"));
+            var staat = Parameter("state", "query", false, "string", "Alleen actieve of inactieve apparaten.");
+            staat["schema"]!["enum"] = new JsonArray("actief", "inactief");
+            parameters.Add(staat);
+        }
+
+        if (route.Id == "playback.stats")
+        {
+            parameters.Add(Parameter("from", "query", false, "string", "ISO-8601; standaard 30 dagen voor to"));
+            parameters.Add(Parameter("to", "query", false, "string", "ISO-8601; standaard nu"));
+            var groep = Parameter("group_by", "query", false, "string", "Standaard client. Apparaatklasse en rol volgen met B03-068.");
+            groep["schema"]!["enum"] = new JsonArray("client", "device", "combination");
+            parameters.Add(groep);
         }
 
         if (route.Id == "recommendations.feedback.list")

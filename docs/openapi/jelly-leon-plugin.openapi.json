@@ -3019,6 +3019,537 @@
         }
       }
     },
+    "/media/v1/devices/self": {
+      "get": {
+        "operationId": "JlDevicesSelf",
+        "summary": "Devices: het eigen apparaat met statistiek (E6)",
+        "tags": [
+          "devices"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie. De groepslijst volgt de SyncPlay-rechten. Diagnose vereist lidmaatschap of beheerrecht.",
+        "responses": {
+          "200": {
+            "description": "Devices: het eigen apparaat met statistiek (E6)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApparaatZelf"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/devices": {
+      "get": {
+        "operationId": "JlDevicesList",
+        "summary": "Devices: apparaten met hun afspeelratio voor de beheerder (E9)",
+        "tags": [
+          "devices"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "De next_cursor van de vorige pagina"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "1 tot 200"
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "actief",
+                "inactief"
+              ]
+            },
+            "description": "Alleen actieve of inactieve apparaten."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Devices: apparaten met hun afspeelratio voor de beheerder (E9)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApparatenPagina"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/playback/outcomes": {
+      "post": {
+        "operationId": "JlPlaybackOutcomes",
+        "summary": "Afspeeluitkomst van het eigen apparaat melden (E3)",
+        "tags": [
+          "devices"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie. De groepslijst volgt de SyncPlay-rechten. Diagnose vereist lidmaatschap of beheerrecht.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UitkomstVerzoek"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Afspeeluitkomst van het eigen apparaat melden (E3)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UitkomstOntvangen"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Een verzoek met dezelfde Idempotency-Key wordt nog verwerkt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Er zijn te veel openstaande importvoorbeelden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/playback/sessions/{playSessionId}/explain": {
+      "get": {
+        "operationId": "JlPlaybackExplain",
+        "summary": "Waarom een sessie zo werd afgespeeld (E5)",
+        "tags": [
+          "devices"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie. De groepslijst volgt de SyncPlay-rechten. Diagnose vereist lidmaatschap of beheerrecht.",
+        "responses": {
+          "200": {
+            "description": "Waarom een sessie zo werd afgespeeld (E5)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AfspeelUitleg"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/playback/stats": {
+      "get": {
+        "operationId": "JlPlaybackStats",
+        "summary": "Afspeelstatistiek per client, apparaat of combinatie (E13)",
+        "tags": [
+          "devices"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ISO-8601; standaard 30 dagen voor to"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ISO-8601; standaard nu"
+          },
+          {
+            "name": "group_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "client",
+                "device",
+                "combination"
+              ]
+            },
+            "description": "Standaard client. Apparaatklasse en rol volgen met B03-068."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Afspeelstatistiek per client, apparaat of combinatie (E13)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AfspeelStatistiek"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/media/v1/segments/{itemId}": {
       "get": {
         "operationId": "JlSegmentsItem",
@@ -12130,6 +12661,513 @@
         "properties": {
           "frozen": {
             "type": "boolean"
+          }
+        }
+      },
+      "Combinatie": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Combinatiesleutel (F5.5.1): alleen formaatkenmerken, geen titel, pad of ID",
+        "properties": {
+          "container": {
+            "type": "string",
+            "nullable": true
+          },
+          "video_codec": {
+            "type": "string",
+            "nullable": true
+          },
+          "video_profile": {
+            "type": "string",
+            "nullable": true
+          },
+          "video_range": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "SDR",
+              "HDR10",
+              "HDR10Plus",
+              "HLG",
+              "DOVI",
+              "DOVIWithHDR10",
+              "DOVIWithHLG",
+              "DOVIWithSDR",
+              "DOVIWithEL",
+              "unknown",
+              null
+            ]
+          },
+          "dv_profile": {
+            "type": "integer",
+            "nullable": true
+          },
+          "audio_codec": {
+            "type": "string",
+            "nullable": true
+          },
+          "audio_channels": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 16,
+            "nullable": true
+          },
+          "subtitle_format": {
+            "type": "string",
+            "nullable": true
+          },
+          "max_height": {
+            "type": "integer",
+            "nullable": true
+          }
+        }
+      },
+      "AfspeelGroep": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "starts",
+          "direct_play_ok",
+          "direct_stream",
+          "transcode",
+          "failed",
+          "hw_share",
+          "avg_first_frame_ms"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "starts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "direct_play_ok": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "direct_stream": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "transcode": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "failed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "hw_share": {
+            "type": "number",
+            "nullable": true
+          },
+          "avg_first_frame_ms": {
+            "type": "integer",
+            "nullable": true
+          }
+        }
+      },
+      "ApparaatZelf": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "device_id",
+          "role",
+          "client",
+          "client_version",
+          "state",
+          "first_seen",
+          "last_seen",
+          "rules",
+          "client_advice",
+          "observed_at"
+        ],
+        "description": "Het eigen apparaat; stats ontbreekt voor een kinderprofiel. Regels en advies komen met B03-066 en B03-068.",
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "pattern": "^o_[0-9a-f]{32}$"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "unknown"
+            ]
+          },
+          "client": {
+            "type": "string",
+            "nullable": true
+          },
+          "client_version": {
+            "type": "string",
+            "nullable": true
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "actief",
+              "inactief",
+              "onbekend"
+            ]
+          },
+          "first_seen": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "last_seen": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "client_advice": {
+            "type": "boolean"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/AfspeelGroep"
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ApparatenPagina": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "device_id",
+                "client",
+                "client_version",
+                "state",
+                "first_seen",
+                "last_seen",
+                "starts",
+                "direct_play_ratio"
+              ],
+              "properties": {
+                "device_id": {
+                  "type": "string",
+                  "pattern": "^o_[0-9a-f]{32}$"
+                },
+                "client": {
+                  "type": "string"
+                },
+                "client_version": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "actief",
+                    "inactief"
+                  ]
+                },
+                "first_seen": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "last_seen": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "starts": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "direct_play_ratio": {
+                  "type": "number",
+                  "nullable": true
+                }
+              }
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "UitkomstVerzoek": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "play_session_id",
+          "item_id",
+          "method",
+          "outcome"
+        ],
+        "properties": {
+          "play_session_id": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "item_id": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Alleen als pseudoniem bewaard en na 24 uur gewist"
+          },
+          "media_source_id": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "DirectPlay",
+              "DirectStream",
+              "Transcode"
+            ]
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "stall",
+              "decode_error",
+              "network_error",
+              "unsupported",
+              "user_abort"
+            ]
+          },
+          "first_frame_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "nullable": true
+          },
+          "stall_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "nullable": true
+          },
+          "fallback_from": {
+            "type": "string",
+            "enum": [
+              "DirectPlay",
+              "DirectStream",
+              null
+            ],
+            "nullable": true
+          },
+          "combination": {
+            "$ref": "#/components/schemas/Combinatie"
+          },
+          "bitrate_test_kbps": {
+            "type": "integer",
+            "minimum": 0,
+            "nullable": true
+          }
+        }
+      },
+      "UitkomstOntvangen": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "accepted",
+          "rule_changes"
+        ],
+        "properties": {
+          "accepted": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "rule_changes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "AfspeelUitleg": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "play_session_id",
+          "method",
+          "role",
+          "reasons",
+          "applied_rules",
+          "outcome",
+          "fallback_from",
+          "combination",
+          "hardware",
+          "quality_label"
+        ],
+        "properties": {
+          "play_session_id": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "DirectPlay",
+              "DirectStream",
+              "Transcode"
+            ]
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "unknown"
+            ]
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "upstream TranscodeReason-namen"
+            }
+          },
+          "applied_rules": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "onbekend",
+              "ok",
+              "stall",
+              "decode_error",
+              "network_error",
+              "unsupported",
+              "user_abort"
+            ]
+          },
+          "fallback_from": {
+            "type": "string",
+            "enum": [
+              "DirectPlay",
+              "DirectStream",
+              null
+            ],
+            "nullable": true
+          },
+          "combination": {
+            "$ref": "#/components/schemas/Combinatie"
+          },
+          "hardware": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "acceleration",
+              "lane_role",
+              "routing"
+            ],
+            "properties": {
+              "acceleration": {
+                "type": "string"
+              },
+              "lane_role": {
+                "type": "string",
+                "enum": [
+                  "single_node",
+                  "software",
+                  "unknown"
+                ]
+              },
+              "routing": {
+                "type": "string",
+                "enum": [
+                  "passthrough"
+                ]
+              }
+            }
+          },
+          "quality_label": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "text_nl",
+              "reasons"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "original",
+                  "audio_transcoded",
+                  "video_transcoded",
+                  "software_transcode"
+                ]
+              },
+              "text_nl": {
+                "type": "string"
+              },
+              "reasons": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "AfspeelStatistiek": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "window",
+          "group_by",
+          "groups"
+        ],
+        "properties": {
+          "window": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "from",
+              "to"
+            ],
+            "properties": {
+              "from": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "to": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          },
+          "group_by": {
+            "type": "string",
+            "enum": [
+              "client",
+              "device",
+              "combination"
+            ]
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AfspeelGroep"
+            }
           }
         }
       },

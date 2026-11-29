@@ -1,4 +1,6 @@
 using System;
+using System.Globalization;
+using Jellyfin.Plugin.JellyLeon.Core.Errors;
 using Jellyfin.Plugin.JellyLeon.Core.Http;
 using Jellyfin.Plugin.JellyLeon.Core.Modules;
 using Microsoft.AspNetCore.Mvc;
@@ -38,6 +40,45 @@ public sealed class DevicesController : ControllerBase
     [HttpPut("settings")]
     [JlRoute("devices.settings.put")]
     public IActionResult InstellingenZet() => ModuleRoutes.SchrijfInstellingen(Module, JlContext.Van(HttpContext));
+
+    /// <summary>Het eigen apparaat (DeviceId uit de sessie): client, staat en statistiek; een kind krijgt geen statistiek.</summary>
+    /// <returns>Het apparaat.</returns>
+    [HttpGet("self")]
+    [JlRoute("devices.self")]
+    public IActionResult Zelf()
+    {
+        var wie = JlContext.Van(HttpContext).Sessie!;
+        var apparaat = wie.ApparaatId ?? throw Fouten.Verboden("device_required");
+        return JlResult.Ok(Module.Zelf(apparaat, wie.IsKid, Klok.GetUtcNow()));
+    }
+
+    /// <summary>De apparaten met hun ratio voor de beheerder (pseudoniemen, geen apparaatnamen).</summary>
+    /// <returns>Een pagina apparaten.</returns>
+    [HttpGet("")]
+    [JlRoute("devices.list")]
+    public IActionResult Lijst()
+    {
+        var limiet = 50;
+        if (Request.Query.TryGetValue("limit", out var l)
+            && (!int.TryParse(l, NumberStyles.None, CultureInfo.InvariantCulture, out limiet) || limiet is < 1 or > 200))
+        {
+            throw Fouten.Validatie(("limit", "bereik", "Kies een paginagrootte van 1 tot 200."));
+        }
+
+        var cursor = Request.Query["cursor"].ToString();
+        if (cursor.Length > 0 && (cursor.Length != 34 || !cursor.StartsWith("o_", StringComparison.Ordinal)))
+        {
+            throw Fouten.Validatie(("cursor", "formaat", "Gebruik de cursor van de vorige pagina."));
+        }
+
+        var staat = Request.Query["state"].ToString();
+        if (staat.Length > 0 && staat is not ("actief" or "inactief"))
+        {
+            throw Fouten.Validatie(("state", "enum", "Kies actief of inactief."));
+        }
+
+        return JlResult.Ok(Module.Apparaten(cursor.Length > 0 ? cursor : null, limiet, staat.Length > 0 ? staat : null));
+    }
 
     /// <summary>Exporteert de eigen tabellen met gepseudonimiseerde accountverwijzingen.</summary>
     /// <returns>De opgeslagen JSON met de SHA-256 als ETag.</returns>
