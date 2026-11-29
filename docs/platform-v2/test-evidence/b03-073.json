@@ -1,0 +1,392 @@
+{
+ "werkpakket": "B03-073",
+ "stap": "S-G2-44",
+ "datum": "2026-11-29",
+ "status": "Bezig",
+ "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware)",
+ "niet_gevalideerd": "NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware): A310 en UHD 770 (kosten).",
+ "commit": "66a385eb14 (code), 0dab369a95 (regels in ADR-0022 vóór de meting gepusht)",
+ "image_id": "sha256:c47a546544840cee7a4345c60ea35ca4d4d5adae7c5b2718e1b718d8db1cc63c",
+ "image": "lokale proefimage: plugin-DLL en jl_werker van 66a385eb14 boven op jelly-leon:lokaal-86c608a65 (tussen 86c608a65 en 66a385eb14 wijzigden buiten docs en tests alleen plugin- en werkerbestanden)",
+ "basis": "docker.io/jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771",
+ "manifest_sha256": "c7ce932ba83d373d01792d757e0c002e38727e8807f36f0125b5d8840f0f0b6c",
+ "baseline_sha256": "d4d80e0fc725b9edc908d3b72093b4b9c0120431ec2f4e0e04928dcca1a467b6",
+ "schaduw": false,
+ "modus": "publicatiemodus: GET /MediaSegments tegen de gepubliceerde kandidaten (override_reason testinstantie, geen QC-steekproef)",
+ "regels": {
+  "PostCreditGuardSeconds": 2.0,
+  "OutroEofGuardSeconds": 1.0,
+  "BoundaryInwardMarginSeconds": 0.5,
+  "MinOutroSeconds": 10,
+  "afronding_s": 0.01,
+  "staart": "laatste min(15 %, 12 min), films 15 min",
+  "stappen": "4a sleutelbeelden in de staart; 4b 2 fps ±15 s rond kandidaatvensters; 4c scdet ±3 s rond blokgrenzen",
+  "decode": "alleen CPU (BG-35: hardware-decode pas na D08, alleen UHD 770)",
+  "bij_twijfel": "geen Outro over het onzekere deel; onzeker deel beschermd",
+  "vastgelegd": "ADR-0022, kop 'Uitvoering serverdeel', gepusht in 0dab369a95 vóór de meting; ontwikkelset (8 afleveringen) alleen als controle, niets afgestemd op de bevroren set"
+ },
+ "meting": {
+  "runs": [
+   {
+    "systeem": "jelly-leon",
+    "run": 1,
+    "begin": "2026-11-29T19:33:27Z",
+    "eind": "2026-11-29T19:33:28Z",
+    "loadavg_voor": [
+     1.6,
+     3.85,
+     4.33
+    ],
+    "loadavg_na": [
+     1.6,
+     3.85,
+     4.33
+    ],
+    "cpu": {
+     "duur_s": 1.136,
+     "machine_kernen": 2.245,
+     "eigen_kernen": 0.088,
+     "container_kernen": 0.954,
+     "andere_kernen": 1.203
+    },
+    "zware_sloten_voor": [],
+    "zware_sloten_na": [],
+    "geldig": true,
+    "reden": ""
+   },
+   {
+    "systeem": "jelly-leon",
+    "run": 2,
+    "begin": "2026-11-29T19:33:28Z",
+    "eind": "2026-11-29T19:33:30Z",
+    "loadavg_voor": [
+     1.6,
+     3.85,
+     4.33
+    ],
+    "loadavg_na": [
+     1.63,
+     3.82,
+     4.32
+    ],
+    "cpu": {
+     "duur_s": 1.082,
+     "machine_kernen": 2.238,
+     "eigen_kernen": 0.092,
+     "container_kernen": 0.94,
+     "andere_kernen": 1.205
+    },
+    "zware_sloten_voor": [],
+    "zware_sloten_na": [],
+    "geldig": true,
+    "reden": ""
+   },
+   {
+    "systeem": "jelly-leon",
+    "run": 3,
+    "begin": "2026-11-29T19:33:30Z",
+    "eind": "2026-11-29T19:33:31Z",
+    "loadavg_voor": [
+     1.63,
+     3.82,
+     4.32
+    ],
+    "loadavg_na": [
+     1.63,
+     3.82,
+     4.32
+    ],
+    "cpu": {
+     "duur_s": 1.114,
+     "machine_kernen": 2.279,
+     "eigen_kernen": 0.099,
+     "container_kernen": 0.943,
+     "andere_kernen": 1.238
+    },
+    "zware_sloten_voor": [],
+    "zware_sloten_na": [],
+    "geldig": true,
+    "reden": ""
+   }
+  ],
+  "aantal_gepubliceerd": 99,
+  "items": 62,
+  "duur_s": 80966.0,
+  "per_type": {
+   "intro": {
+    "n": 60,
+    "voorspeld": 58,
+    "tp": 0,
+    "fp": 58,
+    "fn": 60,
+    "precisie": {
+     "punt": 0.0,
+     "onder": 0.0,
+     "boven": 0.062118,
+     "methode": "wilson-95"
+    },
+    "recall": {
+     "punt": 0.0,
+     "onder": 0.0,
+     "boven": 0.060172,
+     "methode": "wilson-95"
+    },
+    "f1": 0.0,
+    "grensfout": null,
+    "startfout": null,
+    "eindfout": null,
+    "gate": "gate",
+    "voldoet": false
+   },
+   "outro": {
+    "n": 78,
+    "voorspeld": 0,
+    "tp": 0,
+    "fp": 0,
+    "fn": 78,
+    "precisie": null,
+    "recall": {
+     "punt": 0.0,
+     "onder": 0.0,
+     "boven": 0.046938,
+     "methode": "wilson-95"
+    },
+    "f1": 0.0,
+    "grensfout": null,
+    "startfout": null,
+    "eindfout": null,
+    "gate": "gate",
+    "voldoet": false
+   },
+   "recap": {
+    "n": 48,
+    "voorspeld": 37,
+    "tp": 5,
+    "fp": 32,
+    "fn": 43,
+    "precisie": {
+     "punt": 0.135135,
+     "onder": 0.059133,
+     "boven": 0.279774,
+     "methode": "wilson-95"
+    },
+    "recall": {
+     "punt": 0.104167,
+     "onder": 0.045322,
+     "boven": 0.221674,
+     "methode": "wilson-95"
+    },
+    "f1": 0.11764705882352941,
+    "grensfout": {
+     "mediaan_s": 9.595,
+     "p95_s": 19.4675,
+     "aandeel_binnen_1s": 0.5
+    },
+    "startfout": {
+     "mediaan_s": 0.0,
+     "p95_s": 19.176,
+     "aandeel_binnen_1s": 0.6
+    },
+    "eindfout": {
+     "mediaan_s": 18.21,
+     "p95_s": 19.53,
+     "aandeel_binnen_1s": 0.4
+    },
+    "gate": "gate",
+    "voldoet": false
+   },
+   "preview": {
+    "n": 30,
+    "voorspeld": 4,
+    "tp": 0,
+    "fp": 4,
+    "fn": 30,
+    "precisie": {
+     "punt": 0.0,
+     "onder": 0.0,
+     "boven": 0.489891,
+     "methode": "wilson-95"
+    },
+    "recall": {
+     "punt": 0.0,
+     "onder": 0.0,
+     "boven": 0.113513,
+     "methode": "wilson-95"
+    },
+    "f1": 0.0,
+    "grensfout": null,
+    "startfout": null,
+    "eindfout": null,
+    "gate": "gate",
+    "voldoet": false
+   }
+  },
+  "beschermd": {
+   "n": 63,
+   "geschonden_scenes": 0,
+   "overlap_s": 0.0,
+   "wilson": {
+    "punt": 0.0,
+    "onder": 0.0,
+    "boven": 0.057471,
+    "methode": "wilson-95"
+   },
+   "gate": "gate",
+   "nultolerantie": true
+  },
+  "onterecht_overgeslagen_s_per_uur": 88.72079638366722,
+  "binnen_2s_per_uur": false,
+  "jlt50_rapport_sha256": "9ebd3fa42ac47bceb674fdfcb0e01fe6c0438a4ca5cabe03893286e9efa79dd2"
+ },
+ "jlt51_serverdeel": {
+  "uitkomst": "Sim-geslaagd",
+  "beschermde_scenes": 63,
+  "geschonden": 0,
+  "overlap_s": 0.0,
+  "wilson_boven": 0.057471,
+  "unknown_gepubliceerd": 0,
+  "kanttekening": "Op de bevroren set is geen enkele Outro gepubliceerd; de nultolerantie is dus niet door Outro-grenzen op de proef gesteld."
+ },
+ "jlt51_clientdeel": "niet uitgevoerd: knoppen volgen in golf 4",
+ "outro_gate": {
+  "voldoet": false,
+  "n": 78,
+  "voorspeld": 0,
+  "recall_wilson": {
+   "punt": 0.0,
+   "onder": 0.0,
+   "boven": 0.046938,
+   "methode": "wilson-95"
+  },
+  "ondergrenzen": "precisie Wilson-onder >= 0,90; recall >= 0,75; eindfout p95 <= 2,0 s",
+  "diagnose_achteraf": "In de beeldpas van de set zijn 2361 van 2660 bemonsterde staartbeelden klasse I (geen egale kaart); het langste aftitelingblok is 10,5 s. De aftiteling van de set staat dus grotendeels niet als tekst op een egale kaart. Niet gebruikt om af te stemmen."
+ },
+ "kosten": {
+  "bron": "ontwikkelmachine, alleen CPU, wegwerpcontainer met 2 cpu, eigen lege cache; cpu = rusage van werker plus kinderen",
+  "clips": {
+   "loadavg_voor": [
+    1.57666015625,
+    1.93505859375,
+    1.8642578125
+   ],
+   "loadavg_na": [
+    1.43798828125,
+    1.83740234375,
+    1.83349609375
+   ],
+   "regels": [
+    {
+     "bestand": "Test_Jellyfin_1080p_AVC_10M.mp4",
+     "codec": "h264",
+     "pix_fmt": "yuv420p",
+     "hoogte": 1080,
+     "stap": "4a_sleutelbeelden",
+     "media_s": 29.95,
+     "cpu_s": 1.432,
+     "cpu_s_per_media_s": 0.0478,
+     "gelezen_bytes": 37719047
+    },
+    {
+     "bestand": "Test_Jellyfin_1080p_AVC_10M.mp4",
+     "codec": "h264",
+     "pix_fmt": "yuv420p",
+     "hoogte": 1080,
+     "stap": "4b_2fps",
+     "media_s": 29.95,
+     "cpu_s": 9.69,
+     "cpu_s_per_media_s": 0.3235,
+     "gelezen_bytes": 37719053
+    },
+    {
+     "bestand": "Test_Jellyfin_1080p_AVC_10M.mp4",
+     "codec": "h264",
+     "pix_fmt": "yuv420p",
+     "hoogte": 1080,
+     "stap": "4c_scdet",
+     "media_s": 6.0,
+     "cpu_s": 2.51,
+     "cpu_s_per_media_s": 0.4184,
+     "gelezen_bytes": 8380623
+    },
+    {
+     "bestand": "Test_Jellyfin_4K_HEVC_HDR10_40M.mp4",
+     "codec": "hevc",
+     "pix_fmt": "yuv420p10le",
+     "hoogte": 2160,
+     "stap": "4a_sleutelbeelden",
+     "media_s": 29.95,
+     "cpu_s": 4.321,
+     "cpu_s_per_media_s": 0.1443,
+     "gelezen_bytes": 147560838
+    },
+    {
+     "bestand": "Test_Jellyfin_4K_HEVC_HDR10_40M.mp4",
+     "codec": "hevc",
+     "pix_fmt": "yuv420p10le",
+     "hoogte": 2160,
+     "stap": "4b_2fps",
+     "media_s": 29.95,
+     "cpu_s": 72.831,
+     "cpu_s_per_media_s": 2.4318,
+     "gelezen_bytes": 147560843
+    },
+    {
+     "bestand": "Test_Jellyfin_4K_HEVC_HDR10_40M.mp4",
+     "codec": "hevc",
+     "pix_fmt": "yuv420p10le",
+     "hoogte": 2160,
+     "stap": "4c_scdet",
+     "media_s": 6.0,
+     "cpu_s": 19.398,
+     "cpu_s_per_media_s": 3.2331,
+     "gelezen_bytes": 29986956
+    }
+   ],
+   "schatting_per_aflevering_cpu_s": {
+    "1080p H.264": 141.5,
+    "4K HEVC 10-bit HDR10": 911.0,
+    "aanname": "BOUWPLAN-voorbeeld: 720 s sleutelbeelden, 300 s 2 fps, 24 s scdet"
+   }
+  },
+  "set_per_codecklasse": {
+   "loadavg_voor": [
+    1.79638671875,
+    3.3076171875,
+    4.0244140625
+   ],
+   "loadavg_na": [
+    2.205078125,
+    3.13916015625,
+    3.9111328125
+   ],
+   "klassen": {
+    "h264 yuv420p 360p": {
+     "n": 56,
+     "cpu_s": 85.1,
+     "staart_s": 11336.2,
+     "gelezen_bytes": 794726939,
+     "grootte": 4041265064,
+     "cpu_s_per_staart_s": 0.0075
+    },
+    "hevc yuv420p 360p": {
+     "n": 6,
+     "cpu_s": 3.0,
+     "staart_s": 1188.0,
+     "gelezen_bytes": 39451585,
+     "grootte": 242336670,
+     "cpu_s_per_staart_s": 0.0025
+    }
+   }
+  },
+  "container_hele_analyse": {
+   "cpu_s": 978.4,
+   "gelezen_bytes": 4302753792,
+   "opmerking": "audio- en beeldpas samen voor 62 items (22,5 uur media); S-G2-42 (alleen audio) 895 cpu-s en 4,29 GB"
+  }
+ },
+ "afwijkingen": [
+  "F6.3.5 noemt jobtypes segments.tail_keyframes en segments.window_video; gebouwd als één werkertaak beeldpas onder jobtype segments.window_video (stap 4a-4c in één doorgang, één cache-item per bestand).",
+  "Regel 6: bij een fout blijft de vorige set staan; het reviewitem in een reviewlijst komt met de correctieroute in golf 4.",
+  "R-TECH-1 (hoogstens één intro tegenover F6.3.3 'meerdere intro's mogen') valt buiten deze stap; de code is ongewijzigd."
+ ]
+}
