@@ -22,7 +22,7 @@ from . import opdrachten
 
 CACHE = Path("/cache/jelly-leon/bestandspas")
 MEDIA = Path("/media")
-VERSIE = 1
+VERSIE = 2  # 2: chromaprint-snelheidsvarianten en spoorsleutel voor F6 (S-G2-42)
 KOP_BYTES = 4096  # kop-hash: containerkop (bij MKV met de willekeurige SegmentUID); klein, want hij telt mee in de 1,1 x
 AFNEMERS = frozenset({"F3", "F4", "F6"})
 VAD_FRAME = 960  # 30 ms mono s16 op 16 kHz
@@ -158,6 +158,17 @@ def getal(waarde: str) -> float | int | None:
     return int(uitkomst) if uitkomst.is_integer() and "." not in waarde else uitkomst
 
 
+def spoorsleutel(spoor: dict) -> str:
+    """De stabiele sleutel van een ingebed spoor, gelijk aan StreamKey.Ingebed in de plugin (plan §10.12)."""
+    tags = spoor.get("tags") or {}
+
+    def veld(waarde) -> str:
+        return str(waarde).lower().replace(":", "_") if waarde else "und"
+
+    titel = hashlib.sha256(str(tags.get("title") or "").encode("utf-8")).hexdigest()[:12]
+    return f"emb:{spoor['index']}:{veld(spoor.get('codec_name'))}:{veld(tags.get('language'))}:{int(spoor.get('channels') or 0)}:{titel}"
+
+
 def maak_vad():
     import webrtcvad  # in de vastgezette interpreter (requirements.lock); de tests geven een eigen detector
 
@@ -290,13 +301,17 @@ def bereken(taken, bron: str, audiokeuze: int, vad_maker=maak_vad) -> tuple[dict
         raise PasFout("dependency_unavailable")
     if meting["exitcode"] != 0:
         raise PasFout("media_decode_failed", "decodeerfout")
-    ass = bij[1:] if gekozen is not None else bij
+    ass = bij[3:] if gekozen is not None else bij
     if gekozen is not None:
         if kaart.frames == 0:
             raise PasFout("media_decode_failed", "geen_audio_gedecodeerd")
         kenmerken["audio"] = {"spoor": gekozen["index"], "codec": gekozen.get("codec_name"),
                               "taal": (gekozen.get("tags") or {}).get("language"),
-                              "chromaprint": bij[0].decode("ascii", "replace").strip(), "spraak": kaart.uitkomst(),
+                              "spoorsleutel": spoorsleutel(gekozen),
+                              "chromaprint": bij[0].decode("ascii", "replace").strip(),
+                              "chromaprint_varianten": [{"factor": snelheid / 44100, "chromaprint": fp.decode("ascii", "replace").strip()}
+                                                        for snelheid, fp in zip(opdrachten.SNELHEDEN, bij[1:3], strict=True)],
+                              "spraak": kaart.uitkomst(),
                               **lees_logboek(log)}
     kenmerken["cues"] = [{"spoor": s["index"], "codec": s.get("codec_name"), "taal": (s.get("tags") or {}).get("language"),
                           "cues": lees_ass(inhoud.decode("utf-8", "replace"))} for s, inhoud in zip(tekst, ass, strict=True)]

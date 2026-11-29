@@ -219,7 +219,7 @@ elke regel in deze tabel staat):
 | `IUserManager` | `GetUserById` | `Modules.Segments.SegmentBibliotheek` | Vereist het bestaande account voor de itemrechten. |
 | `Episode` | `SeriesId` | `Modules.Segments.SegmentBibliotheek` | F6-S1, ADR-0037. |
 | `ILibraryManager` | `GetItemById`, `GetCollectionFolders`, `GetVirtualFolders`, `GetItemList`, `ItemAdded`, `ItemUpdated`, `ItemRemoved` | `Modules.Segments.SegmentBibliotheek` | F6-S1, ADR-0037. |
-| `BaseItem` | `Id`, `RunTimeTicks`, `ParentIndexNumber`, `IndexNumber`, `DateModified`, `ProviderIds` | `Modules.Segments.SegmentBibliotheek` | F6-S1, ADR-0037. |
+| `BaseItem` | `Id`, `RunTimeTicks`, `ParentIndexNumber`, `IndexNumber`, `DateModified`, `ProviderIds`, `Path` | `Modules.Segments.SegmentBibliotheek` | F6-S1, ADR-0037; `Path` (B03-072): het mediapad voor de bestandspas van F6, alleen gelezen. |
 | `VirtualFolderInfo` | `ItemId`, `Locations` | `Modules.Segments.SegmentBibliotheek` | F6-S1, ADR-0037. |
 | `InternalItemsQuery` | `new` | `Modules.Segments.SegmentBibliotheek` | F6-S1, ADR-0037. |
 | `IChapterRepository` | `GetChapters` | `Modules.Segments.SegmentBibliotheek` | F6-S1, ADR-0037. |

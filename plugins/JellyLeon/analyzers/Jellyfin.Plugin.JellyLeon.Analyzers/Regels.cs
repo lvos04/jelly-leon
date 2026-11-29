@@ -695,6 +695,7 @@ internal static class Regels
         new ServerWit("MediaBrowser.Controller.Entities.BaseItem", "IndexNumber", PluginNamespace + ".Modules.Segments.SegmentBibliotheek"),
         new ServerWit("MediaBrowser.Controller.Entities.BaseItem", "DateModified", PluginNamespace + ".Modules.Segments.SegmentBibliotheek"),
         new ServerWit("MediaBrowser.Controller.Entities.BaseItem", "ProviderIds", PluginNamespace + ".Modules.Segments.SegmentBibliotheek"),
+        new ServerWit("MediaBrowser.Controller.Entities.BaseItem", "Path", PluginNamespace + ".Modules.Segments.SegmentBibliotheek"),
         new ServerWit("MediaBrowser.Model.Entities.VirtualFolderInfo", "ItemId", PluginNamespace + ".Modules.Segments.SegmentBibliotheek"),
         new ServerWit("MediaBrowser.Model.Entities.VirtualFolderInfo", "Locations", PluginNamespace + ".Modules.Segments.SegmentBibliotheek"),
         new ServerWit("MediaBrowser.Controller.Entities.InternalItemsQuery", ".ctor", PluginNamespace + ".Modules.Segments.SegmentBibliotheek", "ParentId", "Recursive", "MediaTypes", "StartIndex", "Limit"),

@@ -3,6 +3,7 @@
 De echte ffmpeg en webrtcvad uit de image beproeft tools/jelly-leon/e2e/bestandspas_meting.py.
 """
 
+import hashlib
 import json
 import os
 import stat
@@ -46,8 +47,8 @@ for pijp in pijpen:
     if fd == 1:
         frame = b"\x10\x00" * 480
         os.write(1, (frame + b"\x00\x00" * 480) * gedrag.get("frames", 10))
-    elif pijp == pijpen[1] and "[fp]" in args:
-        os.write(fd, b"AQAAA0proef\n")
+    elif pijp in pijpen[1:4] and "[fp]" in args:
+        os.write(fd, b"AQAAA0proef%d\n" % pijpen.index(pijp))
     else:
         os.write(fd, ("[Script Info]\nTitle: Geheime titel\n\n[Events]\n"
                       "Dialogue: 0,0:00:01.00,0:00:02.50,OP,,0,0,0,,{\\i1}Previously on{\\i0}\\Nproef\n"
@@ -80,7 +81,8 @@ LOG = """[silencedetect @ 0x1] silence_start: 5
 
 STREAMS = [
     {"index": 0, "codec_type": "video", "codec_name": "h264"},
-    {"index": 1, "codec_type": "audio", "codec_name": "aac", "tags": {"language": "eng", "title": "Geheime titel"}},
+    {"index": 1, "codec_type": "audio", "codec_name": "aac", "channels": 6,
+     "tags": {"language": "eng", "title": "Geheime titel"}},
     {"index": 2, "codec_type": "subtitle", "codec_name": "subrip", "tags": {"language": "dut"}},
     {"index": 3, "codec_type": "subtitle", "codec_name": "hdmv_pgs_subtitle"},
 ]
@@ -131,7 +133,12 @@ def test_een_pas_maakt_alle_kenmerken_en_meet_de_gelezen_bytes(omgeving):
     assert gelezen["totaal"] == gelezen["ffmpeg"] + gelezen["ffprobe"] + gelezen["kop"]
     invoer = json.loads((cache / f"{bestandspas.sleutel(bron)}.json").read_text())
     k = invoer["kenmerken"]
-    assert k["audio"]["chromaprint"] == "AQAAA0proef" and k["audio"]["spoor"] == 1 and k["audio"]["taal"] == "eng"
+    assert k["audio"]["chromaprint"] == "AQAAA0proef1" and k["audio"]["spoor"] == 1 and k["audio"]["taal"] == "eng"
+    # F6 (S-G2-42): de twee snelheidsvarianten uit dezelfde leespas en de stabiele spoorsleutel (titel alleen als hash).
+    assert k["audio"]["chromaprint_varianten"] == [{"factor": 42295 / 44100, "chromaprint": "AQAAA0proef2"},
+                                                   {"factor": 45982 / 44100, "chromaprint": "AQAAA0proef3"}]
+    assert k["audio"]["spoorsleutel"] == "emb:1:aac:eng:6:" + hashlib.sha256(b"Geheime titel").hexdigest()[:12]
+    assert "Geheime titel" not in json.dumps(invoer)
     assert k["audio"]["spraak"] == {"frame_ms": 30, "frames": 20, "spraak_frames": 10, "bits": "qqqg"}
     assert k["audio"]["stilte"] == [[5.0, 8.02], [19.5, None]]
     assert k["audio"]["astats"] == {"dc_offset": 0.00001, "peak_level_db": -1.234, "rms_level_db": -20.5, "number_of_samples": 960000}
@@ -153,7 +160,7 @@ def test_ffmpeg_schrijft_alleen_naar_pijpen_en_null(omgeving):
     # Het enige pad is de invoer; elke uitvoer is een pijp of null.
     assert [a for a in args if a.startswith("/")] == [bron]
     doelen = [a for a in args if a.startswith("pipe:") or a == "-"]
-    assert doelen[:3] == ["pipe:1", doelen[1], "-"] and len(doelen) == 4 and args[args.index("-") - 1] == "null"
+    assert doelen[:5] == ["pipe:1", *doelen[1:4], "-"] and len(doelen) == 6 and args[args.index("-") - 1] == "null"
     assert "-y" not in args and "--serialize-speech" not in args
 
 
@@ -294,4 +301,4 @@ def test_opdrachtbouwer_weigert_onvolledige_of_vreemde_sporen():
             opdrachten.bouw_bestandspas("/media/film.mkv", audio, tekst)
     with pytest.raises(ValueError, match="geweigerd"):
         opdrachten.bouw_bestandspas("film.mkv", 1, [])
-    assert opdrachten.bouw_bestandspas("/media/film.mkv", None, [2])[-2:] == ["ass", "pipe:4"]
+    assert opdrachten.bouw_bestandspas("/media/film.mkv", None, [2])[-2:] == ["ass", "pipe:6"]

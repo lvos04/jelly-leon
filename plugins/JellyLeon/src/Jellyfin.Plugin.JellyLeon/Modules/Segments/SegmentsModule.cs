@@ -48,7 +48,8 @@ internal sealed partial class SegmentsModule : ModuleBasis
 
     public override string Naam => "Intro’s en aftiteling";
     public override IReadOnlyList<string> ItemTypes => [];
-    public override IReadOnlyList<string> JobTypes => [];
+    // De bestandspas voor F6 (afnemer via PlannerRegels.Afnemer); de engine zelf rekent in de segmentdienst.
+    public override IReadOnlyList<string> JobTypes => ["segments.audio"];
     public override IReadOnlyList<string> EventTypes => ["media.segment_orphans.frozen"];
     public override IReadOnlyList<PersoonsgegevenRegel> Persoonsgegevens => [
         new(ModuleSlug, "audit", "sessiepseudoniem van beheerder", "publicatie en wezenbeheer verantwoorden", "365 dagen", "actor pseudonimiseren en de beheeractie behouden"),
@@ -145,17 +146,52 @@ internal sealed partial class SegmentsModule : ModuleBasis
             else
             {
                 SchrijfItem(v, item);
-                var modus = Modus(v, item.Bibliotheek, item.Serie);
-                var steekproef = modus == "published" && (item.Bevestigd || (item.Serie.HasValue &&
-                    Steekproef(Selectie(v, item.Bibliotheek, item.Serie).Where(i => i.Seizoen == item.Seizoen)) >= 3));
-                var doel = steekproef ? Doel(item, modus) : [];
-                JlDatabase.Voer(v, "UPDATE items SET gepubliceerd=$set, afstemmen=1 WHERE id=$id",
-                    ("$set", Schrijf(doel)), ("$id", Id(item.ItemId)));
+                ZetDoel(v, item);
             }
 
             Verschuif(v);
         });
     }
+
+    private static void ZetDoel(SqliteConnection v, SegmentItem item)
+    {
+        var modus = Modus(v, item.Bibliotheek, item.Serie);
+        var steekproef = modus == "published" && (item.Bevestigd || (item.Serie.HasValue &&
+            Steekproef(Selectie(v, item.Bibliotheek, item.Serie).Where(i => i.Seizoen == item.Seizoen)) >= 3));
+        var doel = steekproef ? Doel(item, modus) : [];
+        JlDatabase.Voer(v, "UPDATE items SET gepubliceerd=$set, afstemmen=1 WHERE id=$id",
+            ("$set", Schrijf(doel)), ("$id", Id(item.ItemId)));
+    }
+
+    /// <summary>
+    /// Vervangt de gedetecteerde kandidaten (bron <c>detected</c>) van een item door de uitkomst van de audio-engine.
+    /// Hoofdstuk-, hand- en bevestigde vakken gaan voor (mens &gt; afgeleid &gt; gedetecteerd): een overlappend
+    /// gedetecteerd vak vervalt. Een bevestigd, verweesd of te herlijnen item blijft ongemoeid.
+    /// </summary>
+    internal bool BewaarDetectie(Guid id, IReadOnlyList<Tijdvak> gedetecteerd) => Db.Transactioneel(v =>
+    {
+        var item = Vind(v, id);
+        if (item is null || item.Wees || item.Heruitlijnen || item.Bevestigd)
+        {
+            return false;
+        }
+
+        var vast = item.Kandidaten.Where(k => k.Bron != "detected").ToList();
+        var nieuw = vast.Concat(gedetecteerd.Where(d => d.Bron == "detected" && d.Einde <= item.Duur &&
+                vast.All(k => k.Einde <= d.Start || k.Start >= d.Einde)))
+            .OrderBy(k => k.Start).ToArray();
+        if (nieuw.SequenceEqual(item.Kandidaten))
+        {
+            return false;
+        }
+
+        var bijgewerkt = item with { Kandidaten = nieuw };
+        bijgewerkt.Controleer();
+        SchrijfItem(v, bijgewerkt);
+        ZetDoel(v, bijgewerkt);
+        Verschuif(v);
+        return true;
+    });
 
     private static void SchrijfItem(SqliteConnection v, SegmentItem item) => JlDatabase.Voer(v,
         "INSERT INTO items(id,library,series,inhoud) VALUES($id,$l,$s,$j) ON CONFLICT(id) DO UPDATE SET library=excluded.library,series=excluded.series,inhoud=excluded.inhoud",

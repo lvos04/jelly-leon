@@ -4,11 +4,14 @@ using System.Linq;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Text;
 using Jellyfin.Plugin.JellyLeon.Core.Errors;
+using Jellyfin.Plugin.JellyLeon.Core.Kenmerken;
 using Jellyfin.Plugin.JellyLeon.Core.Media;
 using Jellyfin.Plugin.JellyLeon.Core.Modules;
 using Jellyfin.Plugin.JellyLeon.Core.MediaGuard;
 using Jellyfin.Plugin.JellyLeon.Core.Planner;
+using Jellyfin.Plugin.JellyLeon.Modules.Segments.Audio;
 using MediaBrowser.Controller.MediaSegments;
 using MediaBrowser.Controller.Library;
 using System.Threading.Channels;
@@ -23,6 +26,7 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
     : BackgroundService
 {
     private bool _volgt;
+    private readonly Dictionary<Guid, string> _invoer = []; // per serie: de kenmerken van de laatste engine-run
     private readonly SemaphoreSlim _slot = new(1, 1);
     private readonly Channel<bool> _wakker = Channel.CreateBounded<bool>(1);
     private SegmentBibliotheek Bron => diensten.GetRequiredService<SegmentBibliotheek>();
@@ -201,6 +205,8 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
                         module.BewaarAnalyse(item);
                     }
                 }
+
+                Detecteer(bib, stop);
             }
 
             await Synchroniseer(stop).ConfigureAwait(false);
@@ -208,6 +214,55 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
         finally
         {
             _slot.Release();
+        }
+    }
+
+    /// <summary>
+    /// Audio-engine per serie (B03-072): de kenmerken komen uit de featurecache (afnemer F6); ontbreken ze, dan vraagt
+    /// <see cref="Bestandskenmerken"/> een bestandspas aan bij de planner. De engine draait opnieuw zodra de beschikbare
+    /// invoer van een serie verandert. Films hebben geen partners: hun intro- en aftitelingwerk volgt in S-G2-44.
+    /// </summary>
+    private void Detecteer(Guid bib, CancellationToken stop)
+    {
+        var kenmerken = diensten.GetRequiredService<Bestandskenmerken>();
+        foreach (var serie in module.Selectie(bib).Where(i => i.Serie.HasValue && !i.Wees).GroupBy(i => i.Serie!.Value))
+        {
+            var invoer = new List<AudioAflevering>();
+            var vingerafdruk = new StringBuilder();
+            foreach (var item in serie.OrderBy(i => i.ItemId))
+            {
+                stop.ThrowIfCancellationRequested();
+                if (Bron.Video(item.ItemId) is not { } video || !Bron.Past(video, item) || SegmentBibliotheek.Pad(video) is not { } pad)
+                {
+                    continue;
+                }
+
+                var uitkomst = kenmerken.Vraag(pad, "F6");
+                if (uitkomst.Kenmerken is { } k &&
+                    AudioInvoer.Lees(item.ItemId, item.Seizoen ?? 0, item.Aflevering ?? 0, item.Duur / (double)TimeSpan.TicksPerSecond, k) is { } aflevering)
+                {
+                    invoer.Add(aflevering);
+                    vingerafdruk.Append(item.ItemId).Append(':').Append(item.Mtime).Append(':').Append(k["audio"]!.ToJsonString()).Append('\n');
+                }
+            }
+
+            var sleutel = SegmentGegevens.Hash(vingerafdruk.ToString());
+            if (invoer.Count < 2 || _invoer.GetValueOrDefault(serie.Key) == sleutel)
+            {
+                continue;
+            }
+
+            var gevonden = AudioDetectie.Detecteer(invoer).ToLookup(s => s.Id);
+            foreach (var aflevering in invoer)
+            {
+                var duur = (long)Math.Round(aflevering.Duur * TimeSpan.TicksPerSecond);
+                module.BewaarDetectie(aflevering.Id, gevonden[aflevering.Id]
+                    .Select(s => new Tijdvak(s.Type, Math.Clamp((long)Math.Round(s.Van * TimeSpan.TicksPerSecond), 0, duur),
+                        Math.Clamp((long)Math.Round(s.Tot * TimeSpan.TicksPerSecond), 0, duur), "detected", s.Zekerheid))
+                    .Where(t => t.Start < t.Einde).ToArray());
+            }
+
+            _invoer[serie.Key] = sleutel;
         }
     }
 

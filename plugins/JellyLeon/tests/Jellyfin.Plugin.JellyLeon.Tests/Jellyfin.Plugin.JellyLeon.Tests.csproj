@@ -51,6 +51,8 @@
     <None Include="Analyzer/BewaakteLeden.txt" Link="BewaakteLeden.txt" CopyToOutputDirectory="PreserveNewest" />
     <!-- ADR-0032: de analyzertest eist dat elk lid van de witte lijst van de server-ABI daar met motivatie staat. -->
     <None Include="../../../../docs/adr/ADR-0032-b03-017-analyzer-verboden-apis-en-generator-web-config.md" Link="ADR-0032.md" CopyToOutputDirectory="PreserveNewest" />
+    <!-- F6-ontwikkelset (acht synthetische afleveringen, nooit de testset): afdrukken en grondwaarheid voor de engine. -->
+    <None Include="Segments/Fixtures/f6-ontwikkelset.json" Link="f6-ontwikkelset.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../../tools/jelly-leon/baseline.json" Link="baseline.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

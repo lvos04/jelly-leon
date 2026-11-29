@@ -108,6 +108,30 @@ public sealed class SegmentProviderTests
     }
 
     [Fact]
+    public void DetectieVervangtAlleenGedetecteerdeVakkenEnWijktVoorMensenwerk()
+    {
+        using var h = new Harnas();
+        var module = h.Dienst<SegmentsModule>();
+        SegmentItem item = new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 1, 2, 1000, 1, null,
+            [new(MediaSegmentType.Outro, 900, 990, "chapter", .9)]);
+        module.BewaarAnalyse(item);
+        Tijdvak intro = new(MediaSegmentType.Intro, 30, 60, "detected", .85);
+        Assert.True(module.BewaarDetectie(item.ItemId, [intro, new(MediaSegmentType.Preview, 950, 1000, "detected", .85)]));
+        Assert.Equal([intro, item.Kandidaten[0]], module.Vind(item.ItemId)!.Kandidaten);
+        Assert.False(module.BewaarDetectie(item.ItemId, [intro]));
+
+        // Een nieuwe run vervangt het vorige gedetecteerde vak; een vak voorbij de duur of met een andere bron vervalt.
+        Tijdvak recap = new(MediaSegmentType.Recap, 0, 20, "detected", .85);
+        Assert.True(module.BewaarDetectie(item.ItemId, [recap, new(MediaSegmentType.Intro, 990, 1001, "detected", .9), new(MediaSegmentType.Intro, 40, 50, "manual", 1)]));
+        Assert.Equal([recap, item.Kandidaten[0]], module.Vind(item.ItemId)!.Kandidaten);
+
+        // Bevestigd (na een nieuwe analyse) of onbekend: niets gewijzigd.
+        module.BewaarAnalyse(item with { Mtime = 2, Bevestigd = true, Kandidaten = [new(MediaSegmentType.Intro, 3, 30, "manual", 1)] });
+        Assert.False(module.BewaarDetectie(item.ItemId, [intro]));
+        Assert.False(module.BewaarDetectie(Guid.NewGuid(), [intro]));
+    }
+
+    [Fact]
     public void MislukteMigratieBehoudtVorigeVersieEnCorrecties()
     {
         using var h = new Harnas();

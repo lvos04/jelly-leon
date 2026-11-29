@@ -47,6 +47,9 @@ internal sealed class SegmentBibliotheek(ILibraryManager bibliotheek, IUserManag
 
     public IReadOnlyList<Guid> Bibliotheken(BaseItem item) => bibliotheek.GetCollectionFolders(item).Select(f => f.Id).ToList();
 
+    /// <summary>Het mediapad voor de bestandspas (alleen lezen; de pas schrijft niets in de mediamap).</summary>
+    public static string? Pad(Video video) => string.IsNullOrEmpty(video.Path) ? null : video.Path;
+
     public bool Past(Video video, SegmentItem item) => Bibliotheken(video).Contains(item.Bibliotheek) &&
         SerieVan(video) == item.Serie && video.RunTimeTicks == item.Duur && video.DateModified.Ticks == item.Mtime;
 

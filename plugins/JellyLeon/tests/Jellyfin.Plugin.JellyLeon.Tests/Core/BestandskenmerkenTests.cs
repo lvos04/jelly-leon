@@ -39,7 +39,7 @@ public sealed class BestandskenmerkenTests : IDisposable
         var info = new FileInfo(media);
         var invoer = new JsonObject
         {
-            ["versie"] = 1,
+            ["versie"] = Bestandskenmerken.Versie,
             ["sleutel"] = Bestandskenmerken.Sleutel(media),
             ["grootte"] = info.Length,
             ["mtime_ns"] = ((info.LastWriteTimeUtc - DateTime.UnixEpoch).Ticks * 100) + 37,
@@ -114,7 +114,7 @@ public sealed class BestandskenmerkenTests : IDisposable
         {
             i => i["grootte"] = 1235,
             i => i["mtime_ns"] = i["mtime_ns"]!.GetValue<long>() + 1000,
-            i => i["versie"] = 2,
+            i => i["versie"] = Bestandskenmerken.Versie + 1,
             i => i["sleutel"] = Bestandskenmerken.Sleutel(media + "x"),
             i => i["kenmerken"] = "geen object",
             i => i["grootte"] = 1234.5,

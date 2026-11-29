@@ -1102,7 +1102,12 @@
   "Prioriteit": "P1",
   "Afhankelijkheid": "B03-070; B03-071; gemeenschappelijke audiopas en featurecache (gemeenschappelijke bouwstenen B03-014…B03-019 (synthese)); B03-002/B03-006 (seizoensindeling en absolute nummering); gemeenschappelijk: B03-018",
   "Bron": "https://github.com/acoustid/chromaprint",
-  "Document": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md"
+  "Document": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md",
+  "status": "Bezig",
+  "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
+  "bewijs": "Audio-engine Modules/Segments/Audio (Chromaprint-decoder, AudioDetectie, AudioInvoer) en de koppeling in SegmentDienst/SegmentsModule.BewaarDetectie (bron detected; hoofdstuk-, hand- en bevestigde vakken gaan voor). Bestandspas cacheversie 2: chromaprint over de hele aflevering plus varianten 42295/45982 Hz voor 25/23,976, spoorsleutel gelijk aan StreamKey.Ingebed; jobtype segments.audio via de planner. AudioDetectieTests: decoder gelijk aan de ruwe ffmpeg-uitvoer, ontwikkelset (8 afleveringen) met intro/OP binnen 1,5 s, recap S01E02, geen intro in cold open of S02E02 zonder intro, nooit aftiteling; k = 8 geeft dezelfde families als alle paren met minder paren; intro na 11:00; PAL-variant; stilte telt niet als overeenkomst; recap en preview. T-JL-PLUGIN 712 passed.",
+  "blokkade": "NIET GEVALIDEERD (echte NAS): eigen bibliotheek.",
+  "opmerking": "NIET GEMETEN: de evaluatie op de bevroren testset (≥ 3 runs via GET /media/v1/segments/{itemId}?view=candidate) en de kostenmeting per codecklasse zijn niet gedraaid; de testset staat niet op schijf en er is nog geen jlt50-container met deze DLL en werker. Baseline (b) vervalt: S-IS Geblokkeerd."
  },
  {
   "ID": "B03-073",
@@ -1948,7 +1953,12 @@
   "Prioriteit": "P1",
   "Afhankelijkheid": "Testrij (blad Testmatrix); startstatus Niet gestart; bewijs bij B03-070, B03-007",
   "Bron": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md",
-  "Document": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md"
+  "Document": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md",
+  "status": "Bezig",
+  "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
+  "bewijs": "Alleen Intro/Recap/Preview: de engine levert kandidaten via view=candidate; de harnasmeting zelf is niet gedraaid.",
+  "blokkade": "NIET GEVALIDEERD (echte NAS): eigen bibliotheek.",
+  "opmerking": "NIET GEMETEN: de evaluatie op de bevroren testset (≥ 3 runs via GET /media/v1/segments/{itemId}?view=candidate) en de kostenmeting per codecklasse zijn niet gedraaid; de testset staat niet op schijf en er is nog geen jlt50-container met deze DLL en werker. Baseline (b) vervalt: S-IS Geblokkeerd."
  },
  {
   "ID": "JLT-51",
@@ -1976,7 +1986,12 @@
   "Prioriteit": "P1",
   "Afhankelijkheid": "Testrij (blad Testmatrix); startstatus Niet gestart; bewijs bij B03-072",
   "Bron": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md",
-  "Document": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md"
+  "Document": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md",
+  "status": "Bezig",
+  "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
+  "bewijs": "Unittests op synthetische afdrukken en de ontwikkelset: intro na 11:00 in 22 min, seizoensvariant (ingekorte intro S02), PAL-versnelde variant, negatief geval zonder intro, cold open, k = 8 tegen alle paren gelijk. Geen Sim-uitkomst: de bevroren testset is niet gemeten.",
+  "blokkade": "NIET GEVALIDEERD (echte NAS): eigen bibliotheek.",
+  "opmerking": "NIET GEMETEN: de evaluatie op de bevroren testset (≥ 3 runs via GET /media/v1/segments/{itemId}?view=candidate) en de kostenmeting per codecklasse zijn niet gedraaid; de testset staat niet op schijf en er is nog geen jlt50-container met deze DLL en werker. Baseline (b) vervalt: S-IS Geblokkeerd. Anime E04 met de nieuwe OP van E03 en de augmentaties zijn alleen op de testset te toetsen."
  },
  {
   "ID": "JLT-53",
@@ -1990,7 +2005,12 @@
   "Prioriteit": "P1",
   "Afhankelijkheid": "Testrij (blad Testmatrix); startstatus Niet gestart; bewijs bij B03-072, B03-074",
   "Bron": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md",
-  "Document": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md"
+  "Document": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md",
+  "status": "Bezig",
+  "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
+  "bewijs": "Audiodeel: recap (begin is inhoud van een eerdere aflevering) en preview (staart is inhoud van de volgende) in AudioDetectieTests en op de ontwikkelset (recap S01E02, geen recap in E01).",
+  "blokkade": "NIET GEVALIDEERD (echte NAS): eigen bibliotheek. Pioneer One-deel Geblokkeerd (BG-34: geen bevestigde labels).",
+  "opmerking": "NIET GEMETEN: de evaluatie op de bevroren testset (≥ 3 runs via GET /media/v1/segments/{itemId}?view=candidate) en de kostenmeting per codecklasse zijn niet gedraaid; de testset staat niet op schijf en er is nog geen jlt50-container met deze DLL en werker. Baseline (b) vervalt: S-IS Geblokkeerd."
  },
  {
   "ID": "JLT-54",

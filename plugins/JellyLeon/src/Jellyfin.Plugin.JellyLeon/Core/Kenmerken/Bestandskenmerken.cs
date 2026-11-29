@@ -31,7 +31,7 @@ internal interface IBestandspasAanvragen
 /// </summary>
 internal sealed class Bestandskenmerken
 {
-    public const int Versie = 1;
+    public const int Versie = 2; // zelfde als jl_werker.bestandspas.VERSIE
 
     /// <summary>Groter dan dit leest de dienst een cachebestand niet (zelfde grens als de werker).</summary>
     public const long MaxBestand = 64L * 1024 * 1024;
