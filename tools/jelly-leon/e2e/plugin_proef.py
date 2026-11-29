@@ -778,6 +778,12 @@ class Plugin:
                     and checks.get("module.quality") == "healthy" and checks.get("media_mount") == "healthy"
                     and checks.get("worker") == "unknown" and health.get("status") == "unknown",
                     f"totaal {health.get('status')} ({health.get('reason_code')}); {checks}")
+        # ADR-0034 punt 8: zonder weg naar MediaGuard (BG-04, geen Hub-route) en met batchwerk (Quality) eerlijk "unknown".
+        mediaguard = next((c for c in health.get("checks", []) if c.get("name") == "mediaguard"), {}) if status == 200 else {}
+        self.v.test("JLT-68", "health: MediaGuard zonder weg via de Hub is eerlijk onbekend, alleen vaste woorden",
+                    mediaguard.get("status") == "unknown"
+                    and mediaguard.get("detail") == {"nodig": True, "koppeling": "onbekend", "reden": "geen_route_via_hub"},
+                    f"{mediaguard}")
         aantal = 0
         for soort in typen:
             status, pagina, _ = antwoord = self.hub_vraag("GET", "/connector/v1/items", hub.token(), {"type": soort})

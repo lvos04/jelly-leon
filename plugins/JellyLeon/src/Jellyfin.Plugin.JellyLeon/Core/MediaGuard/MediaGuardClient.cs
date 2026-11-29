@@ -180,8 +180,11 @@ internal sealed class MediaGuardClient : IDisposable
         }
     }
 
-    /// <summary>Vraagt één route op en geeft alleen de velden van de witte lijst terug; <c>null</c> bij elk onbruikbaar antwoord.</summary>
-    private async Task<JsonObject?> LeesAsync(MgRoute route, CancellationToken annulering)
+    /// <summary>
+    /// Vraagt één route op en geeft alleen de velden van de witte lijst terug; <c>null</c> bij elk onbruikbaar antwoord. Een
+    /// route buiten de lijst of zonder veldenlijst wordt geweigerd vóór het vervoer iets ziet. Internal voor de tests.
+    /// </summary>
+    internal async Task<JsonObject?> LeesAsync(MgRoute route, CancellationToken annulering)
     {
         if (!MediaGuardWitteLijst.Bevat(route) || !route.Bruikbaar)
         {

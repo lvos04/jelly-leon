@@ -128,7 +128,15 @@
   "Prioriteit": "P0",
   "Afhankelijkheid": "Back-up basis; MediaGuard API; Jellyfin upstream; GPU capability tests; B03-017; B03-018; B03-043 en B03-047 (F3); B03-056 (F4); B03-064 (F5); B03-078 (F6); Δ-MG-AUTH; Δ-MG-DUAL; Δ-CONTRACT-MG; Δ-MG-1; Δ-MG-2; Δ-MG-3; contract 1.2 §2.3 en §3.10",
   "Bron": "https://github.com/jellyfin/jellyfin",
-  "Document": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md"
+  "Document": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md",
+  "id": "B03-009",
+  "status": "Bezig",
+  "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte Hub); NIET GEVALIDEERD (echte NAS)",
+  "bewijs": "S-G1-50. De viewerclient uit cc3e82b4d (ADR-0034) is nagelopen. Elk besluitpunt 1 tot en met 9 heeft een test (ADR-0034, kop Verificatie): MediaGuardTests (Er_is_geen_sleutel_geen_adres_en_geen_ander_vervoer_in_Jelly_Leon, Een_andere_rol_dan_viewer_is_fail_closed, Een_rol_die_geen_tekst_viewer_is_is_fail_closed, Een_route_buiten_de_witte_lijst_wordt_geweigerd_zonder_het_vervoer_aan_te_roepen, Een_route_met_een_lege_veldenlijst_is_niet_aan_te_roepen, Elk_verboden_veld_staat_nergens_niet_in_de_uitkomst_de_log_of_op_schijf, Een_antwoord_van_precies_1_MiB_telt_nog_en_een_byte_meer_niet, Het_tijdschema_is_20_seconden_en_60_minuten_op_een_gestuurde_klok en de bestaande tests) en PlannerTests.BatchPlanner_DeStandaardViewerclientZonderWegNaarMediaGuard_GeenBatch. Tien mutaties in de eigen kloon maakten elk de bedoelde test rood (V-003). De pluginproef (JLT-68) controleert de health-controle mediaguard: unknown, nodig waar, koppeling onbekend, reden geen_route_via_hub.",
+  "blokkade": "NIET GEVALIDEERD (echte Hub): er is geen Hub-route voor MediaGuard-gegevens; de koppeling staat op elke installatie op onbekend. Echte MediaGuard: niet gemeten of de echte antwoorden de genoemde velden zo bevatten (het contract kent daarvoor geen aparte waarde). NIET GEVALIDEERD (echte NAS).",
+  "opmerking": "Alleen de viewerclient met nagebootst vervoer; geen vervoer, dus geen netwerkmeting. Niet uitgevoerd uit de acceptatie: \"0 muterende aanroepen via een loggende proxy\" en \"de netwerklog toont alleen routes uit de witte lijst\": niet uitgevoerd: er is geen vervoer. De verzoekroute POST /media/v1/mediaguard/request, de deeplink handmatig_in_mediaguard en JLT-23, JLT-37 en JLT-45 volgen in golf 3. Geen sleutel en geen adres in Jelly Leon (BG-04 via de Hub). De noodstop blijft null: het contract noemt geen veld.",
+  "repo": "jelly-leon",
+  "bijgewerkt": "2026-11-29"
  },
  {
   "ID": "B03-010",
@@ -2305,10 +2313,10 @@
   "id": "I24-24-03",
   "status": "Bezig",
   "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware)",
-  "bewijs": "S-G1-10. De Release-build levert Jellyfin.Plugin.JellyLeon.dll. De 360 tests van het prototype zijn lokaal uitgevoerd.",
+  "bewijs": "S-G1-10. De Release-build levert Jellyfin.Plugin.JellyLeon.dll. De 360 tests van het prototype zijn lokaal uitgevoerd. S-G1-50: MediaGuard buiten de core en alleen lezen: de viewerclient zit in de plugin, zonder corepatch; tests zoals bij B03-009.",
   "blokkade": "Het laden op de bewaarde fork en op stock, het verwijderen van de losse DLL en de controles met fysieke clients staan open.",
-  "opmerking": "De bouw en tests betreffen de prototypemodules Devices en Quality op de code van bronrevisie 48293b48a.",
+  "opmerking": "De bouw en tests betreffen de prototypemodules Devices en Quality op de code van bronrevisie 48293b48a. MediaGuard: alleen het deel buiten de core en alleen lezen; er is geen vervoer (geen Hub-route), dus geen meting tegen een echte MediaGuard.",
   "repo": "jelly-leon",
-  "bijgewerkt": "2026-11-27"
+  "bijgewerkt": "2026-11-29"
  }
 ]

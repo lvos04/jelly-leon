@@ -817,6 +817,10 @@ public sealed class PlannerTests : IDisposable
     [InlineData(false, "Onbekend", null, null)]
     [InlineData(false, "Ok", true, "mediaguard_noodstop")]
     [InlineData(true, "Ok", false, null)]
+    [InlineData(true, "Geweigerd", null, "mediaguard_geweigerd")]
+    [InlineData(false, "Geweigerd", null, "mediaguard_geweigerd")]
+    [InlineData(true, "Onbereikbaar", null, "mediaguard_onbereikbaar")]
+    [InlineData(false, "Onbereikbaar", null, "mediaguard_onbereikbaar")]
     public void BatchPlanner_OnbekendOpDeNasOfNoodstop_StartGeenBatch(bool opDeNas, string mgStatus, bool? noodstop, string? reden)
     {
         var status = Enum.Parse<MgStatus>(mgStatus);
@@ -839,6 +843,33 @@ public sealed class PlannerTests : IDisposable
         Assert.Contains(reden, planner.Status()["redenen"]!.AsArray().Select(r => r!.GetValue<string>()));
         var fout = Assert.Throws<JlException>(() => planner.NuAnalyseren());
         Assert.Equal((409, "conflict", reden), (fout.Status, fout.Code, fout.Details!["reason"]!.GetValue<string>()));
+        Assert.Empty(werker.Verzoeken);
+    }
+
+    /// <summary>
+    /// ADR-0034 punt 9 met de echte viewerclient uit de registratie: zonder weg naar MediaGuard meet hij "onbekend"
+    /// (<c>geen_route_via_hub</c>) en start de planner op de NAS geen batch, ook niet via planner.nu.
+    /// </summary>
+    [Fact]
+    public async Task BatchPlanner_DeStandaardViewerclientZonderWegNaarMediaGuard_GeenBatch()
+    {
+        var werker = new RijWerker();
+        var rij = new BatchWachtrij(_h.Dienst<ModuleRegistry>());
+        var mg = _h.Dienst<MediaGuardClient>();
+        Assert.IsType<GeenMediaGuardVervoer>(_h.Dienst<IMediaGuardVervoer>());
+        using var planner = Vrij(werker, rij);
+        await mg.VerversAsync(TestContext.Current.CancellationToken);
+        Assert.Equal((MgStatus.Onbekend, "geen_route_via_hub"), (mg.Beeld.Status, mg.Beeld.Reden));
+        Assert.Empty(mg.Aanroepen);
+
+        rij.Voeg("quality", QualityModule.ScanJob, 0, "/media/a.mkv");
+        planner.Tik();
+
+        Assert.Empty(werker.Verzoeken);
+        Assert.Contains("mediaguard_onbekend", planner.Status()["redenen"]!.AsArray().Select(r => r!.GetValue<string>()));
+        Assert.Equal("geen", BudgetBeslisser.VoorBatch(mg.Beeld).BatchNode);
+        var fout = Assert.Throws<JlException>(() => planner.NuAnalyseren());
+        Assert.Equal((409, "mediaguard_onbekend"), (fout.Status, fout.Details!["reason"]!.GetValue<string>()));
         Assert.Empty(werker.Verzoeken);
     }
 

@@ -55,6 +55,8 @@ sleutel in Jelly Leon, en niets raden over een Hub-route die nog niet bestaat.
    `unknown` als een actieve module batchwerk heeft en `healthy` als geen module MediaGuard nodig heeft. Het detail
    bevat alleen `nodig`, `koppeling` en `reden`.
 9. **Batchwerk** (B03-018) mag alleen bij status `ok`. `onbekend`, `geweigerd` en `onbereikbaar` betekenen: geen batch.
+   Eén uitzondering staat in ADR-0018 (kop Besluit, Stilstand): alleen met `JELLY_LEON_ONTWIKKELMACHINE=1` is `onbekend`
+   geen stilstand. De image zet die vlag niet; zonder de vlag geldt dit punt onverkort.
 10. **Kinderprofielen (B03-010 en B03-017).** BG-03, optie 1, genomen op 27 november 2026. Bij de eerste beoordeling
     van een Jellyfin-account met een leeftijdsgrens, geblokkeerde tags of een toegangsschema legt `KidPolicy` een
     voorstel vast. Dat gebeurt bij een plug-insessie of wanneer de beheerder de profielstatus opvraagt. Een open
@@ -86,6 +88,56 @@ wist de bestaande `UserDeleted`-afhandeling de rij. De profielkeuze schrijft uit
   bevatten, is niet gemeten.
 - De verzoekroute `POST /media/v1/mediaguard/request` (deeplink `handmatig_in_mediaguard`) is golf 3 en bestaat nog niet.
 - `IsKid` is unit-getest; de E2E-proef dekt Hub-rol kind en de beheercontrole, niet een Jellyfin-sessie van een kindprofiel.
+
+## Verificatie (S-G1-50)
+
+Elk punt van "Besluit" met de test die het bewijst. Alle tests staan in
+`plugins/JellyLeon/tests/Jellyfin.Plugin.JellyLeon.Tests/Core/MediaGuardTests.cs`, tenzij anders vermeld. Mutatieproef
+(V-003): de genoemde mutatie, tijdelijk in de eigen kloon, maakt de genoemde test rood.
+
+1. Geen sleutel, geen adres: `Er_is_geen_sleutel_geen_adres_en_geen_ander_vervoer_in_Jelly_Leon`. De test controleert
+   de instellingen (alleen `PollSeconds` en `LinkCheckMinutes`), de geheimenmap (elke naam die met `mediaguard` begint,
+   in elke schrijfwijze, wordt geweigerd) en de ingebedde beheerpagina's (geen veld voor MediaGuard). Mutaties: een
+   `BaseUrl` in `MediaGuardOptions`, of een geheimenmap die `mediaguard…` toestaat.
+2. Eén client, standaard geen vervoer: `Zonder_weg_naar_MediaGuard_blijft_de_status_onbekend_en_gaat_er_niets_de_deur_uit`,
+   `De_standaardregistratie_heeft_geen_weg_naar_MediaGuard` en de test van punt 1. `GeenMediaGuardVervoer` is de enige
+   implementatie van `IMediaGuardVervoer` in de plugin. Geen type in `Core.MediaGuard` gebruikt een type uit `System.Net`.
+3. Rolcontrole: `Een_andere_rol_dan_viewer_is_fail_closed` (operator, admin, Viewer, VIEWER, spatie ervoor of erna,
+   NUL-teken, leeg) en `Een_rol_die_geen_tekst_viewer_is_is_fail_closed` (null, ontbrekend, lijst, object, getal,
+   waar/onwaar, andere veldnaam). Daarna volgt telkens alleen `auth/me`. Verder `Een_viewer_die_later_een_andere_rol_krijgt…`
+   en `Het_tijdschema_is_20_seconden_en_60_minuten_op_een_gestuurde_klok` (59:59 geen rolcontrole, 60:00 wel).
+   Mutaties: een rolvergelijking zonder hoofdlettergevoeligheid of met trim, en `>` in plaats van `>=` bij het uur.
+4. Routewitte lijst: `De_routewitte_lijst_bevat_alleen_lezen` en
+   `Een_route_buiten_de_witte_lijst_wordt_geweigerd_zonder_het_vervoer_aan_te_roepen`. Gedekt zijn een afsluitende schuine
+   streep, een querystring, hoofdletters, een dubbele schuine streep, `..`, `#`, `%2F`, `app/control`, POST en een
+   waardegelijke kopie: 0 aanroepen van het vervoer en 0 tellers. Mutatie: `Bevat` op waarde in plaats van op object.
+5. Veldenwitte lijst: `Het_veldenfilter_neemt_alleen_bladeren_van_de_witte_lijst_over` (exacte uitvoer, V-046),
+   `Viewer_leest_alleen_de_velden_van_de_witte_lijst` en `Een_route_met_een_lege_veldenlijst_is_niet_aan_te_roepen`
+   (de zes routes zonder velden). Mutaties: een filter dat alles overneemt, of een route zonder velden die toch aan te
+   roepen is.
+6. Ruwe antwoorden: `Elk_verboden_veld_staat_nergens_niet_in_de_uitkomst_de_log_of_op_schijf`. `sessions`,
+   `hold.reason`, `actions`, `tests` en `last` krijgen elk een unieke waarde. De test zoekt die in het beeld, in de
+   gefilterde uitvoer, in de health, in de log (alle niveaus) en in elk bestand onder de gegevensmap: 0 treffers.
+   Verder `Een_onbruikbaar_antwoord_is_onbereikbaar_en_nooit_ok` (fout, 500, geen JSON, groter dan 1 MiB, leeg) en
+   `Een_antwoord_van_precies_1_MiB_telt_nog_en_een_byte_meer_niet`. Mutaties: een filter dat alles overneemt, of `>=` bij
+   de grens.
+7. Poller: `De_standaardregistratie_heeft_geen_weg_naar_MediaGuard` (zonder vervoer één ronde, daarna stopt hij) en
+   `Het_ritme_is_rol_en_koppeling_elk_uur_en_de_lanes_elke_ronde`. Niet getest: de timer van de poller mét vervoer
+   (er is geen vervoer).
+8. Health: `Health_meldt_alleen_vaste_woorden_en_is_eerlijk_over_onbekend` (zonder vervoer HTTP 200, geen aanroep,
+   `unknown` met batchwerk) en in de pluginproef (`tools/jelly-leon/e2e/plugin_proef.py`, JLT-68) de controle "health:
+   MediaGuard zonder weg via de Hub is eerlijk onbekend".
+9. Batch: `PlannerTests.BatchPlanner_DeStandaardViewerclientZonderWegNaarMediaGuard_GeenBatch` (de echte client uit de
+   registratie: `onbekend`, geen taak en 409 op `planner.nu`), `PlannerTests.BatchPlanner_OnbekendOpDeNasOfNoodstop_StartGeenBatch`
+   (ook `geweigerd` en `onbereikbaar`, op de NAS en op een ontwikkelmachine), `PlannerTests.Regels_OnbekendOpDeNasStaatStil…`
+   en `BudgetBeslisserTests.VoorBatch_ZonderMetingVanMediaGuard_Nergens`. Mutaties: `onbekend` op de NAS doorlaten, of
+   `geweigerd` alleen op de NAS weigeren.
+
+De noodstop (`MgBeeld.Noodstop`, S-G1-36) blijft `null`: plan en contract noemen geen veld waarin MediaGuard die meldt.
+
+Niet uitgevoerd uit de acceptatie van B03-009: "0 muterende aanroepen via een loggende proxy" en "de netwerklog toont
+alleen routes uit de witte lijst". Niet uitgevoerd: er is geen vervoer. De verzoekroute `POST /media/v1/mediaguard/request`,
+de deeplink en JLT-23, JLT-37 en JLT-45 horen bij golf 3.
 
 ## Gevolgen
 
