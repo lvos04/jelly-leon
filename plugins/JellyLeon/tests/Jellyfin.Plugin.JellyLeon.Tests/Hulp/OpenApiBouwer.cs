@@ -375,14 +375,18 @@ internal static partial class OpenApiBouwer
             }
           },
           "budget": {
-            "type": "object", "additionalProperties": false, "required": ["topologie", "batch_node", "gpu_voor_batch", "reden", "reserveringen", "hold_minuten"],
+            "type": "object", "additionalProperties": false, "required": ["topologie", "batch_node", "gpu_voor_batch", "reden", "reserveringen", "hold_minuten", "live", "koppeling", "conflict", "verzadigd"],
             "properties": {
               "topologie": { "type": "string", "enum": ["onbekend", "two_gpu", "a310_only", "uhd770_only", "single_other", "none"] },
               "batch_node": { "type": "string", "enum": ["cpu", "geen"] },
               "gpu_voor_batch": { "type": "boolean" },
               "reden": { "type": "string" },
               "reserveringen": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
-              "hold_minuten": { "type": "integer" }
+              "hold_minuten": { "type": "integer" },
+              "live": { "type": "object", "nullable": true, "additionalProperties": false, "required": ["hardware", "software"], "description": "Lopende live-transcodes uit module Devices; null = onbekend (Devices uit)", "properties": { "hardware": { "type": "integer", "minimum": 0 }, "software": { "type": "integer", "minimum": 0 } } },
+              "koppeling": { "type": "string", "enum": ["gekoppeld", "niet_gekoppeld", "onbekend"] },
+              "conflict": { "type": "string", "enum": ["onbekend"] },
+              "verzadigd": { "type": "integer", "minimum": 0 }
             }
           }
         }

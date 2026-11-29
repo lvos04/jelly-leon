@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Jellyfin.Plugin.JellyLeon.Configuration;
+using Jellyfin.Plugin.JellyLeon.Core.Budget;
 using Jellyfin.Plugin.JellyLeon.Core.Media;
 using Jellyfin.Plugin.JellyLeon.Core.MediaGuard;
 
@@ -45,6 +46,7 @@ internal sealed record PlannerVenster(int BeginUur, int EindUur, bool AlleenVens
 /// <summary>
 /// Alles wat de planner meet voordat hij beslist. Onbekend is nooit "in orde". <paramref name="OpDeNas"/> is standaard
 /// waar: alleen een uitdrukkelijk gemarkeerde ontwikkelmachine mag zonder bekende MediaGuard-status batch draaien.
+/// <paramref name="Budget"/> is het batchbesluit van de ene <see cref="BudgetBeslisser"/> (bezetting van GPU en CPU).
 /// </summary>
 internal sealed record PlannerStand(
     DateTimeOffset Nu,
@@ -54,7 +56,7 @@ internal sealed record PlannerStand(
     DateTimeOffset RustSinds,
     MgStatus MediaGuard,
     bool MediaGuardGepauzeerd,
-    int? MediaGuardCpuBezig,
+    BudgetBesluit Budget,
     MountCheck.Uitkomst Media,
     bool WerkerKlaar,
     bool LeesfoutenOpen,
@@ -242,16 +244,10 @@ internal static class PlannerRegels
             zwaar.Add("werker_niet_beschikbaar");
         }
 
-        if (stand.MediaGuard == MgStatus.Ok)
+        // De bezetting van GPU en CPU (live, MediaGuard-lanes) beslist alleen de budgetbeslisser.
+        if (stand.Budget.BatchNode != "cpu" && !zwaar.Contains(stand.Budget.Reden))
         {
-            if (stand.MediaGuardCpuBezig is not int bezig)
-            {
-                zwaar.Add("mediaguard_lanes_onbekend");
-            }
-            else if (bezig > 0)
-            {
-                zwaar.Add("mediaguard_cpu_bezig");
-            }
+            zwaar.Add(stand.Budget.Reden);
         }
 
         var venster = stand.Venster ?? PlannerVenster.Standaard;

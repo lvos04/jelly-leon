@@ -8106,7 +8106,11 @@
               "gpu_voor_batch",
               "reden",
               "reserveringen",
-              "hold_minuten"
+              "hold_minuten",
+              "live",
+              "koppeling",
+              "conflict",
+              "verzadigd"
             ],
             "properties": {
               "topologie": {
@@ -8142,6 +8146,44 @@
               },
               "hold_minuten": {
                 "type": "integer"
+              },
+              "live": {
+                "type": "object",
+                "nullable": true,
+                "additionalProperties": false,
+                "required": [
+                  "hardware",
+                  "software"
+                ],
+                "description": "Lopende live-transcodes uit module Devices; null = onbekend (Devices uit)",
+                "properties": {
+                  "hardware": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "software": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
+              "koppeling": {
+                "type": "string",
+                "enum": [
+                  "gekoppeld",
+                  "niet_gekoppeld",
+                  "onbekend"
+                ]
+              },
+              "conflict": {
+                "type": "string",
+                "enum": [
+                  "onbekend"
+                ]
+              },
+              "verzadigd": {
+                "type": "integer",
+                "minimum": 0
               }
             }
           }

@@ -199,6 +199,7 @@ internal sealed class Harnas : IDisposable
         diensten.AddSingleton<TimeProvider>(Klok);
         diensten.AddSingleton(paden.Object);
         diensten.AddSingleton(Mock.Of<ISessionManager>());
+        diensten.AddSingleton(Mock.Of<MediaBrowser.Controller.MediaEncoding.ITranscodeManager>());
         diensten.AddSingleton(Bibliotheek.Object);
         diensten.AddSingleton(Mock.Of<IMediaSegmentManager>());
         diensten.AddSingleton(Hoofdstukken.Object);

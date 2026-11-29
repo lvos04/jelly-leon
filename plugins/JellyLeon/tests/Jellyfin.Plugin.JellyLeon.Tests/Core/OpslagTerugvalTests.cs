@@ -460,6 +460,7 @@ public sealed class OpslagTerugvalTests : IDisposable
                 paden.SetupGet(p => p.CachePath).Returns(cache);
                 diensten.AddSingleton(paden.Object);
                 diensten.AddSingleton(_sessies.Object);
+                diensten.AddSingleton(Mock.Of<MediaBrowser.Controller.MediaEncoding.ITranscodeManager>());
                 diensten.AddSingleton(Mock.Of<ILibraryManager>());
                 diensten.AddSingleton(Mock.Of<IAuthService>());
                 new PluginServiceRegistrator().RegisterServices(diensten, Mock.Of<IServerApplicationHost>());

@@ -57,7 +57,7 @@ public sealed class ConnectorTests : IDisposable
         Assert.Equal("no-store", beide.Kop.GetValueOrDefault("Cache-Control", "no-store"));
         var rechten = beide.Json!["permissions"]!.AsArray().Select(p => p!.GetValue<string>()).ToList();
         Assert.Equal(
-            ["events:read", "health:read", "items:backups:read", "items:device:read", "items:playback_stats:read", "items:quality_finding:read", "items:quality_summary:read"],
+            ["events:read", "health:read", "items:backups:read", "items:device:read", "items:gpu_lane:read", "items:playback_stats:read", "items:quality_finding:read", "items:quality_summary:read"],
             rechten.Order(StringComparer.Ordinal));
         Assert.Equal(["read"], beide.Json["capabilities"]!.AsArray().Select(c => c!.GetValue<string>()));
         Assert.Equal(200, beide.Json["limits"]!["max_page_size"]!.GetValue<int>());

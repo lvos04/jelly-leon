@@ -779,7 +779,19 @@ internal static class Regels
         new ServerWit("MediaBrowser.Model.Session.TranscodingInfo", "IsVideoDirect", PluginNamespace + ".Modules.Devices.DevicesListener"),
         new ServerWit("MediaBrowser.Model.Session.TranscodingInfo", "HardwareAccelerationType", PluginNamespace + ".Modules.Devices.DevicesListener"),
         new ServerWit("MediaBrowser.Model.Session.PlayerStateInfo", "PlayMethod", PluginNamespace + ".Modules.Devices.DevicesListener"),
-        new ServerWit("Jellyfin.Database.Implementations.Entities.User", "Id", PluginNamespace + ".Modules.Devices.DevicesListener"));
+        new ServerWit("Jellyfin.Database.Implementations.Entities.User", "Id", PluginNamespace + ".Modules.Devices.DevicesListener"),
+        // Module Devices levert de live-bezetting aan de budgetbeslisser: lopende transcodes tellen, alleen lezen (S-G1-38).
+        new ServerWit("MediaBrowser.Controller.Session.ISessionManager", "PlaybackStart", PluginNamespace + ".Modules.Devices.DevicesLiveBron"),
+        new ServerWit("MediaBrowser.Controller.Session.ISessionManager", "PlaybackStopped", PluginNamespace + ".Modules.Devices.DevicesLiveBron"),
+        new ServerWit("MediaBrowser.Controller.Session.ISessionManager", "Sessions", PluginNamespace + ".Modules.Devices.DevicesLiveBron"),
+        new ServerWit("MediaBrowser.Controller.Library.PlaybackProgressEventArgs", "PlaySessionId", PluginNamespace + ".Modules.Devices.DevicesLiveBron"),
+        new ServerWit("MediaBrowser.Controller.Library.PlaybackProgressEventArgs", "Session", PluginNamespace + ".Modules.Devices.DevicesLiveBron"),
+        new ServerWit("MediaBrowser.Controller.Session.SessionInfo", "Id", PluginNamespace + ".Modules.Devices.DevicesLiveBron"),
+        new ServerWit("MediaBrowser.Controller.Session.SessionInfo", "TranscodingInfo", PluginNamespace + ".Modules.Devices.DevicesLiveBron"),
+        new ServerWit("MediaBrowser.Model.Session.TranscodingInfo", "IsVideoDirect", PluginNamespace + ".Modules.Devices.DevicesLiveBron"),
+        new ServerWit("MediaBrowser.Model.Session.TranscodingInfo", "HardwareAccelerationType", PluginNamespace + ".Modules.Devices.DevicesLiveBron"),
+        new ServerWit("MediaBrowser.Controller.MediaEncoding.ITranscodeManager", "GetTranscodingJob", PluginNamespace + ".Modules.Devices.DevicesLiveBron"),
+        new ServerWit("MediaBrowser.Controller.MediaEncoding.TranscodingJob", "HasExited", PluginNamespace + ".Modules.Devices.DevicesLiveBron"));
 
     /// <summary>
     /// De witte lijst van uitbreidingspunten: welke servertypen een type van de plugin mag implementeren of ervan afleiden,

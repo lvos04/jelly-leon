@@ -110,3 +110,35 @@ lezen), JLT-49/JLT-69 (NAS, *Geblokkeerd*).
       `docs/platform-v2/test-evidence/b03-018-pauzemeting-s-g1-36.json`. De CI-job image draait 20 metingen.
   - NIET GEVALIDEERD (echte NAS): pauzetijd en grenzen zijn op de ontwikkelmachine gemeten; op de NAS blijven de
     batchmodules uit tot BG-07 en Δ-MG-AUTH.
+- 2026-11-29, S-G1-38 (B03-018 deel d): de budgetbeslisser (`Core/Budget/BudgetBeslisser`) is de enige bron van waarheid
+  over GPU- en CPU-bezetting. Gebouwd:
+  - **Invoer**: live-transcodes uit module Devices (`DevicesLiveBron`, via `ITranscodeManager`; `/proc` wordt niet
+    gelezen), de MediaGuard-lanes uit de poller van S-G1-50 en de batchvraag van de planner. Staat Devices uit of faalt de
+    bron, dan is live `onbekend` en gedraagt de beslisser zich als "bezet": geen batch (`live_onbekend`). De planner neemt
+    zijn batchbesluit (`PlannerStand.Budget`) alleen nog van de beslisser.
+  - **Regels G1–G10** als tabel in de code (`BudgetBeslisser.Regels`), elk met een eigen test met de regel-ID in de naam
+    (`BudgetBeslisserTests.G1_…` tot en met `G10_…`). Vaste uitkomsten: live > MediaGuard-AV1 > B03-batch; batch nooit op
+    een GPU zolang D08 open is; AV1 nooit op een node zonder bevestigde AV1-encode; geen veld en geen route naar
+    `/api/v1/app/control`; alle nodes vol → `null` (upstreamgedrag) plus één event `media.gpu_lane.saturated`
+    (`work_class`, `topology`, `action: upstream`) per werkklasse tot er weer ruimte is, nooit een weigering.
+  - **Veilige standen** (stopregel "onbekend"): G6(c) "bestand niet in MG-encode" is niet te zien via de witte lijst,
+    dus geen batch zolang een MediaGuard-lane loopt of onbekend is (`mediaguard_bestand_onbekend`). Zonder gemeten
+    capaciteit per node stuurt de beslisser live niet (`capaciteit_ongemeten`, upstreamgedrag). G7 (conflictcontrole)
+    blijft `onbekend` zolang `encoding/capabilities` geen velden op de witte lijst heeft. G8 toont alleen de koppeling;
+    de URL-controle volgt met een MediaGuard-delta. G4 stap 3 (platformpauze via de Hub) en downscalen zonder opt-in
+    zijn niet gebouwd.
+  - **Topologie** als expliciete stand (`two_gpu`, `a310_only`, `uhd770_only`, `single_other`, `none`, `onbekend`), uit
+    het aantal render-nodes: 0 → `none`, 1 → `single_other`, 2 of meer → `onbekend` tot D08 (welke node welke kaart is)
+    bevestigd is. De rollen zijn geen vaste waarden; de tests zetten de topologie zelf. Op de ontwikkelmachine:
+    `single_other`.
+  - **Reservering per sessiesleutel**: seek, hervatten en groepspauze houden dezelfde node, `GroupPauseLaneHoldMinutes`
+    30. Alleen de boekhouding; de koppeling aan de lanewrapper is van F5.
+  - **Zichtbaar** als health-check `gpu.lanes` (alleen `unknown` als een actieve module batchwerk heeft) en als
+    connector-item `gpu_lane` van module Devices, met alleen aantallen en vaste woorden.
+  - **Verificatie**: `BudgetBeslisserTests` (filter `Budget`) met de negatieve proeven: MediaGuard meldt de GPU-lane
+    bezet → 0 batchtaken (ook `PlannerTests.BatchPlanner_G6_MediaGuardOpDeGpuLane_NulBatchtaken`); MediaGuard onbekend →
+    geen batch; alle nodes vol → upstream plus event, geen uitzondering; een module die buiten de beslisser een node kiest
+    laat `GeenAndereIngang_GeenModuleKiestZelfEenNode` falen (met tegenproef); een seek tijdens een reservering houdt de
+    node. `planner_pauzemeting.py` zet nu ook Devices aan.
+  - NIET GEVALIDEERD (hardware): A310 en UHD 770 en het gedrag met twee kaarten zijn niet gemeten; D08 is onbekend.
+    NIET GEVALIDEERD (echte NAS): de echte MediaGuard is niet gebruikt, alleen een gesimuleerd beeld.

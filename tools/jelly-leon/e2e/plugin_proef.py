@@ -767,7 +767,7 @@ class Plugin:
         self.connector_uitvoer.append(discover)
         typen = sorted(t for t in discover.get("limits", {}).get("max_age_s", {}) if t != "health") if status == 200 else []
         self.v.test("JLT-68", "discover noemt de itemtypes van de actieve modules",
-                    typen == ["backups", "device", "playback_stats", "quality_finding", "quality_summary"]
+                    typen == ["backups", "device", "gpu_lane", "playback_stats", "quality_finding", "quality_summary"]
                     and discover.get("app_id") == "jelly-leon" and discover.get("capabilities") == ["read"], f"{typen}")
         status, health, _ = antwoord = self.hub_vraag("GET", "/connector/v1/health", hub.token(gebruik="hub_service"))
         self.schema("JLT-68", "health volgt het schema", "GET", "/connector/v1/health", antwoord)

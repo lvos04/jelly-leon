@@ -167,6 +167,12 @@ elke regel in deze tabel staat):
 | `TranscodingInfo` | `IsVideoDirect`, `HardwareAccelerationType` | `Modules.Devices.DevicesListener` | Zoals bij de planner. |
 | `PlayerStateInfo` | `PlayMethod` | `Modules.Devices.DevicesListener` | Direct Play, Direct Stream of Transcode. |
 | `User` | `Id` | `Modules.Devices.DevicesListener` | Het ID van de kijker, voor de eigen tabel. |
+| `ISessionManager` | `PlaybackStart`, `PlaybackStopped` (abonneren en afmelden), `Sessions` | `Modules.Devices.DevicesLiveBron` | Module Devices levert de live-bezetting aan de budgetbeslisser (S-G1-38): welke afspeelsessies lopen. |
+| `PlaybackProgressEventArgs` | `PlaySessionId`, `Session` | `Modules.Devices.DevicesLiveBron` | Automatische eigenschappen van het event; alleen in het geheugen. |
+| `SessionInfo` | `Id`, `TranscodingInfo` | `Modules.Devices.DevicesLiveBron` | Automatische eigenschappen, alleen gelezen. |
+| `TranscodingInfo` | `IsVideoDirect`, `HardwareAccelerationType` | `Modules.Devices.DevicesLiveBron` | Hardware- of softwaretranscode tellen. |
+| `ITranscodeManager` | `GetTranscodingJob` | `Modules.Devices.DevicesLiveBron` | Loopt er voor deze afspeelsessie een transcode? Alleen opvragen. |
+| `TranscodingJob` | `HasExited` | `Modules.Devices.DevicesLiveBron` | Automatische eigenschap, alleen gelezen. |
 
 | `SimilarItemsQuery` | `User`, `Limit` | `Modules.Recommendations.SimilarProvider` | Controleert de gebruikerscontext en de gevraagde limiet. |
 | `BaseItem` | `Id` | `Modules.Recommendations.SimilarProvider` | Controleert of de bron een bibliotheekitem is. |

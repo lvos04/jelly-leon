@@ -3,7 +3,10 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.Json.Nodes;
+using Jellyfin.Plugin.JellyLeon.Core.Budget;
+using Jellyfin.Plugin.JellyLeon.Core.MediaGuard;
 using Jellyfin.Plugin.JellyLeon.Core.Modules;
+using Jellyfin.Plugin.JellyLeon.Core.Planner;
 using Jellyfin.Plugin.JellyLeon.Core.Secrets;
 using Jellyfin.Plugin.JellyLeon.Core.Storage;
 using Microsoft.Data.Sqlite;
@@ -28,20 +31,24 @@ internal sealed class DevicesModule : ModuleBasis
 
     private readonly SecretStore _geheimen;
     private readonly Core.Outbox.Outbox _outbox;
+    private readonly BudgetBeslisser _budget;
+    private readonly MediaGuardClient _mediaGuard;
 
-    public DevicesModule(JlPaths paden, SecretStore geheimen, Core.Outbox.Outbox outbox)
+    public DevicesModule(JlPaths paden, SecretStore geheimen, Core.Outbox.Outbox outbox, BudgetBeslisser budget, MediaGuardClient mediaGuard)
         : base(paden, ModuleSlug, StandaardDagen, _migraties, geheimen,
             [new("playback_sessions", "sessie", "gebruiker", "apparaat", "methode", "hardware", "gestart", "gestopt")], RuimVerlopenSessiesOp)
     {
         _geheimen = geheimen;
         _outbox = outbox;
+        _budget = budget;
+        _mediaGuard = mediaGuard;
     }
 
     public override string Naam => "Apparaten en afspelen";
 
-    public override IReadOnlyList<string> ItemTypes { get; } = ["playback_stats", "device"];
+    public override IReadOnlyList<string> ItemTypes { get; } = ["playback_stats", "device", "gpu_lane"];
 
-    public override IReadOnlyList<string> EventTypes { get; } = ["media.transcode.started", "media.transcode.stopped"];
+    public override IReadOnlyList<string> EventTypes { get; } = ["media.transcode.started", "media.transcode.stopped", "media.gpu_lane.saturated"];
 
     public override IReadOnlyList<string> JobTypes { get; } = [];
 
@@ -102,6 +109,12 @@ internal sealed class DevicesModule : ModuleBasis
     public override IReadOnlyList<JsonObject> Items(string type, DateTimeOffset nu)
     {
         var sinds = nu.ToUnixTimeSeconds() - 86400;
+        if (type == "gpu_lane")
+        {
+            // De bezetting komt uit de ene budgetbeslisser: alleen aantallen en vaste woorden per node.
+            return _budget.Lanes(_mediaGuard.Beeld, nu, PlannerRegels.OpDeNas(Environment.GetEnvironmentVariable));
+        }
+
         if (type == "playback_stats")
         {
             return [Db.Met(v => Telling(v, "laatste_24u", sinds, nu))];

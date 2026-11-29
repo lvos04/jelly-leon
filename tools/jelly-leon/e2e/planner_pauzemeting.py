@@ -272,6 +272,8 @@ def main() -> int:
         item = bibliotheek(beheer)
         fase = "quality aan"
         schakel(beheer, "quality", True)
+        # De budgetbeslisser (S-G1-38) leest live-transcodes via module Devices; uit = onbekend = geen batch.
+        schakel(beheer, "devices", True)
         fase = "planner nu"
         eind = time.monotonic() + 120
         while True:

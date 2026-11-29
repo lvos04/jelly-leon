@@ -54,7 +54,7 @@ public sealed class PlannerTests : IDisposable
         _nacht.AddMinutes(-11),
         MgStatus.Ok,
         false,
-        0,
+        new BudgetBesluit("cpu", false, "gpu_niet_voor_batch_tot_d08"),
         MountCheck.Uitkomst.AlleenLezen,
         true,
         false,
@@ -73,8 +73,8 @@ public sealed class PlannerTests : IDisposable
         "actieve_sessie" => InOrde() with { Sessies = 1 },
         "wacht_na_kijken" => InOrde() with { RustSinds = _nacht.AddMinutes(-9) },
         "werker_niet_beschikbaar" => InOrde() with { WerkerKlaar = false },
-        "mediaguard_lanes_onbekend" => InOrde() with { MediaGuardCpuBezig = null },
-        "mediaguard_cpu_bezig" => InOrde() with { MediaGuardCpuBezig = 1 },
+        "mediaguard_lanes_onbekend" => InOrde() with { Budget = new BudgetBesluit("geen", false, "mediaguard_lanes_onbekend") },
+        "mediaguard_cpu_bezig" => InOrde() with { Budget = new BudgetBesluit("geen", false, "mediaguard_cpu_bezig") },
         "buiten_venster" => InOrde() with { LokaleTijd = new TimeOnly(12, 0) },
         "mediaguard_noodstop" => InOrde() with { MediaGuardNoodstop = true },
         _ => throw new ArgumentOutOfRangeException(nameof(reden), reden, "onbekende reden in de test"),
@@ -401,8 +401,10 @@ public sealed class PlannerTests : IDisposable
         Assert.Equal("afwezig", status["werker"]!.GetValue<string>());
         Assert.Equal("geen_module_met_jobs", status["werker_reden"]!.GetValue<string>());
         Assert.Equal("onbekend", status["mediaguard"]!.GetValue<string>());
-        Assert.Equal("onbekend", status["budget"]!["topologie"]!.GetValue<string>());
+        // De topologie volgt de render-nodes van deze machine (geen vaste waarde); Devices staat uit, dus live is onbekend.
+        Assert.Equal(BudgetBeslisser.Naam(_h.Dienst<BudgetBeslisser>().Topologie), status["budget"]!["topologie"]!.GetValue<string>());
         Assert.Equal("geen", status["budget"]!["batch_node"]!.GetValue<string>());
+        Assert.Equal("live_onbekend", status["budget"]!["reden"]!.GetValue<string>());
     }
 
     [Fact]
@@ -564,7 +566,7 @@ public sealed class PlannerTests : IDisposable
         _h.Media,
         werker,
         breker ?? new LeesfoutBreker(),
-        new BudgetBeslisser(),
+        new BudgetBeslisser(new VasteLive()),
         rij ?? new BatchWachtrij(_h.Dienst<ModuleRegistry>()),
         _h.Schakelaars,
         _klok,
@@ -847,6 +849,32 @@ public sealed class PlannerTests : IDisposable
     }
 
     /// <summary>
+    /// Budget G6 (S-G1-38): de gesimuleerde MediaGuard meldt de GPU-lane (in two_gpu de A310) bezet. Welk bestand hij
+    /// encodeert is onbekend, dus start de planner 0 batchtaken, ook niet via planner.nu. Komt de lane vrij, dan wel.
+    /// </summary>
+    [Fact]
+    public void BatchPlanner_G6_MediaGuardOpDeGpuLane_NulBatchtaken()
+    {
+        var werker = new RijWerker();
+        var rij = new BatchWachtrij(_h.Dienst<ModuleRegistry>());
+        var mg = _h.Dienst<MediaGuardClient>();
+        using var planner = Vrij(werker, rij);
+        mg.ZetBeeld(VrijBeeld() with { Lanes = [new MgLane("gpu", 1, 1, false), new MgLane("cpu", 0, 2, false)] });
+        rij.Voeg("quality", QualityModule.ScanJob, 0, "/media/a.mkv");
+        planner.Tik();
+        Assert.Empty(werker.Verzoeken);
+        Assert.Contains("mediaguard_bestand_onbekend", planner.Status()["redenen"]!.AsArray().Select(r => r!.GetValue<string>()));
+        Assert.Equal("geen", planner.Status()["budget"]!["batch_node"]!.GetValue<string>());
+        var fout = Assert.Throws<JlException>(() => planner.NuAnalyseren());
+        Assert.Equal((409, "mediaguard_bestand_onbekend"), (fout.Status, fout.Details!["reason"]!.GetValue<string>()));
+        Assert.Empty(werker.Verzoeken);
+
+        mg.ZetBeeld(VrijBeeld() with { Lanes = [new MgLane("gpu", 0, 1, false), new MgLane("cpu", 0, 2, false)] });
+        planner.Tik();
+        Assert.Single(werker.Verzoeken);
+    }
+
+    /// <summary>
     /// ADR-0034 punt 9 met de echte viewerclient uit de registratie: zonder weg naar MediaGuard meet hij "onbekend"
     /// (<c>geen_route_via_hub</c>) en start de planner op de NAS geen batch, ook niet via planner.nu.
     /// </summary>
@@ -867,7 +895,7 @@ public sealed class PlannerTests : IDisposable
 
         Assert.Empty(werker.Verzoeken);
         Assert.Contains("mediaguard_onbekend", planner.Status()["redenen"]!.AsArray().Select(r => r!.GetValue<string>()));
-        Assert.Equal("geen", BudgetBeslisser.VoorBatch(mg.Beeld).BatchNode);
+        Assert.Equal("geen", BudgetBeslisser.VoorBatch(new LiveBeeld(0, 0), mg.Beeld).BatchNode);
         var fout = Assert.Throws<JlException>(() => planner.NuAnalyseren());
         Assert.Equal((409, "mediaguard_onbekend"), (fout.Status, fout.Details!["reason"]!.GetValue<string>()));
         Assert.Empty(werker.Verzoeken);
@@ -1022,7 +1050,7 @@ public sealed class PlannerTests : IDisposable
             _h.Media.Mappen.Add(_h.Map);
         }
 
-        var planner = new BatchPlanner(sessies ?? new NepSessieBron(), mg, _h.Media, werker, breker ?? new LeesfoutBreker(), new BudgetBeslisser(), rij, _h.Schakelaars, _klok, NullLogger<BatchPlanner>.Instance)
+        var planner = new BatchPlanner(sessies ?? new NepSessieBron(), mg, _h.Media, werker, breker ?? new LeesfoutBreker(), new BudgetBeslisser(new VasteLive()), rij, _h.Schakelaars, _klok, NullLogger<BatchPlanner>.Instance)
         {
             Mount = _ => MountCheck.Uitkomst.AlleenLezen,
             OpDeNas = opDeNas,
@@ -1190,6 +1218,12 @@ public sealed class PlannerTests : IDisposable
         public JsonObject ImporteerVoorbeeld(JsonObject bundel, string aanvrager, DateTimeOffset nu) => [];
 
         public JsonObject Importeer(string previewHash, string aanvrager, DateTimeOffset nu) => [];
+    }
+
+    /// <summary>Een live-bron zonder transcodes: de beslisser kent de bezetting en die is leeg.</summary>
+    private sealed class VasteLive : ILiveBron
+    {
+        public LiveBeeld? Lees() => new(0, 0);
     }
 
     private sealed class NepSessieBron : ISessieBron

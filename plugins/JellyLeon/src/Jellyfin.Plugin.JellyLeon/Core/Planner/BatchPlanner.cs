@@ -143,7 +143,7 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
             rust,
             mg.Status,
             gepauzeerd,
-            mg.Lanes.FirstOrDefault(l => l.Lane == "cpu")?.Running,
+            _budget.VoorBatch(mg, OpDeNas),
             media,
             _werker.Klaar,
             _breker.Open,
@@ -283,7 +283,7 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
                 ["nice"] = 19,
                 ["ionice"] = "idle",
             },
-            ["budget"] = _budget.Status(_mediaGuard.Beeld, stand.Nu),
+            ["budget"] = _budget.Status(_mediaGuard.Beeld, stand.Nu, stand.OpDeNas),
         };
     }
 
