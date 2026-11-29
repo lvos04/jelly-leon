@@ -46,7 +46,7 @@ MEET = r'''
 import os, signal, sys, threading, time
 
 
-def tools():
+def tools(alleen_pas=False):
     uit = {}
     for naam in os.listdir("/proc"):
         if not naam.isdigit():
@@ -59,6 +59,8 @@ def tools():
         except OSError:
             continue
         # Een tool van de werker: nice 19 (geërfd van de stam) en ffmpeg, ffprobe of de meter; nooit de dienst zelf.
+        if alleen_pas and not (opdracht and opdracht[0].endswith("/ffmpeg")):
+            continue
         if rest[0] != "Z" and int(rest[16]) == 19 and opdracht and (
                 opdracht[0].endswith(("/ffmpeg", "/ffprobe")) or any(d.endswith("meter.py") for d in opdracht)):
             uit[int(naam)] = rest[0]
@@ -67,15 +69,18 @@ def tools():
 
 def stil():
     # Geen draaiende tool: alles gestopt (T), of de lopende tool eindigde en de gepauzeerde werker startte geen nieuwe.
-    return all(s == "T" for s in tools().values())
+    # In de tegenproef telt "geen tool" niet: met uitgezet pauzeren had de werker meteen de volgende tool gestart.
+    t = tools()
+    return (bool(t) or not tegen) and all(s == "T" for s in t.values())
 
 
 tegen = sys.argv[1] == "tegen"
 ADEM = 0.5
+# Wacht op de lange ffmpeg-pas, niet op de korte ffprobe: eindigt de tool tijdens de meting, dan lijkt de werker stil.
 eind = time.monotonic() + 120
-while time.monotonic() < eind and not any(s != "T" for s in tools().values()):
+while time.monotonic() < eind and not any(s != "T" for s in tools(alleen_pas=True).values()):
     time.sleep(0.01)
-if not any(s != "T" for s in tools().values()):
+if not any(s != "T" for s in tools(alleen_pas=True).values()):
     print("geen_tool", flush=True)
     raise SystemExit(0)
 if tegen:
@@ -249,7 +254,7 @@ def main() -> int:
     parser.add_argument("--metingen", type=int, default=25, help="aantal pauzemetingen (minstens 20)")
     parser.add_argument("--bestanden", type=int, default=6, help="aantal lange testfilms")
     parser.add_argument("--uren", type=float, default=3.0, help="lengte van elke testfilm in uren")
-    parser.add_argument("--geheugen", default="1300m", help="geheugengrens van de container (marge onder 1 GiB)")
+    parser.add_argument("--geheugen", default="1200m", help="geheugengrens van de container (marge onder 1 GiB)")
     args = parser.parse_args()
     if args.metingen < 20:
         parser.error("minstens 20 metingen")

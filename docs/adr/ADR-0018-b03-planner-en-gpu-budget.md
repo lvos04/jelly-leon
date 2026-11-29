@@ -103,8 +103,8 @@ lezen), JLT-49/JLT-69 (NAS, *Geblokkeerd*).
     - PlannerTests met de negatieve proeven: twee zware taken van twee modules nooit tegelijk; 3 kernen of meer dan
       1 GiB gestopt; de pauze niet uit te zetten via instelling of route; het beheerdersverzoek tijdens een
       CPU-transcode geweigerd; `onbekend` op de NAS en de noodstop starten geen batch (gesimuleerde bron).
-    - Pauzemeting `tools/jelly-leon/e2e/planner_pauzemeting.py` op een lokale proefimage (`--memory 1300m`, dus marge
-      onder 1 GiB; media alleen-lezen): 25 van 25 metingen gepauzeerd. Mediaan 0,0207 s, p95 0,0468 s, max 0,1764 s
+    - Pauzemeting `tools/jelly-leon/e2e/planner_pauzemeting.py` op een lokale proefimage (`--memory 1200m`, dus marge
+      onder 1 GiB; media alleen-lezen): 25 van 25 metingen gepauzeerd. Mediaan 0,0206 s, p95 0,0364 s, max 0,1742 s
       (grens 5 s). De werker draaide met nice 19, ionice idle en kernen 0-1. Tegenproef V-003 (de tools blijven door
       SIGCONT draaien, dus pauzeren staat uit): de meting faalt met `niet_stil`. Rapport:
       `docs/platform-v2/test-evidence/b03-018-pauzemeting-s-g1-36.json`. De CI-job image draait 20 metingen.
