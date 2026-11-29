@@ -27,7 +27,7 @@ internal sealed partial class RecommendationsModule : ModuleBasis
 {
     public const string ModuleSlug = "recommendations";
     public const string DegradedEvent = "media.recommender.degraded";
-    internal const int SchemaVersie = 3;
+    internal const int SchemaVersie = 4;
 
     // Alleen voorwaartse migraties; elke nieuwe versie een nieuwe regel met bijbehorende forward-schematest.
     internal static readonly string[] Migraties =
@@ -60,6 +60,12 @@ internal sealed partial class RecommendationsModule : ModuleBasis
         DROP TABLE rec_feedback;
         ALTER TABLE rec_feedback_nieuw RENAME TO rec_feedback;
         UPDATE rec_model_meta SET waarde='3' WHERE sleutel='schema_version';
+        """,
+        // B03-035: evaluatieruns, alleen aggregaten (geen gebruikers-ID's of items).
+        """
+        CREATE TABLE rec_eval_run(id TEXT PRIMARY KEY, dataset TEXT NOT NULL, aangevraagd INTEGER NOT NULL, klaar INTEGER,
+            staat TEXT NOT NULL, gebruikers INTEGER, ndcg10 REAL, recall10 REAL, baseline_ndcg10 REAL, claim TEXT);
+        UPDATE rec_model_meta SET waarde='4' WHERE sleutel='schema_version';
         """,
     ];
 
@@ -116,8 +122,10 @@ internal sealed partial class RecommendationsModule : ModuleBasis
 
     internal static string Id(Guid id) => id.ToString("N");
 
-    /// <summary>Connector (A-HUB): alleen het geaggregeerde statusobject; evaluaties volgen pas met de evaluatieroute (nu leeg).</summary>
-    public override IReadOnlyList<JsonObject> Items(string type, DateTimeOffset nu) => type == "recommender_status" ? [Statusobject(nu, voorHub: true)] : [];
+    /// <summary>Connector (A-HUB): het geaggregeerde statusobject en de laatste 20 evaluatieruns (alleen aggregaten).</summary>
+    public override IReadOnlyList<JsonObject> Items(string type, DateTimeOffset nu) => type == "recommender_status"
+        ? [Statusobject(nu, voorHub: true)]
+        : Evaluaties(20, voorHub: true).Select(e => { e["observed_at"] = Core.Outbox.Outbox.Iso(nu); return e; }).ToList();
 
     /// <summary>"Vergeten" en UserDeleted: alleen F2-gegevens van deze gebruiker, ook in kopieën en de cache.</summary>
     public override int VerwijderGebruiker(Guid gebruiker) => Vergeet(gebruiker).Values.Sum();
@@ -133,6 +141,11 @@ internal sealed partial class RecommendationsModule : ModuleBasis
             {
                 aantallen[tabel] = Db.VerwijderModuleGebruiker(Gegevensbeheer, gebruiker, tabel, "DELETE FROM " + tabel + " WHERE gebruiker=$g");
             }
+        }
+
+        lock (_feedbackTempo)
+        {
+            _feedbackTempo.Remove(gebruiker);
         }
 
         var cache = CachePad(gebruiker);

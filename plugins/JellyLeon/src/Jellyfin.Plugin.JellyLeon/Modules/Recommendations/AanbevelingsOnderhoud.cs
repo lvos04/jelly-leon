@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
@@ -56,6 +58,11 @@ internal sealed class AanbevelingsOnderhoud(IServiceProvider diensten, Recommend
                 Herbereken();
             }
 
+            if (magLicht && module.WachtendeEvaluatie() is { } run)
+            {
+                Evalueer(run.Id);
+            }
+
             module.MeldOvergang(klok.GetUtcNow());
         }
 
@@ -92,6 +99,34 @@ internal sealed class AanbevelingsOnderhoud(IServiceProvider diensten, Recommend
         {
             log.LogWarning("Herberekening van de aanbevelingen mislukt ({Soort}).", fout.GetType().Name);
             module.HerberekeningMislukt();
+        }
+    }
+
+    /// <summary>
+    /// Lokale holdout-evaluatie: alleen volwassenen zonder <c>evaluation_opt_out</c>, alleen met de serverbrede
+    /// toestemming, en alleen aggregaten in <c>rec_eval_run</c>. Leest kijkgegevens, schrijft niets in Jellyfin.
+    /// </summary>
+    private void Evalueer(string run)
+    {
+        module.EvaluatieStart(run);
+        try
+        {
+            if (diensten.GetService<Func<Configuration.EvaluationOptions>>()?.Invoke().LocalHistoryConsent != true)
+            {
+                // Toestemming intussen ingetrokken: niets lezen.
+                module.EvaluatieMislukt(run, klok.GetUtcNow());
+                return;
+            }
+
+            var deelnemers = Profielen.Alle().Where(g => !Profielen.IsKind(g) && !Profielen.Effectief(g).EvaluatieUit)
+                .Select(g => Bron.Opname(g, CancellationToken.None))
+                .Select(o => (o.Profiel, (IReadOnlyList<Engine.Titel>)o.Titels)).ToList();
+            module.EvaluatieKlaar(run, Engine.Evaluatie.Meet(deelnemers), klok.GetUtcNow());
+        }
+        catch (Exception fout) when (fout is not OperationCanceledException)
+        {
+            log.LogWarning("Evaluatie van de aanbevelingen mislukt ({Soort}).", fout.GetType().Name);
+            module.EvaluatieMislukt(run, klok.GetUtcNow());
         }
     }
 

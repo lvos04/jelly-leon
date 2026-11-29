@@ -121,6 +121,9 @@ internal sealed class PluginModuleSwitches : IModuleSwitches
     // Zonder leesbare configuratie blijven de huishoudsignalen uit.
     internal HouseholdOptions HuishoudInstellingen() => _opslag.Beschikbaar ? Config?.Recommendations?.Household ?? new HouseholdOptions() : new HouseholdOptions();
 
+    // Zonder leesbare configuratie geen toestemming voor evaluatie op de eigen kijkhistorie.
+    internal EvaluationOptions EvaluatieInstellingen() => _opslag.Beschikbaar ? Config?.Recommendations?.Evaluation ?? new EvaluationOptions() : new EvaluationOptions();
+
     internal bool SimilarAan() => _opslag.Beschikbaar && Config?.Recommendations is { Enabled: true, Similar.Enabled: true };
 
     public void Zet(string slug, bool aan)

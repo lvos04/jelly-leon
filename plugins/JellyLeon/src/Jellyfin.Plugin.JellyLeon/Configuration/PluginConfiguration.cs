@@ -21,6 +21,16 @@ public sealed class RecommendationsOptions : ModuleSwitch
 
     /// <summary>Gets or sets de huishoudsignalen. Standaard uit; daarnaast is per gebruiker een opt-in nodig (BG-16).</summary>
     public HouseholdOptions Household { get; set; } = new();
+
+    /// <summary>Gets or sets de evaluatie op de eigen kijkhistorie. Standaard zonder toestemming (besluit O-7).</summary>
+    public EvaluationOptions Evaluation { get; set; } = new();
+}
+
+/// <summary>Evaluatie van de aanbevelingen op de lokale kijkhistorie (B03-035).</summary>
+public sealed class EvaluationOptions
+{
+    /// <summary>Gets or sets a value indicating whether de beheerder toestemming gaf voor evaluatie op de lokale kijkhistorie.</summary>
+    public bool LocalHistoryConsent { get; set; }
 }
 
 /// <summary>Huishoudsignalen voor aanbevelingen (B03-034). Een item telt pas mee als minstens k andere delers het keken.</summary>

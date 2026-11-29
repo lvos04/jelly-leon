@@ -479,11 +479,62 @@ internal static partial class OpenApiBouwer
         }
       },
       "RecKopieenGewist": {
-        "type": "object", "additionalProperties": false, "required": ["copies", "exports"],
+        "type": "object", "additionalProperties": false, "required": ["copies", "exports", "deleted"],
         "properties": {
           "copies": { "type": "integer", "minimum": 0 },
-          "exports": { "type": "integer", "minimum": 0 }
+          "exports": { "type": "integer", "minimum": 0 },
+          "deleted": { "type": "integer", "minimum": 0, "description": "Totaal: copies + exports" }
         }
+      },
+      "RecEvaluatieVerzoek": {
+        "type": "object", "additionalProperties": false, "required": ["dataset"],
+        "properties": { "dataset": { "type": "string", "enum": ["local_holdout"], "description": "d_syn en d_ml draaien alleen in het harnas" } }
+      },
+      "RecEvaluatieTaak": {
+        "type": "object", "additionalProperties": false, "required": ["run_id"],
+        "properties": { "run_id": { "type": "string", "pattern": "^eval-[0-9]{14}-[0-9a-f]{8}$" } }
+      },
+      "RecEvaluatie": {
+        "type": "object", "additionalProperties": false, "required": ["run_id", "dataset", "finished_at", "ndcg10", "recall10", "baseline_best", "users", "claim"],
+        "description": "Alleen aggregaten; geen gebruikers of items",
+        "properties": {
+          "run_id": { "type": "string" },
+          "dataset": { "type": "string", "enum": ["local_holdout"] },
+          "finished_at": { "type": "string", "format": "date-time" },
+          "ndcg10": { "type": "number", "minimum": 0, "maximum": 1 },
+          "recall10": { "type": "number", "minimum": 0, "maximum": 1 },
+          "baseline_best": { "type": "object", "additionalProperties": false, "required": ["name", "ndcg10"],
+            "properties": { "name": { "type": "string", "enum": ["pop"] }, "ndcg10": { "type": "number", "minimum": 0, "maximum": 1 } } },
+          "users": { "type": "integer", "minimum": 0 },
+          "claim": { "type": "string", "enum": ["aantoonbaar_beter", "beter_dan_standaardinstelling", "functioneel_synthetisch", "niet_aangetoond"] }
+        }
+      },
+      "RecExportVerzoek": {
+        "type": "object", "additionalProperties": false,
+        "properties": { "include_interactions": { "type": "boolean", "enum": [false], "default": false, "description": "Interacties en huishoudsignalen komen nooit in een export (true geeft 422)" } }
+      },
+      "RecExportTaak": {
+        "type": "object", "additionalProperties": false, "required": ["export_id"],
+        "properties": { "export_id": { "type": "string" } }
+      },
+      "RecExports": {
+        "type": "array", "description": "Alleen de eigen F2-exports, nieuwste eerst; path is relatief aan de modulemap",
+        "items": { "type": "object", "additionalProperties": false, "required": ["export_id", "path", "bytes", "sha256", "created_at", "expires_at"],
+          "properties": {
+            "export_id": { "type": "string" },
+            "path": { "type": "string" },
+            "bytes": { "type": "integer", "minimum": 0 },
+            "sha256": { "type": "string", "nullable": true },
+            "created_at": { "type": "string", "format": "date-time", "nullable": true },
+            "expires_at": { "type": "string", "format": "date-time", "nullable": true } } }
+      },
+      "RecWezenOpruimVerzoek": {
+        "type": "object", "additionalProperties": false, "required": ["export_id"],
+        "properties": { "export_id": { "type": "string", "description": "Een eigen export van hoogstens 24 uur oud" } }
+      },
+      "RecWezenOpgeruimd": {
+        "type": "object", "additionalProperties": false, "required": ["deleted"],
+        "properties": { "deleted": { "type": "integer", "minimum": 0 } }
       },
       "RecWezenBevestigd": {
         "type": "object", "additionalProperties": false, "required": ["confirmed"],
@@ -564,7 +615,7 @@ internal static partial class OpenApiBouwer
               "order_set": { "type": "boolean" },
               "first": { "type": "boolean" } } } },
           "libraries_without_order": { "type": "integer", "minimum": 0 },
-          "last_evaluation": { "type": "object", "nullable": true, "description": "Nog geen evaluatieroute: altijd null" }
+          "last_evaluation": { "type": "object", "nullable": true, "additionalProperties": false, "required": ["run_id", "dataset", "finished_at", "ndcg10", "recall10", "baseline_best", "users", "claim"], "description": "De laatst afgeronde evaluatierun (RecEvaluatie), of null", "properties": { "run_id": { "type": "string" }, "dataset": { "type": "string", "enum": ["local_holdout"] }, "finished_at": { "type": "string", "format": "date-time" }, "ndcg10": { "type": "number", "minimum": 0, "maximum": 1 }, "recall10": { "type": "number", "minimum": 0, "maximum": 1 }, "baseline_best": { "type": "object", "additionalProperties": false, "required": ["name", "ndcg10"], "properties": { "name": { "type": "string", "enum": ["pop"] }, "ndcg10": { "type": "number", "minimum": 0, "maximum": 1 } } }, "users": { "type": "integer", "minimum": 0 }, "claim": { "type": "string", "enum": ["aantoonbaar_beter", "beter_dan_standaardinstelling", "functioneel_synthetisch", "niet_aangetoond"] } } }
         }
       },
       "RecReden": {
@@ -983,7 +1034,7 @@ internal static partial class OpenApiBouwer
         }
         else
         {
-            codes.Add(route.Id switch { "watch.purge" => 202, "recommendations.feedback.post" => 201, "recommendations.feedback.delete" => 204, "recommendations.rebuild" => 202, _ => 200 });
+            codes.Add(route.Id switch { "watch.purge" => 202, "recommendations.feedback.post" => 201, "recommendations.feedback.delete" => 204, "recommendations.rebuild" or "recommendations.evaluate" or "recommendations.export.create" => 202, _ => 200 });
         }
 
         if (route.Module is not null || heeftPadParameter || route.Id == "privacy.kid.confirm")
@@ -1017,7 +1068,7 @@ internal static partial class OpenApiBouwer
             codes.Add(412);
         }
 
-        if (route.Id == "recommendations.feedback.post")
+        if (route.Id is "recommendations.feedback.post" or "recommendations.evaluate")
         {
             codes.Add(429);
         }

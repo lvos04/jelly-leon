@@ -93,6 +93,9 @@ internal static class Fouten
     public static JlException OpslagOnbeschikbaar() =>
         new(503, "storage_unavailable", "De eigen opslag van Jelly Leon is tijdelijk niet beschikbaar.", null, 30);
 
+    public static JlException RuimteTekort() =>
+        new(503, "storage_unavailable", "Er is te weinig vrije ruimte voor een export.", new JsonObject { ["reason"] = "insufficient_space" }, 300);
+
     public static JlException GeheimOnbeschikbaar() =>
         new(503, "storage_unavailable", "Het geheim is niet beschikbaar.", new JsonObject { ["reason"] = "geheim_niet_beschikbaar" }, 30);
 

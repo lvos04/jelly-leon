@@ -76,6 +76,7 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddHostedService<OpslagDienst<AanbevelingsOnderhoud>>();
         serviceCollection.AddSingleton<Func<Configuration.AnimeOptions>>(sp => sp.GetRequiredService<PluginModuleSwitches>().AnimeInstellingen);
         serviceCollection.AddSingleton<Func<Configuration.HouseholdOptions>>(sp => sp.GetRequiredService<PluginModuleSwitches>().HuishoudInstellingen);
+        serviceCollection.AddSingleton<Func<Configuration.EvaluationOptions>>(sp => sp.GetRequiredService<PluginModuleSwitches>().EvaluatieInstellingen);
         serviceCollection.AddSingleton<AanbevelingsProfielen>();
         serviceCollection.AddSingleton<Func<AanbevelingsProfielen?>>(sp => () =>
             sp.GetRequiredService<PluginOpslag>().Beschikbaar ? sp.GetRequiredService<AanbevelingsProfielen>() : null);

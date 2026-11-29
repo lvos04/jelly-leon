@@ -39,6 +39,7 @@ internal sealed partial class RecommendationsModule
             ],
             [RecoveredEvent] = [("previous_reason_code", true, n => Is(n, _redenen)), ("duration_s", true, Aantal)],
             [ExportedEvent] = [("export_id", true, Code), ("bytes", true, Aantal), ("sha256", true, n => Patroon(n, Sha256()))],
+            [EvaluatedEvent] = EvaluatieVelden(),
         };
 
     /// <summary>Controleert een payload tegen <see cref="EventVelden"/>; geeft het eerste afwijkende veld of null.</summary>
@@ -198,8 +199,14 @@ internal sealed partial class RecommendationsModule
             return (JsonNode)regel;
         }).ToArray());
         basis["libraries_without_order"] = ZonderVolgorde();
-        basis["last_evaluation"] = null;
+        basis["last_evaluation"] = Evaluaties(1, voorHub).FirstOrDefault() is { } laatste ? Zonder(laatste, "id") : null;
         return basis;
+    }
+
+    private static JsonObject Zonder(JsonObject o, string veld)
+    {
+        o.Remove(veld);
+        return o;
     }
 
     private static string Tekst(long waarde) => waarde.ToString(CultureInfo.InvariantCulture);

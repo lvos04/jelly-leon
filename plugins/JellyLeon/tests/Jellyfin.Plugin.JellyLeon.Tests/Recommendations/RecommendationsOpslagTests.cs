@@ -97,12 +97,12 @@ public sealed class RecommendationsOpslagTests : IDisposable
         // De eerste migratie is de gedeelde instellingentabel van ModuleBasis.
         Assert.Equal(RecommendationsModule.SchemaVersie + 1, Getal(DbPad, "PRAGMA user_version"));
         Assert.Equal(RecommendationsModule.SchemaVersie, (long)Module.Status(_h.Klok.Nu)["schema_version"]!);
-        foreach (var tabel in _tabellen.Concat(["rec_model_meta", "rec_config_backup", "rec_status"]))
+        foreach (var tabel in _tabellen.Concat(["rec_model_meta", "rec_config_backup", "rec_status", "rec_eval_run"]))
         {
             Assert.Equal(1, Getal(DbPad, $"SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='{tabel}'"));
         }
 
-        Assert.Equal(1, Getal(DbPad, "SELECT COUNT(*) FROM rec_model_meta WHERE sleutel='schema_version' AND waarde='3'"));
+        Assert.Equal(1, Getal(DbPad, "SELECT COUNT(*) FROM rec_model_meta WHERE sleutel='schema_version' AND waarde='4'"));
         Assert.Equal(3, Getal(DbPad, "SELECT COUNT(*) FROM pragma_table_info('rec_feedback') WHERE name IN ('id', 'bereik', 'genre')"));
     }
 

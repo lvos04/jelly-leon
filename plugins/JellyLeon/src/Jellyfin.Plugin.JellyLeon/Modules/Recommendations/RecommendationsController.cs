@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
 using Jellyfin.Plugin.JellyLeon.Core.Errors;
@@ -104,7 +105,10 @@ public sealed class RecommendationsController : ControllerBase
         }
 
         lezer.Klaar();
-        var gewist = Module.Vergeet(Context.Sessie!.GebruikerId!.Value);
+        var gebruiker = Context.Sessie!.GebruikerId!.Value;
+        var gewist = Module.Vergeet(gebruiker);
+        // Ook de bewaarde antwoorden van eerdere verzoeken: een herhaling geeft dan geen gewiste feedback terug.
+        Dienst<Core.Privacy.PrivacyService>().WisHerhalingen(gebruiker);
         return JlResult.Ok(new JsonObject
         {
             ["deleted"] = new JsonObject
@@ -134,6 +138,64 @@ public sealed class RecommendationsController : ControllerBase
     [HttpPost("admin/copies/purge")]
     [JlRoute("recommendations.copies.purge")]
     public IActionResult KopieenWissen() => JlResult.Ok(Module.RuimOp(Klok.GetUtcNow(), alles: true));
+
+    /// <summary>Plant een offline-evaluatie op de eigen kijkhistorie (alleen met toestemming; kinderen en opt-out doen nooit mee).</summary>
+    /// <returns>202 met de run-ID.</returns>
+    [HttpPost("evaluate")]
+    [JlRoute("recommendations.evaluate")]
+    public IActionResult Evalueer()
+    {
+        var lezer = new BodyLezer(Context.Body);
+        if (lezer.Tekst("dataset", true, 32) is { } dataset && dataset != "local_holdout")
+        {
+            lezer.Fout("dataset", "niet_beschikbaar", "In de plugin kan alleen local_holdout; d_syn en d_ml draaien in het harnas.");
+        }
+
+        lezer.Klaar();
+        if (!Dienst<Func<Configuration.EvaluationOptions>>()().LocalHistoryConsent)
+        {
+            throw Fouten.Verboden("local_history_consent_required");
+        }
+
+        var run = Module.VraagEvaluatie("local_holdout", Klok.GetUtcNow());
+        Dienst<AanbevelingsOnderhoud>().Wek();
+        return new JlResult(202, new JsonObject { ["run_id"] = run });
+    }
+
+    /// <summary>Maakt een export van de eigen F2-gegevens (nooit interacties of huishoudsignalen).</summary>
+    /// <returns>202 met de export-ID.</returns>
+    [HttpPost("export")]
+    [JlRoute("recommendations.export.create")]
+    public IActionResult ExportMaken()
+    {
+        var lezer = new BodyLezer(Context.Body);
+        if (lezer.Bool("include_interactions", false) == true)
+        {
+            lezer.Fout("include_interactions", "niet_toegestaan", "Interacties en huishoudsignalen komen nooit in een export.");
+        }
+
+        lezer.Klaar();
+        var manifest = Module.MaakExport(Klok.GetUtcNow());
+        return new JlResult(202, new JsonObject { ["export_id"] = Path.GetFileNameWithoutExtension((string)manifest["file"]!) });
+    }
+
+    /// <summary>De eigen exports met grootte, sha256 en vervaldatum.</summary>
+    /// <returns>De lijst, nieuwste eerst.</returns>
+    [HttpGet("exports")]
+    [JlRoute("recommendations.exports")]
+    public IActionResult Exports() => JlResult.Ok(Module.ExportLijst());
+
+    /// <summary>Wist wezen na een export van hoogstens 24 uur oud (409 export_required of orphan_surge_frozen).</summary>
+    /// <returns>Het aantal gewiste rijen.</returns>
+    [HttpPost("admin/orphans/cleanup")]
+    [JlRoute("recommendations.orphans.cleanup")]
+    public IActionResult WezenOpruimen()
+    {
+        var lezer = new BodyLezer(Context.Body);
+        var export = lezer.Tekst("export_id", true, 64);
+        lezer.Klaar();
+        return JlResult.Ok(new JsonObject { ["deleted"] = Module.RuimWezenOp(export!, Klok.GetUtcNow()) });
+    }
 
     /// <summary>Bevestigt na een orphan_surge dat de vermiste titels echt weg zijn.</summary>
     /// <returns>De nieuwe stand.</returns>

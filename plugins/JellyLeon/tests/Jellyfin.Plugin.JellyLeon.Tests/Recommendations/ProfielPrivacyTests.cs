@@ -359,7 +359,8 @@ internal sealed class ProefHuis : IDisposable
     {
         H = new Harnas(extraDiensten: d => d.AddSingleton(_kijkdata.Object)
             .AddSingleton(Mock.Of<ITVSeriesManager>(MockBehavior.Strict))
-            .AddSingleton<Func<HouseholdOptions>>(() => Huis));
+            .AddSingleton<Func<HouseholdOptions>>(() => Huis)
+            .AddSingleton<Func<EvaluationOptions>>(() => Evaluatie));
         H.Schakelaars.Zet(RecommendationsModule.ModuleSlug, true);
         H.Bibliotheek.Setup(b => b.GetVirtualFolders(false))
             .Returns(() => [new() { ItemId = Map.Id.ToString(), CollectionType = CollectionTypeOptions.movies }]);
@@ -372,12 +373,23 @@ internal sealed class ProefHuis : IDisposable
         H.Gebruikers.Setup(g => g.GetUsers()).Returns(() => _gebruikers.Values.ToArray());
         _kijkdata.Setup(g => g.GetUserDataBatch(It.IsAny<IReadOnlyList<BaseItem>>(), It.IsAny<User>()))
             .Returns((IReadOnlyList<BaseItem> rij, User u) => rij.Where(i => Bekeken.GetValueOrDefault(u.Id)?.Contains(i.Id) == true)
-                .ToDictionary(i => i.Id, _ => new UserItemData { Key = "k", Played = true, LastPlayedDate = new DateTime(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc) }));
+                .ToDictionary(i => i.Id, i => new UserItemData
+                {
+                    Key = "k", Played = true, LastPlayedDate = Tijden.GetValueOrDefault((u.Id, i.Id), new DateTime(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc)),
+                }));
     }
 
     public Harnas H { get; }
 
     public HouseholdOptions Huis { get; } = new() { Enabled = true };
+
+    public EvaluationOptions Evaluatie { get; } = new();
+
+    /// <summary>Kijkmoment per (gebruiker, item); zonder regel 1 november 2026.</summary>
+    public Dictionary<(Guid, Guid), DateTime> Tijden { get; } = [];
+
+    /// <summary>Haalt een film uit de bibliotheek (ItemRemoved).</summary>
+    public void Verwijder(ProefFilm film) => _films.Remove(film);
 
     public CollectionFolder Map { get; } = new() { Id = Guid.NewGuid() };
 

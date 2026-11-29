@@ -43,6 +43,13 @@ internal sealed class PrivacyService
 
     public string Pseudoniem(Guid gebruiker) => _geheimen.AccountPseudoniem(gebruiker);
 
+    /// <summary>
+    /// Wist de bewaarde antwoorden van de idempotentielaag van dit account (bij "vergeten"), zodat een herhaling met
+    /// dezelfde sleutel geen gewiste gegevens teruggeeft (R-VEILIG-1).
+    /// </summary>
+    public int WisHerhalingen(Guid gebruiker) => _core.Db.Met(v =>
+        JlDatabase.Voer(v, "DELETE FROM idempotentie WHERE instr(scope, $begin) = 1", ("$begin", "session:" + Pseudoniem(gebruiker) + "\n")));
+
     public int VerwijderGebruiker(Guid gebruiker)
     {
         var pseudoniem = Pseudoniem(gebruiker);

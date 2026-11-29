@@ -16,6 +16,7 @@ likes, afspeellijsten, collecties, NFO's en media blijven bij Jellyfin. F2 schri
 | `rec_household` | nachtelijke momentopname van huishoudsignalen (B03-034); nooit in een export | ja |
 | `rec_config_backup` | de oude `TypeOptions` van een bibliotheek vóór "Zet bovenaan" | nee |
 | `rec_status` | stand van de stroomonderbreker voor wezen | nee |
+| `rec_eval_run` | evaluatieruns (B03-035): alleen aggregaten (NDCG, recall, aantal deelnemers) | nee |
 
 Elke migratie werkt vooruit. Een bestaand bestand krijgt eerst een gecontroleerde kopie
 `recommendations.db.v<n>.<stempel>.bak` met een `.sha256` ernaast. Daarna draait de migratie op een werkkopie.
