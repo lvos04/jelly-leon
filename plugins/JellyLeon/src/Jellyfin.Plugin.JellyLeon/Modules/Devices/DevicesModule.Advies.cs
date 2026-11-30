@@ -42,7 +42,7 @@ internal static class ClientRol
 
 /// <summary>
 /// B03-065 (serverdeel): proberapport (E2), profieladvies met ETag (E1) en de opt-in voor het eigen apparaat (E8b). Regels en
-/// opties komen met de geleerde profielen (B03-066); tot dan is het advies leeg en verandert het geen profiel.
+/// opties komen uit de geleerde profielen (B03-066, DevicesModule.Regels.cs).
 /// </summary>
 internal sealed partial class DevicesModule
 {
@@ -69,22 +69,24 @@ internal sealed partial class DevicesModule
     public (JsonObject Advies, string Etag) Advies(string apparaatId, string? gemeldeRol, string? clientVersie)
     {
         var apparaat = ApparaatPseudoniem(apparaatId);
-        var advies = Db.Met(v =>
+        var advies = Db.Transactioneel(v =>
         {
-            var rij = JlDatabase.Rijen(v, "SELECT rol, client_advice, advies_versie FROM device_profile WHERE apparaat = $a", ("$a", apparaat)).FirstOrDefault();
-            var rol = gemeldeRol is null ? ClientRol.Bepaal((string?)rij?[0]) : ClientRol.Bepaal(gemeldeRol);
-            var optIn = rij is not null && Convert.ToInt64(rij[1], CultureInfo.InvariantCulture) == 1;
+            var optIn = JlDatabase.Getal(v, "SELECT COALESCE((SELECT client_advice FROM device_profile WHERE apparaat = $a), 0)", ("$a", apparaat)) == 1;
+            var rol = Rol(v, apparaat, gemeldeRol);
             var aan = ClientRol.AdviesAan(rol, optIn);
-            var probe = aan && JlDatabase.Getal(v, "SELECT COUNT(*) FROM playback_capability WHERE apparaat = $a AND ($cv IS NULL OR client_versie = $cv)",
+            var (regels, opties) = aan ? GeleverdeRegels(v, apparaat) : (new JsonArray(), new JsonObject());
+            var rij = JlDatabase.Rijen(v, "SELECT advies_versie FROM device_profile WHERE apparaat = $a", ("$a", apparaat)).FirstOrDefault();
+            // Een probe vragen mag op de gemelde rol: dat geeft geen advies, alleen een rapport van het eigen apparaat.
+            var probe = ClientRol.AdviesAan(ClientRol.Bepaal(gemeldeRol ?? rol), optIn) && JlDatabase.Getal(v, "SELECT COUNT(*) FROM playback_capability WHERE apparaat = $a AND ($cv IS NULL OR client_versie = $cv)",
                 ("$a", apparaat), ("$cv", clientVersie)) == 0;
             return new JsonObject
             {
                 ["device_id"] = apparaat,
-                ["advice_version"] = rij is null ? 0 : Convert.ToInt64(rij[2], CultureInfo.InvariantCulture),
+                ["advice_version"] = rij is null ? 0 : Convert.ToInt64(rij[0], CultureInfo.InvariantCulture),
                 ["advice_active"] = aan,
                 ["role"] = rol,
-                ["rules"] = new JsonArray(),
-                ["options"] = new JsonObject(),
+                ["rules"] = regels,
+                ["options"] = opties,
                 ["probe_requested"] = probe,
                 ["server_correction"] = false,
             };
@@ -93,9 +95,22 @@ internal sealed partial class DevicesModule
         return (advies, "\"" + Convert.ToHexStringLower(hash)[..32] + "\"");
     }
 
+    /// <summary>
+    /// R-TECH-1: de rol uit de laatste probe weegt. Een gemelde rol (query) telt alleen als die niet ruimer is: geeft hij
+    /// advies waar de opgeslagen rol dat niet doet, dan geldt de opgeslagen rol.
+    /// </summary>
+    private static string Rol(SqliteConnection v, string apparaat, string? gemeldeRol)
+    {
+        var rij = JlDatabase.Rijen(v, "SELECT rol, client_advice FROM device_profile WHERE apparaat = $a", ("$a", apparaat)).FirstOrDefault();
+        var opgeslagen = ClientRol.Bepaal((string?)rij?[0]);
+        var optIn = rij is not null && Convert.ToInt64(rij[1], CultureInfo.InvariantCulture) == 1;
+        var gemeld = gemeldeRol is null ? opgeslagen : ClientRol.Bepaal(gemeldeRol);
+        return ClientRol.AdviesAan(gemeld, optIn) && !ClientRol.AdviesAan(opgeslagen, optIn) ? opgeslagen : gemeld;
+    }
+
     /// <summary>E2: een schema-geldig proberapport opslaan (de laatste drie per apparaat). Hooguit één per minuut per apparaat.</summary>
-    /// <returns>De ID van het opgeslagen rapport.</returns>
-    public string SlaProbeOp(Guid gebruiker, string apparaatId, JsonObject rapport, DateTimeOffset nu)
+    /// <returns>De ID van het opgeslagen rapport en de nieuwe verruimende voorstellen.</returns>
+    public (string Id, JsonArray Afgeleid) SlaProbeOp(Guid gebruiker, string apparaatId, JsonObject rapport, DateTimeOffset nu)
     {
         var apparaat = ApparaatPseudoniem(apparaatId);
         var minuut = nu.ToUnixTimeSeconds() / 60;
@@ -117,7 +132,7 @@ internal sealed partial class DevicesModule
         var clientVersie = (string?)client?["version"] ?? Onbekend;
         var rol = ClientRol.Bepaal((string?)client?["role"]);
         var id = Guid.NewGuid().ToString();
-        Db.Transactioneel(v =>
+        var afgeleid = Db.Transactioneel(v =>
         {
             WerkApparaatBij(v, apparaat, GebruikerHmac(gebruiker), (string?)client?["name"] ?? Onbekend, clientVersie, nu);
             JlDatabase.Voer(v, "UPDATE device_profile SET rol = $r, advies_versie = advies_versie + 1 WHERE apparaat = $a", ("$r", rol), ("$a", apparaat));
@@ -127,8 +142,15 @@ internal sealed partial class DevicesModule
                 DELETE FROM playback_capability WHERE apparaat = $a AND id NOT IN
                   (SELECT id FROM playback_capability WHERE apparaat = $a ORDER BY ontvangen DESC, rowid DESC LIMIT $n)
                 """, ("$a", apparaat), ("$n", ProbesPerApparaat));
+            return StelVoor(v, apparaat, rapport, nu.ToUnixTimeSeconds())
+                .Select(r => RegelJson(JlDatabase.Rijen(v, $"SELECT {RegelKolommen} FROM learned_rule WHERE id = $id", ("$id", r))[0])).ToList();
         });
-        return id;
+        foreach (var regel in afgeleid)
+        {
+            _outbox.Meld(ModuleSlug, "media.device_profile.proposed", "device", apparaat, new JsonObject { ["rule_id"] = (string?)regel["rule_id"], ["kind"] = Verruimend });
+        }
+
+        return (id, new JsonArray(afgeleid.Select(r => (JsonNode)r).ToArray()));
     }
 
     /// <summary>E8b: de opt-in voor profieladvies op het eigen apparaat zetten, alleen met de actuele ETag (If-Match).</summary>
@@ -146,6 +168,11 @@ internal sealed partial class DevicesModule
             WerkApparaatBij(v, apparaat, GebruikerHmac(gebruiker), Onbekend, Onbekend, nu);
             var gewijzigd = JlDatabase.Voer(v, "UPDATE device_profile SET client_advice = $c, advies_versie = advies_versie + 1 WHERE apparaat = $a AND client_advice <> $c",
                 ("$c", clientAdvice ? 1 : 0), ("$a", apparaat)) > 0;
+            if (gewijzigd && clientAdvice)
+            {
+                ActiveerWaargenomen(v, apparaat, nu.ToUnixTimeSeconds());
+            }
+
             var rol = (string)JlDatabase.Scalar(v, "SELECT rol FROM device_profile WHERE apparaat = $a", ("$a", apparaat))!;
             return (new JsonObject { ["client_advice"] = clientAdvice, ["role"] = rol }, ProfielEtag(v, apparaat), gewijzigd);
         });

@@ -67,6 +67,18 @@ internal static class Combinatie
         return sleutel;
     }
 
+    /// <summary>Een regelscope met alleen een videobereik of een audiocodec (de rest leeg = elke waarde).</summary>
+    public static string Scope(string? videoBereik = null, string? audioCodec = null) =>
+        Sleutel(null, null, null, videoBereik, null, audioCodec, null, null, null);
+
+    /// <summary>Of een combinatie binnen een scope valt: elk gevuld veld van de scope is gelijk.</summary>
+    public static bool Valt(string scope, string combinatie)
+    {
+        var s = (JsonObject)JsonNode.Parse(scope)!;
+        var c = (JsonObject)JsonNode.Parse(combinatie)!;
+        return s.All(p => p.Value is null || JsonNode.DeepEquals(p.Value, c[p.Key]));
+    }
+
     /// <summary>De upstream-redenen als vaste namen, gesorteerd en met komma's.</summary>
     public static string Redenen(TranscodeReason redenen) => string.Join(',', Enum.GetValues<TranscodeReason>()
         .Where(r => r != 0 && redenen.HasFlag(r)).Select(r => r.ToString()).Order(StringComparer.Ordinal));

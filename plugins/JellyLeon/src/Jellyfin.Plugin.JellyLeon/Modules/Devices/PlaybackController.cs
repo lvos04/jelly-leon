@@ -48,9 +48,9 @@ public sealed class PlaybackController : ControllerBase
         NulOfGeheel(lezer, "bitrate_test_kbps");
         lezer.Klaar();
         var apparaat = wie.ApparaatId ?? throw Fouten.Verboden("device_required");
-        Module.MeldClientUitkomst(wie.GebruikerId!.Value, apparaat, new ClientUitkomst(sessie!, item!, Intern(methode!), uitkomst!, eersteBeeld, haper,
+        var regels = Module.MeldClientUitkomst(wie.GebruikerId!.Value, apparaat, new ClientUitkomst(sessie!, item!, Intern(methode!), uitkomst!, eersteBeeld, haper,
             terugval is null ? null : Intern(terugval), combinatie), Klok.GetUtcNow());
-        return new JlResult(202, new JsonObject { ["accepted"] = true, ["rule_changes"] = new JsonArray() });
+        return new JlResult(202, new JsonObject { ["accepted"] = true, ["rule_changes"] = regels });
     }
 
     /// <summary>Waarom een sessie zo werd afgespeeld (E5): eigen sessie of beheerder.</summary>

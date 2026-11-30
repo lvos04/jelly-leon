@@ -314,7 +314,7 @@ public sealed class DevicesUitkomstenTests : IDisposable
             JlDatabase.Voer(v, "INSERT INTO playback_sessions VALUES('o_1', $g, 'o_2', 'transcode', 1, $nu, NULL)", ("$g", _ik.ToString("N")), ("$nu", _h.Klok.Nu.ToUnixTimeSeconds())));
 
         Assert.Equal(1, Module.Status(_h.Klok.Nu)["sessies"]!.GetValue<long>());
-        Assert.Equal(5, Getal("PRAGMA user_version"));
+        Assert.Equal(6, Getal("PRAGMA user_version"));
         Assert.Equal(1, Getal("SELECT COUNT(*) FROM playback_sessions"));
         Assert.Equal(3, Getal("SELECT COUNT(*) FROM sqlite_schema WHERE type = 'table' AND name IN ('device_profile', 'playback_outcome', 'outcome_aggregate')"));
         Assert.NotEmpty(Directory.EnumerateFiles(Path.GetDirectoryName(pad)!, "devices.db.v*.bak"));

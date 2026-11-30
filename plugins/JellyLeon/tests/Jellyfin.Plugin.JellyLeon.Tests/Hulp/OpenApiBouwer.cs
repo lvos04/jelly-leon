@@ -923,12 +923,51 @@ internal static partial class OpenApiBouwer
       "ClientRol": {"type": "string", "enum": ["jelly_leon_web", "jelly_leon_app", "official_app_serverweb", "stock_native", "unknown"], "description": "De ene definitie van clientrollen (F5.3.3); onbekend telt als stock"},
       "Advies": {
         "type": "object", "additionalProperties": false, "required": ["device_id", "advice_version", "advice_active", "role", "rules", "options", "probe_requested", "server_correction"],
-        "description": "Profieladvies (E1). Regels en opties komen met B03-066; tot dan leeg. Geen advies voor stock-native en onbekend, en voor een officiële app alleen na opt-in.",
+        "description": "Profieladvies (E1) met de geleerde regels (B03-066). Geen advies voor stock-native en onbekend, en voor een officiële app alleen na opt-in. De rol uit de laatste probe weegt; een gemelde rol telt alleen als die niet ruimer is.",
         "properties": {
           "device_id": {"type": "string", "pattern": "^o_[0-9a-f]{32}$"}, "advice_version": {"type": "integer", "minimum": 0}, "advice_active": {"type": "boolean"},
-          "role": {"$ref": "#/components/schemas/ClientRol"}, "rules": {"type": "array", "maxItems": 0, "items": {"type": "object"}},
-          "options": {"type": "object", "additionalProperties": false}, "probe_requested": {"type": "boolean"}, "server_correction": {"type": "boolean", "enum": [false]}
+          "role": {"$ref": "#/components/schemas/ClientRol"}, "rules": {"type": "array", "items": {"$ref": "#/components/schemas/Regel"}},
+          "options": {"$ref": "#/components/schemas/RegelOpties"}, "probe_requested": {"type": "boolean"}, "server_correction": {"type": "boolean", "enum": [false]}
         }
+      },
+      "RegelOpties": {
+        "type": "object", "additionalProperties": false, "description": "Alleen bestaande browserDeviceProfile-opties",
+        "properties": {
+          "supportsHdr10": {"type": "boolean"}, "supportsHlg": {"type": "boolean"}, "supportsDolbyVision": {"type": "boolean"}, "supportsDts": {"type": "boolean"},
+          "supportsTrueHd": {"type": "boolean"}, "enablePgsRender": {"type": "boolean"}, "maxAudioChannels": {"type": "integer", "minimum": 1, "maximum": 16}
+        }
+      },
+      "Regel": {
+        "type": "object", "additionalProperties": false, "required": ["rule_id", "kind", "scope", "effect", "state", "source", "evidence_count", "decided_role", "decided_at", "etag"],
+        "description": "Geleerde regel (F5.5.1 Rule, B03-066). Beperkend: alleen uit, deny of een extra voorwaarde. Verruimend: alleen actief na probe, gelukte testsessie en menselijke bevestiging.",
+        "properties": {
+          "rule_id": {"type": "string", "pattern": "^r_[0-9a-f]{32}$"}, "kind": {"type": "string", "enum": ["restrict", "enable"]},
+          "scope": {"$ref": "#/components/schemas/Combinatie"},
+          "effect": {"type": "object", "additionalProperties": false, "properties": {
+            "direct_play": {"type": "string", "enum": ["deny", "allow"]}, "prefer": {"type": "string", "enum": ["remux", "audio_transcode", "video_transcode"]},
+            "options": {"$ref": "#/components/schemas/RegelOpties"},
+            "codec_conditions": {"type": "array", "maxItems": 16, "items": {"type": "object", "additionalProperties": false, "required": ["Condition", "Property", "Value"],
+              "properties": {"Condition": {"type": "string", "enum": ["Equals", "NotEquals", "LessThanEqual", "GreaterThanEqual", "EqualsAny"]}, "Property": {"type": "string"}, "Value": {"type": "string"}}}}}},
+          "state": {"type": "string", "enum": ["waargenomen", "voorgesteld", "bevestigd", "actief", "ingetrokken", "te_herbevestigen"]},
+          "source": {"type": "string", "enum": ["probe", "outcome", "android_tv_report", "user", "admin", "import"]},
+          "evidence_count": {"type": "integer", "minimum": 0}, "decided_role": {"type": "string", "nullable": true, "enum": ["user", "admin", null]},
+          "decided_at": {"type": "string", "format": "date-time", "nullable": true}, "etag": {"type": "string"}
+        }
+      },
+      "RegelBesluitZelfVerzoek": {
+        "type": "object", "additionalProperties": false, "required": ["decision"],
+        "properties": {"decision": {"type": "string", "enum": ["confirm", "reject"]}, "test_play_session_id": {"type": "string", "maxLength": 128, "description": "Gelukte Direct Play-sessie van dit apparaat in de scope, na het voorstel; verplicht om een verruimende regel te bevestigen"}}
+      },
+      "RegelBesluitVerzoek": {
+        "type": "object", "additionalProperties": false, "required": ["decision"],
+        "properties": {"decision": {"type": "string", "enum": ["confirm", "reject", "revoke"]}, "reason": {"type": "string", "maxLength": 200},
+          "test_play_session_id": {"type": "string", "maxLength": 128, "description": "Verplicht om een verruimende regel te bevestigen"}}
+      },
+      "ApparaatVergetenVerzoek": {
+        "type": "object", "additionalProperties": false, "required": ["confirm"], "properties": {"confirm": {"type": "boolean", "enum": [true]}}
+      },
+      "ApparaatVergeten": {
+        "type": "object", "additionalProperties": false, "required": ["deleted_rows"], "properties": {"deleted_rows": {"type": "integer", "minimum": 0}}
       },
       "ProbeRapport": {
         "type": "object", "additionalProperties": false, "required": ["suite_version", "results", "measured_at"],
@@ -960,7 +999,7 @@ internal static partial class OpenApiBouwer
       },
       "ProbeOntvangen": {
         "type": "object", "additionalProperties": false, "required": ["probe_id", "derived_rules"],
-        "properties": {"probe_id": {"type": "string", "format": "uuid"}, "derived_rules": {"type": "array", "maxItems": 0, "items": {"type": "object"}, "description": "Afgeleide regels komen met B03-066"}}
+        "properties": {"probe_id": {"type": "string", "format": "uuid"}, "derived_rules": {"type": "array", "items": {"$ref": "#/components/schemas/Regel"}, "description": "Nieuwe verruimende voorstellen (staat voorgesteld)"}}
       },
       "CorrectieZelfVerzoek": {
         "type": "object", "additionalProperties": false, "required": ["client_advice"],
@@ -972,13 +1011,13 @@ internal static partial class OpenApiBouwer
       },
       "ApparaatZelf": {
         "type": "object", "additionalProperties": false, "required": ["device_id", "role", "client", "client_version", "state", "first_seen", "last_seen", "rules", "client_advice", "observed_at"],
-        "description": "Het eigen apparaat; stats ontbreekt voor een kinderprofiel. Rol en opt-in uit de laatste probe en E8b; regels komen met B03-066 en B03-068.",
+        "description": "Het eigen apparaat; stats ontbreekt voor een kinderprofiel. Rol en opt-in uit de laatste probe en E8b; alle geleerde regels (B03-066), ook ingetrokken.",
         "properties": {
           "device_id": {"type": "string", "pattern": "^o_[0-9a-f]{32}$"}, "role": {"$ref": "#/components/schemas/ClientRol"},
           "client": {"type": "string", "nullable": true}, "client_version": {"type": "string", "nullable": true},
           "state": {"type": "string", "enum": ["actief", "inactief", "onbekend"]},
           "first_seen": {"type": "string", "format": "date-time", "nullable": true}, "last_seen": {"type": "string", "format": "date-time", "nullable": true},
-          "rules": {"type": "array", "items": {"type": "object"}}, "client_advice": {"type": "boolean"},
+          "rules": {"type": "array", "items": {"$ref": "#/components/schemas/Regel"}}, "client_advice": {"type": "boolean"},
           "stats": {"$ref": "#/components/schemas/AfspeelGroep"}, "observed_at": {"type": "string", "format": "date-time"}
         }
       },
@@ -1041,6 +1080,7 @@ internal static partial class OpenApiBouwer
           "schema_version": {"type": "string", "enum": ["1.0"]},
           "instellingen": {"$ref": "#/components/schemas/ModuleInstellingen"},
           "sessies": {"type": "integer", "minimum": 0},
+          "regels": {"type": "array", "maxItems": 10000, "description": "Devices: geleerde regels; verruimende gaan bij import terug naar voorgesteld", "items": {"type": "object"}},
           "bevindingen": {"type": "integer", "minimum": 0},
           "onderdrukt": {"type": "integer", "minimum": 0},
           "preview_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "SHA-256 van de JSON-inhoud met gesorteerde objectvelden, zonder dit veld. Optioneel voor oudere exports."}

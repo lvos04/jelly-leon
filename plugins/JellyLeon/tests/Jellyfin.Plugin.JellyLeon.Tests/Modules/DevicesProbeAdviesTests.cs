@@ -73,8 +73,9 @@ public sealed class DevicesProbeAdviesTests : IDisposable
         Assert.False((bool)advies.Json["advice_active"]!);
         var vreemd = await _h.Roep("devices.self.advice", query: "role=hacker");
         Assert.Equal(("unknown", false), ((string?)vreemd.Json!["role"], (bool)vreemd.Json["advice_active"]!));
+        // R-TECH-1: een gemelde rol gaat niet vóór de opgeslagen rol; een probe vragen mag wel.
         var web = await _h.Roep("devices.self.advice", query: "role=jelly_leon_web&client_version=2.1.0");
-        Assert.Equal((true, false), ((bool)web.Json!["advice_active"]!, (bool)web.Json["probe_requested"]!));
+        Assert.Equal((false, false), ((bool)web.Json!["advice_active"]!, (bool)web.Json["probe_requested"]!));
         var nieuw = await _h.Roep("devices.self.advice", query: "role=jelly_leon_web&client_version=2.2.0");
         Assert.True((bool)nieuw.Json!["probe_requested"]!);
         Assert.Equal(422, (await _h.Roep("devices.self.advice", query: "client_version=" + new string('x', 65))).Status);
@@ -88,7 +89,7 @@ public sealed class DevicesProbeAdviesTests : IDisposable
         }
 
         Assert.Equal(DevicesModule.ProbesPerApparaat, Getal("SELECT COUNT(*) FROM playback_capability"));
-        Assert.Equal(DevicesModule.ProbesPerApparaat + 1, _h.Dienst<DevicesModule>().VerwijderGebruiker(_ik)); // drie probes en het profiel
+        Assert.Equal(DevicesModule.ProbesPerApparaat + 2, _h.Dienst<DevicesModule>().VerwijderGebruiker(_ik)); // drie probes, het HDR10-voorstel en het profiel
         Assert.Equal(0, Getal("SELECT COUNT(*) FROM playback_capability"));
     }
 

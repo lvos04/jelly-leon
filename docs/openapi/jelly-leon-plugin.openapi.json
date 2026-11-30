@@ -3529,6 +3529,524 @@
         }
       }
     },
+    "/media/v1/devices/self/rules/{ruleId}/decision": {
+      "post": {
+        "operationId": "JlDevicesSelfRuleDecision",
+        "summary": "Devices: regel van het eigen apparaat bevestigen of afwijzen (E7; niet voor een kinderprofiel; verruimen vraagt een gelukte testsessie)",
+        "tags": [
+          "devices"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie. De groepslijst volgt de SyncPlay-rechten. Diagnose vereist lidmaatschap of beheerrecht.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "De ETag van de laatste GET"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegelBesluitZelfVerzoek"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Devices: regel van het eigen apparaat bevestigen of afwijzen (E7; niet voor een kinderprofiel; verruimen vraagt een gelukte testsessie)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Regel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Een verzoek met dezelfde Idempotency-Key wordt nog verwerkt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "If-Match klopt niet meer; details.huidige_etag geeft de huidige ETag.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match ontbreekt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/devices/self/reset": {
+      "post": {
+        "operationId": "JlDevicesSelfReset",
+        "summary": "Devices: vergeet dit apparaat (E8; niet voor een kinderprofiel)",
+        "tags": [
+          "devices"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie. De groepslijst volgt de SyncPlay-rechten. Diagnose vereist lidmaatschap of beheerrecht.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApparaatVergetenVerzoek"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Devices: vergeet dit apparaat (E8; niet voor een kinderprofiel)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApparaatVergeten"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Een verzoek met dezelfde Idempotency-Key wordt nog verwerkt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/devices/{deviceId}": {
+      "get": {
+        "operationId": "JlDevicesDetail",
+        "summary": "Devices: één apparaat met regels voor de beheerder (E10)",
+        "tags": [
+          "devices"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Devices: één apparaat met regels voor de beheerder (E10)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApparaatZelf"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/devices/{deviceId}/rules/{ruleId}/decision": {
+      "post": {
+        "operationId": "JlDevicesRuleDecision",
+        "summary": "Devices: regel bevestigen, afwijzen of intrekken door een beheerder (E11)",
+        "tags": [
+          "devices"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie van een volwassen beheerder.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "De ETag van de laatste GET"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegelBesluitVerzoek"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Devices: regel bevestigen, afwijzen of intrekken door een beheerder (E11)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Regel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Een verzoek met dezelfde Idempotency-Key wordt nog verwerkt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "If-Match klopt niet meer; details.huidige_etag geeft de huidige ETag.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match ontbreekt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/media/v1/devices": {
       "get": {
         "operationId": "JlDevicesList",
@@ -14056,7 +14574,7 @@
           "probe_requested",
           "server_correction"
         ],
-        "description": "Profieladvies (E1). Regels en opties komen met B03-066; tot dan leeg. Geen advies voor stock-native en onbekend, en voor een officiële app alleen na opt-in.",
+        "description": "Profieladvies (E1) met de geleerde regels (B03-066). Geen advies voor stock-native en onbekend, en voor een officiële app alleen na opt-in. De rol uit de laatste probe weegt; een gemelde rol telt alleen als die niet ruimer is.",
         "properties": {
           "device_id": {
             "type": "string",
@@ -14074,14 +14592,12 @@
           },
           "rules": {
             "type": "array",
-            "maxItems": 0,
             "items": {
-              "type": "object"
+              "$ref": "#/components/schemas/Regel"
             }
           },
           "options": {
-            "type": "object",
-            "additionalProperties": false
+            "$ref": "#/components/schemas/RegelOpties"
           },
           "probe_requested": {
             "type": "boolean"
@@ -14091,6 +14607,242 @@
             "enum": [
               false
             ]
+          }
+        }
+      },
+      "RegelOpties": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Alleen bestaande browserDeviceProfile-opties",
+        "properties": {
+          "supportsHdr10": {
+            "type": "boolean"
+          },
+          "supportsHlg": {
+            "type": "boolean"
+          },
+          "supportsDolbyVision": {
+            "type": "boolean"
+          },
+          "supportsDts": {
+            "type": "boolean"
+          },
+          "supportsTrueHd": {
+            "type": "boolean"
+          },
+          "enablePgsRender": {
+            "type": "boolean"
+          },
+          "maxAudioChannels": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 16
+          }
+        }
+      },
+      "Regel": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rule_id",
+          "kind",
+          "scope",
+          "effect",
+          "state",
+          "source",
+          "evidence_count",
+          "decided_role",
+          "decided_at",
+          "etag"
+        ],
+        "description": "Geleerde regel (F5.5.1 Rule, B03-066). Beperkend: alleen uit, deny of een extra voorwaarde. Verruimend: alleen actief na probe, gelukte testsessie en menselijke bevestiging.",
+        "properties": {
+          "rule_id": {
+            "type": "string",
+            "pattern": "^r_[0-9a-f]{32}$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "restrict",
+              "enable"
+            ]
+          },
+          "scope": {
+            "$ref": "#/components/schemas/Combinatie"
+          },
+          "effect": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "direct_play": {
+                "type": "string",
+                "enum": [
+                  "deny",
+                  "allow"
+                ]
+              },
+              "prefer": {
+                "type": "string",
+                "enum": [
+                  "remux",
+                  "audio_transcode",
+                  "video_transcode"
+                ]
+              },
+              "options": {
+                "$ref": "#/components/schemas/RegelOpties"
+              },
+              "codec_conditions": {
+                "type": "array",
+                "maxItems": 16,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "Condition",
+                    "Property",
+                    "Value"
+                  ],
+                  "properties": {
+                    "Condition": {
+                      "type": "string",
+                      "enum": [
+                        "Equals",
+                        "NotEquals",
+                        "LessThanEqual",
+                        "GreaterThanEqual",
+                        "EqualsAny"
+                      ]
+                    },
+                    "Property": {
+                      "type": "string"
+                    },
+                    "Value": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "waargenomen",
+              "voorgesteld",
+              "bevestigd",
+              "actief",
+              "ingetrokken",
+              "te_herbevestigen"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "probe",
+              "outcome",
+              "android_tv_report",
+              "user",
+              "admin",
+              "import"
+            ]
+          },
+          "evidence_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "decided_role": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "user",
+              "admin",
+              null
+            ]
+          },
+          "decided_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "etag": {
+            "type": "string"
+          }
+        }
+      },
+      "RegelBesluitZelfVerzoek": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "decision"
+        ],
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "confirm",
+              "reject"
+            ]
+          },
+          "test_play_session_id": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "Gelukte Direct Play-sessie van dit apparaat in de scope, na het voorstel; verplicht om een verruimende regel te bevestigen"
+          }
+        }
+      },
+      "RegelBesluitVerzoek": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "decision"
+        ],
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "confirm",
+              "reject",
+              "revoke"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "test_play_session_id": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "Verplicht om een verruimende regel te bevestigen"
+          }
+        }
+      },
+      "ApparaatVergetenVerzoek": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "confirm"
+        ],
+        "properties": {
+          "confirm": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        }
+      },
+      "ApparaatVergeten": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "deleted_rows"
+        ],
+        "properties": {
+          "deleted_rows": {
+            "type": "integer",
+            "minimum": 0
           }
         }
       },
@@ -14325,11 +15077,10 @@
           },
           "derived_rules": {
             "type": "array",
-            "maxItems": 0,
             "items": {
-              "type": "object"
+              "$ref": "#/components/schemas/Regel"
             },
-            "description": "Afgeleide regels komen met B03-066"
+            "description": "Nieuwe verruimende voorstellen (staat voorgesteld)"
           }
         }
       },
@@ -14377,7 +15128,7 @@
           "client_advice",
           "observed_at"
         ],
-        "description": "Het eigen apparaat; stats ontbreekt voor een kinderprofiel. Rol en opt-in uit de laatste probe en E8b; regels komen met B03-066 en B03-068.",
+        "description": "Het eigen apparaat; stats ontbreekt voor een kinderprofiel. Rol en opt-in uit de laatste probe en E8b; alle geleerde regels (B03-066), ook ingetrokken.",
         "properties": {
           "device_id": {
             "type": "string",
@@ -14415,7 +15166,7 @@
           "rules": {
             "type": "array",
             "items": {
-              "type": "object"
+              "$ref": "#/components/schemas/Regel"
             }
           },
           "client_advice": {
@@ -14783,6 +15534,14 @@
           "sessies": {
             "type": "integer",
             "minimum": 0
+          },
+          "regels": {
+            "type": "array",
+            "maxItems": 10000,
+            "description": "Devices: geleerde regels; verruimende gaan bij import terug naar voorgesteld",
+            "items": {
+              "type": "object"
+            }
           },
           "bevindingen": {
             "type": "integer",

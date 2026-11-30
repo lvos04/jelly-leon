@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using System.Text.Json.Nodes;
 using Jellyfin.Plugin.JellyLeon.Core.Errors;
 using Jellyfin.Plugin.JellyLeon.Core.Http;
@@ -90,8 +91,8 @@ public sealed class DevicesController : ControllerBase
         var wie = context.Sessie!;
         ProbeRapport.Controleer(context.Body);
         var apparaat = wie.ApparaatId ?? throw Fouten.Verboden("device_required");
-        var id = Module.SlaProbeOp(wie.GebruikerId!.Value, apparaat, context.Body!, Klok.GetUtcNow());
-        return new JlResult(202, new JsonObject { ["probe_id"] = id, ["derived_rules"] = new JsonArray() });
+        var (id, afgeleid) = Module.SlaProbeOp(wie.GebruikerId!.Value, apparaat, context.Body!, Klok.GetUtcNow());
+        return new JlResult(202, new JsonObject { ["probe_id"] = id, ["derived_rules"] = afgeleid });
     }
 
     /// <summary>De opt-in voor profieladvies op het eigen apparaat (E8b); niet voor een kinderprofiel. If-Match is de ETag van E6.</summary>
@@ -114,6 +115,100 @@ public sealed class DevicesController : ControllerBase
         var (stand, etag) = Module.ZetCorrectie(wie.GebruikerId!.Value, apparaat, aan!.Value, context.IfMatch!, Klok.GetUtcNow());
         return JlResult.Ok(stand, etag);
     }
+
+    /// <summary>
+    /// Een beslissing over een regel van het eigen apparaat (E7): bevestigen of afwijzen; niet voor een kinderprofiel. Een
+    /// verruimende regel bevestigen vraagt een gelukte testsessie (<c>test_play_session_id</c>). If-Match is de ETag van de regel.
+    /// </summary>
+    /// <param name="ruleId">De ID van de regel.</param>
+    /// <returns>De regel met ETag.</returns>
+    [HttpPost("self/rules/{ruleId}/decision")]
+    [JlRoute("devices.self.rule.decision")]
+    public IActionResult BesluitZelf([FromRoute] string ruleId)
+    {
+        var context = JlContext.Van(HttpContext);
+        var wie = context.Sessie!;
+        if (wie.IsKid)
+        {
+            throw Fouten.Verboden("kid_profile");
+        }
+
+        var lezer = new BodyLezer(context.Body);
+        var besluit = Keuze(lezer, "decision", ["confirm", "reject"]);
+        var test = lezer.Tekst("test_play_session_id", false, 128);
+        lezer.Klaar();
+        var apparaat = wie.ApparaatId ?? throw Fouten.Verboden("device_required");
+        var (regel, etag) = Module.Beslis(Module.ApparaatPseudoniem(apparaat), RegelId(ruleId), besluit, "user", wie.GebruikerId!.Value, test, null, context.IfMatch!, Klok.GetUtcNow());
+        return JlResult.Ok(regel, etag);
+    }
+
+    /// <summary>"Vergeet dit apparaat" (E8): wist alle gegevens van het eigen apparaat in deze module; niet voor een kinderprofiel.</summary>
+    /// <returns>Het aantal gewiste rijen.</returns>
+    [HttpPost("self/reset")]
+    [JlRoute("devices.self.reset")]
+    public IActionResult Vergeet()
+    {
+        var context = JlContext.Van(HttpContext);
+        var wie = context.Sessie!;
+        if (wie.IsKid)
+        {
+            throw Fouten.Verboden("kid_profile");
+        }
+
+        var lezer = new BodyLezer(context.Body);
+        if (lezer.Bool("confirm", true) is false)
+        {
+            lezer.Fout("confirm", "bevestiging", "Bevestig met true.");
+        }
+
+        lezer.Klaar();
+        var apparaat = wie.ApparaatId ?? throw Fouten.Verboden("device_required");
+        return JlResult.Ok(new JsonObject { ["deleted_rows"] = Module.VergeetApparaat(apparaat) });
+    }
+
+    /// <summary>Een apparaat met zijn regels voor de beheerder (E10), op pseudoniem.</summary>
+    /// <param name="deviceId">Het pseudoniem van het apparaat.</param>
+    /// <returns>Het apparaat met ETag.</returns>
+    [HttpGet("{deviceId}")]
+    [JlRoute("devices.detail")]
+    public IActionResult Detail([FromRoute] string deviceId)
+    {
+        var apparaat = ApparaatId(deviceId);
+        return JlResult.Ok(Module.Beheerdetail(apparaat, Klok.GetUtcNow()), Module.ProfielEtagVan(apparaat));
+    }
+
+    /// <summary>Een beslissing van een beheerder over een regel (E11): bevestigen, afwijzen of intrekken. If-Match is de ETag van de regel.</summary>
+    /// <param name="deviceId">Het pseudoniem van het apparaat.</param>
+    /// <param name="ruleId">De ID van de regel.</param>
+    /// <returns>De regel met ETag.</returns>
+    [HttpPost("{deviceId}/rules/{ruleId}/decision")]
+    [JlRoute("devices.rule.decision")]
+    public IActionResult Besluit([FromRoute] string deviceId, [FromRoute] string ruleId)
+    {
+        var context = JlContext.Van(HttpContext);
+        var lezer = new BodyLezer(context.Body);
+        var besluit = Keuze(lezer, "decision", ["confirm", "reject", "revoke"]);
+        var reden = lezer.Tekst("reason", false, 200);
+        var test = lezer.Tekst("test_play_session_id", false, 128);
+        lezer.Klaar();
+        var (regel, etag) = Module.Beslis(ApparaatId(deviceId), RegelId(ruleId), besluit, "admin", context.Sessie!.GebruikerId!.Value, test, reden, context.IfMatch!, Klok.GetUtcNow());
+        return JlResult.Ok(regel, etag);
+    }
+
+    private static string Keuze(BodyLezer lezer, string naam, string[] toegestaan)
+    {
+        var waarde = lezer.Tekst(naam, true, 16);
+        if (waarde is not null && !toegestaan.Contains(waarde, StringComparer.Ordinal))
+        {
+            lezer.Fout(naam, "enum", "Kies uit " + string.Join(", ", toegestaan) + ".");
+        }
+
+        return waarde ?? string.Empty;
+    }
+
+    private static string ApparaatId(string id) => DevicesModule.IsApparaatId(id) ? id : throw Fouten.NietGevonden();
+
+    private static string RegelId(string id) => DevicesModule.IsRegelId(id) ? id : throw Fouten.NietGevonden();
 
     /// <summary>De apparaten met hun ratio voor de beheerder (pseudoniemen, geen apparaatnamen).</summary>
     /// <returns>Een pagina apparaten.</returns>

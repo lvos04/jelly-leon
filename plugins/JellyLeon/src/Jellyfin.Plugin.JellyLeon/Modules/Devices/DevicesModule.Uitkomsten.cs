@@ -99,7 +99,8 @@ internal sealed partial class DevicesModule
         ("$s", SessiePseudoniem(sessieId)), ("$nu", nu.ToUnixTimeSeconds())));
 
     /// <summary>E3: een uitkomst van de client voor een sessie van het eigen apparaat. Andermans sessie geeft 403.</summary>
-    public void MeldClientUitkomst(Guid gebruiker, string apparaatId, ClientUitkomst u, DateTimeOffset nu)
+    /// <returns>De ID's van regels die door deze uitkomst veranderden (leren na een mislukte Direct Play).</returns>
+    public JsonArray MeldClientUitkomst(Guid gebruiker, string apparaatId, ClientUitkomst u, DateTimeOffset nu)
     {
         var apparaat = ApparaatPseudoniem(apparaatId);
         var minuut = nu.ToUnixTimeSeconds() / 60;
@@ -119,7 +120,7 @@ internal sealed partial class DevicesModule
 
         var sessie = SessiePseudoniem(u.SessieId);
         var hmac = GebruikerHmac(gebruiker);
-        var nieuw = Db.Transactioneel(v =>
+        var (nieuw, gewijzigd) = Db.Transactioneel(v =>
         {
             var eigenaar = JlDatabase.Scalar(v, "SELECT apparaat FROM playback_outcome WHERE sessie = $s", ("$s", sessie)) as string;
             if (eigenaar is not null && eigenaar != apparaat)
@@ -139,12 +140,20 @@ internal sealed partial class DevicesModule
                     ("$nu", nu.ToUnixTimeSeconds()));
             }
 
-            return JlDatabase.Voer(v, """
+            var bijgewerkt = JlDatabase.Voer(v, """
                 UPDATE playback_outcome SET uitkomst = $u, eerste_beeld_ms = COALESCE($ef, eerste_beeld_ms), haper_ms = COALESCE($hm, haper_ms),
                   terugval_van = COALESCE($t, terugval_van), combinatie = CASE WHEN $c IS NULL THEN combinatie ELSE $c END, bijgewerkt = $nu
                 WHERE sessie = $s AND uitkomst <> $u
                 """, ("$s", sessie), ("$u", u.Uitkomst), ("$ef", u.EersteBeeldMs), ("$hm", u.HaperMs), ("$t", u.TerugvalVan), ("$c", u.Combinatie),
                 ("$nu", nu.ToUnixTimeSeconds()));
+            string? regel = null;
+            if (bijgewerkt > 0 && (_mislukt.Contains(u.Uitkomst) || u.TerugvalVan == "direct_play"))
+            {
+                var combinatie = (string)JlDatabase.Scalar(v, "SELECT combinatie FROM playback_outcome WHERE sessie = $s", ("$s", sessie))!;
+                regel = Leer(v, apparaat, combinatie, nu.ToUnixTimeSeconds());
+            }
+
+            return (bijgewerkt, regel);
         });
         if (nieuw > 0 && _mislukt.Contains(u.Uitkomst))
         {
@@ -155,12 +164,24 @@ internal sealed partial class DevicesModule
                 ["fallback_from"] = u.TerugvalVan,
             });
         }
+
+        return gewijzigd is null ? [] : [gewijzigd];
     }
 
     /// <summary>E6: het eigen apparaat. Een kind krijgt geen statistiek (F5.4.4).</summary>
-    public JsonObject Zelf(string apparaatId, bool kind, DateTimeOffset nu)
+    public JsonObject Zelf(string apparaatId, bool kind, DateTimeOffset nu) => Detail(ApparaatPseudoniem(apparaatId), kind, nu);
+
+    /// <summary>E10: een apparaat voor de beheerder (op pseudoniem); onbekend geeft 404.</summary>
+    public JsonObject Beheerdetail(string apparaat, DateTimeOffset nu) =>
+        Db.Met(v => JlDatabase.Getal(v, "SELECT COUNT(*) FROM device_profile WHERE apparaat = $a", ("$a", apparaat))) == 0
+            ? throw Fouten.NietGevonden()
+            : Detail(apparaat, false, nu);
+
+    /// <summary>De ETag van de apparaatstand op pseudoniem.</summary>
+    public string ProfielEtagVan(string apparaat) => Db.Met(v => ProfielEtag(v, apparaat));
+
+    private JsonObject Detail(string apparaat, bool kind, DateTimeOffset nu)
     {
-        var apparaat = ApparaatPseudoniem(apparaatId);
         return Db.Met(v =>
         {
             var rij = JlDatabase.Rijen(v, "SELECT client, client_versie, staat, eerst, laatst, rol, client_advice FROM device_profile WHERE apparaat = $a", ("$a", apparaat)).FirstOrDefault();
@@ -173,7 +194,7 @@ internal sealed partial class DevicesModule
                 ["state"] = (string?)rij?[2] ?? "onbekend",
                 ["first_seen"] = rij is null ? null : Core.Outbox.Outbox.Iso(DateTimeOffset.FromUnixTimeSeconds(Convert.ToInt64(rij[3], CultureInfo.InvariantCulture))),
                 ["last_seen"] = rij is null ? null : Core.Outbox.Outbox.Iso(DateTimeOffset.FromUnixTimeSeconds(Convert.ToInt64(rij[4], CultureInfo.InvariantCulture))),
-                ["rules"] = new JsonArray(),
+                ["rules"] = AlleRegels(v, apparaat),
                 ["client_advice"] = rij is not null && Convert.ToInt64(rij[6], CultureInfo.InvariantCulture) == 1,
                 ["observed_at"] = Core.Outbox.Outbox.Iso(nu),
             };
@@ -316,12 +337,15 @@ internal sealed partial class DevicesModule
         _ => ("original", "Origineel"),
     };
 
-    private static void WerkApparaatBij(SqliteConnection v, string apparaat, string hmac, string client, string clientVersie, DateTimeOffset nu) =>
+    private static void WerkApparaatBij(SqliteConnection v, string apparaat, string hmac, string client, string clientVersie, DateTimeOffset nu)
+    {
+        ControleerHoofdversie(v, apparaat, Kort(clientVersie), nu.ToUnixTimeSeconds());
         JlDatabase.Voer(v, """
             INSERT INTO device_profile(apparaat, client, client_versie, gebruiker_hmac, eerst, laatst) VALUES($a, $c, $cv, $g, $nu, $nu)
             ON CONFLICT(apparaat) DO UPDATE SET gebruiker_hmac = $g, laatst = $nu, staat = 'actief',
               client = CASE WHEN $c = 'onbekend' THEN client ELSE $c END, client_versie = CASE WHEN $cv = 'onbekend' THEN client_versie ELSE $cv END
             """, ("$a", apparaat), ("$c", Kort(client)), ("$cv", Kort(clientVersie)), ("$g", hmac), ("$nu", nu.ToUnixTimeSeconds()));
+    }
 
     private static string Kort(string tekst) => string.IsNullOrWhiteSpace(tekst) ? Onbekend : tekst.Length > 64 ? tekst[..64] : tekst;
 
@@ -367,19 +391,22 @@ internal sealed partial class DevicesModule
             ON CONFLICT(apparaat, combinatie, methode, uitkomst) DO UPDATE SET aantal = aantal + excluded.aantal, laatst_dag = MAX(laatst_dag, excluded.laatst_dag);
             DELETE FROM playback_outcome WHERE {Oud};
             DELETE FROM outcome_aggregate WHERE laatst_dag < $nu / 86400 - 365;
+            DELETE FROM rule_decision WHERE wanneer < $nu - 365 * 86400;
             """, ("$nu", seconden), ("$standaard", StandaardDagen));
     }
 
     private int VerwijderHmacRijen(string hmac)
     {
-        var rijen = Db.Transactioneel(v => JlDatabase.Voer(v, WisProbeSql + WisHmacSql, ("$g", hmac)));
+        var rijen = Db.Transactioneel(v => JlDatabase.Voer(v, WisRegelSql + WisProbeSql + WisHmacSql, ("$g", hmac)));
         // Kopieën van vóór migratie 4 hebben nog geen playback_capability; daar alleen de oudere tabellen.
+        Db.OntkoppelInKopieen("learned_rule", WisRegelSql + WisProbeSql + WisHmacSql, hmac);
         Db.OntkoppelInKopieen("playback_capability", WisProbeSql + WisHmacSql, hmac);
         Db.OntkoppelInKopieen("playback_outcome", WisHmacSql, hmac);
         return rijen;
     }
 
     private int TelHmacRijen(string hmac) => (int)Db.Met(v => JlDatabase.Getal(v,
-        "SELECT (SELECT COUNT(*) FROM playback_outcome WHERE gebruiker_hmac = $g) + (SELECT COUNT(*) FROM device_profile WHERE gebruiker_hmac = $g)",
+        "SELECT (SELECT COUNT(*) FROM playback_outcome WHERE gebruiker_hmac = $g) + (SELECT COUNT(*) FROM device_profile WHERE gebruiker_hmac = $g)"
+        + " + (SELECT COUNT(*) FROM rule_decision WHERE beslist_door_hmac = $g)",
         ("$g", hmac)));
 }

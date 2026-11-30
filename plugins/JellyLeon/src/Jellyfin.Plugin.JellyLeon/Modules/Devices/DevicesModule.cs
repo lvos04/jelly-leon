@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text.Json.Nodes;
 using Jellyfin.Plugin.JellyLeon.Core.Budget;
+using Jellyfin.Plugin.JellyLeon.Core.Http;
 using Jellyfin.Plugin.JellyLeon.Core.MediaGuard;
 using Jellyfin.Plugin.JellyLeon.Core.Modules;
 using Jellyfin.Plugin.JellyLeon.Core.Planner;
@@ -30,29 +31,32 @@ internal sealed partial class DevicesModule : ModuleBasis
         Migratie2,
         Migratie3,
         Migratie4,
+        Migratie5,
     ];
 
     private readonly SecretStore _geheimen;
     private readonly Core.Outbox.Outbox _outbox;
     private readonly BudgetBeslisser _budget;
     private readonly MediaGuardClient _mediaGuard;
+    private readonly TimeProvider _klok;
 
-    public DevicesModule(JlPaths paden, SecretStore geheimen, Core.Outbox.Outbox outbox, BudgetBeslisser budget, MediaGuardClient mediaGuard)
+    public DevicesModule(JlPaths paden, SecretStore geheimen, Core.Outbox.Outbox outbox, BudgetBeslisser budget, MediaGuardClient mediaGuard, TimeProvider klok)
         : base(paden, ModuleSlug, StandaardDagen, _migraties, geheimen,
             [new("playback_sessions", "sessie", "gebruiker", "apparaat", "methode", "hardware", "gestart", "gestopt")],
-            RuimVerlopenSessiesOp, zonderExportWissen: ["playback_outcome", "outcome_aggregate", "playback_capability", "device_profile"])
+            RuimVerlopenSessiesOp, zonderExportWissen: ["playback_outcome", "outcome_aggregate", "playback_capability", "device_profile", "learned_rule", "rule_decision"])
     {
         _geheimen = geheimen;
         _outbox = outbox;
         _budget = budget;
         _mediaGuard = mediaGuard;
+        _klok = klok;
     }
 
     public override string Naam => "Apparaten en afspelen";
 
     public override IReadOnlyList<string> ItemTypes { get; } = ["playback_stats", "device", "gpu_lane"];
 
-    public override IReadOnlyList<string> EventTypes { get; } = ["media.transcode.started", "media.transcode.stopped", "media.gpu_lane.saturated", "media.gpu_lane.configured", "media.playback_attempt.failed", "media.device_profile.correction_changed"];
+    public override IReadOnlyList<string> EventTypes { get; } = ["media.transcode.started", "media.transcode.stopped", "media.gpu_lane.saturated", "media.gpu_lane.configured", "media.playback_attempt.failed", "media.device_profile.correction_changed", "media.device_profile.proposed", "media.device_profile.confirmed", "media.device_profile.revoked"];
 
     public override IReadOnlyList<string> JobTypes { get; } = [];
 
@@ -73,6 +77,12 @@ internal sealed partial class DevicesModule : ModuleBasis
         new(ModuleSlug, "playback_capability", "pseudoniem van apparaat, clientversie en het proberapport (alleen media-capabilities en schermkenmerken)",
             "probe-uitkomsten als basis voor het profieladvies", "de laatste 3 per apparaat",
             "proberapporten van de apparaten van het account wissen"),
+        new(ModuleSlug, "learned_rule", "pseudoniem van apparaat, combinatie, effect, staat en bron van een geleerde regel; geen account",
+            "profieladvies per apparaat (B03-066)", "geen automatisch wissen van bevestigde of afgewezen regels; weg bij 'vergeet dit apparaat', het verwijderen van de gebruiker of een opruimactie",
+            "regels van de apparaten van het account wissen"),
+        new(ModuleSlug, "rule_decision", "HMAC van de beslisser, pseudoniem van apparaat, rol, tijdstip, besluit en reden",
+            "audit van bevestigen, afwijzen, intrekken en automatisch activeren", "365 dagen",
+            "beslissingen over de apparaten van het account wissen; elders wordt de beslisser 'verwijderde gebruiker'"),
     ];
 
     /// <summary>Legt het begin van een afspeelsessie vast. Methode: direct_play, direct_stream of transcode.</summary>
@@ -186,7 +196,23 @@ internal sealed partial class DevicesModule : ModuleBasis
     {
         var export = base.ExportInhoud();
         export["sessies"] = Db.Met(v => JlDatabase.Getal(v, "SELECT COUNT(DISTINCT sessie) FROM playback_sessions"));
+        export["regels"] = ExportRegels();
         return export;
+    }
+
+    /// <summary>Herstel van instellingen en regels; verruimende regels gaan altijd terug naar voorgesteld (I2).</summary>
+    protected override Herstelplan LeesHerstel(BodyLezer lezer)
+    {
+        var regels = LeesImportRegels(lezer);
+        var basis = base.LeesHerstel(lezer);
+        var aantallen = (JsonObject)basis.Aantallen.DeepClone();
+        aantallen["regels"] = regels.Count;
+        aantallen["enable_rules_reset_to_proposed"] = regels.Count(r => r.Soort == Verruimend);
+        return new Herstelplan(aantallen, () =>
+        {
+            basis.PasToe();
+            Db.Transactioneel(v => ZetImportRegels(v, regels, _klok.GetUtcNow().ToUnixTimeSeconds()));
+        });
     }
 
     private static JsonObject Telling(Microsoft.Data.Sqlite.SqliteConnection v, string id, long sinds, DateTimeOffset nu)
