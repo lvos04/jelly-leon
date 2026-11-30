@@ -1,0 +1,298 @@
+{
+ "schema": "jelly-leon/meetstap/1",
+ "stap": "S-G2-90 meetstap WT-1b (Gate golf 2, gebruikersbesluit 2)",
+ "datum": "2026-11-30",
+ "fork_image": {
+  "tag": "jelly-leon:s-g2-90-meet-e0cb81e4a8",
+  "revision": "e0cb81e4a8",
+  "web": "01863388"
+ },
+ "stock_image": "docker.io/jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771",
+ "emby_server_implementations_dll": "fork-image en stock 12.4 byte-gelijk (sha256 gelijk)",
+ "wt1b": {
+  "deel1_upstream_tests_via_decorator": {
+   "script": "tools/jelly-leon/wt1b_proef.sh",
+   "toelichting": "SyncPlayManagerTests (upstream v12.4) met de manager uit de echte PluginServiceRegistrator: ISyncPlayManager is de actieve WatchDecorator rond de keyed SyncPlayManager; plus WatchSamenstellingProef; als uid 568",
+   "fork_dll": {
+    "totaal": 5,
+    "uitgevoerd": 5,
+    "groen": 5,
+    "rood": 0
+   },
+   "stock_dll": {
+    "totaal": 5,
+    "uitgevoerd": 5,
+    "groen": 5,
+    "rood": 0
+   },
+   "bron_sha256": "d1f5a4b33598680d12b0552becc597001904a9eabc96be6ca032e1276ff10333"
+  },
+  "deel2_upstream_syncplay_tests_tipbron": {
+   "impl-zonder": {
+    "totaal": 36,
+    "uitgevoerd": 36,
+    "groen": 36,
+    "rood": 0
+   },
+   "impl-met": {
+    "totaal": 36,
+    "uitgevoerd": 36,
+    "groen": 36,
+    "rood": 0
+   },
+   "integ-zonder": {
+    "totaal": 3,
+    "uitgevoerd": 3,
+    "groen": 3,
+    "rood": 0
+   },
+   "integ-met": {
+    "totaal": 3,
+    "uitgevoerd": 3,
+    "groen": 3,
+    "rood": 0
+   },
+   "integ-met-openapi": {
+    "totaal": 4,
+    "uitgevoerd": 4,
+    "groen": 4,
+    "rood": 0
+   }
+  },
+  "toelichting_deel2": "impl = Jellyfin.Server.Implementations.Tests SyncPlay; integ = Jellyfin.Server.Integration.Tests FullyQualifiedName~SyncPlay; met = plugin in de pluginmap van de testfactory (OpenAPI toont 85 /media/v1-paden), module watch staat daar uit"
+ },
+ "wt1e": {
+  "e_fork_inactief": {
+   "proef_akkoord": true,
+   "decorator_active": false,
+   "totaal_zonder_gast": "degraded",
+   "watch_zonder_gast": "degraded",
+   "detail_zonder_gast": {
+    "decorator_active": false
+   },
+   "totaal_met_gast": "down",
+   "watch_met_gast": "down",
+   "detail_met_gast": {
+    "decorator_active": false
+   },
+   "degraded_events": [
+    "decorator_inactive",
+    "decorator_inactive"
+   ],
+   "syncplay_new_http": 200,
+   "syncplay_list_http": 200
+  },
+  "e_fork_actief": {
+   "proef_akkoord": true,
+   "decorator_active": true,
+   "totaal_zonder_gast": "unknown",
+   "watch_zonder_gast": "healthy",
+   "detail_zonder_gast": {
+    "decorator_active": true
+   },
+   "totaal_met_gast": "unknown",
+   "watch_met_gast": "healthy",
+   "detail_met_gast": {
+    "decorator_active": true
+   },
+   "degraded_events": [],
+   "syncplay_new_http": 200,
+   "syncplay_list_http": 200
+  },
+  "e_stock_inactief": {
+   "proef_akkoord": true,
+   "decorator_active": false,
+   "totaal_zonder_gast": "degraded",
+   "watch_zonder_gast": "degraded",
+   "detail_zonder_gast": {
+    "decorator_active": false
+   },
+   "totaal_met_gast": "down",
+   "watch_met_gast": "down",
+   "detail_met_gast": {
+    "decorator_active": false
+   },
+   "degraded_events": [
+    "decorator_inactive",
+    "decorator_inactive"
+   ],
+   "syncplay_new_http": 200,
+   "syncplay_list_http": 200
+  },
+  "e_stock_actief": {
+   "proef_akkoord": true,
+   "decorator_active": true,
+   "totaal_zonder_gast": "unknown",
+   "watch_zonder_gast": "healthy",
+   "detail_zonder_gast": {
+    "decorator_active": true
+   },
+   "totaal_met_gast": "unknown",
+   "watch_met_gast": "healthy",
+   "detail_met_gast": {
+    "decorator_active": true
+   },
+   "degraded_events": [],
+   "syncplay_new_http": 200,
+   "syncplay_list_http": 200
+  }
+ },
+ "wt1d_verse_fork_image": {
+  "rondes": 50,
+  "gevraagd": 50,
+  "bevestigde_events": {
+   "reconcile": 50,
+   "session_ended": 50,
+   "startup": 50
+  },
+  "volledig": true
+ },
+ "jlt17_herstel_proef": {
+  "herstel_fork": {
+   "export": "export 202 met 2 feedbackrecords van de kijker, sha256 in GET /exports",
+   "vergeten": "2 -> 0 feedbackrecords na me/forget",
+   "herstel_nieuwe_container": "sha256sum -c OK; nieuwe container ziet dezelfde 2 feedbackrecords",
+   "vergrendelde_db": "home, feedback en status: {'/home': (503, 'storage_unavailable', None), '/feedback': (503, 'storage_unavailable', None), '/status': (503, 'storage_unavailable', None)}; /Items 16 films en /Items/{id}/Similar HTTP 200",
+   "na_vergrendeling": "/home HTTP 200 en dezelfde 2 feedbackrecords na het loslaten",
+   "afgekapte_db": "home, feedback en status: {'/home': (503, 'storage_unavailable', None), '/feedback': (503, 'storage_unavailable', None), '/status': (503, 'storage_unavailable', None)}",
+   "jellyfin_blijft_werken": "/Items 16 films en /Items/{id}/Similar HTTP 200",
+   "kijkgegevens": "kijkrecords van de kijker gelijk voor de proef en na herstel en storing",
+   "corpus": "sha256sum -c: 32 van 32 bestanden OK"
+  },
+  "herstel_stock": {
+   "export": "export 202 met 2 feedbackrecords van de kijker, sha256 in GET /exports",
+   "vergeten": "2 -> 0 feedbackrecords na me/forget",
+   "herstel_nieuwe_container": "sha256sum -c OK; nieuwe container ziet dezelfde 2 feedbackrecords",
+   "vergrendelde_db": "home, feedback en status: {'/home': (503, 'storage_unavailable', None), '/feedback': (503, 'storage_unavailable', None), '/status': (503, 'storage_unavailable', None)}; /Items 16 films en /Items/{id}/Similar HTTP 200",
+   "na_vergrendeling": "/home HTTP 200 en dezelfde 2 feedbackrecords na het loslaten",
+   "afgekapte_db": "home, feedback en status: {'/home': (503, 'storage_unavailable', None), '/feedback': (503, 'storage_unavailable', None), '/status': (503, 'storage_unavailable', None)}",
+   "jellyfin_blijft_werken": "/Items 16 films en /Items/{id}/Similar HTTP 200",
+   "kijkgegevens": "kijkrecords van de kijker gelijk voor de proef en na herstel en storing",
+   "corpus": "sha256sum -c: 32 van 32 bestanden OK"
+  }
+ },
+ "jlt16_pluginproef": {
+  "plugin_fork": {
+   "per_test": {
+    "JLT-64": {
+     "geslaagd": 91,
+     "totaal": 91
+    },
+    "JLT-65": {
+     "geslaagd": 43,
+     "totaal": 43
+    },
+    "JLT-68": {
+     "geslaagd": 318,
+     "totaal": 319
+    }
+   },
+   "jellyfin_db_tabellen": {
+    "data/jellyfin.db": {
+     "AccessSchedules": "gelijk",
+     "ActivityLogs": "gelijk_na_masker",
+     "AncestorIds": "gelijk",
+     "ApiKeys": "gelijk",
+     "AttachmentStreamInfos": "gelijk",
+     "BaseItemImageInfos": "gelijk",
+     "BaseItemMetadataFields": "gelijk",
+     "BaseItemProviders": "gelijk",
+     "BaseItemTrailerTypes": "gelijk",
+     "BaseItems": "gelijk",
+     "Chapters": "gelijk",
+     "CustomItemDisplayPreferences": "gelijk",
+     "DeviceOptions": "gelijk",
+     "Devices": "gelijk_na_masker",
+     "DisplayPreferences": "gelijk",
+     "HomeSection": "gelijk",
+     "ImageInfos": "gelijk",
+     "ItemDisplayPreferences": "gelijk",
+     "ItemValues": "gelijk",
+     "ItemValuesMap": "gelijk",
+     "KeyframeData": "gelijk",
+     "LinkedChildren": "gelijk",
+     "MediaSegments": "gelijk",
+     "MediaStreamInfos": "gelijk",
+     "PeopleBaseItemMap": "gelijk",
+     "Peoples": "gelijk",
+     "Permissions": "gelijk",
+     "Preferences": "gelijk",
+     "TrickplayInfos": "gelijk",
+     "UserData": "gelijk",
+     "Users": "gelijk_na_masker",
+     "__EFMigrationsHistory": "gelijk",
+     "__EFMigrationsLock": "gelijk"
+    }
+   },
+   "rode_tests": [
+    {
+     "jlt": "JLT-68",
+     "test": "importvoorbeeld van devices",
+     "geslaagd": false,
+     "detail": ""
+    }
+   ]
+  },
+  "plugin_stock": {
+   "per_test": {
+    "JLT-64": {
+     "geslaagd": 91,
+     "totaal": 91
+    },
+    "JLT-65": {
+     "geslaagd": 41,
+     "totaal": 41
+    },
+    "JLT-68": {
+     "geslaagd": 318,
+     "totaal": 319
+    }
+   },
+   "jellyfin_db_tabellen": {
+    "data/jellyfin.db": {
+     "AccessSchedules": "gelijk",
+     "ActivityLogs": "gelijk_na_masker",
+     "AncestorIds": "gelijk",
+     "ApiKeys": "gelijk",
+     "AttachmentStreamInfos": "gelijk",
+     "BaseItemImageInfos": "gelijk",
+     "BaseItemMetadataFields": "gelijk",
+     "BaseItemProviders": "gelijk",
+     "BaseItemTrailerTypes": "gelijk",
+     "BaseItems": "gelijk",
+     "Chapters": "gelijk",
+     "CustomItemDisplayPreferences": "gelijk",
+     "DeviceOptions": "gelijk",
+     "Devices": "gelijk_na_masker",
+     "DisplayPreferences": "gelijk",
+     "HomeSection": "gelijk",
+     "ImageInfos": "gelijk",
+     "ItemDisplayPreferences": "gelijk",
+     "ItemValues": "gelijk",
+     "ItemValuesMap": "gelijk",
+     "KeyframeData": "gelijk",
+     "LinkedChildren": "gelijk",
+     "MediaSegments": "gelijk",
+     "MediaStreamInfos": "gelijk",
+     "PeopleBaseItemMap": "gelijk",
+     "Peoples": "gelijk",
+     "Permissions": "gelijk",
+     "Preferences": "gelijk",
+     "TrickplayInfos": "gelijk",
+     "UserData": "gelijk",
+     "Users": "gelijk_na_masker",
+     "__EFMigrationsHistory": "gelijk",
+     "__EFMigrationsLock": "gelijk"
+    }
+   },
+   "rode_tests": [
+    {
+     "jlt": "JLT-68",
+     "test": "importvoorbeeld van devices",
+     "geslaagd": false,
+     "detail": ""
+    }
+   ]
+  }
+ }
+}

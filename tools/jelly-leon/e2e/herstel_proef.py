@@ -7,9 +7,11 @@ Op een wegwerpserver met synthetische films en alleen de module Recommendations 
 3. de server stopt; als 568 wordt het exportbestand met `sha256sum -c` gecontroleerd en teruggezet als
    recommendations.db (zoals B03-033_AANBEVELINGEN_OPSLAG.md "Herstel"); een nieuwe container start op dezelfde datamap
    en de kijker ziet weer precies de feedback van het exportmoment;
-4. de server stopt; recommendations.db wordt afgekapt tot 4096 bytes; een nieuwe container start: de aanbevelingsroutes
+4. in dezelfde container houdt een tweede proces (als 568) recommendations.db exclusief vergrendeld: de aanbevelingsroutes
+   geven geen gesimuleerd succes en Jellyfin blijft werken; na het loslaten werken de routes weer;
+5. de server stopt; recommendations.db wordt afgekapt tot 4096 bytes; een nieuwe container start: de aanbevelingsroutes
    geven geen gesimuleerd succes, terwijl /Items, Similar en de kijkgegevens van Jellyfin gewoon blijven werken;
-5. `sha256sum -c` van het mediacorpus vóór en na.
+6. `sha256sum -c` van het mediacorpus vóór en na.
 """
 
 from __future__ import annotations
@@ -17,12 +19,13 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 import tempfile
 import traceback
 import uuid
-from contextlib import ExitStack
+from contextlib import ExitStack, closing
 from pathlib import Path
 
 from feedback_proef import REC, kijkdata, maak_corpus, post, zaai
@@ -30,7 +33,8 @@ from plugin_proef import BEHEER, KIJKER, docker
 from similar_proef import appopslag, draai, eis, schakel, sessie
 
 DATA = "/doel/config/data/jelly-leon/recommendations"
-CHECKS = {"export", "vergeten", "herstel_nieuwe_container", "afgekapte_db", "jellyfin_blijft_werken", "kijkgegevens", "corpus"}
+CHECKS = {"export", "vergeten", "herstel_nieuwe_container", "vergrendelde_db", "na_vergrendeling", "afgekapte_db",
+          "jellyfin_blijft_werken", "kijkgegevens", "corpus"}
 
 
 def feedback(wie) -> list[tuple]:
@@ -41,6 +45,21 @@ def als568(stock: str, werk: Path, script: str) -> str:
     """Bestandswerk in de datamap van de app-gebruiker (modus 0700), zonder netwerk."""
     return docker("run", "--rm", "--network", "none", "--user", "568:568", "--cap-drop", "ALL", "--security-opt",
                   "no-new-privileges", "--entrypoint", "/bin/sh", "-v", f"{werk}:/doel", stock, "-ec", script).stdout
+
+
+def storing(beheer, kijker, ids, naam):
+    """Geen gesimuleerd succes uit de eigen db; /Items en Similar van Jellyfin blijven werken."""
+    codes = {}
+    for wie, pad in ((kijker, "/home"), (kijker, "/feedback"), (beheer, "/status")):
+        status, ruw, _ = wie.http.ruw("GET", REC + pad)
+        inhoud = json.loads(ruw) if ruw else {}
+        codes[pad] = (status, inhoud.get("code") or inhoud.get("status"), (inhoud.get("details") or {}).get("reason"))
+    eis(codes["/home"][0] >= 500 and codes["/feedback"][0] >= 500, f"{naam} gaf gesimuleerd succes: {codes}")
+    eis(codes["/status"][0] >= 500 or codes["/status"][1] in ("down", "degraded"), f"status zonder storing: {codes}")
+    items = kijker.http.doe("GET", "/Items", {"recursive": "true", "includeItemTypes": "Movie"})["Items"]
+    status, _, _ = kijker.http.ruw("GET", "/Items/" + ids[sorted(ids)[2]] + "/Similar")
+    eis(len(items) == len(ids) and status == 200, f"Jellyfin werkt niet meer met een {naam}")
+    return codes, f"/Items {len(items)} films en /Items/{{id}}/Similar HTTP {status}"
 
 
 def corpus(media: Path, manifest: Path, maak: bool) -> str:
@@ -111,24 +130,27 @@ def main(argv=None):
                 beheer, kijker = sessie(server, BEHEER, wachtwoord), sessie(server, KIJKER, wachtwoord)
                 eis(feedback(kijker) == bij_export, "na herstel wijkt de feedback af van het exportmoment")
                 meet("herstel_nieuwe_container", f"sha256sum -c OK; nieuwe container ziet dezelfde {len(bij_export)} feedbackrecords")
+                fase = "vergrendelde db"
+                pad = server_map / DATA.removeprefix("/doel/") / "recommendations.db"
+                with closing(sqlite3.connect(pad, timeout=5, isolation_level=None)) as slot:
+                    slot.execute("PRAGMA locking_mode=EXCLUSIVE")
+                    slot.execute("BEGIN EXCLUSIVE")
+                    codes, jellyfin = storing(beheer, kijker, ids, "vergrendelde eigen db")
+                    meet("vergrendelde_db", f"home, feedback en status: {codes}; {jellyfin}")
+                    slot.execute("ROLLBACK")
+                eis(feedback(kijker) == bij_export, "na het loslaten van de vergrendeling werkt /feedback niet of wijkt af")
+                status, _, _ = kijker.http.ruw("GET", REC + "/home")
+                eis(status == 200, f"/home na het loslaten HTTP {status}")
+                meet("na_vergrendeling", f"/home HTTP {status} en dezelfde {len(bij_export)} feedbackrecords na het loslaten")
             fase = "afgekapte db"
             als568(args.stock_image, server_map, "\n".join([
                 f"cd {DATA}", "rm -f recommendations.db-wal recommendations.db-shm",
                 "head -c 4096 recommendations.db > kort.db", "mv kort.db recommendations.db"]))
             with draai("afgekapt", args.image, server_map, media) as server:
                 beheer, kijker = sessie(server, BEHEER, wachtwoord), sessie(server, KIJKER, wachtwoord)
-                codes = {}
-                for wie, pad in ((kijker, "/home"), (kijker, "/feedback"), (beheer, "/status")):
-                    status, ruw, _ = wie.http.ruw("GET", REC + pad)
-                    inhoud = json.loads(ruw) if ruw else {}
-                    codes[pad] = (status, inhoud.get("code") or inhoud.get("status"), (inhoud.get("details") or {}).get("reason"))
-                eis(codes["/home"][0] >= 500 and codes["/feedback"][0] >= 500, f"afgekapte db gaf gesimuleerd succes: {codes}")
-                eis(codes["/status"][0] >= 500 or codes["/status"][1] in ("down", "degraded"), f"status zonder storing: {codes}")
+                codes, jellyfin = storing(beheer, kijker, ids, "afgekapte eigen db")
                 meet("afgekapte_db", f"home, feedback en status: {codes}")
-                items = kijker.http.doe("GET", "/Items", {"recursive": "true", "includeItemTypes": "Movie"})["Items"]
-                status, _, _ = kijker.http.ruw("GET", "/Items/" + ids[namen[2]] + "/Similar")
-                eis(len(items) == len(ids) and status == 200, "Jellyfin werkt niet meer met een afgekapte eigen db")
-                meet("jellyfin_blijft_werken", f"/Items {len(items)} films en /Items/{{id}}/Similar HTTP {status}")
+                meet("jellyfin_blijft_werken", jellyfin)
                 eis(kijkdata(kijker, ids) == voor, "kijkgegevens verschillen na herstel en storing")
                 meet("kijkgegevens", "kijkrecords van de kijker gelijk voor de proef en na herstel en storing")
             meet("corpus", corpus(media, manifest, False))

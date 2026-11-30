@@ -1,0 +1,6 @@
+<Project>
+  <!-- WT-1e (B03-021): alleen de expliciete proefbouw Wt1eProef maakt de decorator inactief; Release en de image blijven ongewijzigd. -->
+  <ItemGroup Condition="'$(Configuration)' == 'Wt1eProef' and '$(MSBuildProjectName)' == 'Jellyfin.Plugin.JellyLeon'">
+    <Compile Include="$(MSBuildThisFileDirectory)Wt1eProefRegistrator.cs" />
+  </ItemGroup>
+</Project>
