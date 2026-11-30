@@ -14,7 +14,10 @@ Opzet (alles in wegwerpcontainers op localhost, als de aanroeper, zonder capabil
    zijn account-ID nergens meer in de bestanden van de plugin.
 4. Na afloop: elke tabel van de serverdatabase van B tegen A1 (alles wat tussen A1 en A2 gelijk is moet in B exact
    gelijk zijn; UserData zonder enig masker), de bestandsboom, de sha256 van het mediacorpus en een scan van de logs
-   op geheimen. Met `--plugin-map` volgt run **D**: plugin weggehaald → de server geeft weer dezelfde antwoorden.
+   op geheimen. Met `--plugin-map` of `--stock-image` volgt run **D** (terug naar stock, B03-013): aan het eind van B
+   klikt de beheerder "Jelly Leon bovenaan" en daarna "Verwijderen voorbereiden" (de Similar-volgorde moet byte-gelijk
+   terug), dan opent een stock-image de datamap zonder de pluginbundel. De server geeft weer dezelfde antwoorden en
+   naast stock staan alleen de gedocumenteerde restanten (docs/platform-v2/TERUG_NAAR_STOCK.md).
 
 Bij een bewaarde image hoort het OpenAPI-bestand van haar bronrevisie. Haal dat bestand op met
 `git show <bronrevisie>:docs/openapi/jelly-leon-plugin.openapi.json` en geef het mee via `--openapi-bestand`.
@@ -93,6 +96,8 @@ TOESTEL_BEHEER, TOESTEL_WEG = "Beheertoestel-Zeldzaam-4418", "Toestel-Zeldzaam-8
 # Bestanden die run B extra mag hebben ten opzichte van de controle-run (toegestane wijzigingslijst, JLT-65).
 TOEGESTAAN_NIEUW = ("plugins/JellyLeon_", "plugins/configurations/Jellyfin.Plugin.JellyLeon.xml", "data/jelly-leon/",
                     "jelly-leon/datamap-versie", "log/")
+# Terug naar stock: zonder de pluginbundel blijven alleen deze gedocumenteerde restanten (TERUG_NAAR_STOCK.md).
+TERUG_RESTANTEN = tuple(p for p in TOEGESTAAN_NIEUW if p != "plugins/JellyLeon_")
 # Tabellen waarvoor "ruis, geen uitspraak" niet genoeg is: hier moet de vergelijking echt slagen (HARDE EIS).
 BESCHERMD = ("UserData", "BaseItems", "Users", "Permissions", "Preferences", "DisplayPreferences", "MediaSegments",
              "ItemValues", "ItemValuesMap", "MediaStreamInfos", "Chapters", "Peoples", "PeopleBaseItemMap",
@@ -126,10 +131,14 @@ def meet_http_body(basis: str, methode: str, pad: str, body: bytes | None, kop: 
         verbinding.close()
 
 
-def is_grensantwoord(status: int, inhoud: Any, koppen: dict[str, str]) -> bool:
+# Routes met een eigen, kleinere grens (RouteTable MaxBytes); de rest volgt Fouten.MaxBodyBytes (1 MiB).
+EIGEN_GRENS = {"/media/v1/devices/self/probe": 65536}
+
+
+def is_grensantwoord(status: int, inhoud: Any, koppen: dict[str, str], max_bytes: int = 1048576) -> bool:
     return (status == 413 and isinstance(inhoud, dict) and set(inhoud) == {"code", "message", "details", "trace_id"}
             and inhoud["code"] == "payload_too_large" and isinstance(inhoud["message"], str) and bool(inhoud["message"])
-            and inhoud["details"] == {"max_bytes": 1048576} and _is_uuid(inhoud["trace_id"])
+            and inhoud["details"] == {"max_bytes": max_bytes} and _is_uuid(inhoud["trace_id"])
             and koppen.get("content-type") == "application/json; charset=utf-8" and koppen.get("cache-control") == "no-store")
 
 
@@ -564,7 +573,8 @@ class Plugin:
                 except (OSError, http.client.HTTPException) as fout:
                     self.v.test("JLT-68", naam, False, f"Onvolledig HTTP-antwoord ({type(fout).__name__})")
                     continue
-                self.v.test("JLT-68", naam, is_grensantwoord(status, inhoud, koppen), f"HTTP {status}")
+                grens = EIGEN_GRENS.get(pad, 1048576)
+                self.v.test("JLT-68", naam, is_grensantwoord(status, inhoud, koppen, grens), f"HTTP {status}")
 
     def pin(self) -> None:
         set_, afdruk = self.hub.sleutelset(), self.hub.vingerafdruk()
@@ -922,18 +932,47 @@ def vergelijk_databases(v: Verslag, werk: Path, a1: Server, a2: Server, b: Serve
     return rapport
 
 
-def vergelijk_bomen(v: Verslag, a1: Server, a2: Server, b: Server) -> None:
+def vergelijk_bomen(v: Verslag, a1: Server, a2: Server, b: Server, toegestaan: tuple[str, ...] = TOEGESTAAN_NIEUW,
+                    run: str = "B") -> None:
     ba1, ba2, bb = pl.boom(a1.config), pl.boom(a2.config), pl.boom(b.config)
-    nieuw = sorted(p for p in set(bb) - set(ba1) if not p.startswith(TOEGESTAAN_NIEUW))
+    nieuw = sorted(p for p in set(bb) - set(ba1) if not p.startswith(toegestaan))
     weg = sorted(p for p in set(ba1) - set(bb) if p in ba2 and not p.startswith("log/"))
-    v.test("JLT-65", "nieuwe bestanden alleen op de toegestane plekken", not nieuw,
-           f"{len(set(bb) - set(ba1))} nieuwe bestanden in B; buiten de lijst {TOEGESTAAN_NIEUW}: {nieuw[:8]}")
-    v.test("JLT-65", "geen bestand van de server verdwenen", not weg, f"verdwenen: {weg[:8]}")
+    achter = "" if run == "B" else f" (run {run})"
+    v.test("JLT-65", "nieuwe bestanden alleen op de toegestane plekken" + achter, not nieuw,
+           f"{len(set(bb) - set(ba1))} nieuwe bestanden in {run}; buiten de lijst {toegestaan}: {nieuw[:8]}")
+    v.test("JLT-65", "geen bestand van de server verdwenen" + achter, not weg, f"verdwenen: {weg[:8]}")
     vast = [p for p in ba1 if ba2.get(p) == ba1[p] and not p.endswith((".db", ".db-wal", ".db-shm")) and not p.startswith("log/")]
     gewijzigd = sorted(p for p in vast if p in bb and bb[p] != ba1[p])
-    v.test("JLT-65", "instellingen en overige bestanden van de server byte-gelijk", not gewijzigd,
+    v.test("JLT-65", "instellingen en overige bestanden van de server byte-gelijk" + achter, not gewijzigd,
            f"{len(vast)} bestanden die tussen de controle-runs gelijk zijn "
-           f"(o.a. {sorted(p for p in vast if p.endswith('.xml'))[:6]}); gewijzigd in B: {gewijzigd[:8]}")
+           f"(o.a. {sorted(p for p in vast if p.endswith('.xml'))[:6]}); gewijzigd in {run}: {gewijzigd[:8]}")
+
+
+def verwijderen_voorbereiden(v: Verslag, plugin: Plugin, beheer: Sessie, config: Path) -> None:
+    """B03-013: de klik "Jelly Leon bovenaan" wijzigt de Similar-volgorde; "Verwijderen voorbereiden" zet haar byte-gelijk terug."""
+    films = next((m for m in beheer.http.doe("GET", "/Library/VirtualFolders") if m["Name"] == "Films"), None)
+    opties = next(config.rglob("default/Films/options.xml"), None)
+    if films is None or opties is None:
+        v.test("JLT-64", "Verwijderen voorbereiden: filmbibliotheek en haar options.xml gevonden", False, f"{films is None}, {opties}")
+        return
+    voor = opties.read_bytes()
+    plugin.schakel("recommendations", True)
+    try:
+        status, _, _ = plugin.sessie_vraag(beheer, "POST", "/media/v1/recommendations/admin/provider-order",
+                                           {"library_id": films["ItemId"], "type": "Movie"}, {"Idempotency-Key": str(uuid.uuid4())})
+        na_klik = opties.read_bytes()
+        v.test("JLT-64", "klik 'Jelly Leon bovenaan' wijzigt de Similar-volgorde van de bibliotheek",
+               status == 200 and na_klik != voor and b"SimilarItemProviderOrder" in na_klik, f"HTTP {status}")
+    finally:
+        plugin.schakel("recommendations", False)
+    # De route blijft bereikbaar met de module uit (ADR-0030); zo bereidt de beheerder het verwijderen voor.
+    status, inhoud, _ = plugin.sessie_vraag(beheer, "POST", "/media/v1/recommendations/admin/uninstall-prepare", None,
+                                            {"Idempotency-Key": str(uuid.uuid4())})
+    hersteld = inhoud.get("restored") if isinstance(inhoud, dict) else None
+    open_ = inhoud.get("pending") if isinstance(inhoud, dict) else None
+    v.test("JLT-64", "Verwijderen voorbereiden: pending leeg en de Similar-volgorde byte-gelijk terug",
+           status == 200 and open_ == [] and bool(hersteld) and opties.read_bytes() == voor,
+           f"HTTP {status}, hersteld {len(hersteld or [])}, open {open_}")
 
 
 def geheimen_scan(v: Verslag, b: Server, plugin: Plugin, zouten: dict[str, bytes], extra_tekst: str, exports: dict[str, bytes],
@@ -1438,6 +1477,7 @@ def main(argv: list[str] | None = None) -> int:
         plugin._laatste = ("GET", "/connector/v1/discover")
         plugin.fout("JLT-68", "na het verwijderen van de pin weigert de connector weer",
                     plugin.hub_vraag("GET", "/connector/v1/discover", plugin.hub.token()), 401, "unauthorized", "not_linked")
+        verwijderen_voorbereiden(v, plugin, beheer, b.config)
         werker = werker_bestandspas(v, b)
         b.stop()
         print("[INFO] run B klaar", flush=True)
@@ -1473,6 +1513,7 @@ def main(argv: list[str] | None = None) -> int:
             d.stop()
             v.test("JLT-65", "plugin verwijderd: de plugindata blijft onaangeroerd staan (nooit automatisch wissen)",
                    pl.boom(d.config / "data" / "jelly-leon") == data_voor and len(data_voor) > 0, f"{len(data_voor)} bestanden")
+            vergelijk_bomen(v, runs["a1"], runs["a2"], d, TERUG_RESTANTEN, "D")
         if args.mediaguard_dll is not None:
             mediaguard = mediaguard_run(v, args, zaaier.map, werk, media, ww[BEHEER], servers)
     except (RuntimeError, subprocess.SubprocessError, OSError, KeyError, ValueError) as fout:

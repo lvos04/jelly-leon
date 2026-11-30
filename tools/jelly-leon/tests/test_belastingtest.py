@@ -13,7 +13,9 @@ from belastingtest import (  # noqa: E402
     mg_antwoorden,
     oom_uit,
     oordeel,
+    oordeel_groepspauze,
     samenvatting,
+    tel_batch,
     validatie,
 )
 
@@ -29,6 +31,9 @@ GOED = {
     "batch_piek": {"rss_bytes": 200 * 1024 ** 2, "kernen": 1.4},
     "streamfase": {"batch_taken_bij_bezet": 0},
     "piek": {"cgroup_bytes": 2 * GIB, "server_rss_bytes": GIB, "kernen": 3.5},
+    "groepspauze": {"decorator_actief": True, "deelnemers": 1, "staat_voor": "Playing", "staat_pauze": "Paused",
+                    "staat_hervat": "Playing", "hervat_door": "transcode", "monsters_tijdens_pauze": 30, "batch_tijdens_pauze": 0,
+                    "transcode_voor": [41], "transcode_na": [41]},
 }
 
 
@@ -146,3 +151,30 @@ def test_validatie_nooit_geslaagd_met_een_niet_uitgevoerd_deel():
 def test_samenvatting_telt_oomkilled_zonder_teller():
     c = {**met(oom_killed=True), "niet_gehaald": ["oom"]}
     assert samenvatting([c])["runs_met_oom"] == 1
+
+
+def test_groepspauze_zonder_deel_c_of_met_een_fout_is_nooit_geslaagd():
+    run = met()
+    del run["groepspauze"]
+    assert oordeel(run) == ["groepspauze"]
+    assert oordeel(met(groepspauze={"fout": "HTTPError: 403"})) == ["groepspauze"]
+    assert oordeel_groepspauze(met(groepspauze__decorator_actief=False)["groepspauze"]) == ["groepspauze"]
+    assert oordeel_groepspauze(met(groepspauze__staat_pauze="Playing")["groepspauze"]) == ["groepspauze"]
+    assert oordeel_groepspauze(met(groepspauze__staat_hervat="Waiting")["groepspauze"]) == ["groepspauze"]
+    assert oordeel_groepspauze(met(groepspauze__deelnemers=0)["groepspauze"]) == ["groepspauze"]
+    assert oordeel_groepspauze(met(groepspauze__hervat_door="direct")["groepspauze"]) == ["groepspauze"]
+
+
+def test_batch_in_de_groepspauze_of_een_nieuwe_transcode_faalt():
+    assert oordeel(met(groepspauze__batch_tijdens_pauze=1)) == ["batch_tijdens_groepspauze"]
+    assert oordeel(met(groepspauze__monsters_tijdens_pauze=0)) == ["batch_tijdens_groepspauze"]
+    assert oordeel(met(groepspauze__transcode_na=[57])) == ["hervatten_andere_transcode"]
+    assert oordeel(met(groepspauze__transcode_na=[41, 57])) == ["hervatten_andere_transcode"]
+    assert oordeel(met(groepspauze__transcode_na=[])) == []  # zonder throttling mag de transcode al klaar zijn
+    assert oordeel(met(groepspauze__transcode_voor=[], groepspauze__transcode_na=[])) == ["hervatten_andere_transcode"]
+
+
+def test_tel_batch_telt_alleen_monsters_in_het_venster():
+    regels = [{"t": t, "batch": {"tools_actief": a}} for t, a in ((1.0, 1), (2.0, 0), (3.0, 1), (4.0, 0), (9.0, 1))]
+    assert tel_batch(regels, 2.0, 4.0) == (3, 1)
+    assert tel_batch(regels, 5.0, 8.0) == (0, 0)

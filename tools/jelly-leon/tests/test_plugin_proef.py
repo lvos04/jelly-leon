@@ -25,6 +25,15 @@ def test_grensantwoord_vraagt_de_hele_contractfout() -> None:
     assert not proef.is_grensantwoord(413, inhoud, {})
 
 
+def test_grensantwoord_volgt_de_eigen_grens_van_de_route() -> None:
+    kop = {"content-type": "application/json; charset=utf-8", "cache-control": "no-store"}
+    probe = {"code": "payload_too_large", "message": "Te groot", "details": {"max_bytes": 65536}, "trace_id": str(uuid.uuid4())}
+    grens = proef.EIGEN_GRENS["/media/v1/devices/self/probe"]
+    assert proef.is_grensantwoord(413, probe, kop, grens)
+    assert not proef.is_grensantwoord(413, probe, kop)
+    assert not proef.is_grensantwoord(413, {**probe, "details": {"max_bytes": 1048576}}, kop, grens)
+
+
 def test_jl4_proef_meldt_een_opstartfout_zonder_verzoekgegevens(tmp_path: Path, monkeypatch) -> None:
     rapport = tmp_path / "jl4.json"
     opgeruimd = []
@@ -242,3 +251,59 @@ def test_hub_rol_kind_wordt_op_elke_connectorroute_gemeten(monkeypatch) -> None:
     assert kind == {"Hub: rol kind op GET /connector/v1/discover → 403", "Hub: rol kind op POST /connector/v1/propose → 403",
                     "Hub: rol kind op GET /connector/v1/evidence/{id} → 403"}
     assert ("GET", "/connector/v1/evidence/abc") in gevraagd
+
+
+def test_terug_naar_stock_staat_alleen_de_gedocumenteerde_restanten_toe(servers: list[proef.Server]) -> None:
+    (servers[2].config / "data/jelly-leon").mkdir()
+    (servers[2].config / "data/jelly-leon/kern.db").write_bytes(b"x")
+    (servers[2].config / "plugins/configurations").mkdir(parents=True)
+    (servers[2].config / "plugins/configurations/Jellyfin.Plugin.JellyLeon.xml").write_bytes(b"<x/>")
+    goed = proef.Verslag()
+    proef.vergelijk_bomen(goed, *servers, proef.TERUG_RESTANTEN, "D")
+    assert goed.geslaagd
+    (servers[2].config / "plugins/JellyLeon_0.1.0.0").mkdir()
+    (servers[2].config / "plugins/JellyLeon_0.1.0.0/Jellyfin.Plugin.JellyLeon.dll").write_bytes(b"dll")
+    fout = proef.Verslag()
+    proef.vergelijk_bomen(fout, *servers, proef.TERUG_RESTANTEN, "D")
+    assert not fout.geslaagd
+    assert any("(run D)" in r["test"] and "JellyLeon_0.1.0.0" in r["detail"] and not r["geslaagd"] for r in fout.regels)
+
+
+class _Terug:
+    """Nagebootste beheerder en plugin voor "Jelly Leon bovenaan" en "Verwijderen voorbereiden"."""
+
+    def __init__(self, opties: Path, herstel: bool = True, open_: list | None = None) -> None:
+        self.opties, self.herstel, self.open_ = opties, herstel, open_ or []
+        self.http = self
+        self.schakels: list[tuple[str, bool]] = []
+
+    def doe(self, methode: str, pad: str, *args):
+        assert (methode, pad) == ("GET", "/Library/VirtualFolders")
+        return [{"Name": "Muziek", "ItemId": "m"}, {"Name": "Films", "ItemId": "f"}]
+
+    def schakel(self, slug: str, aan: bool) -> None:
+        self.schakels.append((slug, aan))
+
+    def sessie_vraag(self, wie, methode: str, pad: str, body=None, kop=None):
+        assert "Idempotency-Key" in kop
+        if pad.endswith("/provider-order"):
+            assert body == {"library_id": "f", "type": "Movie"}
+            self.voor = self.opties.read_bytes()
+            self.opties.write_bytes(self.voor.replace(b"</LibraryOptions>", b"<SimilarItemProviderOrder/></LibraryOptions>"))
+            return 200, {}, {}
+        if self.herstel:
+            self.opties.write_bytes(self.voor)
+        return 200, {"restored": [{"library_id": "f"}], "pending": self.open_}, {}
+
+
+@pytest.mark.parametrize(("herstel", "open_", "goed"), [(True, [], True), (False, [], False), (True, [{"library_id": "f"}], False)])
+def test_verwijderen_voorbereiden_eist_een_byte_gelijke_similar_volgorde(tmp_path: Path, herstel: bool, open_: list, goed: bool) -> None:
+    opties = tmp_path / "root/default/Films/options.xml"
+    opties.parent.mkdir(parents=True)
+    opties.write_bytes(b"<LibraryOptions></LibraryOptions>")
+    nep = _Terug(opties, herstel, open_)
+    verslag = proef.Verslag()
+    proef.verwijderen_voorbereiden(verslag, nep, nep, tmp_path)
+    assert verslag.geslaagd is goed
+    assert nep.schakels == [("recommendations", True), ("recommendations", False)]
+    assert (opties.read_bytes() == b"<LibraryOptions></LibraryOptions>") is herstel

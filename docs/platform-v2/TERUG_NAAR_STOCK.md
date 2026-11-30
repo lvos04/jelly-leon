@@ -88,3 +88,17 @@ Heeft de beheerder Jelly Leon bovenaan de Similar-volgorde gezet, voer dan eerst
 maakt een export. Controleer dat `pending` leeg is. Wis daarna eventueel de kopieën met
 `POST /media/v1/recommendations/admin/copies/purge`. Kijkgegevens en media zijn nooit door F2 gewijzigd.
 [Werking](B03-033_AANBEVELINGEN_OPSLAG.md)
+
+## Proef terug naar stock (golf 2, alle modules)
+
+`tools/jelly-leon/e2e/plugin_proef.py` doorloopt dit pad op een wegwerpkopie met de modules Devices, Quality,
+Watch Together, Aanbevelingen en Segmenten. Aan het eind van run B klikt de beheerder "Jelly Leon bovenaan" voor de
+filmbibliotheek. Dat wijzigt de Similar-volgorde in de `options.xml` van die bibliotheek. Daarna zet de proef de
+module uit en roept `uninstall-prepare` aan. `pending` moet leeg zijn en `options.xml` moet byte-gelijk zijn aan de
+stand van vóór de klik. Run D start de stock-image op een kopie van dezelfde datamap zonder `plugins/JellyLeon_*`.
+Naast de bestanden van stock mogen dan alleen deze restanten staan: `data/jelly-leon/`,
+`plugins/configurations/Jellyfin.Plugin.JellyLeon.xml`, `jelly-leon/datamap-versie` en logbestanden. Instellingen
+van de server die tussen de twee stock-controleruns gelijk zijn, moeten in run D byte-gelijk zijn. De
+kijkgegevens van de proefgebruiker en de Jellyfin-antwoorden moeten gelijk zijn aan stock.
+Segmenten trekt zijn eigen publicaties in bij het uitzetten van de module (ADR-0037). Zet daarom elke module uit
+voordat je de plugin verwijdert.

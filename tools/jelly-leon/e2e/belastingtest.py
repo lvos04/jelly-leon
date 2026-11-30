@@ -1,4 +1,4 @@
-"""JLT-66 gecombineerde belastingtest (B03-018 deel e, S-G1-40): live voorrang onder volle last, meetinvoer voor BG-07.
+"""JLT-66 gecombineerde belastingtest (B03-018 deel e, S-G1-40; groepspauze S-G2-50): live voorrang onder volle last.
 
 Per run één lokale wegwerpserver uit --image, gestart als root met de standaardrechten (zoals TrueNAS zonder Custom User)
 met --cpus 4 en --memory 4g (instelbaar), de render-node van de ontwikkelmachine en QSV aan (profiel stock-best), alle
@@ -23,12 +23,21 @@ Verloop van een run:
   batch (tools met nice 19 in de container, plus de meting van de planner); RSS van de server; memory.peak en oom_kill
   uit de cgroup van de container; batchtaken terwijl MediaGuard bezet meldt; loadavg voor en na.
 
-Niet uitgevoerd: "een Watch Together-groepspauze en hervatten" (de module bestaat nog niet; S-G2-50 herhaalt JLT-66 met
-dat deel). Negatieve proeven: --tegenproef houdt de tools van de werker na de eerste PlaybackStart met SIGCONT aan de gang
+  C. Watch Together-groepspauze (S-G2-50): stream 1 (Direct Play) en stream 2 (QSV-transcode) vormen een SyncPlay-groep
+     via de module Watch Together (de decorator moet actief zijn). De groep speelt, MediaGuard meldt dan "vrij" zodat
+     alleen de live sessies de batch tegenhouden, en de groep pauzeert --groepspauze-s seconden. Tijdens de pauze mag
+     geen tool van de werker lopen. De transcodesessie hervat de groep (dat bewijst haar lidmaatschap: Participants telt
+     gebruikersnamen en alle streams gebruiken één testgebruiker). Daarna moet de groep weer spelen en mag er vanaf de
+     pauze tot 15 s na het hervatten geen nieuw FFmpeg-proces verschijnen (geen nieuwe transcode, dus dezelfde
+     render-node). Daarna meldt MediaGuard weer "bezet".
+Niet uitgevoerd: de lane-reservering per sessiesleutel (BudgetBeslisser.KiesLive) is alleen boekhouding en nog niet
+gekoppeld aan live transcodes (F5-lanewrapper, S-G4-01); op de ontwikkelmachine is er bovendien maar één render-node.
+"Hervatten houdt dezelfde lane" is hier dus alleen gemeten als "geen nieuw transcodeproces".
+Negatieve proeven: --tegenproef houdt de tools van de werker na de eerste PlaybackStart met SIGCONT aan de gang
 (pauze uitgezet in de testopstelling): de run moet falen op "pauze binnen 5 s". Een run met een te kleine --geheugen
 moet als OOM in het rapport staan en niet als geslaagd.
 
-Lokaal (S-G1-40), achter een testslot:
+Lokaal (S-G1-40; S-G2-50 met --stap S-G2-50), achter een testslot:
     .lokaal/stackslot nice -n 10 python3 tools/jelly-leon/e2e/belastingtest.py --image IMAGE --proef-dll DLL \\
         --werkmap <map buiten de repo> --runs 3 --rapport docs/platform-v2/test-evidence/jlt-66-belastingtest-s-g1-40.json
 Alleen testgegevens: wegwerpservers met lavfi-media; niets van de NAS, Emby, MediaGuard of een account.
@@ -58,6 +67,9 @@ from plugin_proef import BEHEER, PLUGIN_ID, Server, Sessie, docker, eerste_behee
 from werker_herhaal import PYTHON, schakel
 
 GRENS_S = 5.0
+NIET_UITGEVOERD = ["lane-reservering per sessiesleutel bij hervatten: alleen boekhouding, nog niet gekoppeld aan live "
+                   "transcodes (F5-lanewrapper, S-G4-01); op de ontwikkelmachine één render-node, dus alleen gemeten dat "
+                   "hervatten geen nieuw transcodeproces start"]
 STOCK_BEST = Path(__file__).resolve().parents[2] / "b03-harnas" / "profielen" / "stock-best.json"
 RENDER = "/dev/dri/renderD128"
 PROEF_DLL = "Jellyfin.Plugin.JellyLeon.Belastingproef.dll"
@@ -248,7 +260,7 @@ def cg(naam):
         return ""
 while True:
     batch = {"processen": 0, "threads": 0, "rss_bytes": 0, "tools_actief": 0}
-    server_rss, transcodes = None, 0
+    server_rss, transcodes, pids = None, 0, []
     for naam in os.listdir("/proc"):
         if not naam.isdigit():
             continue
@@ -273,9 +285,11 @@ while True:
             server_rss = rss
         elif op[0].endswith("/ffmpeg"):
             transcodes += 1
+            pids.append(int(naam))
     ev = dict(r.split() for r in cg("memory.events").splitlines() if r)
     cpu = dict(r.split() for r in cg("cpu.stat").splitlines() if r)
     print(json.dumps({"t": time.monotonic(), "batch": batch, "server_rss_bytes": server_rss, "transcodes": transcodes,
+                      "transcode_pids": sorted(pids),
                       "cgroup_bytes": int(cg("memory.current") or 0), "cgroup_piek_bytes": int(cg("memory.peak") or 0),
                       "oom_kill": int(ev.get("oom_kill", 0)), "cpu_usec": int(cpu.get("usage_usec", 0))}), flush=True)
     time.sleep(float(sys.argv[1]))
@@ -444,7 +458,97 @@ def oordeel(run: dict[str, Any]) -> list[str]:
         fout.append("batch_op_bezette_node")
     if not run.get("modules_alle_aan"):
         fout.append("niet_alle_modules_aan")
+    fout += oordeel_groepspauze(run.get("groepspauze"))
     return sorted(set(fout))
+
+
+def oordeel_groepspauze(g: dict[str, Any] | None) -> list[str]:
+    """Deel C: de groep pauzeert en hervat via Watch Together, zonder batch in de pauze en zonder nieuwe transcode."""
+    if not g or g.get("fout"):
+        return ["groepspauze"]
+    fout = []
+    # Participants telt gebruikersnamen (alle streams = één testgebruiker); het lidmaatschap van de transcodesessie
+    # blijkt uit haar Unpause: een sessie buiten de groep verandert de groepsstaat niet.
+    if g.get("decorator_actief") is not True or not g.get("deelnemers") or g.get("staat_voor") != "Playing" \
+            or g.get("staat_pauze") != "Paused" or g.get("staat_hervat") != "Playing" or g.get("hervat_door") != "transcode":
+        fout.append("groepspauze")
+    if g.get("batch_tijdens_pauze") != 0 or not g.get("monsters_tijdens_pauze"):
+        fout.append("batch_tijdens_groepspauze")
+    if not g.get("transcode_voor") or not set(g.get("transcode_na") or []) <= set(g["transcode_voor"]):
+        fout.append("hervatten_andere_transcode")
+    return fout
+
+
+def tel_batch(regels: list[dict[str, Any]], van: float, tot: float) -> tuple[int, int]:
+    """(monsters, seconden met een lopende tool van de werker) tussen twee momenten op de klok van de container."""
+    binnen = [r for r in regels if van <= r["t"] <= tot]
+    return len(binnen), sum(1 for r in binnen if r["batch"]["tools_actief"])
+
+
+def container_klok(server: Server) -> float:
+    """time.monotonic() in de container (zelfde klok als BEMONSTER)."""
+    return float(docker("exec", server.container_id, PYTHON, "-I", "-c", "import time;print(time.monotonic())").stdout)
+
+
+def wacht_staat(sessie: Sessie, groep: str, staat: str, seconden: float = 15.0) -> tuple[str, float]:
+    begin = time.monotonic()
+    gezien = ""
+    while time.monotonic() - begin < seconden:
+        gezien = sessie.http.doe("GET", f"/SyncPlay/{groep}")["State"]
+        if gezien == staat:
+            break
+        time.sleep(0.2)
+    return gezien, round(time.monotonic() - begin, 3)
+
+
+def groepspauze(server: Server, beheer: Sessie, streams: list[Stroom], proefmap: Path, regels: list[dict[str, Any]],
+                pauze_s: int) -> dict[str, Any]:
+    """Deel C (S-G2-50): SyncPlay-groep via Watch Together, groepspauze met MediaGuard vrij, hervatten."""
+    a, b = streams[0], streams[1]  # Direct Play en QSV-transcode
+    uit: dict[str, Any] = {"leden": [a.soort, b.soort], "pauze_s": pauze_s}
+    uit["decorator_actief"] = beheer.http.doe("GET", "/media/v1/watch/capabilities").get("decorator_active")
+    groep = a.sessie.http.doe("POST", "/SyncPlay/New", body={"GroupName": "JLT-66"})["GroupId"]
+    try:
+        b.sessie.http.doe("POST", "/SyncPlay/Join", body={"GroupId": groep})
+        a.sessie.http.doe("POST", "/SyncPlay/SetNewQueue", body={"PlayingQueue": [a.item["Id"]], "PlayingItemPosition": 0,
+                                                                 "StartPositionTicks": 0})
+        a.sessie.http.doe("POST", "/SyncPlay/Unpause")  # geen websocket-clients: Unpause dwingt Waiting -> Playing
+        uit["staat_voor"], _ = wacht_staat(a.sessie, groep, "Playing")
+        uit["deelnemers"] = len(a.sessie.http.doe("GET", f"/SyncPlay/{groep}")["Participants"])
+        voor = [r for r in regels if r.get("transcode_pids")]
+        uit["transcode_voor"] = voor[-1]["transcode_pids"] if voor else []
+        schrijf_mg(proefmap / "mediaguard", bezet=False)  # alleen de live sessies houden de batch nu tegen
+        van = container_klok(server)
+        a.sessie.http.doe("POST", "/SyncPlay/Pause")
+        uit["staat_pauze"], uit["pauze_na_s"] = wacht_staat(a.sessie, groep, "Paused")
+        for s in (a, b):  # zoals een client na het SyncPlay-commando
+            s.sessie.http.ruw("POST", "/Sessions/Playing/Progress", body={**s.basis, "IsPaused": True,
+                                                                         "PositionTicks": int(s.speler.positie() * 1e7)})
+        planner_standen = []
+        eind = time.monotonic() + pauze_s
+        while time.monotonic() < eind:
+            stand = planner(beheer)
+            planner_standen.append({"reden": stand["reden"], "redenen": stand["redenen"], "sessies": stand["sessies"],
+                                    "lopend": bool(stand["wachtrij"]["lopend"])})
+            time.sleep(5)
+        tot = container_klok(server)
+        b.sessie.http.doe("POST", "/SyncPlay/Unpause")  # hervatten door het transcodelid
+        uit["hervat_door"] = b.soort
+        uit["staat_hervat"], uit["hervat_na_s"] = wacht_staat(a.sessie, groep, "Playing")
+        for s in (a, b):
+            s.sessie.http.ruw("POST", "/Sessions/Playing/Progress", body={**s.basis, "IsPaused": False,
+                                                                         "PositionTicks": int(s.speler.positie() * 1e7)})
+        time.sleep(15)
+        uit["monsters_tijdens_pauze"], uit["batch_tijdens_pauze"] = tel_batch(regels, van, tot)
+        uit["planner_tijdens_pauze"] = planner_standen[-3:]
+        uit["zwaar_toegestaan_tijdens_pauze"] = sum(1 for p in planner_standen if p["reden"] in ("vrij", "beheerder_nu"))
+        # Alle FFmpeg-processen vanaf de pauze tot 15 s na hervatten; zonder throttling mag de transcode al klaar zijn.
+        uit["transcode_na"] = sorted({p for r in regels if r["t"] >= van for p in r.get("transcode_pids") or []})
+    finally:
+        schrijf_mg(proefmap / "mediaguard", bezet=True)
+        for s in (b, a):
+            s.sessie.http.ruw("POST", "/SyncPlay/Leave")
+    return uit
 
 
 def samenvatting(runs: list[dict[str, Any]]) -> dict[str, Any]:
@@ -477,7 +581,7 @@ def run_een(args: argparse.Namespace, nummer: int, media: Path, werk: Path) -> d
     schrijf_mg(proefmap / "mediaguard", bezet=True)
     for d in (proefmap, proefmap / "mediaguard"):
         d.chmod(0o755)
-    server = BelastingServer(f"jl-belasting-s-g1-40-{nummer}-{uuid.uuid4().hex[:6]}", args.image, map_ / "server", media,
+    server = BelastingServer(f"jl-belasting-{args.stap.lower()}-{nummer}-{uuid.uuid4().hex[:6]}", args.image, map_ / "server", media,
                              geheugen=args.geheugen, cpus=args.cpus, proefmap=proefmap)
     stop = threading.Event()
     streams: list[Stroom] = []
@@ -603,6 +707,11 @@ def run_een(args: argparse.Namespace, nummer: int, media: Path, werk: Path) -> d
             "zwaar_toegestaan_bij_bezet": sum(1 for b in budget if b["reden"] in ("vrij", "beheerder_nu")),
             "live_transcodes_max": max((r["transcodes"] for r in tijdens), default=None),
         }
+        fase = "groepspauze"
+        try:
+            run["groepspauze"] = groepspauze(server, beheer, streams, proefmap, regels, args.groepspauze_s)
+        except Exception as fout:  # noqa: BLE001 - alleen het fouttype; de rest van de run blijft meetbaar
+            run["groepspauze"] = {"fout": f"{type(fout).__name__}: {str(fout)[:200]}"}
         stop.set()
         for s in streams:
             s.join(timeout=30)
@@ -691,6 +800,8 @@ def main() -> int:
     parser.add_argument("--bestanden", type=int, default=4, help="aantal lange films voor de achterstand")
     parser.add_argument("--uren", type=float, default=2.0, help="lengte van elke lange film in uren")
     parser.add_argument("--tegenproef", action="store_true", help="negatieve proef: pauze uitgezet in de testopstelling (SIGCONT)")
+    parser.add_argument("--groepspauze-s", type=int, default=30, help="duur van de Watch Together-groepspauze (deel C)")
+    parser.add_argument("--stap", default="S-G2-50", help="stap-ID in het rapport en de containernaam")
     args = parser.parse_args()
     if args.runs < 1:
         parser.error("minstens 1 run")
@@ -701,15 +812,16 @@ def main() -> int:
     werk = Path(tempfile.mkdtemp(prefix="jl-belasting-", dir=args.werkmap)).resolve()
     labels = json.loads(docker("image", "inspect", "-f", "{{json .Config.Labels}}", args.image).stdout or "{}") or {}
     rapport: dict[str, Any] = {
-        "stap": "S-G1-40", "test": "JLT-66", "werkpakket": "B03-018 (e)", "image": args.image,
+        "stap": args.stap, "test": "JLT-66", "werkpakket": "B03-018 (e)", "image": args.image,
         "image_id": docker("image", "inspect", "-f", "{{.Id}}", args.image).stdout.strip(),
         "commit": labels.get("org.opencontainers.image.revision"), "grens_pauze_s": GRENS_S, "runs_gevraagd": args.runs,
         "opstelling": {"geheugen": args.geheugen, "cpus": args.cpus, "render": RENDER, "qsv": "profiel stock-best",
                        "streams": ["Direct Play", "QSV-transcode", "Direct Play", "QSV-transcode"], "stroom_s": args.stroom_s,
                        "mediaguard": "simulator via de proefassembly; A310-lane bezet (gpu running=1) in deel A en de streamfase",
-                       "tegenproef": args.tegenproef},
-        "niet_uitgevoerd": ["Watch Together-groepspauze en hervatten: de module bestaat nog niet (S-G2-50 herhaalt JLT-66 met "
-                            "dat deel)", "hervatten houdt dezelfde lane: hoort bij de groepspauze, niet uitgevoerd"],
+                       "tegenproef": args.tegenproef,
+                       "groepspauze": f"stream 1 en 2 in een Watch Together-groep, {args.groepspauze_s} s pauze met "
+                                      "MediaGuard vrij, daarna hervatten"},
+        "niet_uitgevoerd": NIET_UITGEVOERD,
         "proefassembly_in_image": niet_in_image(args.image),
     }
     runs = []
