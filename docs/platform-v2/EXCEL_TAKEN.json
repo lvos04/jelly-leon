@@ -2430,10 +2430,10 @@
   "id": "I24-24-03",
   "status": "Bezig",
   "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware)",
-  "bewijs": "S-G1-10. De Release-build levert Jellyfin.Plugin.JellyLeon.dll. De 360 tests van het prototype zijn lokaal uitgevoerd. S-G1-50: MediaGuard buiten de core en alleen lezen: de viewerclient zit in de plugin, zonder corepatch; tests zoals bij B03-009.",
+  "bewijs": "S-G1-10. De Release-build levert Jellyfin.Plugin.JellyLeon.dll. De 360 tests van het prototype zijn lokaal uitgevoerd. S-G1-50: MediaGuard buiten de core en alleen lezen: de viewerclient zit in de plugin, zonder corepatch; tests zoals bij B03-009. S-G2-55: CUSTOM_APP.md noemt de modules Kwaliteitscontrole, Aanbevelingen, Intro's en aftiteling, Watch Together en Apparaten en afspelen, standaard uit; batchmodules en de hardwareversnelling-assistent op de NAS uit tot meting (BG-07). Sim-getest; het formulier van TrueNAS is niet ingevuld.",
   "blokkade": "Het laden op de bewaarde fork en op stock, het verwijderen van de losse DLL en de controles met fysieke clients staan open.",
   "opmerking": "De bouw en tests betreffen de prototypemodules Devices en Quality op de code van bronrevisie 48293b48a. MediaGuard: alleen het deel buiten de core en alleen lezen; er is geen vervoer (geen Hub-route), dus geen meting tegen een echte MediaGuard.",
   "repo": "jelly-leon",
-  "bijgewerkt": "2026-11-29"
+  "bijgewerkt": "2026-11-30"
  }
 ]
