@@ -223,6 +223,7 @@ elke regel in deze tabel staat):
 | `BaseItem` | `Genres` | `SimilarProefRegistrator` | Alleen de proefbouw leest het bronkenmerk voor de synthetische foutinjectie. |
 | `IUserDataManager` | `UserDataSaved` | `SimilarProefRegistrator` | In SimilarProef luistert de waarnemer naar bewaargebeurtenissen op de wegwerpserver. |
 | `UserDataSaveEventArgs` | `SaveReason` | `SimilarProefRegistrator` | In SimilarProef noteert de waarnemer uitsluitend de reden van de gebeurtenis. |
+| `PlaybackInfoResponse` | `MediaSources` | `PlaybackInfoWaarnemer` | Alleen in de proefbouw SpikeF5S2 (`JL_SPIKE_F5S2`, ADR-0039): telt de mediabronnen in het waargenomen antwoord. |
 | `BaseExtensions` | `GetMD5` | `Modules.Segments.SegmentProvider` | F6-S1, ADR-0037. |
 | `ILibraryManager` | `GetCollectionFolders` | `Modules.Segments.SegmentProvider` | F6-S1, ADR-0037. |
 | `BaseItem` | `Id` | `Modules.Segments.SegmentProvider` | F6-S1, ADR-0037. |
@@ -385,6 +386,8 @@ namespace (ook `Core.Storage`, `Core.Secrets` en `Core.Werker`):
    Tests: `BrowserEnHostOptiesTests.HostOpties_OpenInfrastructuurEnGeneriekeImplementatieZijnJL0001` (12 vormen in drie
    namespaces met toegestane tegenvormen) en
    `HostOptiesDraaienTests.OpenFabriek_IsJL0001_EnZetZonderAnalyzerDeHostinstellingTerug`.
+   Uitzondering alleen in de proefbouw SpikeF5S2 (`JL_SPIKE_F5S2`, ADR-0039): `MvcOptions` `Configure` in
+   `SpikeF5S2Registrator`. In de gewone bouw blijft de lijst leeg en de test hierboven ongewijzigd.
 
 Attributen op eigen code (`[Authorize]`, `[Route]`) tellen niet: die gelden alleen voor die code.
 
@@ -401,6 +404,8 @@ in `DoorstuurWacht` (`ContainsKey` en `Remove`):
 | `IAsyncAlwaysRunResultFilter` | implementeert | `Core.Http.JlRouteAttribute` | Sinds herstelronde 10: hetzelfde attribuut als resultaatfilter, alleen op de eigen acties. Na het resultaat schrijft de wacht tegen doorsturen de vaste fout als het antwoord een 3xx of Location had; een antwoord dat niet doorstuurt gaat ongewijzigd door (`DoorstuurWachtTests`). |
 | `HeaderNames` | `Location` | `Core.Http.DoorstuurWacht` | Punt 8 (`Regels.DoorstuurWitteLijst`, sinds herstelronde 10): alleen als argument van `ContainsKey` of `Remove` op `HttpResponse.Headers`, om de kop te zien en weg te halen. Zetten, toevoegen, teruggeven, een ander woordenboek en de verzoekkoppen blijven ook in deze klasse JL0001 (`BrowserEnHostOptiesTests.Doorsturen_SystemNetIsJL0001_EnAlleenDeWachtMagLocationZienEnWeghalen`). |
 | `IAsyncActionFilter` | implementeert | `Core.Http.JlRouteAttribute` | Het attribuut op de eigen acties dat de ene pipeline laat lopen. Het werkt alleen op de acties die het dragen; een globaal filter vraagt `MvcOptions` en is JL0001. |
+| `MvcOptions` | `Filters` | `SpikeF5S2Registrator` | Alleen in de proefbouw SpikeF5S2 (`JL_SPIKE_F5S2`, ADR-0039): registreert het globale filter van spike F5-S2 (b). In de gewone bouw JL0001. |
+| `IAsyncActionFilter` | implementeert | `PlaybackInfoWaarnemer` | Alleen in de proefbouw SpikeF5S2 (`JL_SPIKE_F5S2`, ADR-0039): het globale filter dat PlaybackInfo waarneemt. In de gewone bouw JL0001. |
 
 **Netwerkclients (JL0001, eigen melding "is een netwerkclient").** Elk lid van een type uit System.Net.Http (ook
 `IHttpClientFactory`, `HttpMessageInvoker`, `SocketsHttpHandler` en de headers), System.Net.Sockets (`Socket`, `TcpClient`,

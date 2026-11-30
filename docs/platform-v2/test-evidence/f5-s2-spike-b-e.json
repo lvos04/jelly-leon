@@ -1,0 +1,249 @@
+{
+ "schema": "jelly-leon/f5-s2-spike-b-e/1",
+ "begin": "2026-11-30T04:47:53Z",
+ "image": "docker.io/jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771",
+ "plugin_dll_sha256": "be0657135774e58896c314ec71cf41f1ffec751f79279870620254612de38abc",
+ "bouw": "SpikeF5S2 (tools/jelly-leon/bouw_spike_f5s2.sh)",
+ "schakelaars": [
+  "JELLYLEON_SPIKE_ACTIONFILTER",
+  "JELLYLEON_SPIKE_FDINFO"
+ ],
+ "items": 11,
+ "profielen": [
+  "chromium",
+  "firefox",
+  "mediaguard-tv",
+  "webkit"
+ ],
+ "combinaties_per_systeem": 44,
+ "systemen": {
+  "stock": {
+   "encoding_sha256": "d932009ab02afedd4456589553f72790cbf82c199301aa6bd902448d8c292e7c",
+   "log_b": 0,
+   "log_e": [],
+   "log_e_geweigerd": [],
+   "foutregels": []
+  },
+  "spike-uit": {
+   "encoding_sha256": "d932009ab02afedd4456589553f72790cbf82c199301aa6bd902448d8c292e7c",
+   "log_b": 0,
+   "log_e": [],
+   "log_e_geweigerd": [],
+   "foutregels": []
+  },
+  "spike-aan": {
+   "encoding_sha256": "d932009ab02afedd4456589553f72790cbf82c199301aa6bd902448d8c292e7c",
+   "transcode": {
+    "item": "Test_Jellyfin_1080p_HEVC_8bit_10M.mp4",
+    "segment": {
+     "status": 200,
+     "bytes": 5104576
+    },
+    "transcodelog": {
+     "log": "FFmpeg.Transcode-2026-11-30_04-48-28_49e22333a30c5e2c3362365395b7f68e_25332b5f.log",
+     "media_s": 26.2,
+     "snelheid_x": 7.54,
+     "video_encoder": "h264_qsv",
+     "tonemap": null,
+     "hwaccel": "vaapi"
+    },
+    "eigen_uid": 568,
+    "eigen": [
+     {
+      "pid": "156",
+      "proces_uid": 568,
+      "fd": "3",
+      "node": "/dev/dri/renderD128",
+      "gelezen": true,
+      "fdinfo": {
+       "driver": "i915",
+       "pdev": "0000:00:02.0",
+       "client_id": "3005",
+       "geheugen": {
+        "total-system0": 187420672,
+        "shared-system0": 0,
+        "active-system0": 56930304,
+        "resident-system0": 180006912,
+        "purgeable-system0": 995328,
+        "total-stolen-local0": 0,
+        "shared-stolen-local0": 0,
+        "active-stolen-local0": 0,
+        "resident-stolen-local0": 0,
+        "purgeable-stolen-local0": 0
+       },
+       "engines": [
+        "render",
+        "copy",
+        "video",
+        "video-enhance",
+        "compute"
+       ]
+      }
+     }
+    ],
+    "ander_uid": 569,
+    "ander": {
+     "exit": 1,
+     "uitvoer": "cat: /proc/156/fdinfo/3: Permission denied\n"
+    }
+   },
+   "log_b": 45,
+   "log_e": [
+    {
+     "pid": "156",
+     "node": "/dev/dri/renderD128",
+     "fdinfo": {
+      "driver": "i915",
+      "pdev": "0000:00:02.0",
+      "client_id": "3005",
+      "geheugen": {
+       "total-system0": 187420672,
+       "shared-system0": 0,
+       "active-system0": 57192448,
+       "resident-system0": 180006912,
+       "purgeable-system0": 995328,
+       "total-stolen-local0": 0,
+       "shared-stolen-local0": 0,
+       "active-stolen-local0": 0,
+       "resident-stolen-local0": 0,
+       "purgeable-stolen-local0": 0
+      },
+      "engines": [
+       "render",
+       "copy",
+       "video",
+       "video-enhance",
+       "compute"
+      ]
+     }
+    },
+    {
+     "pid": "156",
+     "node": "/dev/dri/renderD128",
+     "fdinfo": {
+      "driver": "i915",
+      "pdev": "0000:00:02.0",
+      "client_id": "3005",
+      "geheugen": {
+       "total-system0": 187420672,
+       "shared-system0": 0,
+       "active-system0": 57450496,
+       "resident-system0": 180006912,
+       "purgeable-system0": 995328,
+       "total-stolen-local0": 0,
+       "shared-stolen-local0": 0,
+       "active-stolen-local0": 0,
+       "resident-stolen-local0": 0,
+       "purgeable-stolen-local0": 0
+      },
+      "engines": [
+       "render",
+       "copy",
+       "video",
+       "video-enhance",
+       "compute"
+      ]
+     }
+    }
+   ],
+   "log_e_geweigerd": [],
+   "foutregels": []
+  }
+ },
+ "koppen_spike_aan": [
+  "mediasources=1"
+ ],
+ "uitspraken": [
+  {
+   "naam": "spike-uit: PlaybackInfo-veldenlijst gelijk aan stock",
+   "geslaagd": true,
+   "detail": ""
+  },
+  {
+   "naam": "spike-aan: PlaybackInfo-veldenlijst gelijk aan stock",
+   "geslaagd": true,
+   "detail": ""
+  },
+  {
+   "naam": "bovenste velden van PlaybackInfo gelijk op alle drie",
+   "geslaagd": true,
+   "detail": ""
+  },
+  {
+   "naam": "encoding.xml gelijk op alle drie",
+   "geslaagd": true,
+   "detail": ""
+  },
+  {
+   "naam": "stock: geen spikekop en geen spikelogregel",
+   "geslaagd": true,
+   "detail": "logregels B 0"
+  },
+  {
+   "naam": "spike-uit: geen spikekop en geen spikelogregel",
+   "geslaagd": true,
+   "detail": "logregels B 0"
+  },
+  {
+   "naam": "spike-aan: elk PlaybackInfo-antwoord draagt de kop met het juiste aantal mediabronnen",
+   "geslaagd": true,
+   "detail": "44/44"
+  },
+  {
+   "naam": "spike-aan: het filter logde elk PlaybackInfo-antwoord",
+   "geslaagd": true,
+   "detail": "45 regels voor 44 verzoeken"
+  },
+  {
+   "naam": "stock: geen foutregel over de plugin of de spike",
+   "geslaagd": true,
+   "detail": ""
+  },
+  {
+   "naam": "spike-uit: geen foutregel over de plugin of de spike",
+   "geslaagd": true,
+   "detail": ""
+  },
+  {
+   "naam": "spike-aan: geen foutregel over de plugin of de spike",
+   "geslaagd": true,
+   "detail": ""
+  },
+  {
+   "naam": "transcode: ffmpeg draaide met QSV of VAAPI",
+   "geslaagd": true,
+   "detail": "hwaccel vaapi, encoder h264_qsv"
+  },
+  {
+   "naam": "transcode: ffmpeg draait als dezelfde uid als de server",
+   "geslaagd": true,
+   "detail": "uid [568], server 568"
+  },
+  {
+   "naam": "fdinfo: leesbaar als dezelfde uid (docker exec)",
+   "geslaagd": true,
+   "detail": "1 fd's"
+  },
+  {
+   "naam": "negatief: een andere uid krijgt de fdinfo niet",
+   "geslaagd": true,
+   "detail": "exit 1: cat: /proc/156/fdinfo/3: Permission denied\n"
+  },
+  {
+   "naam": "fdinfo: de lezer in de plugin las de fdinfo van ffmpeg",
+   "geslaagd": true,
+   "detail": "2 regels, geweigerd []"
+  },
+  {
+   "naam": "fdinfo: videogeheugen per proces (drm-total/resident > 0) gemeld",
+   "geslaagd": true,
+   "detail": "{\"total-system0\": 187420672, \"shared-system0\": 0, \"active-system0\": 57192448, \"resident-system0\": 180006912, \"purgeable-system0\": 995328, \"total-stolen-local0\": 0, \"shared-stolen-local0\": 0, \"active-stolen-local0\": 0, \"resident-stolen-local0\": 0, \"purgeable-stolen-local0\": 0}"
+  }
+ ],
+ "besluit": {
+  "b": "gelukt",
+  "e": "gelukt"
+ },
+ "uitkomst": "GESLAAGD",
+ "validatie": "Sim-getest; Intel-iGPU-getest (ontwikkelmachine, Meteor Lake, i915); NIET GEVALIDEERD (echte NAS, A310, UHD 770)"
+}
