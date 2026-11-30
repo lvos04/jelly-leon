@@ -69,7 +69,7 @@ class StockServer:
     def __init__(self, naam: str, *, image: str = STOCK_IMAGE, gpu: bool = True, corpus: Path = CORPUS,
                  koppelingen: dict[str, str] | None = None, werk: Path = WERK, geheugen: str = "3g",
                  webdir: Path | None = None, cpus: str | None = None, web_over: Path | None = None,
-                 gpu_verplicht: bool = False) -> None:
+                 gpu_verplicht: bool = False, omgeving: dict[str, str] | None = None) -> None:
         self.naam = f"b03016-{naam}-{uuid.uuid4().hex}"
         self.image = image
         # Bij een verplichte hardwaremeting toetst Docker de rendernode bij het starten van de testserver.
@@ -83,6 +83,8 @@ class StockServer:
         # /jellyfin/jellyfin-web heen koppelen (alleen-lezen; alleen in tests, nooit in een Custom App).
         self.web_over = web_over
         self.cpus = cpus
+        # Extra omgevingsvariabelen voor de container (bijvoorbeeld een spikeschakelaar, ADR-0039); standaard geen.
+        self.omgeving = dict(omgeving or {})
         self.poort = 0
         self.container_id = ""
         self.jf: Jellyfin | None = None
@@ -104,6 +106,8 @@ class StockServer:
                "-v", f"{self.map / 'config'}:/config", "-v", f"{self.map / 'cache'}:/cache", "-e", "TZ=UTC"]
         if self.cpus:
             cmd += ["--cpus", self.cpus]
+        for sleutel, waarde in sorted(self.omgeving.items()):
+            cmd += ["-e", f"{sleutel}={waarde}"]
         if self.gpu:
             gid = render_gid()
             cmd += ["--device", f"{RENDER}:{RENDER}"] + (["--group-add", str(gid)] if gid is not None else [])

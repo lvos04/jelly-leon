@@ -102,6 +102,26 @@ def test_verplichte_rendernode_en_opruiming_bij_startfout(tmp_path: Path, monkey
     assert not server.map.exists()
 
 
+
+def test_omgeving_alleen_als_gevraagd(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """Spike F5-S2 (ADR-0039): een schakelaar komt alleen in de container als de proef hem vraagt."""
+    opdrachten = []
+
+    def docker(*args, **kwargs):
+        opdrachten.append(args)
+        if args[0] == "start":
+            raise RuntimeError("stop na aanmaken")
+        return SimpleNamespace(stdout="eigen-testcontainer")
+
+    monkeypatch.setattr(stock, "docker", docker)
+    for omgeving in (None, {"JELLYLEON_SPIKE_FDINFO": "1"}):
+        with stock.StockServer("proef", werk=tmp_path, koppelingen={}, gpu=False, omgeving=omgeving) as server:
+            with pytest.raises(RuntimeError, match="stop na aanmaken"):
+                server.start()
+    zonder, met = (o for o in opdrachten if o[0] == "create")
+    assert [w for w in zonder if w.startswith("JELLYLEON_")] == []
+    assert met[met.index("JELLYLEON_SPIKE_FDINFO=1") - 1] == "-e"
+
 class _Nep(http.server.BaseHTTPRequestHandler):
     def log_message(self, *_: object) -> None:
         pass
