@@ -65,9 +65,14 @@ internal sealed class AanbevelingsOnderhoud(IServiceProvider diensten, Recommend
         {
             module.Afstemmen(Bron.Index(), klok.GetUtcNow());
             diensten.GetRequiredService<ProviderOrderService>().Ververs();
-            if (magLicht && module.Meta("rebuild_state") == "queued")
+            if (module.Meta("rebuild_state") == "queued")
             {
-                Herbereken(MagNu ?? opnieuw ?? (() => magLicht));
+                // F2.9.7: weigert de planner de wachtende herberekening, dan degraded/rebuild_not_allowed; het laatste model blijft.
+                module.ZetMeta(("rebuild_not_allowed", magLicht ? null : "1"));
+                if (magLicht)
+                {
+                    Herbereken(MagNu ?? opnieuw ?? (() => magLicht));
+                }
             }
 
             if (magLicht && module.WachtendeEvaluatie() is { } run)

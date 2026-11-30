@@ -21,7 +21,7 @@ internal sealed partial class RecommendationsModule
     public const string ExportedEvent = "media.recommender.exported";
     internal const string ModelVersie = "klassiek-1";
 
-    private static readonly string[] _redenen = ["provider_order_not_first", "rebuild_failed", "orphan_surge"];
+    private static readonly string[] _redenen = ["provider_order_not_first", "rebuild_failed", "rebuild_not_allowed", "orphan_surge"];
 
     /// <summary>F2.5.5: per event de toegestane velden (true = verplicht) met hun soort waarde.</summary>
     internal static readonly IReadOnlyDictionary<string, (string Veld, bool Verplicht, Func<JsonNode?, bool> Geldig)[]> EventVelden =
@@ -85,7 +85,8 @@ internal sealed partial class RecommendationsModule
     });
 
     /// <summary>
-    /// De gezondheid volgens F2.5.4: stroomonderbreker, mislukte herberekening, dan bibliotheken zonder volgorde. Zonder
+    /// De gezondheid volgens F2.5.4: stroomonderbreker, mislukte herberekening, door de planner geweigerde herberekening
+    /// (F2.9.7), dan bibliotheken zonder volgorde. Zonder
     /// afgeronde herberekening is de status <c>unknown</c>: de Hub-kaart is nooit groen zonder meting (B03-039).
     /// </summary>
     internal (string Status, string? Reden) Toestand()
@@ -93,6 +94,7 @@ internal sealed partial class RecommendationsModule
         var piek = Db.Met(v => JlDatabase.Scalar(v, "SELECT orphan_surge FROM rec_status WHERE id=1") as long? > 0);
         return piek ? ("degraded", "orphan_surge")
             : Meta("rebuild_state") == "failed" ? ("degraded", "rebuild_failed")
+            : Meta("rebuild_state") == "queued" && Meta("rebuild_not_allowed") is not null ? ("degraded", "rebuild_not_allowed")
             : ZonderVolgorde() > 0 ? ("degraded", "provider_order_not_first")
             : Meta("trained_at") is null ? ("unknown", (string?)null)
             : ("healthy", null);

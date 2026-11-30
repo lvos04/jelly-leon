@@ -612,7 +612,7 @@ internal static partial class OpenApiBouwer
           "module": { "type": "string" },
           "observed_at": { "type": "string", "format": "date-time" },
           "status": { "type": "string", "enum": ["healthy", "degraded", "down", "unknown"] },
-          "reason_code": { "type": "string", "enum": ["provider_order_not_first", "rebuild_failed", "orphan_surge", "store_unavailable"], "nullable": true },
+          "reason_code": { "type": "string", "enum": ["provider_order_not_first", "rebuild_failed", "rebuild_not_allowed", "orphan_surge", "store_unavailable"], "nullable": true },
           "model": { "type": "object", "additionalProperties": false, "required": ["version", "trained_at", "items", "users_warm", "users_cold", "last_rebuild_ms", "pss_delta_mib"],
             "properties": {
               "version": { "type": "string" },

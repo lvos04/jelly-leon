@@ -13253,6 +13253,7 @@
             "enum": [
               "provider_order_not_first",
               "rebuild_failed",
+              "rebuild_not_allowed",
               "orphan_surge",
               "store_unavailable"
             ],

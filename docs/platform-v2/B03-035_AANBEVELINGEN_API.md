@@ -36,7 +36,8 @@ gezondheid en de events van F2.5.4 en F2.5.5. De OpenAPI staat in `docs/openapi/
 ## Status en herberekening
 
 - `GET /status` (beheerder) geeft `status` (`healthy`, `degraded` of `unknown`) met `reason_code`: eerst
-  `orphan_surge`, dan `rebuild_failed`, dan `provider_order_not_first`. Zonder afgeronde herberekening is de status
+  `orphan_surge`, dan `rebuild_failed`, dan `rebuild_not_allowed` (de planner weigert een wachtende herberekening;
+  het laatste model blijft, F2.9.7), dan `provider_order_not_first`. Zonder afgeronde herberekening is de status
   `unknown` zonder reden (B03-039: de Hub-kaart is nooit groen zonder meting). Per bibliotheek en type staat of de
   Similar-volgorde gezet is en of Jelly Leon eerst staat. Embeddings staan uit.
 - `POST /rebuild` (beheerder) geeft 202 met een taak. Er loopt er hooguit één (409 `conflict`, reden

@@ -110,6 +110,41 @@ public sealed class RecommendationsApiTests : IDisposable
     }
 
     [Fact]
+    public async Task Rebuild_DoorDePlannerGeweigerd_DegradedRebuildNotAllowed_LaatsteModelBlijft()
+    {
+        _huis.Film("A");
+        _huis.Kijk(_huis.Gebruiker("kijker"), _huis.Film("B"));
+        var beheerder = _huis.Gebruiker("beheer");
+        ZetVolgorde("Jelly Leon", "Default");
+        var onderhoud = _huis.H.Dienst<AanbevelingsOnderhoud>();
+        _huis.Module.VraagHerberekening();
+        onderhoud.Ronde(magLicht: true);
+        async Task<JsonObject> Status() => (await _huis.Roep(beheerder, "recommendations.status", beheerder: true)).Json!.AsObject();
+        var voor = (await Status())["model"]!.ToJsonString();
+
+        // Tegenproef: zonder wachtende herberekening zegt een planner-nee niets over het model.
+        onderhoud.Ronde(magLicht: false);
+        Assert.Equal("healthy", (string)(await Status())["status"]!);
+
+        _huis.Module.VraagHerberekening();
+        onderhoud.Ronde(magLicht: false);
+        onderhoud.Ronde(magLicht: false);
+        var status = await Status();
+        Assert.Equal(("degraded", "rebuild_not_allowed"), ((string)status["status"]!, (string?)status["reason_code"]));
+        Assert.Empty(SchemaControle.Afwijkingen(OpenApiBouwer.Bouw(), "RecStatus", status));
+        Assert.Equal(voor, status["model"]!.ToJsonString());
+        Assert.Equal("queued", _huis.Module.Meta("rebuild_state"));
+        var gemeld = Assert.Single(Events(), e => (string?)e["event_type"] == RecommendationsModule.DegradedEvent);
+        Assert.Equal("rebuild_not_allowed", (string)gemeld["payload"]!["reason_code"]!);
+
+        // De planner laat het daarna toe: de herberekening draait, de status herstelt en recovered noemt de reden.
+        onderhoud.Ronde(magLicht: true);
+        Assert.Equal(("healthy", "ok"), ((string)(await Status())["status"]!, _huis.Module.Meta("rebuild_state")));
+        var hersteld = Assert.Single(Events(), e => (string?)e["event_type"] == RecommendationsModule.RecoveredEvent);
+        Assert.Equal("rebuild_not_allowed", (string)hersteld["payload"]!["previous_reason_code"]!);
+    }
+
+    [Fact]
     public async Task Rebuild_ViaDePlanner_HooguitEenTegelijk_MeldtRebuilt()
     {
         _huis.Film("A");
