@@ -31,7 +31,18 @@ internal sealed class AanbevelingsOnderhoud(IServiceProvider diensten, Recommend
     /// <summary>Wekt de onderhoudsronde, bijvoorbeeld na een aangevraagde herberekening.</summary>
     internal void Wek() => _wakker.Writer.TryWrite(true);
 
-    internal void Ronde() => Ronde(MagLicht());
+    internal void Ronde() => Ronde(MagLicht(), MagLicht);
+
+    /// <summary>Alleen voor tests: vervangt de plannervraag tussen twee profielen van een lopende herberekening.</summary>
+    internal Func<bool>? MagNu { get; set; }
+
+    /// <summary>Hoe vaak een gepauzeerde herberekening de planner opnieuw vraagt.</summary>
+    internal TimeSpan PauzeStap { get; set; } = TimeSpan.FromSeconds(2);
+
+    /// <summary>Aantal pauzes van de laatste herberekening (B03-039, JLT-19).</summary>
+    internal int Pauzes { get; private set; }
+
+    private CancellationToken _stop = CancellationToken.None;
 
     // De herberekening is licht CPU-werk (rec.rebuild): alleen als de planner dat nu toelaat, anders bij een volgende ronde.
     private bool MagLicht()
@@ -46,7 +57,8 @@ internal sealed class AanbevelingsOnderhoud(IServiceProvider diensten, Recommend
         }
     }
 
-    internal void Ronde(bool magLicht)
+    /// <summary>Eén ronde; <paramref name="opnieuw"/> vraagt de planner tussen twee profielen opnieuw (zonder: blijft <paramref name="magLicht"/>).</summary>
+    internal void Ronde(bool magLicht, Func<bool>? opnieuw = null)
     {
         var aan = schakelaars.IsAan(RecommendationsModule.ModuleSlug);
         if (aan)
@@ -55,7 +67,7 @@ internal sealed class AanbevelingsOnderhoud(IServiceProvider diensten, Recommend
             diensten.GetRequiredService<ProviderOrderService>().Ververs();
             if (magLicht && module.Meta("rebuild_state") == "queued")
             {
-                Herbereken();
+                Herbereken(MagNu ?? opnieuw ?? (() => magLicht));
             }
 
             if (magLicht && module.WachtendeEvaluatie() is { } run)
@@ -80,7 +92,7 @@ internal sealed class AanbevelingsOnderhoud(IServiceProvider diensten, Recommend
     }
 
     /// <summary>Telt items en warme en koude gebruikers (alleen aantallen; elk profiel door de eigen bril).</summary>
-    private void Herbereken()
+    private void Herbereken(Func<bool> mag)
     {
         module.ZetMeta(("rebuild_state", "running"));
         var tijd = System.Diagnostics.Stopwatch.StartNew();
@@ -88,8 +100,10 @@ internal sealed class AanbevelingsOnderhoud(IServiceProvider diensten, Recommend
         {
             var warm = 0;
             var koud = 0;
+            Pauzes = 0;
             foreach (var gebruiker in Profielen.Alle())
             {
+                WachtOpPlanner(mag);
                 if (Bron.Opname(gebruiker, CancellationToken.None).Warm) { warm++; } else { koud++; }
             }
 
@@ -100,6 +114,30 @@ internal sealed class AanbevelingsOnderhoud(IServiceProvider diensten, Recommend
             log.LogWarning("Herberekening van de aanbevelingen mislukt ({Soort}).", fout.GetType().Name);
             module.HerberekeningMislukt();
         }
+    }
+
+    /// <summary>
+    /// B03-039: een lopende herberekening pauzeert tussen twee profielen zolang de planner geen licht werk toelaat
+    /// (kijksessie, transcode, rust na kijken) en hervat daarna op dezelfde plek. Rekent op één thread.
+    /// </summary>
+    private void WachtOpPlanner(Func<bool> mag)
+    {
+        if (mag())
+        {
+            return;
+        }
+
+        Pauzes++;
+        log.LogInformation("Herberekening van de aanbevelingen gepauzeerd door de planner.");
+        while (!mag())
+        {
+            if (_stop.WaitHandle.WaitOne(PauzeStap))
+            {
+                _stop.ThrowIfCancellationRequested();
+            }
+        }
+
+        log.LogInformation("Herberekening van de aanbevelingen hervat.");
     }
 
     /// <summary>
@@ -134,6 +172,7 @@ internal sealed class AanbevelingsOnderhoud(IServiceProvider diensten, Recommend
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        _stop = stoppingToken;
         try
         {
             while (!stoppingToken.IsCancellationRequested)
@@ -156,7 +195,8 @@ internal sealed class AanbevelingsOnderhoud(IServiceProvider diensten, Recommend
                 }
 
                 using var uur = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
-                uur.CancelAfter(TimeSpan.FromHours(1));
+                // Een wachtende herberekening vraagt de planner elke minuut opnieuw, niet pas over een uur.
+                uur.CancelAfter(module.Meta("rebuild_state") == "queued" ? TimeSpan.FromMinutes(1) : TimeSpan.FromHours(1));
                 try
                 {
                     await _wakker.Reader.ReadAsync(uur.Token).ConfigureAwait(false);

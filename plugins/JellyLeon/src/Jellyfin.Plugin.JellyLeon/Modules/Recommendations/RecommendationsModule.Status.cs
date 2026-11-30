@@ -84,13 +84,17 @@ internal sealed partial class RecommendationsModule
         }
     });
 
-    /// <summary>De gezondheid volgens F2.5.4: stroomonderbreker, mislukte herberekening, dan bibliotheken zonder volgorde.</summary>
+    /// <summary>
+    /// De gezondheid volgens F2.5.4: stroomonderbreker, mislukte herberekening, dan bibliotheken zonder volgorde. Zonder
+    /// afgeronde herberekening is de status <c>unknown</c>: de Hub-kaart is nooit groen zonder meting (B03-039).
+    /// </summary>
     internal (string Status, string? Reden) Toestand()
     {
         var piek = Db.Met(v => JlDatabase.Scalar(v, "SELECT orphan_surge FROM rec_status WHERE id=1") as long? > 0);
         return piek ? ("degraded", "orphan_surge")
             : Meta("rebuild_state") == "failed" ? ("degraded", "rebuild_failed")
             : ZonderVolgorde() > 0 ? ("degraded", "provider_order_not_first")
+            : Meta("trained_at") is null ? ("unknown", (string?)null)
             : ("healthy", null);
     }
 

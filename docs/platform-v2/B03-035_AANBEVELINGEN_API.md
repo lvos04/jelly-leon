@@ -35,11 +35,15 @@ gezondheid en de events van F2.5.4 en F2.5.5. De OpenAPI staat in `docs/openapi/
 
 ## Status en herberekening
 
-- `GET /status` (beheerder) geeft `status` (`healthy` of `degraded`) met `reason_code`: eerst `orphan_surge`, dan
-  `rebuild_failed`, dan `provider_order_not_first`. Per bibliotheek en type staat of de Similar-volgorde gezet is en
-  of Jelly Leon eerst staat. Embeddings staan uit.
+- `GET /status` (beheerder) geeft `status` (`healthy`, `degraded` of `unknown`) met `reason_code`: eerst
+  `orphan_surge`, dan `rebuild_failed`, dan `provider_order_not_first`. Zonder afgeronde herberekening is de status
+  `unknown` zonder reden (B03-039: de Hub-kaart is nooit groen zonder meting). Per bibliotheek en type staat of de
+  Similar-volgorde gezet is en of Jelly Leon eerst staat. Embeddings staan uit.
 - `POST /rebuild` (beheerder) geeft 202 met een taak. Er loopt er hooguit één (409 `conflict`, reden
-  `rebuild_running`). De onderhoudsronde voert hem pas uit als de batchplanner licht werk toelaat.
+  `rebuild_running`). De onderhoudsronde voert hem pas uit als de batchplanner licht werk toelaat; zolang hij wacht,
+  vraagt de ronde de planner elke minuut opnieuw. Een lopende herberekening rekent op één thread en vraagt de planner
+  vóór elk profiel opnieuw: bij een kijksessie of transcode pauzeert zij en daarna hervat zij op dezelfde plek
+  (B03-039, JLT-19).
 - `POST /admin/provider-order/restore` met `library_id` zet de bewaarde `TypeOptions` van die bibliotheek
   byte-gelijk terug. `POST /admin/uninstall-prepare` doet dat voor alle bibliotheken en geeft ook
   `restored_libraries` en `export_id`.

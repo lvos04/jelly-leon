@@ -61,8 +61,52 @@ public sealed class RecommendationsApiTests : IDisposable
 
         ZetVolgorde("Jelly Leon", "Default");
         status = await _huis.Roep(beheerder, "recommendations.status", beheerder: true);
-        Assert.Equal(("healthy", (string?)null, 0), ((string)status.Json!["status"]!, (string?)status.Json["reason_code"], (int)status.Json["libraries_without_order"]!));
+        // B03-039: zonder afgeronde herberekening nooit groen.
+        Assert.Equal(("unknown", (string?)null, 0), ((string)status.Json!["status"]!, (string?)status.Json["reason_code"], (int)status.Json["libraries_without_order"]!));
         Assert.True((bool)status.Json["provider_order"]![0]!["first"]!);
+        Assert.Empty(SchemaControle.Afwijkingen(OpenApiBouwer.Bouw(), "RecStatus", status.Json!));
+
+        _huis.Module.VraagHerberekening();
+        _huis.H.Dienst<AanbevelingsOnderhoud>().Ronde(magLicht: true);
+        status = await _huis.Roep(beheerder, "recommendations.status", beheerder: true);
+        Assert.Equal(("healthy", (string?)null), ((string)status.Json!["status"]!, (string?)status.Json["reason_code"]));
+    }
+
+    [Fact]
+    public void Herberekening_PauzeertTussenProfielenBijKijksessie_EnHervat()
+    {
+        _huis.Film("A");
+        foreach (var naam in new[] { "een", "twee", "drie" })
+        {
+            _huis.Gebruiker(naam);
+        }
+
+        var onderhoud = _huis.H.Dienst<AanbevelingsOnderhoud>();
+        // De planner zegt bij het tweede profiel nee (kijksessie of transcode) en daarna twee keer nog steeds nee.
+        var antwoorden = new Queue<bool>([true, false, false, false, true, true]);
+        var gevraagd = 0;
+        onderhoud.MagNu = () => { gevraagd++; return antwoorden.Count == 0 || antwoorden.Dequeue(); };
+        onderhoud.PauzeStap = TimeSpan.Zero;
+        try
+        {
+            _huis.Module.VraagHerberekening();
+            onderhoud.Ronde(magLicht: true);
+            Assert.Equal(1, onderhoud.Pauzes);
+            Assert.Equal(6, gevraagd);
+            Assert.Equal("ok", _huis.Module.Meta("rebuild_state"));
+            Assert.Equal("3", _huis.Module.Meta("users_cold"));
+
+            // Tegenproef: de planner blijft ja zeggen, dan pauzeert niets.
+            onderhoud.MagNu = () => true;
+            _huis.Module.VraagHerberekening();
+            onderhoud.Ronde(magLicht: true);
+            Assert.Equal(0, onderhoud.Pauzes);
+        }
+        finally
+        {
+            onderhoud.MagNu = null;
+            onderhoud.PauzeStap = TimeSpan.FromSeconds(2);
+        }
     }
 
     [Fact]
