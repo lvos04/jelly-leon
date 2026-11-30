@@ -235,18 +235,21 @@
   {
    "test": "Jellyfin.Server.Integration.Tests.Controllers.DashboardControllerTests.GetConfigurationPages_True_MainMenuConfigurationPages",
    "melding": "Assert.Empty() Failure: Collection was not empty; Collection: [ConfigurationPageInfo { DisplayName = \"Overname uit Emby\", EnableInMainMenu = True, Name = \"JellyLeonOvername\" }]",
-   "verklaring": "Bewust additief gedrag: Plugin.GetPages zet de pagina 'Overname uit Emby' met EnableInMainMenu in het beheermenu (ADR-0036; witte lijst ADR-0032). De upstream-test verwacht een server zonder enige plugin met menupagina. Er verdwijnt of wijzigt niets van upstream; de lijst bevat alleen de eigen pagina.",
-   "oordeel": "verklaard, geen regressie"
+   "verklaring": "Plugin.GetPages biedt de pagina 'Overname uit Emby' onvoorwaardelijk met EnableInMainMenu aan (overname-assistent ADR-0036, commit a9f357d6c0; EnableInMainMenu op de witte lijst van ADR-0032). De upstream-test verwacht geen menupagina's en faalt daardoor bij elke run. Er verdwijnt of wijzigt niets van upstream; de lijst bevat alleen de eigen pagina. Een besluit dat deze rode test aanvaardt, ontbreekt.",
+   "oordeel": "deterministische fout door bewust additief gedrag; telt als niet gehaald voor 'upstream-tests groen'"
   },
   {
    "test": "Jellyfin.Controller.Tests.LibraryTaskScheduler.LimitedConcurrencyLibrarySchedulerTests.Enqueue_RetiresIdleRunnersAfterEveryOperation",
    "melding": "no runner spawned in round 0",
    "verklaring": "Tijdsgevoelige upstream-schedulertest; Controller.Tests laadt de plugin niet en draaide met --no-build op dezelfde binaries als de baseline. Herhaling op die binaries: los 0 van 30 mislukt, volle Controller.Tests 0 van 10 mislukt.",
-   "oordeel": "verklaard (wisselvallig, plugin niet betrokken), geen regressie"
+   "oordeel": "wisselvallig, plugin niet betrokken"
   }
  ],
  "regressies": 0,
  "openapi_extra_paden_met_plugin": 75,
  "openapi_extra_paden_buiten_media_en_connector": [],
- "opmerking": "Testnamen met tijd- of willekeurige waarden (3 theorie-gevallen) verschillen per run; de aantallen per project zijn gelijk."
+ "opmerking": "Testnamen met tijd- of willekeurige waarden (3 theorie-gevallen) verschillen per run; de aantallen per project zijn gelijk.",
+ "regressies_toelichting": "Afgezien van de Dashboard-fout en de wisselvallige schedulertest geen regressies.",
+ "validatie": "Sim-mislukt",
+ "validatie_reden": "Met de plugin geladen is de suite niet groen (exit 1): de Dashboard-test faalt bij elke run."
 }
