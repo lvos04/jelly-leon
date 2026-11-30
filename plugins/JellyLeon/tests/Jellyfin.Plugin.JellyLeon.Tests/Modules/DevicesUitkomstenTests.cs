@@ -297,6 +297,7 @@ public sealed class DevicesUitkomstenTests : IDisposable
 
         var voorbeeld = await _h.Roep("modules.import.preview", bundel.ToJsonString(), pad: pad);
         Assert.Equal(200, voorbeeld.Status);
+        Assert.Null(voorbeeld.Json!["counts"]!["regels"]); // zonder regels dezelfde tellingen als vóór B03-066 (JLT-68-proef)
         var toegepast = await _h.Roep("modules.import.apply", $$"""{"preview_hash":"{{voorbeeld.Json!["preview_hash"]}}"}""", Sleutel(), pad);
         Assert.Equal(200, toegepast.Status);
         Assert.Equal(1, Getal("SELECT COUNT(*) FROM playback_outcome"));

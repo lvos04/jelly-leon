@@ -206,8 +206,12 @@ internal sealed partial class DevicesModule : ModuleBasis
         var regels = LeesImportRegels(lezer);
         var basis = base.LeesHerstel(lezer);
         var aantallen = (JsonObject)basis.Aantallen.DeepClone();
-        aantallen["regels"] = regels.Count;
-        aantallen["enable_rules_reset_to_proposed"] = regels.Count(r => r.Soort == Verruimend);
+        if (regels.Count > 0)
+        {
+            // Alleen bij regels: een bundel zonder regels houdt dezelfde tellingen als vóór B03-066.
+            aantallen["regels"] = regels.Count;
+            aantallen["enable_rules_reset_to_proposed"] = regels.Count(r => r.Soort == Verruimend);
+        }
         return new Herstelplan(aantallen, () =>
         {
             basis.PasToe();
