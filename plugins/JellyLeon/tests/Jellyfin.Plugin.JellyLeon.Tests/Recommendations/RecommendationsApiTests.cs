@@ -145,6 +145,40 @@ public sealed class RecommendationsApiTests : IDisposable
     }
 
     [Fact]
+    public void Voorladen_NaDeStart_AlleenMetDePlanner_PauzeertTussenGebruikers()
+    {
+        _huis.Film("A");
+        foreach (var naam in new[] { "een", "twee", "drie" })
+        {
+            _huis.Gebruiker(naam);
+        }
+
+        var onderhoud = _huis.H.Dienst<AanbevelingsOnderhoud>();
+        onderhoud.PauzeStap = TimeSpan.Zero;
+        try
+        {
+            // Geen licht werk toegestaan: niets vooraf geladen, de volgende ronde probeert het opnieuw.
+            onderhoud.Ronde(magLicht: false);
+            Assert.False(onderhoud.Voorgeladen);
+
+            // Bij de tweede gebruiker zegt de planner even nee (kijksessie): pauze, daarna verder op dezelfde plek.
+            var antwoorden = new Queue<bool>([true, false, true, true]);
+            onderhoud.MagNu = () => antwoorden.Count == 0 || antwoorden.Dequeue();
+            onderhoud.Ronde(magLicht: true);
+            Assert.True(onderhoud.Voorgeladen);
+            Assert.Equal(1, onderhoud.Pauzes);
+            Assert.Empty(antwoorden);
+            // Voorladen is geen herberekening: de status blijft zonder afgeronde herberekening.
+            Assert.NotEqual("ok", _huis.Module.Meta("rebuild_state"));
+        }
+        finally
+        {
+            onderhoud.MagNu = null;
+            onderhoud.PauzeStap = TimeSpan.FromSeconds(2);
+        }
+    }
+
+    [Fact]
     public async Task Rebuild_ViaDePlanner_HooguitEenTegelijk_MeldtRebuilt()
     {
         _huis.Film("A");

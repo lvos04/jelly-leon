@@ -39,8 +39,11 @@ internal sealed class AanbevelingsOnderhoud(IServiceProvider diensten, Recommend
     /// <summary>Hoe vaak een gepauzeerde herberekening de planner opnieuw vraagt.</summary>
     internal TimeSpan PauzeStap { get; set; } = TimeSpan.FromSeconds(2);
 
-    /// <summary>Aantal pauzes van de laatste herberekening (B03-039, JLT-19).</summary>
+    /// <summary>Aantal pauzes van de laatste herberekening of het laatste voorladen (B03-039, JLT-19).</summary>
     internal int Pauzes { get; private set; }
+
+    /// <summary>B03-039: de opnamen van alle gebruikers zijn na de start (of na het aanzetten) één keer vooraf geladen.</summary>
+    internal bool Voorgeladen { get; private set; }
 
     private CancellationToken _stop = CancellationToken.None;
 
@@ -73,6 +76,10 @@ internal sealed class AanbevelingsOnderhoud(IServiceProvider diensten, Recommend
                 {
                     Herbereken(MagNu ?? opnieuw ?? (() => magLicht));
                 }
+            }
+            else if (magLicht && !Voorgeladen)
+            {
+                Voorladen(MagNu ?? opnieuw ?? (() => magLicht));
             }
 
             if (magLicht && module.WachtendeEvaluatie() is { } run)
@@ -114,12 +121,33 @@ internal sealed class AanbevelingsOnderhoud(IServiceProvider diensten, Recommend
             }
 
             module.HerberekeningKlaar(Bron.Index().Count, warm, koud, tijd.ElapsedMilliseconds, klok.GetUtcNow());
+            Voorgeladen = true;
         }
         catch (Exception fout) when (fout is not OperationCanceledException)
         {
             log.LogWarning("Herberekening van de aanbevelingen mislukt ({Soort}).", fout.GetType().Name);
             module.HerberekeningMislukt();
         }
+    }
+
+    /// <summary>
+    /// B03-039: vult na de start de bewaarde opname per gebruiker, zodat het eerste verzoek niet de hele bibliotheek
+    /// leest. Licht werk met dezelfde pauzeregel als de herberekening; leest geen media, alleen de bibliotheekindex.
+    /// </summary>
+    private void Voorladen(Func<bool> mag)
+    {
+        var tijd = System.Diagnostics.Stopwatch.StartNew();
+        Pauzes = 0;
+        var aantal = 0;
+        foreach (var gebruiker in Profielen.Alle())
+        {
+            WachtOpPlanner(mag);
+            Bron.Opname(gebruiker, _stop);
+            aantal++;
+        }
+
+        Voorgeladen = true;
+        log.LogInformation("Aanbevelingen voorgeladen: {Aantal} gebruikers in {Ms} ms.", aantal, tijd.ElapsedMilliseconds);
     }
 
     /// <summary>
@@ -201,8 +229,9 @@ internal sealed class AanbevelingsOnderhoud(IServiceProvider diensten, Recommend
                 }
 
                 using var uur = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
-                // Een wachtende herberekening vraagt de planner elke minuut opnieuw, niet pas over een uur.
-                uur.CancelAfter(module.Meta("rebuild_state") == "queued" ? TimeSpan.FromMinutes(1) : TimeSpan.FromHours(1));
+                // Een wachtende herberekening of voorlading vraagt de planner elke minuut opnieuw, niet pas over een uur.
+                var wacht = module.Meta("rebuild_state") == "queued" || (!Voorgeladen && schakelaars.IsAan(RecommendationsModule.ModuleSlug));
+                uur.CancelAfter(wacht ? TimeSpan.FromMinutes(1) : TimeSpan.FromHours(1));
                 try
                 {
                     await _wakker.Reader.ReadAsync(uur.Token).ConfigureAwait(false);

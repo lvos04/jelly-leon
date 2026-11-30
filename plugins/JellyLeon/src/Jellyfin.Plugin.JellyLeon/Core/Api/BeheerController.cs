@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using Jellyfin.Plugin.JellyLeon.Modules.Recommendations;
 using Jellyfin.Plugin.JellyLeon.Modules.Segments;
 using Microsoft.Extensions.DependencyInjection;
 using System.Text.Json.Nodes;
@@ -178,6 +179,11 @@ public sealed class BeheerController : ControllerBase
             if (slug == SegmentsModule.ModuleSlug)
             {
                 _diensten.GetRequiredService<SegmentDienst>().PlanControle();
+            }
+            else if (slug == RecommendationsModule.ModuleSlug && aan == true)
+            {
+                // B03-039: aanzetten wekt het onderhoud, dat de opnamen vooraf laadt als de planner licht werk toelaat.
+                _diensten.GetService<AanbevelingsOnderhoud>()?.Wek();
             }
         }
         return JlResult.Ok(ModulesJson(), Schakelaars.Etag);

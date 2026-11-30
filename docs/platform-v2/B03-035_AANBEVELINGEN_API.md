@@ -50,6 +50,10 @@ gezondheid en de events van F2.5.4 en F2.5.5. De OpenAPI staat in `docs/openapi/
   verwijderd, bijgewerkt), een beleidswijziging van een gebruiker of andere animeinstellingen maakt alle opnamen
   ongeldig; een kijkwijziging leest alleen het kijkprofiel van die gebruiker opnieuw. Gebruikers met precies hetzelfde
   zicht delen één kopie. Eigen feedback en huishoudsignalen worden per verzoek gelezen (B03-039).
+- Na de start, en na het aanzetten van de module, laadt de onderhoudsronde die opnamen vooraf voor alle gebruikers.
+  Dat is licht werk met dezelfde plannerregels als de herberekening: pas na de rusttijd van 10 minuten na een
+  herstart, met een pauze bij een kijksessie of transcode, en zonder media te lezen. Een verzoek dat eerder komt,
+  leest zelf (B03-039).
 - `POST /admin/provider-order/restore` met `library_id` zet de bewaarde `TypeOptions` van die bibliotheek
   byte-gelijk terug. `POST /admin/uninstall-prepare` doet dat voor alle bibliotheken en geeft ook
   `restored_libraries` en `export_id`.

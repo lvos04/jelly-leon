@@ -109,6 +109,8 @@ def beoordeel(runs: list[dict[str, Any]], grenzen: dict[str, float] = GRENZEN, m
         "media_leesacties": sum(r["media_leesacties"] for r in jl),
     }
     waarden["similar_factor"] = round(waarden["similar_p95_ms"] / max(waarden["similar_stock_p95_ms"], 0.001), 3)
+    if all("home_tijdens_voorladen_ms" in r for r in jl):
+        waarden["info_home_tijdens_voorladen_p95_ms"] = p95([v for r in jl for v in r["home_tijdens_voorladen_ms"]])
     if all("home_na_herberekening_ms" in r for r in jl):
         waarden["info_home_na_herberekening_p95_ms"] = p95([v for r in jl for v in r["home_na_herberekening_ms"]])
     oordeel = {k: waarden[k] <= g for k, g in grenzen.items()}
@@ -295,6 +297,23 @@ def wacht_op_model(beheer: Sessie, wacht: float = REBUILD_WACHT_S) -> dict[str, 
     raise ValueError("de herberekening voltooide niet binnen de wachttijd")
 
 
+def voorgeladen(server: Server) -> bool:
+    logboek = docker("logs", server.container_id, timeout=60)
+    return "Aanbevelingen voorgeladen" in logboek.stdout + logboek.stderr
+
+
+def wacht_op_voorladen(server: Server, wacht: float = 900.0) -> float:
+    """Seconden tot de logregel van het voorladen er staat (gemeten vanaf dit moment).
+
+    Na een herstart laat de planner pas na HervatNaMinuten (10) rust licht werk toe; daarom ruim 15 minuten."""
+    begin = time.monotonic()
+    while not voorgeladen(server):
+        if time.monotonic() - begin > wacht:
+            raise ValueError("het voorladen voltooide niet binnen de wachttijd")
+        time.sleep(0.5)
+    return round(time.monotonic() - begin, 1)
+
+
 def meet_run(systeem: str, server: Server, wachtwoord: str, items: list[str], teller: MediaTeller) -> dict[str, Any]:
     beheer = Sessie(server, BEHEER, wachtwoord, "JLT-19", "jlt19-beheer")
     kijkers = sessies(server, wachtwoord)
@@ -305,7 +324,12 @@ def meet_run(systeem: str, server: Server, wachtwoord: str, items: list[str], te
     uit["geheugen_voor"] = geheugen_mib(server)
     teller.lees()
     if systeem == "jellyleon":
-        uit["home_koud_ms"] = [ms(lambda s=s: home(s)) for s in kijkers]
+        # Het aanzetten wekt het voorladen. Het eerste verzoek valt daarbinnen en staat apart in het rapport;
+        # koud blijft het eerste verzoek per gebruiker na de start, voor de overige gebruikers na het voorladen.
+        uit["home_tijdens_voorladen_ms"] = [ms(lambda: home(kijkers[0]))]
+        uit["voorladen_klaar_bij_verzoek"] = voorgeladen(server)
+        uit["voorladen_s"] = wacht_op_voorladen(server)
+        uit["home_koud_ms"] = [ms(lambda s=s: home(s)) for s in kijkers[1:]]
         uit["home_warm_ms"] = [ms(lambda s=s: home(s)) for s in kijkers for _ in range(WARM_N)]
     uit["similar_ms"] = similar_reeks(kijkers, items)
     na = geheugen_mib(server)
@@ -345,6 +369,22 @@ def blijft_wachten(beheer: Sessie, reden: str, duur: float = 30.0) -> dict[str, 
             "reden_gezien": [r for _, r, _ in waarnemingen], "laatste_planner": stand}
 
 
+def meld_transcode(kijker: Sessie, stroom: Stroom, wacht: float = 60.0) -> None:
+    """Voortgang met PlayMethod Transcode zodra de transcodejob bestaat, zoals een echte speler.
+
+    Jellyfin zet Transcode in PlaybackStart om naar DirectPlay als de job nog niet bestaat (ValidatePlayMethod in
+    PlaystateController); de automatische voortgang van de sessie (elke seconde, met DirectPlay) wist daarna telkens
+    de TranscodingInfo, waardoor de planner de software-transcode maar af en toe zag."""
+    einde = time.monotonic() + wacht
+    while stroom.speler.geleverd <= 0 and stroom.is_alive() and time.monotonic() < einde:
+        time.sleep(0.2)
+    stroom.voortgang()
+
+
+def sessie_methode(beheer: Sessie, toestel: str) -> list[str | None]:
+    return [s.get("PlayState", {}).get("PlayMethod") for s in beheer.http.doe("GET", "/Sessions") if s.get("DeviceId") == toestel]
+
+
 def pauzeproef(server: Server, wachtwoord: str, ids: dict[str, str]) -> dict[str, Any]:
     beheer = Sessie(server, BEHEER, wachtwoord, "JLT-19", "jlt19-beheer")
     schakel(beheer, True)
@@ -361,6 +401,8 @@ def pauzeproef(server: Server, wachtwoord: str, ids: dict[str, str]) -> dict[str
         stroom.bereid()
         stroom.start()
         try:
+            if soort == "transcode":
+                meld_transcode(kijker, stroom)
             # Het waarnemen begint pas als de planner de sessie ziet: ffmpeg start een paar seconden na het afspelen.
             begin = time.monotonic()
             while reden not in planner(beheer)["redenen"] and time.monotonic() - begin < 60:
@@ -369,6 +411,7 @@ def pauzeproef(server: Server, wachtwoord: str, ids: dict[str, str]) -> dict[str
             uit[soort] = blijft_wachten(beheer, reden)
             uit[soort]["reden_zichtbaar_na_s"] = wacht_s
             uit[soort]["play_method"] = stroom.basis["PlayMethod"]
+            uit[soort]["sessie_play_method"] = sessie_methode(beheer, f"jlt19-{soort}")
             uit[soort]["streamfout"] = stroom.fout
         finally:
             stop.set()

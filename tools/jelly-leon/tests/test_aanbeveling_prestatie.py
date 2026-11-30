@@ -51,6 +51,13 @@ def test_fout_in_een_run_telt_als_ongeldig_paar():
     assert uit["uitkomst"] == "NIET GEMETEN" and uit["ongeldig"][0]["reden"] == "ValueError: x"
 
 
+def test_verzoek_tijdens_voorladen_staat_apart_en_telt_niet_als_koud():
+    uit = meting.beoordeel(drie_paren(home_tijdens_voorladen_ms=[900.0]))
+    assert uit["waarden"]["info_home_tijdens_voorladen_p95_ms"] == 900.0
+    assert uit["waarden"]["home_koud_p95_ms"] == 100.0 and uit["uitkomst"] == "Sim-geslaagd"
+    assert "info_home_tijdens_voorladen_p95_ms" not in meting.GRENZEN
+
+
 @pytest.mark.parametrize("veld,waarde,sleutel", [
     ("home_koud_ms", [300.0] * 10, "home_koud_p95_ms"), ("home_warm_ms", [60.0] * 50, "home_warm_p95_ms"),
     ("similar_ms", [16.0] * 20, "similar_factor"), ("pss_na_mib", 650.0, "extra_pss_mib"),
