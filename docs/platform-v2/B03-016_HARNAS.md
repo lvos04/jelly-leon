@@ -180,8 +180,12 @@ testgebruiker Nederlandse ondertitels. De ondertitelinstelling wordt na de metin
 | K7 | Gevraagde HLS-streams met ondertitelmethode Encode tellen als inbranding. Het gekozen spoor en het oorspronkelijke externe ondertitelprofiel bepalen of de inbranding onnodig was. |
 | K8 en K9 | De vergelijking met gelijke `encoding.xml` hoort bij JLT-46. Routering en uitval vereisen de opstelling van JLT-44/45. |
 
-Het geluidsoordeel **audio niet stil** blijft **niet gemeten** tot S-G2-35. Aantallen gedecodeerde bytes en de
-aanwezigheid van een audiospoor zeggen niets over de amplitude. Per run staan de éénminuutslast, CPU-gegevens en
+Het geluidsoordeel **audio niet stil** komt sinds S-G2-35 uit een AnalyserNode op de speler van jellyfin-web,
+gekoppeld vóór `play()`. Alleen monsters met voortgang van `currentTime` tellen. Een piek boven −60 dBFS na minstens
+1 s voortgang heet niet stil, anders stil. Een stille start met audiospoor is een onterechte Direct Play. Zonder
+audiospoor is het oordeel leeg. In WebKit en bij een AnalyserNode die niet loopt is het oordeel `niet gemeten`; dat keurt
+niet af. WebKit krijgt geen AnalyserNode, omdat het afspelen daar met de koppeling stokt
+([ADR-0039, S-G2-35](../adr/ADR-0039-f5-s2-spike-actionfilter-en-drm-fdinfo.md)). Per run staan de éénminuutslast, CPU-gegevens en
 eventuele afgewezen pogingen in het JSON-rapport. De herhaalcontrole vergelijkt de beslissing en de tijden van
 hetzelfde item en startnummer met de eerste geldige run. De tijdmarge is ±10%. De eerste stock-standaardrun vergelijkt
 alle 25 individuele A5-beslissingen met analyse 5, ook als twee verschillen elkaar in het totaal opheffen.

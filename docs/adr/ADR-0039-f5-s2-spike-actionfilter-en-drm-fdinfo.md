@@ -88,3 +88,41 @@ uitzonderingen achter `JL_SPIKE_F5S2` 0 fouten en 0 waarschuwingen.
 - *Core-patch in `MediaInfoController`:* niet nodig; vergroot de patchlast (ADR-0002).
 - *Het filter meteen in de gewone bouw:* afgewezen; ADR-0032 verbiedt globale filters zonder eigen ADR.
 - *Videogeheugen via `intel_gpu_top` of debugfs:* vraagt root of `CAP_PERFMON`; fdinfo niet.
+
+## Aanvulling S-G2-35 — F5-S2 (c) `dynamic-range` via CDP en (f) stilte-orakel met AnalyserNode
+
+- **Status:** Aanvaard (2026-11-30). Werkpakketten B03-060 (orakel "audio niet stil") en B03-065 (spike (c)).
+- **Bewijs:** `python -m b03h spike-f5s2` (`tools/b03-harnas/b03h/spike_f5s2.py`), `tools/b03-harnas/tests/test_spike_f5s2.py`
+  en `docs/platform-v2/test-evidence/f5-s2-spike-c-f.json` (11/11 uitspraken, twee gelijke runs). Sim-getest op stock
+  `jellyfin/jellyfin:12.4` (vaste digest) met Playwright 1.63: Chromium 153, Firefox 155 en WebKit 26.6.
+
+### Meting
+
+| Spike | Waarneming |
+|---|---|
+| (f) Chromium, Firefox | Met geluid (sinus): niet stil, piek −16,3 dBFS. Stil AAC-spoor: stil, piek 0. Zonder audiospoor: leeg oordeel. Alle drie Direct Play met een geslaagd beeldorakel. |
+| (f) WebKit | Met een MediaElementSource stokt elk item met audio bij `currentTime` ≈ 0, ook als de koppeling vóór `play()` komt. Zonder koppeling stokt alleen het eerste item met audio (ook zonder deze stap). |
+| (c) CDP | `Emulation.setEmulatedMedia` met `dynamic-range: high` wordt aanvaard, maar `matchMedia('(dynamic-range: high)')` blijft onwaar. `color-gamut: p3` werkt wel. `video-dynamic-range` kent Chromium 153 niet als media-query. |
+| (c) webclient | jellyfin-web 12.4 vraagt alleen breedte, `pointer`, `prefers-color-scheme` en `all` op, geen `dynamic-range`. Het profiel staat HDR10, HDR10+ en HLG toe voor HEVC, VP9 en AV1 (`supportsHdr10`: desktop-Chrome). Bij `dynamic-range: standard` kiest de client Direct Play voor AV1-HDR10. HEVC-HDR10 wordt getranscodeerd met reden `VideoCodecNotSupported`. |
+
+De oude harnasknop op de startpagina startte direct na het inloggen soms een ander item. Het eerste item kreeg dan geen
+besluit. De afspeelknop komt nu alleen van de actieve detailpagina (`.itemDetailPage:not(.hide)`).
+
+### Besluit
+
+1. **(f) gelukt voor Chromium en Firefox.** Het afspeelorakel van B03-060 eist "audio niet stil". Een start met
+   audiospoor en een piek van hoogstens −60 dBFS na minstens 1 s voortgang telt als onterechte Direct Play.
+2. **(f) WebKit: niet gemeten.** WebKit krijgt geen AnalyserNode, omdat de koppeling het afspelen laat stokken.
+   Het oordeel `niet gemeten` keurt niet af en blijft in het rapport zichtbaar. Een andere browserbuild is niet nodig.
+3. **(c) mislukt als emulatie, met een duidelijke uitkomst.** CDP kan `dynamic-range` in Chromium 153 niet nabootsen.
+   Voor de huidige webclient doet dat er niet toe, omdat jellyfin-web 12.4 de feature niet uitleest. De HDR-keuze volgt
+   uit de UA-heuristiek. Bij een SDR-scherm (`standard`) speelt AV1-HDR10 toch direct af: B2 uit F5 is daarmee gemeten.
+4. Een eigen probe in Jelly Leon-web (B03-065) kan `dynamic-range` niet met deze CDP-emulatie toetsen. Toets die probe
+   met een nep-`matchMedia` in een unit-test of met een init-script in de browser. CDP is daarvoor niet geschikt.
+
+### Grenzen
+
+- Geen echt HDR-scherm of echte tv: NIET GEVALIDEERD (hardware): echte tv's en HDR-schermen.
+- Alleen headless Linux met een PipeWire-uitvoer. Op een runner zonder geluidsapparaat decodeert Chromium soms geen audio.
+  Het oordeel is dan `niet gemeten`, omdat er geen voortgang met lopende AudioContext is, of stil.
+- Een stil kanaal naast een hoorbaar kanaal telt als niet stil. Het orakel meet de piek van de mix, niet elk kanaal.

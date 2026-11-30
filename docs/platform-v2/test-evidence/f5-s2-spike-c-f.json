@@ -1,0 +1,503 @@
+{
+ "schema": "b03-065/spike-f5s2-c-f/1",
+ "begin": "2026-11-30T06:52:36Z",
+ "stock_image": "docker.io/jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771",
+ "loadavg": [
+  9.0,
+  6.77,
+  5.93
+ ],
+ "stilte_drempel_dbfs": -60,
+ "min_voortgang_s": 1,
+ "serverversie": "12.4.0",
+ "stilte": {
+  "chromium": {
+   "versie": "153.0.8010.12",
+   "geluid": {
+    "audio_niet_stil": true,
+    "audio_piek_dbfs": -16.3,
+    "audio": {
+     "piek": 0.15277808904647827,
+     "monsters": 21,
+     "staat": "running",
+     "fout": null,
+     "vervangen": 0
+    },
+    "heeft_audio": true,
+    "audio_gedecodeerd": true,
+    "orakel_ok": true,
+    "besluit": "DirectPlay",
+    "fout": null,
+    "besluit_gemeten": true,
+    "hls": false,
+    "statisch": true,
+    "eerste_frame_ms": 479,
+    "laatste": {
+     "ct": 2.058667,
+     "w": 1280,
+     "rs": 4,
+     "err": null,
+     "p": false,
+     "ab": 35732,
+     "ma": null,
+     "t": 2533.5999999046326,
+     "fout": false
+    }
+   },
+   "stil": {
+    "audio_niet_stil": false,
+    "audio_piek_dbfs": null,
+    "audio": {
+     "piek": 0,
+     "monsters": 21,
+     "staat": "running",
+     "fout": null,
+     "vervangen": 0
+    },
+    "heeft_audio": true,
+    "audio_gedecodeerd": true,
+    "orakel_ok": true,
+    "besluit": "DirectPlay",
+    "fout": null,
+    "besluit_gemeten": true,
+    "hls": false,
+    "statisch": true,
+    "eerste_frame_ms": 399,
+    "laatste": {
+     "ct": 2.024319,
+     "w": 1280,
+     "rs": 4,
+     "err": null,
+     "p": false,
+     "ab": 659,
+     "ma": null,
+     "t": 2425.4000000953674,
+     "fout": false
+    }
+   },
+   "zonder-audio": {
+    "audio_niet_stil": null,
+    "audio_piek_dbfs": null,
+    "audio": {
+     "piek": 0,
+     "monsters": 21,
+     "staat": "running",
+     "fout": null,
+     "vervangen": 0
+    },
+    "heeft_audio": false,
+    "audio_gedecodeerd": null,
+    "orakel_ok": true,
+    "besluit": "DirectPlay",
+    "fout": null,
+    "besluit_gemeten": true,
+    "hls": false,
+    "statisch": true,
+    "eerste_frame_ms": 398,
+    "laatste": {
+     "ct": 2.039949,
+     "w": 1280,
+     "rs": 4,
+     "err": null,
+     "p": false,
+     "ab": 0,
+     "ma": null,
+     "t": 2437.7000002861023,
+     "fout": false
+    }
+   }
+  },
+  "firefox": {
+   "versie": "155.0",
+   "geluid": {
+    "audio_niet_stil": true,
+    "audio_piek_dbfs": -17.9,
+    "audio": {
+     "piek": 0.12738443911075592,
+     "monsters": 20,
+     "staat": "running",
+     "fout": null,
+     "vervangen": 0
+    },
+    "heeft_audio": true,
+    "audio_gedecodeerd": true,
+    "orakel_ok": true,
+    "besluit": "DirectPlay",
+    "fout": null,
+    "besluit_gemeten": true,
+    "hls": false,
+    "statisch": true,
+    "eerste_frame_ms": 386,
+    "laatste": {
+     "ct": 2.037333,
+     "w": 1280,
+     "rs": 4,
+     "err": null,
+     "p": false,
+     "ab": null,
+     "ma": true,
+     "t": 2483,
+     "fout": false
+    }
+   },
+   "stil": {
+    "audio_niet_stil": false,
+    "audio_piek_dbfs": null,
+    "audio": {
+     "piek": 0,
+     "monsters": 21,
+     "staat": "running",
+     "fout": null,
+     "vervangen": 0
+    },
+    "heeft_audio": true,
+    "audio_gedecodeerd": true,
+    "orakel_ok": true,
+    "besluit": "DirectPlay",
+    "fout": null,
+    "besluit_gemeten": true,
+    "hls": false,
+    "statisch": true,
+    "eerste_frame_ms": 452,
+    "laatste": {
+     "ct": 2.090666,
+     "w": 1280,
+     "rs": 4,
+     "err": null,
+     "p": false,
+     "ab": null,
+     "ma": true,
+     "t": 2613,
+     "fout": false
+    }
+   },
+   "zonder-audio": {
+    "audio_niet_stil": null,
+    "audio_piek_dbfs": null,
+    "audio": {
+     "piek": 0,
+     "monsters": 20,
+     "staat": "running",
+     "fout": null,
+     "vervangen": 0
+    },
+    "heeft_audio": false,
+    "audio_gedecodeerd": null,
+    "orakel_ok": true,
+    "besluit": "DirectPlay",
+    "fout": null,
+    "besluit_gemeten": true,
+    "hls": false,
+    "statisch": true,
+    "eerste_frame_ms": 403,
+    "laatste": {
+     "ct": 2.08,
+     "w": 1280,
+     "rs": 4,
+     "err": null,
+     "p": false,
+     "ab": null,
+     "ma": false,
+     "t": 2560,
+     "fout": false
+    }
+   }
+  },
+  "webkit": {
+   "versie": "26.6",
+   "geluid": {
+    "audio_niet_stil": "niet gemeten",
+    "audio_piek_dbfs": null,
+    "audio": null,
+    "heeft_audio": true,
+    "audio_gedecodeerd": null,
+    "orakel_ok": true,
+    "besluit": "DirectPlay",
+    "fout": null,
+    "besluit_gemeten": true,
+    "hls": false,
+    "statisch": true,
+    "eerste_frame_ms": 676,
+    "laatste": {
+     "ct": 2.029824,
+     "w": 1280,
+     "rs": 4,
+     "err": null,
+     "p": false,
+     "ab": null,
+     "ma": null,
+     "t": 2738,
+     "fout": false
+    }
+   },
+   "stil": {
+    "audio_niet_stil": "niet gemeten",
+    "audio_piek_dbfs": null,
+    "audio": null,
+    "heeft_audio": true,
+    "audio_gedecodeerd": null,
+    "orakel_ok": true,
+    "besluit": "DirectPlay",
+    "fout": null,
+    "besluit_gemeten": true,
+    "hls": false,
+    "statisch": true,
+    "eerste_frame_ms": 624,
+    "laatste": {
+     "ct": 2.056424,
+     "w": 1280,
+     "rs": 4,
+     "err": null,
+     "p": false,
+     "ab": null,
+     "ma": null,
+     "t": 2711,
+     "fout": false
+    }
+   },
+   "zonder-audio": {
+    "audio_niet_stil": null,
+    "audio_piek_dbfs": null,
+    "audio": null,
+    "heeft_audio": false,
+    "audio_gedecodeerd": null,
+    "orakel_ok": true,
+    "besluit": "DirectPlay",
+    "fout": null,
+    "besluit_gemeten": true,
+    "hls": false,
+    "statisch": true,
+    "eerste_frame_ms": 649,
+    "laatste": {
+     "ct": 2.04578116,
+     "w": 1280,
+     "rs": 4,
+     "err": null,
+     "p": false,
+     "ab": null,
+     "ma": null,
+     "t": 2704,
+     "fout": false
+    }
+   }
+  }
+ },
+ "hdr": {
+  "zonder-emulatie": {
+   "versie": "153.0.8010.12",
+   "media_dynamic_range": {
+    "dynamic-range": "standard",
+    "video-dynamic-range": null
+   },
+   "hdr_profiel": {
+    "Video/h264": [
+     "SDR"
+    ],
+    "Video/hevc": [
+     "HDR10",
+     "HDR10Plus",
+     "HLG",
+     "SDR"
+    ],
+    "Video/vp9": [
+     "HDR10",
+     "HDR10Plus",
+     "HLG",
+     "SDR"
+    ],
+    "Video/av1": [
+     "HDR10",
+     "HDR10Plus",
+     "HLG",
+     "SDR"
+    ]
+   },
+   "besluiten": {
+    "Test_Jellyfin_1080p_AV1_HDR10_10M": "DirectPlay",
+    "Test_Jellyfin_1080p_HEVC_HDR10_10M": "Transcode"
+   },
+   "media_queries": [
+    "(min-width:1200px)",
+    "(min-width:1536px)",
+    "(min-width:900px)",
+    "(pointer: fine)",
+    "(prefers-color-scheme: dark)",
+    "all"
+   ],
+   "redenen": {
+    "Test_Jellyfin_1080p_AV1_HDR10_10M": "",
+    "Test_Jellyfin_1080p_HEVC_HDR10_10M": "VideoCodecNotSupported"
+   }
+  },
+  "standard": {
+   "versie": "153.0.8010.12",
+   "media_dynamic_range": {
+    "dynamic-range": "standard",
+    "video-dynamic-range": null
+   },
+   "hdr_profiel": {
+    "Video/h264": [
+     "SDR"
+    ],
+    "Video/hevc": [
+     "HDR10",
+     "HDR10Plus",
+     "HLG",
+     "SDR"
+    ],
+    "Video/vp9": [
+     "HDR10",
+     "HDR10Plus",
+     "HLG",
+     "SDR"
+    ],
+    "Video/av1": [
+     "HDR10",
+     "HDR10Plus",
+     "HLG",
+     "SDR"
+    ]
+   },
+   "besluiten": {
+    "Test_Jellyfin_1080p_AV1_HDR10_10M": "DirectPlay",
+    "Test_Jellyfin_1080p_HEVC_HDR10_10M": "Transcode"
+   },
+   "media_queries": [
+    "(min-width:1200px)",
+    "(min-width:1536px)",
+    "(min-width:900px)",
+    "(pointer: fine)",
+    "(prefers-color-scheme: dark)",
+    "all"
+   ],
+   "redenen": {
+    "Test_Jellyfin_1080p_AV1_HDR10_10M": "",
+    "Test_Jellyfin_1080p_HEVC_HDR10_10M": "VideoCodecNotSupported"
+   }
+  },
+  "high": {
+   "versie": "153.0.8010.12",
+   "media_dynamic_range": {
+    "dynamic-range": "standard",
+    "video-dynamic-range": null
+   },
+   "hdr_profiel": {
+    "Video/h264": [
+     "SDR"
+    ],
+    "Video/hevc": [
+     "HDR10",
+     "HDR10Plus",
+     "HLG",
+     "SDR"
+    ],
+    "Video/vp9": [
+     "HDR10",
+     "HDR10Plus",
+     "HLG",
+     "SDR"
+    ],
+    "Video/av1": [
+     "HDR10",
+     "HDR10Plus",
+     "HLG",
+     "SDR"
+    ]
+   },
+   "besluiten": {
+    "Test_Jellyfin_1080p_AV1_HDR10_10M": "DirectPlay",
+    "Test_Jellyfin_1080p_HEVC_HDR10_10M": "Transcode"
+   },
+   "media_queries": [
+    "(min-width:1200px)",
+    "(min-width:1536px)",
+    "(min-width:900px)",
+    "(pointer: fine)",
+    "(prefers-color-scheme: dark)",
+    "all"
+   ],
+   "redenen": {
+    "Test_Jellyfin_1080p_AV1_HDR10_10M": "",
+    "Test_Jellyfin_1080p_HEVC_HDR10_10M": "VideoCodecNotSupported"
+   }
+  }
+ },
+ "uitspraken": [
+  {
+   "spike": "f",
+   "uitspraak": "chromium: geluid geeft audio_niet_stil=True",
+   "gemeten": true,
+   "ok": true
+  },
+  {
+   "spike": "f",
+   "uitspraak": "chromium: stil geeft audio_niet_stil=False",
+   "gemeten": false,
+   "ok": true
+  },
+  {
+   "spike": "f",
+   "uitspraak": "chromium: zonder-audio geeft audio_niet_stil=None",
+   "gemeten": null,
+   "ok": true
+  },
+  {
+   "spike": "f",
+   "uitspraak": "firefox: geluid geeft audio_niet_stil=True",
+   "gemeten": true,
+   "ok": true
+  },
+  {
+   "spike": "f",
+   "uitspraak": "firefox: stil geeft audio_niet_stil=False",
+   "gemeten": false,
+   "ok": true
+  },
+  {
+   "spike": "f",
+   "uitspraak": "firefox: zonder-audio geeft audio_niet_stil=None",
+   "gemeten": null,
+   "ok": true
+  },
+  {
+   "spike": "f",
+   "uitspraak": "webkit: geluid geeft audio_niet_stil=niet gemeten",
+   "gemeten": "niet gemeten",
+   "ok": true
+  },
+  {
+   "spike": "f",
+   "uitspraak": "webkit: stil geeft audio_niet_stil=niet gemeten",
+   "gemeten": "niet gemeten",
+   "ok": true
+  },
+  {
+   "spike": "f",
+   "uitspraak": "webkit: zonder-audio geeft audio_niet_stil=None",
+   "gemeten": null,
+   "ok": true
+  },
+  {
+   "spike": "c",
+   "uitspraak": "de media-queries van de webclient zijn per stand vastgelegd",
+   "gemeten": true,
+   "ok": true
+  },
+  {
+   "spike": "c",
+   "uitspraak": "bij standard kiest de client niet het HDR-pad, of het rapport zegt dat de client dynamic-range niet uitleest",
+   "gemeten": "client leest dynamic-range niet uit",
+   "ok": true
+  }
+ ],
+ "conclusie_c": "client leest dynamic-range niet uit",
+ "cdp_emulatie_dynamic_range_werkt": false,
+ "client_vraagt_dynamic_range": false,
+ "hdr_directplay_bij_standard": [
+  "Test_Jellyfin_1080p_AV1_HDR10_10M"
+ ],
+ "geslaagd": 11,
+ "totaal": 11,
+ "status": "Sim-getest",
+ "eind": "2026-11-30T06:54:30Z"
+}
