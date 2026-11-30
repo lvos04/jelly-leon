@@ -21,20 +21,26 @@ with open(bron, "rb") as f:
 ss = float(args[args.index("-ss") + 1])
 tot = ss + float(args[args.index("-t") + 1]) if "-t" in args else gedrag["duur"]
 tot = min(tot, gedrag["duur"])
-B, H = 64, 36
-def beeld(klasse):
+B, H, MB, MH = 64, 36, 256, 144
+def klein(klasse):
     if klasse == "Z":
         return bytes(B * H * 3)
     if klasse == "A":  # wit op zwart, ongeveer 5 procent tekst
         return b"".join(b"\xff\xff\xff" if i % 20 == 0 else b"\x00\x00\x00" for i in range(B * H))
     return b"".join(b"\xff\x00\x00" if i % 2 else b"\x00\xff\x00" for i in range(B * H))
+def masker(klasse):  # T: elf tekstregels van 3 rijen met lege regelafstand; anders leeg
+    rijen = [bytes([255] * 100 + [0] * (MB - 100)) if klasse == "T" and r % 14 < 3 else bytes(MB) for r in range(MH)]
+    return b"".join(bytes(x for v in rij for x in (v, v, v)) for rij in rijen)
+def beeld(klasse):
+    boven = klein("I" if klasse == "T" else klasse)
+    return b"".join(boven[r * B * 3:(r + 1) * B * 3] + bytes((MB - B) * 3) for r in range(H)) + masker(klasse)
 def klasse(t):
     for grens, k in gedrag["stukken"]:
         if t < grens:
             return k
     return "Z"
 if "rawvideo" in args:
-    fps = int(args[args.index("-vf") + 1].split(":")[0].split("=")[1])
+    fps = int(args[args.index("-filter_complex") + 1].split("fps=")[1][0])
     i = 0
     while ss + i / fps < tot:
         os.write(1, beeld(klasse(ss + i / fps)))
@@ -89,6 +95,43 @@ def test_beeldklassen_volgen_de_vaste_grenzen():
     assert len(maten["dhash"]) == 16 and int(maten["dhash"], 16) >= 0
 
 
+def tekstmasker(regels: int, hoogte: int = 3, afstand: int = 14, breed: int = 100, tussen: int = 0) -> bytes:
+    b, h = opdrachten.MASKER_B, opdrachten.MASKER_H
+    regel = bytes([255] * breed + [0] * (b - breed))
+    leeg = bytes([255] * tussen + [0] * (b - tussen))
+    return b"".join(regel if r // afstand < regels and r % afstand < hoogte else leeg for r in range(h))
+
+
+def test_tekst_over_beeld_vraagt_genoeg_smalle_regels_met_lege_regelafstand():
+    klasse, maten = beeldpas.beeldmaten(pixels("I"), tekstmasker(10))
+    assert klasse == "T" and (maten["regels"], maten["regels40"], maten["concentratie"]) == (10, 10, 1.0)
+    # Te weinig regels, te hoge banden (geen tekstregel), geen regelafstand of een egaal gevuld masker: overig beeld.
+    assert beeldpas.beeldmaten(pixels("I"), tekstmasker(9))[0] == "I"
+    assert beeldpas.beeldmaten(pixels("I"), tekstmasker(10, hoogte=8, afstand=14))[0] == "I"
+    assert beeldpas.beeldmaten(pixels("I"), tekstmasker(10, tussen=40))[0] == "I"
+    assert beeldpas.beeldmaten(pixels("I"), bytes([255]) * (opdrachten.MASKER_B * opdrachten.MASKER_H))[0] == "I"
+    # Zwak masker (onder drempel 40) haalt de tweede drempel niet; zwart en kaarttekst houden hun klasse.
+    assert beeldpas.beeldmaten(pixels("I"), bytes(min(v, 30) for v in tekstmasker(10)))[0] == "I"
+    assert beeldpas.beeldmaten(pixels("Z"), tekstmasker(10))[0] == "Z"
+    assert beeldpas.beeldmaten(pixels("A"), tekstmasker(10))[0] == "A"
+    # Mutatiebewijs: met REGELS_MIN = 11 is hetzelfde beeld geen T meer.
+    oud = beeldpas.REGELS_MIN
+    beeldpas.REGELS_MIN = 11
+    try:
+        assert beeldpas.beeldmaten(pixels("I"), tekstmasker(10))[0] == "I"
+    finally:
+        beeldpas.REGELS_MIN = oud
+
+
+def test_blokken_overbruggen_overig_beeld_alleen_kort_tussen_twee_t_beelden():
+    t = [(0, "T"), (0.5, "I"), (1, "I"), (1.5, "I"), (2, "T"), (2.5, "I"), (5, "T"), (5.5, "Z"), (6, "A")]
+    assert beeldpas.blokken(t) == [(0, 2), (5, 6)]
+    # Overig beeld na een kaart (A) of vóór een kaart breekt altijd; T-I-A ook.
+    assert beeldpas.blokken([(0, "A"), (0.5, "I"), (1, "T")]) == [(0, 0), (1, 1)]
+    assert beeldpas.blokken([(0, "T"), (0.5, "I"), (1, "A")]) == [(0, 0), (1, 1)]
+    assert beeldpas.kandidaatvensters([(100, "T"), (200, "I")], 90) == [[90, 115]]
+
+
 def test_blokken_overbruggen_alleen_kort_zwart_tussen_aftitelingbeelden():
     reeks = [(0, "I"), (1, "A"), (2, "Z"), (3, "A"), (4, "I"), (5, "A"), (6, "A"), (20, "A")]
     assert beeldpas.blokken(reeks) == [(1, 3), (5, 6), (20, 20)]
@@ -131,10 +174,21 @@ def test_beeldpas_stapt_van_sleutelbeelden_naar_vensters_en_grenzen_en_cachet(om
     # Stap 4c leest alleen de grensvensters; elke opdracht heeft alleen de bron als pad.
     regels = [json.loads(r) for r in Path(bron + ".nep.args").read_text().splitlines()]
     assert len(regels) == 1 + 1 + 2 and "-skip_frame" in regels[0] and "-skip_frame" not in regels[1]
+    assert all("erosion,erosion,dilation,dilation" in r[r.index("-filter_complex") + 1] for r in regels[:2])
 
     # Tweede keer: uit de cache, 0 bytes media; een ander staartbegin rekent opnieuw.
     assert beeldpas.voer_uit(bewaking.Taken(), {"bron": bron, "van_s": 150}, cache)["gelezen_bytes"] == {"totaal": 0}
     assert beeldpas.voer_uit(bewaking.Taken(), {"bron": bron, "van_s": 160.5}, cache)["uit_cache"] is False
+
+
+def test_beeldpas_vindt_tekst_over_beeld_via_het_masker(omgeving):
+    maak, cache = omgeving
+    bron = maak(stukken=[[200, "I"], [260, "T"], [290, "I"], [DUUR, "Z"]])
+    beeldpas.voer_uit(bewaking.Taken(), {"bron": bron, "van_s": 150}, cache)
+    k = json.loads((cache / f"{bestandspas.sleutel(bron)}.json").read_text())["kenmerken"]
+    assert [t for t, kl in k["sleutelbeelden"] if kl == "T"][:1] == [200.0] and k["vensters"] == [[185.0, 274.0]]
+    assert beeldpas.blokken([(b[0], b[1]) for b in k["beelden"]]) == [(200.0, 259.5)]
+    assert {tuple(b[7:]) for b in k["beelden"] if b[1] == "T"} == {(11, 11, 1.0)}
 
 
 def test_beeldpas_zonder_beeld_of_bij_een_gewijzigd_bestand_schrijft_niets(omgeving, monkeypatch):

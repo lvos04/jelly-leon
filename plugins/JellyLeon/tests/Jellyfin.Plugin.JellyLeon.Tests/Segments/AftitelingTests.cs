@@ -73,6 +73,38 @@ public sealed class AftitelingTests
     }
 
     [Fact]
+    public void TekstOverBeeldMetGemisteRegelsIsEenOutroEnDeSceneErnaHoudtDeMarge()
+    {
+        // Besluit 2026-11-30 (ADR-0022): klasse T; overig beeld tot TekstGat (2,0 s) tussen twee T-beelden hoort bij het blok.
+        var pas = Pas(1185, Duur, [(1200, 'I'), (1210, 'T'), (1211, 'I'), (1230, 'T'), (1231.5, 'I'), (1260, 'T'), (1300, 'I'), (Duur, 'Z')], 1200);
+        var uit = Aftiteling.Detecteer(pas, Duur);
+        Assert.Equal((1200.0, 1257.5), Assert.Single(uit.Outros));
+        Assert.True(Grensregel(uit, (1260, 1300)));
+        Assert.Contains(uit.Beschermd, b => b.Van <= 1260 && b.Tot >= 1300);
+    }
+
+    [Fact]
+    public void OverigBeeldLangerDanHetTekstgatOfNaEenKaartBreektHetBlok()
+    {
+        // 2,5 s overig beeld tussen twee T-stukken: twee blokken, de tussenscène valt in geen Outro.
+        var pas = Pas(1185, Duur, [(1200, 'I'), (1230, 'T'), (1232.5, 'I'), (1260, 'T'), (Duur, 'Z')], 1200);
+        var uit = Aftiteling.Detecteer(pas, Duur);
+        Assert.Equal(2, uit.Outros.Count);
+        Assert.Equal((1200.0, 1227.5), uit.Outros[0]);
+        Assert.True(Grensregel(uit, (1230, 1232.5)));
+
+        // Na een kaart (A) overbrugt overig beeld niets, ook niet kort vóór tekst over beeld.
+        var kaart = Aftiteling.Detecteer(Pas(1185, Duur, [(1200, 'I'), (1230, 'A'), (1231, 'I'), (1260, 'T'), (Duur, 'Z')], 1200, 1231), Duur);
+        Assert.Equal(2, kaart.Outros.Count);
+        Assert.True(Grensregel(kaart, (1230, 1231)));
+
+        // De overbrugging draagt: twee T-stukken van 5 en 7 s met 1 s overig beeld ertussen geven samen één Outro; elk stuk
+        // alleen is korter dan MinOutro.
+        Assert.Single(Aftiteling.Detecteer(Pas(1185, Duur, [(1200, 'I'), (1205, 'T'), (1206, 'I'), (1213, 'T'), (1250, 'I'), (Duur, 'Z')], 1200), Duur).Outros);
+        Assert.Empty(Aftiteling.Detecteer(Pas(1185, Duur, [(1200, 'I'), (1205, 'T'), (1250, 'I'), (Duur, 'Z')], 1200), Duur).Outros);
+    }
+
+    [Fact]
     public void SceneDirectNaDeAftitelingHoudtDeMargeEnZonderMargeFaaltDeGrenstest()
     {
         // Geen scènewissel gevonden: de scène begint ten vroegste direct na het laatste aftitelingbeeld (1259,5 s).
@@ -116,11 +148,13 @@ public sealed class AftitelingTests
     {
         var invoer = Beeldinvoer.Lees(JsonNode.Parse("""
             {"van_s":1122.0,"decode":"cpu","sleutelbeelden":[[1122.0,"I"]],"vensters":[[1185.0,1215.0]],
-             "beelden":[[1185.5,"A",30.1,2.0,0.95,0.03,"00ff00ff00ff00ff"],[1185.0,"I",80.0,40.0,0.2,0.4,"0000000000000000"]],
+             "beelden":[[1185.5,"A",30.1,2.0,0.95,0.03,"00ff00ff00ff00ff"],[1185.0,"I",80.0,40.0,0.2,0.4,"0000000000000000"],
+                        [1186.0,"T",60.0,30.0,0.4,0.2,"0000000000000000",12,11,0.8]],
              "grenzen":[[1182.0,1188.0]],"scenewissels":[[1185.5,15.6]]}
             """)!.AsObject());
         Assert.NotNull(invoer);
-        Assert.Equal([1185.0, 1185.5], invoer.Beelden.Select(b => b.Tijd));
+        Assert.Equal([1185.0, 1185.5, 1186.0], invoer.Beelden.Select(b => b.Tijd));
+        Assert.Equal("IAT", string.Concat(invoer.Beelden.Select(b => b.Klasse)));
         Assert.Equal([1185.5], invoer.Wissels);
         Assert.Equal(1122, Aftiteling.Staart(1320, film: false));
         Assert.Equal(6480, Aftiteling.Staart(7200, film: false));

@@ -92,6 +92,11 @@ def bouw_bestandspas(bron: str, audio: int | None, tekstsporen: list[int]) -> li
 # Beeldpas F6 (S-G2-44, BOUWPLAN F6.3.3 stap 4): kleine rgb24-beelden of scdet-regels naar stdout, nooit een bestand.
 # Alleen de CPU (BG-35: decode op de UHD 770 pas na D08; de A310 nooit), dus geen -hwaccel.
 BEELD_B, BEELD_H = 64, 36
+# Tekstmasker voor tekst over beeld (S-G2-44, besluit 2026-11-30): grijs 256x144 min een opening (2x erosie, 2x dilatatie),
+# dus alleen dunne heldere lijnen (letters) blijven over. Per beeld: rij 0-35 het 64x36-beeld (opgevuld tot 256 breed),
+# rij 36-179 het masker als grijs in rgb24.
+MASKER_B, MASKER_H = 256, 144
+BEELD_BYTES = MASKER_B * (BEELD_H + MASKER_H) * 3
 
 
 def _tijd(waarde: float) -> str:
@@ -101,13 +106,16 @@ def _tijd(waarde: float) -> str:
 
 
 def bouw_beeld(bron: str, van: float, duur: float | None, fps: int, sleutelbeelden: bool) -> list[str]:
-    """Videospoor 0 vanaf `van` (s), `fps` beelden per seconde (start_time 0: beeld i hoort bij van + i/fps), rgb24 op pipe:1."""
+    """Videospoor 0 vanaf `van` (s), `fps` beelden/s (start_time 0: beeld i hoort bij van + i/fps) (beeld en tekstmasker, rgb24) op pipe:1."""
     if not Path(bron).is_absolute() or fps not in (1, 2):
         raise ValueError("opdracht of uitvoer geweigerd")
+    graaf = (f"[0:v:0]fps={fps}:start_time=0,split[k][g];[k]scale={BEELD_B}:{BEELD_H}:flags=area,format=rgb24,pad={MASKER_B}:{BEELD_H}[boven];"
+             f"[g]scale={MASKER_B}:{MASKER_H}:flags=area,format=gray,split[g1][g2];[g2]erosion,erosion,dilation,dilation[open];"
+             "[g1][open]blend=all_mode=subtract,format=rgb24[onder];[boven][onder]vstack")
     opdracht = [str(FFMPEG_MAP / "ffmpeg"), "-nostdin", "-hide_banner", "-nostats", "-loglevel", "error",
                 "-protocol_whitelist", "file,pipe", *(["-skip_frame", "nokey"] if sleutelbeelden else []),
-                "-ss", _tijd(van), *(["-t", _tijd(duur)] if duur is not None else []), "-i", bron, "-map", "0:v:0", "-an", "-sn",
-                "-vf", f"fps={fps}:start_time=0,scale={BEELD_B}:{BEELD_H}:flags=area,format=rgb24", "-f", "rawvideo", "pipe:1"]
+                "-ss", _tijd(van), *(["-t", _tijd(duur)] if duur is not None else []), "-i", bron, "-an", "-sn",
+                "-filter_complex", graaf, "-f", "rawvideo", "pipe:1"]
     return opdracht
 
 

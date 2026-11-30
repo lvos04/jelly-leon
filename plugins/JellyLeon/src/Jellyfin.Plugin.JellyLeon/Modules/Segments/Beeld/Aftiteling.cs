@@ -6,7 +6,10 @@ using System.Text.Json.Nodes;
 
 namespace Jellyfin.Plugin.JellyLeon.Modules.Segments.Beeld;
 
-/// <summary>Eén beeld uit de beeldpas: tijd in seconden en klasse (A = aftiteling, Z = zwart of lege kaart, I = overig).</summary>
+/// <summary>
+/// Eén beeld uit de beeldpas: tijd in seconden en klasse (A = aftiteling op een kaart, T = tekst over beeld, Z = zwart of lege kaart,
+/// I = overig).
+/// </summary>
 internal readonly record struct Beeldmonster(double Tijd, char Klasse);
 
 /// <summary>De kenmerken van de beeldpas van één item (staart vanaf <see cref="Van"/>).</summary>
@@ -25,7 +28,7 @@ internal sealed record Beeldinvoer(double Van, Beeldmonster[] Beelden, (double V
 
             var monsters = beelden.Select(b => new Beeldmonster(b![0]!.GetValue<double>(), b[1]!.GetValue<string>() switch
             {
-                "A" => 'A', "Z" => 'Z', "I" => 'I', _ => throw new FormatException(),
+                "A" => 'A', "T" => 'T', "Z" => 'Z', "I" => 'I', _ => throw new FormatException(),
             })).OrderBy(b => b.Tijd).ToArray();
             return new Beeldinvoer(van, monsters, vensters.Select(v => (v![0]!.GetValue<double>(), v[1]!.GetValue<double>())).ToArray(),
                 wissels.Select(w => w![0]!.GetValue<double>()).Order().ToArray());
@@ -53,6 +56,7 @@ internal static class Aftiteling
     public const double OutroEofGuardSeconds = 1.0;
     public const double BoundaryInwardMarginSeconds = 0.5;
     public const double MinOutro = 10;
+    public const double TekstGat = 2.0;       // overig beeld tussen twee T-beelden, zelfde als de werker (ADR-0022, besluit 2026-11-30)
     private const double Stap = 0.5;          // 2 fps in stap 4b
     private const double ZwartGat = 2.5;      // zwart tussen twee aftitelingbeelden (paginawissel), zelfde als de werker
     private const double EofNabij = 1.5;      // een laatste monster binnen zoveel seconden van het einde telt als "tot het einde gezien"
@@ -69,31 +73,45 @@ internal static class Aftiteling
         var i = 0;
         while (i < b.Length)
         {
-            if (b[i].Klasse != 'A')
+            if (b[i].Klasse is not ('A' or 'T'))
             {
                 i++;
                 continue;
             }
 
-            // Blok: A-beelden, met kort zwart ertussen, zonder gat in de bemonstering.
+            // Blok: aftitelingbeelden (A, T), met kort zwart ertussen, zonder gat in de bemonstering. Overig beeld hoort er alleen bij
+            // tot TekstGat tussen twee T-beelden (tekst over beeld waarin één meting een regel mist); anders breekt het het blok.
             var eerste = i;
             var laatste = i;
+            var overI = false;
             for (var j = i + 1; j < b.Length && Aansluitend(b[j - 1], b[j]); j++)
             {
-                if (b[j].Klasse == 'I')
+                var klasse = b[j].Klasse;
+                if (klasse == 'Z')
                 {
-                    break;
+                    continue;
                 }
 
-                if (b[j].Klasse == 'A')
+                var gat = b[j].Tijd - b[laatste].Tijd;
+                var tekstgat = b[laatste].Klasse == 'T' && gat <= TekstGat;
+                if (klasse == 'I')
                 {
-                    if (b[j].Tijd - b[laatste].Tijd > ZwartGat)
+                    if (!tekstgat)
                     {
                         break;
                     }
 
-                    laatste = j;
+                    overI = true;
+                    continue;
                 }
+
+                if (overI ? !(klasse == 'T' && tekstgat) : gat > ZwartGat)
+                {
+                    break;
+                }
+
+                laatste = j;
+                overI = false;
             }
 
             var start = eerste > 0 && Aansluitend(b[eerste - 1], b[eerste]) && Wissel(invoer, b[eerste - 1].Tijd, b[eerste].Tijd) is double w

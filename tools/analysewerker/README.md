@@ -57,22 +57,23 @@ In de plugin vragen modules de kenmerken op bij `Core/Kenmerken/Bestandskenmerke
 
 `jl_werker.beeldpas` (S-G2-44, B03-073, BOUWPLAN F6.3.3 stap 4 en F6.3.5) is de socket-taak `{"taak":"beeldpas","bron":…,"van_s":…}`: precies die drie velden, `van_s` een getal in [0, 10⁶). De plugin rekent het staartbegin uit (laatste min(15 %, 12 min) van een aflevering, de laatste 15 min van een film). In één taak volgen drie stappen; alleen de staart en kleine vensters worden gedecodeerd:
 
-1. **4a**: de staart vanaf `van_s`, alleen sleutelbeelden (`-skip_frame nokey`), 1 beeld per seconde, 64×36 rgb24 op `pipe:1`;
-2. **4b**: 2 beelden per seconde in elk vak van ±15 s rond een aftitelingbeeld uit 4a (hooguit 16 vakken). Per beeld: luminantie, verzadiging, egaalheid, tekstdeel en een 64-bit dHash. De spec noemt een 32×32-hash; het verschil is gedocumenteerd: dHash 9×8 op het 64×36-beeld;
+1. **4a**: de staart vanaf `van_s`, alleen sleutelbeelden (`-skip_frame nokey`), 1 beeld per seconde, 64×36 rgb24 plus een tekstmasker van 256×144 op `pipe:1`;
+2. **4b**: 2 beelden per seconde in elk vak van ±15 s rond een aftitelingbeeld uit 4a (hooguit 16 vakken). Per beeld: luminantie, verzadiging, egaalheid, tekstdeel, een 64-bit dHash en drie regelmaten van het tekstmasker. De spec noemt een 32×32-hash; het verschil is gedocumenteerd: dHash 9×8 op het 64×36-beeld;
 3. **4c**: scdet op volle fps (drempel 10, echte tijden met `-copyts`, metadata als tekst naar stdout) alleen ±3 s rond elke grens van een aftitelingblok.
 
-Decode gebeurt alleen op de CPU (BG-35: hardware-decode pas op de UHD 770 na D08; geen `-hwaccel`). De beeldklasse per beeld is A, Z of I (vaste grenzen in `beeldpas.py`, vóór elke meting op de ontwikkelset vastgelegd):
+Decode gebeurt alleen op de CPU (BG-35: hardware-decode pas op de UHD 770 na D08; geen `-hwaccel`). De beeldklasse per beeld is A, T, Z of I (vaste grenzen in `beeldpas.py`, vóór elke meting op de ontwikkelset vastgelegd):
 - A: een egale kaart met tekst, dus tekst op zwart of op een egale kaart met lage verzadiging;
+- T (sinds cacheversie 2, [ADR-0022](../../docs/adr/ADR-0022-b03-post-credit-bescherming.md)): tekst over beeld. Het tekstmasker is het grijsbeeld van 256×144 min een opening (2× erosie, 2× dilatatie), zodat alleen dunne heldere lijnen overblijven. Een beeld dat anders I is, wordt T bij minstens 8 smalle tekstregels (hoogstens 6 rijen, met een bijna lege rij erboven en eronder) bij drempel 24, minstens 10 bij drempel 40, en minstens de helft van het masker in die regels;
 - Z: zwart, of een lege kaart;
-- I: overig.
+- I: overig. Een split screen (aftiteling naast beeld) blijft I.
 
 Wat een blok betekent, beslist de plugin (`Modules/Segments/Beeld/Aftiteling.cs`):
-- per aftitelingblok één Outro;
+- per aftitelingblok één Outro; een blok bestaat uit A- en T-beelden met zwart tot 2,5 s ertussen; overig beeld hoort er alleen bij tot 2,0 s tussen twee T-beelden;
 - elk niet-zwart beeld na een Outro, en elk niet bemonsterd stuk na een Outro, is beschermd;
 - de Outro eindigt minstens `PostCreditGuardSeconds` (2,0 s) vóór zulk beeld;
 - staat er tot het einde alleen zwart, dan loopt de Outro tot het einde min `OutroEofGuardSeconds` (1,0 s).
 
-De cache ligt onder `/cache/jelly-leon/beeldpas/<sha256 van het pad>.json`, met dezelfde vingerafdruk en dezelfde rechten als de bestandspas (cacheversie 1). Een treffer voor hetzelfde `van_s` leest 0 bytes van de media. Een ander staartbegin rekent opnieuw. De planner kent hiervoor het jobtype `segments.window_video` (zwaar, afnemer F6). Afwijking van F6.3.5: de taaktypen `segments.tail_keyframes` en `segments.window_video` zijn samen één werkertaak, met één cache-invoer per item en niet per stap.
+De cache ligt onder `/cache/jelly-leon/beeldpas/<sha256 van het pad>.json`, met dezelfde vingerafdruk en dezelfde rechten als de bestandspas (cacheversie 2; een cache van versie 1 telt niet). Een treffer voor hetzelfde `van_s` leest 0 bytes van de media. Een ander staartbegin rekent opnieuw. De planner kent hiervoor het jobtype `segments.window_video` (zwaar, afnemer F6). Afwijking van F6.3.5: de taaktypen `segments.tail_keyframes` en `segments.window_video` zijn samen één werkertaak, met één cache-invoer per item en niet per stap.
 
 De meting `tools/jelly-leon/e2e/bestandspas_meting.py` (opties in `--help`) laat F3, F4 en F6 elk bestand van een corpus opvragen en toetst de gelezen bytes tegen 1,1 × de grootte, met de negatieve proeven en de sha256 van het corpus voor en na. Lokaal achter het stackslot: `flock .lokaal/stack.lock nice -n 10 python3 tools/jelly-leon/e2e/bestandspas_meting.py --image IMAGE --corpus TESTSET --werkmap MAP --rapport RAPPORT`; in CI met `--synthetisch`.
 

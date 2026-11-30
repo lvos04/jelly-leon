@@ -37,7 +37,7 @@ internal sealed class Bestandskenmerken
     public const int Versie = 2; // zelfde als jl_werker.bestandspas.VERSIE
 
     /// <summary>Versie van de beeldpas-cache (<c>jl_werker.beeldpas.VERSIE</c>).</summary>
-    public const int BeeldVersie = 1;
+    public const int BeeldVersie = 2;
 
     /// <summary>Groter dan dit leest de dienst een cachebestand niet (zelfde grens als de werker).</summary>
     public const long MaxBestand = 64L * 1024 * 1024;
