@@ -29,6 +29,7 @@ internal sealed partial class DevicesModule : ModuleBasis
         + "CREATE INDEX playback_sessions_gestart ON playback_sessions(gestart);",
         Migratie2,
         Migratie3,
+        Migratie4,
     ];
 
     private readonly SecretStore _geheimen;
@@ -39,7 +40,7 @@ internal sealed partial class DevicesModule : ModuleBasis
     public DevicesModule(JlPaths paden, SecretStore geheimen, Core.Outbox.Outbox outbox, BudgetBeslisser budget, MediaGuardClient mediaGuard)
         : base(paden, ModuleSlug, StandaardDagen, _migraties, geheimen,
             [new("playback_sessions", "sessie", "gebruiker", "apparaat", "methode", "hardware", "gestart", "gestopt")],
-            RuimVerlopenSessiesOp, zonderExportWissen: ["playback_outcome", "outcome_aggregate", "device_profile"])
+            RuimVerlopenSessiesOp, zonderExportWissen: ["playback_outcome", "outcome_aggregate", "playback_capability", "device_profile"])
     {
         _geheimen = geheimen;
         _outbox = outbox;
@@ -51,7 +52,7 @@ internal sealed partial class DevicesModule : ModuleBasis
 
     public override IReadOnlyList<string> ItemTypes { get; } = ["playback_stats", "device", "gpu_lane"];
 
-    public override IReadOnlyList<string> EventTypes { get; } = ["media.transcode.started", "media.transcode.stopped", "media.gpu_lane.saturated", "media.gpu_lane.configured", "media.playback_attempt.failed"];
+    public override IReadOnlyList<string> EventTypes { get; } = ["media.transcode.started", "media.transcode.stopped", "media.gpu_lane.saturated", "media.gpu_lane.configured", "media.playback_attempt.failed", "media.device_profile.correction_changed"];
 
     public override IReadOnlyList<string> JobTypes { get; } = [];
 
@@ -69,6 +70,9 @@ internal sealed partial class DevicesModule : ModuleBasis
         new(ModuleSlug, "outcome_aggregate", "pseudoniem van apparaat, combinatiesleutel, methode, uitkomst, aantal en laatste dag; geen account",
             "afspeelstatistiek over langere tijd zonder ruwe rijen", "365 dagen na de laatste dag",
             "aggregaten van de apparaten van het account wissen"),
+        new(ModuleSlug, "playback_capability", "pseudoniem van apparaat, clientversie en het proberapport (alleen media-capabilities en schermkenmerken)",
+            "probe-uitkomsten als basis voor het profieladvies", "de laatste 3 per apparaat",
+            "proberapporten van de apparaten van het account wissen"),
     ];
 
     /// <summary>Legt het begin van een afspeelsessie vast. Methode: direct_play, direct_stream of transcode.</summary>

@@ -261,7 +261,6 @@ public sealed class FoutcatalogusTests : IDisposable
             _h.Schakelaars.Zet(module.Slug, true);
         }
 
-        var groot = new byte[Fouten.MaxBodyBytes + 1];
         var acties = typeof(JlRouteAttribute).Assembly.GetTypes().Where(t => typeof(ControllerBase).IsAssignableFrom(t))
             .SelectMany(t => t.GetMethods()).Where(m => m.GetCustomAttribute<JlRouteAttribute>() is not null)
             .ToDictionary(m => m.GetCustomAttribute<JlRouteAttribute>()!.Id, StringComparer.Ordinal);
@@ -269,14 +268,16 @@ public sealed class FoutcatalogusTests : IDisposable
         {
             var actie = acties[route.Id];
             var grens = actie.GetCustomAttribute<JlRouteAttribute>();
-            Assert.Equal(Fouten.MaxBodyBytes, ((IRequestSizeLimitMetadata?)grens)?.MaxRequestBodySize);
+            Assert.Equal(route.MaxBytes, ((IRequestSizeLimitMetadata?)grens)?.MaxRequestBodySize);
+            Assert.True(route.MaxBytes is > 0 and <= Fouten.MaxBodyBytes, route.Id);
+            var groot = new byte[route.MaxBytes + 1];
             var parameters = actie.GetParameters().ToDictionary(p => p.Name!, p => p.Name == "slug" ? "devices" : "proef");
             foreach (var chunked in new[] { false, true })
             {
                 string[] kop = ["Authorization: Bearer " + _h.Hub.Token(_h.Klok.Nu, "admin")];
                 var antwoord = await _h.Roep(route.Id, kop: kop, pad: parameters, ruw: groot, chunked: chunked);
                 Assert.Equal((route.Id, chunked, 413, "payload_too_large"), (route.Id, chunked, antwoord.Status, antwoord.Code));
-                Assert.Equal(Fouten.MaxBodyBytes, (int?)antwoord.Json!["details"]!["max_bytes"]);
+                Assert.Equal(route.MaxBytes, (int?)antwoord.Json!["details"]!["max_bytes"]);
                 Assert.True(Guid.TryParseExact((string?)antwoord.Json["trace_id"], "D", out _));
 
                 var beheerder = _h.Sessies.Wie;

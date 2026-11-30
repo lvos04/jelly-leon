@@ -163,18 +163,18 @@ internal sealed partial class DevicesModule
         var apparaat = ApparaatPseudoniem(apparaatId);
         return Db.Met(v =>
         {
-            var rij = JlDatabase.Rijen(v, "SELECT client, client_versie, staat, eerst, laatst FROM device_profile WHERE apparaat = $a", ("$a", apparaat)).FirstOrDefault();
+            var rij = JlDatabase.Rijen(v, "SELECT client, client_versie, staat, eerst, laatst, rol, client_advice FROM device_profile WHERE apparaat = $a", ("$a", apparaat)).FirstOrDefault();
             var json = new JsonObject
             {
                 ["device_id"] = apparaat,
-                ["role"] = "unknown",
+                ["role"] = ClientRol.Bepaal((string?)rij?[5]),
                 ["client"] = (string?)rij?[0],
                 ["client_version"] = (string?)rij?[1],
                 ["state"] = (string?)rij?[2] ?? "onbekend",
                 ["first_seen"] = rij is null ? null : Core.Outbox.Outbox.Iso(DateTimeOffset.FromUnixTimeSeconds(Convert.ToInt64(rij[3], CultureInfo.InvariantCulture))),
                 ["last_seen"] = rij is null ? null : Core.Outbox.Outbox.Iso(DateTimeOffset.FromUnixTimeSeconds(Convert.ToInt64(rij[4], CultureInfo.InvariantCulture))),
                 ["rules"] = new JsonArray(),
-                ["client_advice"] = false,
+                ["client_advice"] = rij is not null && Convert.ToInt64(rij[6], CultureInfo.InvariantCulture) == 1,
                 ["observed_at"] = Core.Outbox.Outbox.Iso(nu),
             };
             if (!kind)
@@ -372,7 +372,9 @@ internal sealed partial class DevicesModule
 
     private int VerwijderHmacRijen(string hmac)
     {
-        var rijen = Db.Transactioneel(v => JlDatabase.Voer(v, WisHmacSql, ("$g", hmac)));
+        var rijen = Db.Transactioneel(v => JlDatabase.Voer(v, WisProbeSql + WisHmacSql, ("$g", hmac)));
+        // Kopieën van vóór migratie 4 hebben nog geen playback_capability; daar alleen de oudere tabellen.
+        Db.OntkoppelInKopieen("playback_capability", WisProbeSql + WisHmacSql, hmac);
         Db.OntkoppelInKopieen("playback_outcome", WisHmacSql, hmac);
         return rijen;
     }

@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Text.Json.Nodes;
 using Jellyfin.Plugin.JellyLeon.Core.Errors;
 using Jellyfin.Plugin.JellyLeon.Core.Http;
 using Jellyfin.Plugin.JellyLeon.Core.Modules;
@@ -49,7 +50,69 @@ public sealed class DevicesController : ControllerBase
     {
         var wie = JlContext.Van(HttpContext).Sessie!;
         var apparaat = wie.ApparaatId ?? throw Fouten.Verboden("device_required");
-        return JlResult.Ok(Module.Zelf(apparaat, wie.IsKid, Klok.GetUtcNow()));
+        return JlResult.Ok(Module.Zelf(apparaat, wie.IsKid, Klok.GetUtcNow()), Module.ProfielEtag(apparaat));
+    }
+
+    /// <summary>
+    /// Het profieladvies voor het eigen apparaat (E1), met ETag. Rol uit <c>role</c> of de laatste probe; een onbekende rol telt
+    /// als stock en krijgt geen advies. Geen 304: een 3xx-antwoord weigert de plugin altijd (R-HARDE-EIS-20), dus de client
+    /// vergelijkt de ETag zelf.
+    /// </summary>
+    /// <returns>Het advies.</returns>
+    [HttpGet("self/advice")]
+    [JlRoute("devices.self.advice")]
+    public IActionResult Advies()
+    {
+        var wie = JlContext.Van(HttpContext).Sessie!;
+        var apparaat = wie.ApparaatId ?? throw Fouten.Verboden("device_required");
+        string? Query(string naam, int max)
+        {
+            var waarde = Request.Query[naam].ToString();
+            if (waarde.Length > max)
+            {
+                throw Fouten.Validatie((naam, "lengte", $"Hooguit {max} tekens."));
+            }
+
+            return waarde.Length == 0 ? null : waarde;
+        }
+
+        var (advies, etag) = Module.Advies(apparaat, Query("role", 32), Query("client_version", 64));
+        return JlResult.Ok(advies, etag);
+    }
+
+    /// <summary>Een proberapport van het eigen apparaat (E2): schema-geldig, hooguit 64 KiB, één per minuut.</summary>
+    /// <returns>202 met de ID van het rapport.</returns>
+    [HttpPut("self/probe")]
+    [JlRoute("devices.self.probe")]
+    public IActionResult Probe()
+    {
+        var context = JlContext.Van(HttpContext);
+        var wie = context.Sessie!;
+        ProbeRapport.Controleer(context.Body);
+        var apparaat = wie.ApparaatId ?? throw Fouten.Verboden("device_required");
+        var id = Module.SlaProbeOp(wie.GebruikerId!.Value, apparaat, context.Body!, Klok.GetUtcNow());
+        return new JlResult(202, new JsonObject { ["probe_id"] = id, ["derived_rules"] = new JsonArray() });
+    }
+
+    /// <summary>De opt-in voor profieladvies op het eigen apparaat (E8b); niet voor een kinderprofiel. If-Match is de ETag van E6.</summary>
+    /// <returns>De nieuwe stand met ETag.</returns>
+    [HttpPut("self/correction")]
+    [JlRoute("devices.self.correction")]
+    public IActionResult Correctie()
+    {
+        var context = JlContext.Van(HttpContext);
+        var wie = context.Sessie!;
+        if (wie.IsKid)
+        {
+            throw Fouten.Verboden("kid_profile");
+        }
+
+        var lezer = new BodyLezer(context.Body);
+        var aan = lezer.Bool("client_advice", true);
+        lezer.Klaar();
+        var apparaat = wie.ApparaatId ?? throw Fouten.Verboden("device_required");
+        var (stand, etag) = Module.ZetCorrectie(wie.GebruikerId!.Value, apparaat, aan!.Value, context.IfMatch!, Klok.GetUtcNow());
+        return JlResult.Ok(stand, etag);
     }
 
     /// <summary>De apparaten met hun ratio voor de beheerder (pseudoniemen, geen apparaatnamen).</summary>

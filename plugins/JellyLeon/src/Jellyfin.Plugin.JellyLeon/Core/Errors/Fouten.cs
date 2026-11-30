@@ -73,8 +73,9 @@ internal static class Fouten
     public static JlException PreconditieVerplicht() =>
         new(428, "precondition_required", "Deze wijziging vraagt de header If-Match met de ETag van het object.");
 
-    public static JlException TeGroot() =>
-        new(413, "payload_too_large", "Het verzoek is groter dan 1 MiB.", new JsonObject { ["max_bytes"] = MaxBodyBytes });
+    public static JlException TeGroot(int maxBytes = MaxBodyBytes) =>
+        new(413, "payload_too_large", maxBytes == MaxBodyBytes ? "Het verzoek is groter dan 1 MiB." : $"Het verzoek is groter dan {maxBytes / 1024} KiB.",
+            new JsonObject { ["max_bytes"] = maxBytes });
 
     public static JlException Validatie(params (string Veld, string Code, string Melding)[] fouten)
     {

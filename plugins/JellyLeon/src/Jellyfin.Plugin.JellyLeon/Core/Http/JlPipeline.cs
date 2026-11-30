@@ -20,7 +20,7 @@ namespace Jellyfin.Plugin.JellyLeon.Core.Http;
 /// <summary>
 /// De ene verzoekpipeline van de plugin, in de vaste volgorde van contract 1.3 §4.7 en §5 (ADR-0030):
 /// authenticatie (koppelstatus → soort token → sleutel → claims → token_use → jti) → rol (403) → module aan (404) →
-/// 1 MiB per route (413) → Idempotency-Key (400) → body (422) → If-Match (428) → idempotentielaag (409/422/herhaling).
+/// de grens per route (413; standaard 1 MiB) → Idempotency-Key (400) → body (422) → If-Match (428) → idempotentielaag (409/422/herhaling).
 /// Zonder geldige authenticatie is het antwoord altijd 401.
 /// </summary>
 internal sealed class JlPipeline
@@ -76,16 +76,16 @@ internal sealed class JlPipeline
             throw Fouten.NietGevonden();
         }
 
-        if (verzoek.ContentLength > Fouten.MaxBodyBytes)
+        if (verzoek.ContentLength > route.MaxBytes)
         {
-            throw Fouten.TeGroot();
+            throw Fouten.TeGroot(route.MaxBytes);
         }
 
         // Ook bij GET en bij acties zonder JSON-model telt de grens voor een body zonder opgegeven lengte.
         var bewaar = route.HeeftBody || route.Idempotentie == JlIdem.Verplicht;
         var bytes = verzoek.ContentLength == 0 || (!bewaar && verzoek.ContentLength.HasValue)
             ? []
-            : await LeesBodyAsync(verzoek.Body, bewaar, http.RequestAborted).ConfigureAwait(false);
+            : await LeesBodyAsync(verzoek.Body, bewaar, route.MaxBytes, http.RequestAborted).ConfigureAwait(false);
 
         if (route.Idempotentie == JlIdem.Verplicht)
         {
@@ -195,7 +195,7 @@ internal sealed class JlPipeline
         return string.IsNullOrWhiteSpace(waarde) ? null : waarde.Trim();
     }
 
-    private static async Task<byte[]> LeesBodyAsync(Stream stroom, bool bewaar, CancellationToken stop)
+    private static async Task<byte[]> LeesBodyAsync(Stream stroom, bool bewaar, int max, CancellationToken stop)
     {
         if (stroom == Stream.Null)
         {
@@ -207,9 +207,9 @@ internal sealed class JlPipeline
         var totaal = 0;
         try
         {
-            while (totaal <= Fouten.MaxBodyBytes)
+            while (totaal <= max)
             {
-                var ruimte = Math.Min(blok.Length, Fouten.MaxBodyBytes + 1 - totaal);
+                var ruimte = Math.Min(blok.Length, max + 1 - totaal);
                 var gelezen = await stroom.ReadAsync(blok.AsMemory(0, ruimte), stop).ConfigureAwait(false);
                 if (gelezen == 0)
                 {
@@ -217,7 +217,7 @@ internal sealed class JlPipeline
                 }
 
                 totaal += gelezen;
-                if (buffer is not null && totaal <= Fouten.MaxBodyBytes)
+                if (buffer is not null && totaal <= max)
                 {
                     await buffer.WriteAsync(blok.AsMemory(0, gelezen), stop).ConfigureAwait(false);
                 }
@@ -226,10 +226,10 @@ internal sealed class JlPipeline
         catch (BadHttpRequestException fout) when (fout.StatusCode == StatusCodes.Status413PayloadTooLarge)
         {
             // De host kan de routegrens al tijdens het lezen van een chunk afdwingen.
-            throw Fouten.TeGroot();
+            throw Fouten.TeGroot(max);
         }
 
-        throw Fouten.TeGroot();
+        throw Fouten.TeGroot(max);
     }
 
     private static JsonObject LeesJson(byte[] bytes)

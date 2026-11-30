@@ -30,7 +30,7 @@ public sealed class JlRouteAttribute : Attribute, IRequestSizeLimitMetadata, IAs
     public string Id { get; }
 
     /// <inheritdoc />
-    long? IRequestSizeLimitMetadata.MaxRequestBodySize => Fouten.MaxBodyBytes;
+    long? IRequestSizeLimitMetadata.MaxRequestBodySize => RouteTable.Zoek(Id).MaxBytes;
 
     /// <inheritdoc />
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)

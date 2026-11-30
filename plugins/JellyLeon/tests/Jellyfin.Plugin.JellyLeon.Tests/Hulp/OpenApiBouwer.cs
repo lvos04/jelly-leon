@@ -895,11 +895,61 @@ internal static partial class OpenApiBouwer
           "hw_share": {"type": "number", "nullable": true}, "avg_first_frame_ms": {"type": "integer", "nullable": true}
         }
       },
+      "ClientRol": {"type": "string", "enum": ["jelly_leon_web", "jelly_leon_app", "official_app_serverweb", "stock_native", "unknown"], "description": "De ene definitie van clientrollen (F5.3.3); onbekend telt als stock"},
+      "Advies": {
+        "type": "object", "additionalProperties": false, "required": ["device_id", "advice_version", "advice_active", "role", "rules", "options", "probe_requested", "server_correction"],
+        "description": "Profieladvies (E1). Regels en opties komen met B03-066; tot dan leeg. Geen advies voor stock-native en onbekend, en voor een officiële app alleen na opt-in.",
+        "properties": {
+          "device_id": {"type": "string", "pattern": "^o_[0-9a-f]{32}$"}, "advice_version": {"type": "integer", "minimum": 0}, "advice_active": {"type": "boolean"},
+          "role": {"$ref": "#/components/schemas/ClientRol"}, "rules": {"type": "array", "maxItems": 0, "items": {"type": "object"}},
+          "options": {"type": "object", "additionalProperties": false}, "probe_requested": {"type": "boolean"}, "server_correction": {"type": "boolean", "enum": [false]}
+        }
+      },
+      "ProbeRapport": {
+        "type": "object", "additionalProperties": false, "required": ["suite_version", "results", "measured_at"],
+        "description": "Proberapport (E2, F5.5.2 ProbeReport), hooguit 64 KiB; ook geneste objecten weigeren onbekende velden (geen fingerprinting)",
+        "properties": {
+          "suite_version": {"type": "string", "maxLength": 32},
+          "client": {"type": "object", "additionalProperties": false, "properties": {"name": {"type": "string", "maxLength": 64}, "version": {"type": "string", "maxLength": 64},
+            "role": {"$ref": "#/components/schemas/ClientRol"}, "layout": {"type": "string", "enum": ["modern", "legacy", "tv", "desktop", "mobile"]}}},
+          "results": {"type": "array", "maxItems": 200, "items": {"type": "object", "additionalProperties": false, "required": ["config", "supported", "method"],
+            "properties": {
+              "config": {"type": "object", "additionalProperties": false, "properties": {
+                "type": {"type": "string", "enum": ["media-source", "file"]}, "content_type": {"type": "string", "maxLength": 256},
+                "width": {"type": "integer", "minimum": 0}, "height": {"type": "integer", "minimum": 0}, "framerate": {"type": "number", "minimum": 0},
+                "bitrate": {"type": "integer", "minimum": 0},
+                "hdr_metadata_type": {"type": "string", "nullable": true, "enum": ["smpteSt2086", "smpteSt2094-10", "smpteSt2094-40", null]},
+                "color_gamut": {"type": "string", "nullable": true, "enum": ["srgb", "p3", "rec2020", null]},
+                "transfer_function": {"type": "string", "nullable": true, "enum": ["srgb", "pq", "hlg", null]},
+                "channels": {"type": "string", "nullable": true}, "spatial_rendering": {"type": "boolean", "nullable": true}}},
+              "supported": {"type": "boolean"}, "smooth": {"type": "boolean", "nullable": true}, "power_efficient": {"type": "boolean", "nullable": true},
+              "method": {"type": "string", "enum": ["mediaCapabilities", "canPlayType", "isTypeSupported", "MediaCodecList", "AudioCapabilities"]}}}},
+          "display": {"type": "object", "additionalProperties": false, "properties": {"dynamic_range_high": {"type": "boolean", "nullable": true},
+            "video_dynamic_range_high": {"type": "boolean", "nullable": true}, "color_gamut": {"type": "string", "nullable": true, "enum": ["srgb", "p3", "rec2020", null]},
+            "width_px": {"type": "integer", "minimum": 0}, "height_px": {"type": "integer", "minimum": 0}}},
+          "audio": {"type": "object", "additionalProperties": false, "properties": {"max_channel_count": {"type": "integer", "minimum": 0, "nullable": true},
+            "passthrough": {"type": "array", "nullable": true, "maxItems": 32, "items": {"type": "string"}}}},
+          "subtitles": {"type": "object", "additionalProperties": false, "properties": {"canvas2d": {"type": "boolean"}, "libass": {"type": "boolean"}}},
+          "measured_at": {"type": "string", "format": "date-time"}
+        }
+      },
+      "ProbeOntvangen": {
+        "type": "object", "additionalProperties": false, "required": ["probe_id", "derived_rules"],
+        "properties": {"probe_id": {"type": "string", "format": "uuid"}, "derived_rules": {"type": "array", "maxItems": 0, "items": {"type": "object"}, "description": "Afgeleide regels komen met B03-066"}}
+      },
+      "CorrectieZelfVerzoek": {
+        "type": "object", "additionalProperties": false, "required": ["client_advice"],
+        "properties": {"client_advice": {"type": "boolean", "description": "Opt-in voor profieladvies op een officiële app met serverweb"}}
+      },
+      "CorrectieZelf": {
+        "type": "object", "additionalProperties": false, "required": ["client_advice", "role"],
+        "properties": {"client_advice": {"type": "boolean"}, "role": {"$ref": "#/components/schemas/ClientRol"}}
+      },
       "ApparaatZelf": {
         "type": "object", "additionalProperties": false, "required": ["device_id", "role", "client", "client_version", "state", "first_seen", "last_seen", "rules", "client_advice", "observed_at"],
-        "description": "Het eigen apparaat; stats ontbreekt voor een kinderprofiel. Regels en advies komen met B03-066 en B03-068.",
+        "description": "Het eigen apparaat; stats ontbreekt voor een kinderprofiel. Rol en opt-in uit de laatste probe en E8b; regels komen met B03-066 en B03-068.",
         "properties": {
-          "device_id": {"type": "string", "pattern": "^o_[0-9a-f]{32}$"}, "role": {"type": "string", "enum": ["unknown"]},
+          "device_id": {"type": "string", "pattern": "^o_[0-9a-f]{32}$"}, "role": {"$ref": "#/components/schemas/ClientRol"},
           "client": {"type": "string", "nullable": true}, "client_version": {"type": "string", "nullable": true},
           "state": {"type": "string", "enum": ["actief", "inactief", "onbekend"]},
           "first_seen": {"type": "string", "format": "date-time", "nullable": true}, "last_seen": {"type": "string", "format": "date-time", "nullable": true},
@@ -1123,7 +1173,7 @@ internal static partial class OpenApiBouwer
         }
         else
         {
-            codes.Add(route.Id switch { "watch.purge" => 202, "recommendations.feedback.post" => 201, "recommendations.feedback.delete" => 204, "recommendations.rebuild" or "recommendations.evaluate" or "recommendations.export.create" or "playback.outcomes" => 202, _ => 200 });
+            codes.Add(route.Id switch { "watch.purge" => 202, "recommendations.feedback.post" => 201, "recommendations.feedback.delete" => 204, "recommendations.rebuild" or "recommendations.evaluate" or "recommendations.export.create" or "playback.outcomes" or "devices.self.probe" => 202, _ => 200 });
         }
 
         if (route.Id == "transcode.plan")
@@ -1149,7 +1199,7 @@ internal static partial class OpenApiBouwer
 
         if (route.HeeftBody || route.Id is "connector.items" or "connector.events" or "watch.groups" or "segments.item" or "segments.orphans" or "segments.export"
             or "recommendations.home" or "recommendations.similar" or "recommendations.onboarding.candidates" or "recommendations.feedback.list"
-            or "devices.list" or "playback.stats")
+            or "devices.list" or "playback.stats" or "devices.self.advice")
         {
             codes.Add(422);
         }
@@ -1164,7 +1214,7 @@ internal static partial class OpenApiBouwer
             codes.Add(412);
         }
 
-        if (route.Id is "recommendations.feedback.post" or "recommendations.evaluate" or "playback.outcomes")
+        if (route.Id is "recommendations.feedback.post" or "recommendations.evaluate" or "playback.outcomes" or "devices.self.probe")
         {
             codes.Add(429);
         }
@@ -1220,6 +1270,14 @@ internal static partial class OpenApiBouwer
             var staat = Parameter("state", "query", false, "string", "Alleen actieve of inactieve apparaten.");
             staat["schema"]!["enum"] = new JsonArray("actief", "inactief");
             parameters.Add(staat);
+        }
+
+        if (route.Id == "devices.self.advice")
+        {
+            var rol = Parameter("role", "query", false, "string", "De rol die de client voor zichzelf bepaalde; ontbreekt hij, dan de rol van de laatste probe. Onbekend telt als stock.");
+            rol["schema"]!["enum"] = new JsonArray("jelly_leon_web", "jelly_leon_app", "official_app_serverweb", "stock_native", "unknown");
+            parameters.Add(rol);
+            parameters.Add(Parameter("client_version", "query", false, "string", "Hooguit 64 tekens; probe_requested is waar zolang er voor deze versie geen probe is."));
         }
 
         if (route.Id == "playback.stats")
@@ -1285,6 +1343,25 @@ internal static partial class OpenApiBouwer
                 },
             };
             antwoorden["409"]!["description"] = "Het opslagschema past niet bij deze moduleversie (export_schema_changed).";
+        }
+
+        if (route.Id is "devices.self.advice" or "devices.self" or "devices.self.correction")
+        {
+            antwoorden["200"]!["headers"] = new JsonObject
+            {
+                ["ETag"] = new JsonObject
+                {
+                    ["description"] = route.Id == "devices.self.advice"
+                        ? "Hash van het advies; de client vergelijkt hem zelf (geen 304: de plugin geeft nooit een 3xx, R-HARDE-EIS-20)."
+                        : "Stand van het apparaat; If-Match van PUT /media/v1/devices/self/correction.",
+                    ["schema"] = new JsonObject { ["type"] = "string" },
+                },
+            };
+        }
+
+        if (route.MaxBytes != Fouten.MaxBodyBytes)
+        {
+            antwoorden["413"]!["description"] = $"Het verzoek is groter dan {route.MaxBytes / 1024} KiB (details.max_bytes).";
         }
 
         if (route.WisModule is not null)

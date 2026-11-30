@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Jellyfin.Plugin.JellyLeon.Core.Errors;
 
 namespace Jellyfin.Plugin.JellyLeon.Core.Http;
 
@@ -47,7 +48,8 @@ internal sealed record RouteSpec(
     bool IfMatch = false,
     string? Vrijstelling = null,
     string? WisModule = null,
-    string? ModuleParameter = null)
+    string? ModuleParameter = null,
+    int MaxBytes = Fouten.MaxBodyBytes)
 {
     public bool HeeftBody => VerzoekSchema is not null;
 
@@ -136,6 +138,9 @@ internal static class RouteTable
         new("devices.settings.get", "GET", "/media/v1/devices/settings", JlAuth.SessieBeheerder, "devices", JlIdem.Geen, "Devices: instellingen van de module", "ModuleInstellingen"),
         new("devices.settings.put", "PUT", "/media/v1/devices/settings", JlAuth.SessieBeheerder, "devices", JlIdem.Verplicht, "Devices: instellingen wijzigen", "ModuleInstellingen", "ModuleInstellingenVerzoek", IfMatch: true),
         new("devices.self", "GET", "/media/v1/devices/self", JlAuth.GebruikersSessie, "devices", JlIdem.Geen, "Devices: het eigen apparaat met statistiek (E6)", "ApparaatZelf"),
+        new("devices.self.advice", "GET", "/media/v1/devices/self/advice", JlAuth.GebruikersSessie, "devices", JlIdem.Geen, "Devices: profieladvies voor het eigen apparaat met ETag (E1); een onbekende rol telt als stock (geen advies)", "Advies"),
+        new("devices.self.probe", "PUT", "/media/v1/devices/self/probe", JlAuth.GebruikersSessie, "devices", JlIdem.Verplicht, "Devices: proberapport van het eigen apparaat (E2, hooguit 64 KiB, 1 per minuut)", "ProbeOntvangen", "ProbeRapport", MaxBytes: 65536),
+        new("devices.self.correction", "PUT", "/media/v1/devices/self/correction", JlAuth.GebruikersSessie, "devices", JlIdem.Verplicht, "Devices: opt-in voor profieladvies op het eigen apparaat (E8b; niet voor een kinderprofiel)", "CorrectieZelf", "CorrectieZelfVerzoek", IfMatch: true),
         new("devices.list", "GET", "/media/v1/devices", JlAuth.SessieBeheerder, "devices", JlIdem.Geen, "Devices: apparaten met hun afspeelratio voor de beheerder (E9)", "ApparatenPagina"),
         new("playback.outcomes", "POST", "/media/v1/playback/outcomes", JlAuth.GebruikersSessie, "devices", JlIdem.Verplicht, "Afspeeluitkomst van het eigen apparaat melden (E3)", "UitkomstOntvangen", "UitkomstVerzoek"),
         new("playback.explain", "GET", "/media/v1/playback/sessions/{playSessionId}/explain", JlAuth.GebruikersSessie, "devices", JlIdem.Geen, "Waarom een sessie zo werd afgespeeld (E5)", "AfspeelUitleg"),
