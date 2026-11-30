@@ -79,3 +79,47 @@ export async function geforceerdeProef(page, itemId) {
     await page.unroute(bron.href, auth);
   }
 }
+
+// Spike F5-S2 (f): stilte-orakel. Draait in de pagina en hangt één AnalyserNode aan het video-element van de speler, vóór
+// play() (WebKit/GStreamer bleef hangen bij een koppeling midden in het afspelen). Een nieuwe speler (terugval) krijgt een
+// nieuwe meting. Alleen monsters met voortgang van currentTime tellen; het oordeel valt in b03h/web.py.
+export function luister(v = document.querySelector('video.htmlvideoplayer')) {
+  const b = window.__b03;
+  if (!v || !b) return;
+  if (b.audio?.element === v) return;
+  if (b.audio) {
+    clearInterval(b.audio.timer);
+    b.audio.ctx?.close().catch(() => {});
+  }
+  const st = { element: v, ctx: null, timer: null, staat: null, monsters: 0, piek: 0, fout: null, ct: 0,
+    vervangen: (b.audio?.vervangen ?? -1) + 1 };
+  b.audio = st;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    st.ctx = new AC();
+    const analyser = st.ctx.createAnalyser();
+    analyser.fftSize = 2048;
+    st.ctx.createMediaElementSource(v).connect(analyser);
+    analyser.connect(st.ctx.destination);
+    const buf = new Float32Array(analyser.fftSize);
+    st.ctx.resume().catch(() => {});
+    st.timer = setInterval(() => {
+      st.staat = st.ctx.state;
+      const voortgang = v.currentTime > st.ct;
+      st.ct = v.currentTime;
+      if (v.paused || !voortgang || st.ctx.state !== 'running') return;
+      analyser.getFloatTimeDomainData(buf);
+      let piek = 0;
+      for (const x of buf) piek = Math.max(piek, Math.abs(x));
+      st.monsters += 1;
+      st.piek = Math.max(st.piek, piek);
+    }, 100);
+  } catch (e) {
+    st.fout = String(e?.name || e).slice(0, 80);
+  }
+}
+
+export function audioStand() {
+  const a = window.__b03?.audio;
+  return a ? { piek: a.piek, monsters: a.monsters, staat: a.staat, fout: a.fout, vervangen: a.vervangen } : null;
+}

@@ -15,6 +15,7 @@ Gereedschap voor de **ontwikkelmachine en CI** (nooit op de NAS, nooit in de Jel
 | legacy-client | `python -m b03h legacy --uit …` | wat 12.x doet met X-Emby-Token, api_key, … |
 | desktop-spike | `python -m b03h desktop [--stap bouw\|draai\|alles]` | jellyfin-desktop 2.0.0 (bron uit jelly-leon-clients, alleen-lezen) onder Xvfb, ruwe CDP (`desktop/cdp.mjs`); Geblokkeerd zonder geslaagde spike |
 | rapport | `python -m b03h rapport <baseline.json>` | baselinebewijs als Markdown-tabel |
+| spikes F5-S2 (c), (f) | `python -m b03h spike-f5s2 --uit …json` | `dynamic-range` via CDP en het stilte-orakel (AnalyserNode) op een wegwerp-stockserver; besluit in ADR-0039 |
 
 Voorbereiden (eenmalig, niets committen):
 
@@ -86,6 +87,19 @@ definitieve baseline of te hoge startlast geeft exitcode 1 en een rapport met de
 de testset bij het berekenen van de tellers. De emulator- en desktopresultaten voor JLT-40 komen uit S-G4-30.
 
 De voormeting voor Watch Together draait met twee afzonderlijke SyncPlay-clients. [S1–S5, kalibratie en rollenproef](../../docs/platform-v2/B03-020_WATCH_TOGETHER.md)
+
+## Spikes F5-S2 (c) en (f) — dynamic-range en stilte-orakel
+
+De spike maakt drie synthetische bestanden met de ffmpeg uit de stockimage: met geluid, met een stil audiospoor en
+zonder audiospoor. Ze speelt die af in Chromium, Firefox en WebKit. Daarna vangt ze in Chromium het DeviceProfile van
+twee HDR10-testvideo's uit het corpus, zonder emulatie en met `dynamic-range` op `standard` en `high`.
+
+```bash
+export PYTHONPATH=tools/b03-harnas B03_CORPUS B03_WERK TMPDIR
+"$B03_LOCK_DIR/stackslot" nice -n 10 python3.12 -m b03h spike-f5s2 --uit "$B03_WERK/f5-s2-spike-c-f.json"
+```
+
+Exitcode 0 betekent dat alle uitspraken kloppen. [Bewijs](../../docs/platform-v2/test-evidence/f5-s2-spike-c-f.json)
 
 ## JLT-50 — winstmeting segmenten op de bevroren testset
 

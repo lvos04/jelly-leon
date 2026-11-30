@@ -111,7 +111,7 @@ def schrijf(pad: Path, d: dict) -> None:
     pad.parent.mkdir(parents=True, exist_ok=True)
     md = ["# B03-060 — apparaatprofielen en afspeelfouten", "", d["status"] + ".", "",
           f"Loadavg vóór de meetpoging (1, 5 en 15 min) {d['loadavg']}. Grens voor 1 min {d['grens']}.",
-          "Audio niet stil is niet gemeten. De browser meet beeld, voortgang en fout-events.", ""]
+          "De browser meet beeld, voortgang, fout-events en met een AnalyserNode of de audio niet stil is.", ""]
     md.extend(d["redenen"])
     md.extend(["", f"Meetpoging {d['begin']} (UTC). Basisbestand `{d['basis']}`.", ""])
     leeg = not any(c["runs"] for clients in d["systemen"].values() for c in clients.values())

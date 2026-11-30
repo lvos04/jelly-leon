@@ -21,6 +21,7 @@ from .web import UA, WebFout
 CLIENTS = ("chromium", "firefox", "webkit", "webos", "tizen")
 SYSTEMEN = ("stock-standaard", "stock-best")
 UITGESTELD = "NIET GEMETEN (machinelast)"
+AUDIO_ORAKEL = "AnalyserNode per start (S-G2-35): stil onder -60 dBFS na minstens 1 s voortgang keurt de start af"
 BASIS = baseline.EVIDENCE_MAP / "b03-016-baseline-definitief-forkbasis.json"
 
 
@@ -72,6 +73,8 @@ def lees_start(geval: dict, groep: str, i: dict) -> dict:
         raise ApparaatFout(f"{geval['id']}: het bevroren foutmiddel was niet actief in de browser")
     if groep in ("ass", "srt") and not i["ondertitel"]:
         raise ApparaatFout(f"{geval['id']}: geen geselecteerd ondertitelspoor voor K7")
+    # Het afspeelorakel van B03-060 eist ook hoorbare audio (S-G2-35); 'niet gemeten' keurt niet af maar blijft zichtbaar.
+    i = {**i, "orakel_ok": i["orakel_ok"] and i["audio_niet_stil"] is not False}
     # Alleen bewezen geschiktheid telt mee. De headless test heeft geen bevestigde HDR-uitvoer of client-tonemapper.
     return {"id": geval["id"], "groep": groep, "classificatie": (
                 "onterechte Direct Play" if i["besluit"] == "DirectPlay" and not i["orakel_ok"] else i["besluit"]),
@@ -194,7 +197,7 @@ def main(argv: list[str] | None = None) -> int:
          "loadavg": [round(x, 2) for x in last], "grens": meetslot.LASTGRENS,
          "systemen": {s: {c: {"rol": ("tv-UA in Chromium" if c in UA else "webclient") + (" op fork" if s == "jelly-leon" else " op stock"),
                                "runs": []} for c in CLIENTS} for s in volgorde},
-         "audio_niet_stil": "niet gemeten", "overgenomen_clientproeven": rapport.EXTERN, "images": {}, "redenen": []}
+         "audio_niet_stil": AUDIO_ORAKEL, "overgenomen_clientproeven": rapport.EXTERN, "images": {}, "redenen": []}
     if a.uit.resolve() == a.basis.resolve():
         p.error("kies voor de uitvoer een ander bestand dan de S-P40-50-baseline")
     vast = json.loads(apparaatset.BEWIJS.read_text())

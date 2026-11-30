@@ -3,12 +3,13 @@
 //   node harnas.mjs profiel '<json>'   echt DeviceProfile vangen (POST /Items/{id}/PlaybackInfo) + beslissing + videostand
 //   node harnas.mjs speel   '<json>'   items via de UI afspelen: tijd tot eerste frame, currentTime-verloop, orakel
 //
-// Invoer (JSON): {browser, url, gebruiker, wachtwoord, items:[{id,naam}], ua?, initScript?, orakelMs?, duurMs?, schermMap?}
+// Invoer (JSON): {browser, url, gebruiker, wachtwoord, items:[{id,naam}], ua?, initScript?, orakelMs?, duurMs?, schermMap?,
+//                dynamicRange? ('standard' | 'high', alleen Chromium: CDP Emulation.setEmulatedMedia, spike F5-S2 (c))}
 // Uitvoer: één JSON-object op stdout. WebKit op Linux is géén Safari (decodeert via GStreamer van de host).
 // Alleen voor ontwikkeling/CI; draait nooit op de NAS.
 import { chromium, firefox, webkit } from 'playwright';
 import fs from 'node:fs';
-import { beeldmetingAfgerond, beoordeling, cpuSeconden, geforceerdeProef, sessieInfo } from './apparaten.mjs';
+import { audioStand, beeldmetingAfgerond, beoordeling, cpuSeconden, geforceerdeProef, luister, sessieInfo } from './apparaten.mjs';
 import path from 'node:path';
 
 const BROWSERS = { chromium, firefox, webkit };
@@ -18,7 +19,17 @@ const base = cfg.url.replace(/\/$/, '');
 
 const HAAK = `(() => {
   if (window.__b03) return;
-  window.__b03 = { events: [] };
+  window.__b03 = { events: [], mq: [] };
+  // Spike F5-S2 (c): welke media-queries vraagt de webclient op? Doorgeefluik zonder gedragswijziging.
+  const mm = window.matchMedia;
+  window.__b03.mm = mm;
+  window.matchMedia = function (q) { window.__b03.mq.push(String(q)); return mm.call(window, q); };
+  // Stilte-orakel: de AnalyserNode komt vóór het afspelen aan de speler van jellyfin-web (window.__b03_luister).
+  const play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function (...args) {
+    if (this.classList.contains('htmlvideoplayer')) window.__b03_luister?.(this);
+    return play.apply(this, args);
+  };
   document.addEventListener('click', () => {
     if (window.__b03.wachtOpKlik) {
       window.__b03.klik = performance.now();
@@ -106,7 +117,10 @@ async function speelItem(page, item, opts) {
   page.on('response', opAntwoord);
   const res = { id: item.id, naam: item.naam };
   try {
-    const knop = page.locator('.mainDetailButtons .btnPlay, button.btnPlay, [data-action="resume"], [data-action="play"]')
+    // Alleen knoppen op de actieve detailpagina: direct na het inloggen staat de startpagina nog zichtbaar en zou een
+    // afspeelknop op een kaart daar een ander item starten (gemeten in S-G2-35: het eerste item kreeg dan geen besluit).
+    const knop = page.locator('.itemDetailPage:not(.hide)')
+      .locator('.mainDetailButtons .btnPlay, button.btnPlay, [data-action="resume"], [data-action="play"]')
       .filter({ visible: true }).first();
     // De tv-layout (webOS/Tizen-UA) negeert soms een hash-navigatie vlak na het inloggen: dan opnieuw via location.hash.
     for (let poging = 0; ; poging++) {
@@ -135,6 +149,7 @@ async function speelItem(page, item, opts) {
     const muurBegin = performance.now();
     let laatsteSessiepeiling = -500;
     while (true) {
+      await page.evaluate(() => window.__b03_luister?.());
       const s = await page.evaluate((grensMs) => {
         const v = document.querySelector('video');
         return { ct: v?.currentTime ?? 0, w: v?.videoWidth ?? 0, rs: v?.readyState ?? 0,
@@ -190,6 +205,7 @@ async function speelItem(page, item, opts) {
           return v ? { ct: v.currentTime, w: v.videoWidth, rs: v.readyState, err: v.error ? v.error.code : null, p: v.paused,
             t: performance.now() - window.__b03.klik } : null; });
         if (s) spoor.push(s);
+        await page.evaluate(() => window.__b03_luister?.());
         await page.waitForTimeout(250);
       }
     }
@@ -202,7 +218,7 @@ async function speelItem(page, item, opts) {
     const l = spoor[spoor.length - 1] ?? {};
     res.heeft_audio = heeftAudio;
     res.audio_gedecodeerd = !heeftAudio ? null : (l.ab != null ? l.ab > 0 : l.ma != null ? !!l.ma : null);
-    res.audio_niet_stil = 'niet gemeten';
+    res.audio = await page.evaluate(audioStand);
     if (!ok && l.ct >= 2 && l.w > 0 && !l.err && heeftAudio && res.audio_gedecodeerd === false) {
       // Bestaande clientmatrix gebruikt dit label voor een ontbrekende decoder op de CI-runner.
       res.orakel_reden = 'geen audio gedecodeerd (stil)';
@@ -233,7 +249,10 @@ async function speelItem(page, item, opts) {
     res.laatste = spoor[spoor.length - 1] ?? null;
     res.fouten = ev.filter((e) => e.ev === 'error');
     res.spoor = spoor.filter((_, i) => i % 5 === 0).map((s) => [Math.round(s.t), +s.ct.toFixed(3)]);
-    if (opts.metProfiel) res.deviceProfile = vang.profiel;
+    if (opts.metProfiel) {
+      res.deviceProfile = vang.profiel;
+      res.media_queries = await page.evaluate(() => [...new Set(window.__b03.mq)]);
+    }
     if (opts.schermMap) {
       fs.mkdirSync(opts.schermMap, { recursive: true });
       await page.screenshot({ path: path.join(opts.schermMap, `${cfg.label || cfg.browser}-${item.naam || item.id}.png`) });
@@ -272,13 +291,28 @@ async function main() {
   try {
     const ctx = await browser.newContext({ locale: 'nl-NL', viewport: { width: 1600, height: 900 }, ...(cfg.ua ? { userAgent: cfg.ua } : {}) });
     await ctx.addInitScript(HAAK);
+    // Gemeten in S-G2-35: WebKit/GStreamer stokt bij elk item met audio zodra een MediaElementSource gekoppeld is, ook vóór
+    // play(). WebKit krijgt daarom geen AnalyserNode; het oordeel daar is 'niet gemeten'.
+    if (cfg.browser !== 'webkit') await ctx.addInitScript(`window.__b03_luister = ${luister};`);
     if (cfg.initScript) await ctx.addInitScript({ path: cfg.initScript });
     if (cfg.localStorage) {
       await ctx.addInitScript((kv) => { for (const [k, v] of Object.entries(kv)) localStorage.setItem(k, v); }, cfg.localStorage);
     }
     const page = await ctx.newPage();
+    if (cfg.dynamicRange) {
+      if (cfg.browser !== 'chromium') throw new Error('dynamicRange vraagt Chromium (CDP)');
+      const cdp = await ctx.newCDPSession(page);
+      await cdp.send('Emulation.setEmulatedMedia', { features: [
+        { name: 'dynamic-range', value: cfg.dynamicRange }, { name: 'video-dynamic-range', value: cfg.dynamicRange }] });
+    }
     await login(page);
     uit.ua_effectief = await page.evaluate(() => navigator.userAgent);
+    // Met het originele matchMedia, zodat de eigen vraag niet in de lijst van de webclient komt.
+    uit.media_dynamic_range = await page.evaluate(() => {
+      const mq = (q) => window.__b03.mm.call(window, q).matches;
+      return Object.fromEntries(['dynamic-range', 'video-dynamic-range'].map((f) =>
+        [f, mq(`(${f}: high)`) ? 'high' : mq(`(${f}: standard)`) ? 'standard' : null]));
+    });
     if (opdracht === 'homescherm') {
       const secties = page.locator('.homeSectionsContainer:visible .verticalSection');
       await secties.first().waitFor({ state: 'attached' });
