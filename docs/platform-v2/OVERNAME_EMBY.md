@@ -40,7 +40,8 @@ bestand heeft geen onthouden spoorkeuze, dus er gaat niets verloren.
 
 ## Stappen
 
-U doet alles op het scherm **Overname uit Emby** in het beheer van Jelly Leon (Dashboard → menu → Overname uit Emby).
+U doet alles op het scherm **Overname uit Emby** in het beheer van Jelly Leon (adres `/web/#/configurationpage?name=JellyLeonOvername`;
+de pluginpagina Jelly Leon noemt het). Het scherm staat sinds Gate golf 2 niet meer in het hoofdmenu.
 Alleen een beheerder die met een eigen account is ingelogd ziet en gebruikt dit scherm. Emby wordt alleen gelezen. Het doel
 is altijd deze Jelly Leon-installatie zelf; dat adres vult u niet in en het komt nooit uit Emby.
 

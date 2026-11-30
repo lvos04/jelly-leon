@@ -57,8 +57,8 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
         {
             Name = "JellyLeonOvername",
             DisplayName = "Overname uit Emby",
+            // Niet in het hoofdmenu: upstream DashboardControllerTests verwacht daar geen pluginpagina's (Gate golf 2, besluit 3).
             EmbeddedResourcePath = typeof(Plugin).Namespace + ".Configuration.overnamePage.html",
-            EnableInMainMenu = true,
         };
     }
 }

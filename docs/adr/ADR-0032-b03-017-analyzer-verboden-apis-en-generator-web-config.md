@@ -142,7 +142,7 @@ elke regel in deze tabel staat):
 | Type | Lid | Klasse (onder `Jellyfin.Plugin.JellyLeon`) | Motivatie |
 |---|---|---|---|
 | `BasePlugin` (met `T` = `PluginConfiguration`) | `new` (de basisconstructor) | `Plugin` | De server maakt de plugin; de constructor slaat de paden en de serializer op en zet de eigen attributen in het geheugen. |
-| `PluginPageInfo` | `new`, met `Name`, `DisplayName`, `EmbeddedResourcePath` en `EnableInMainMenu` in de objectinitialisatie | `Plugin` | De configuratiepagina en de pagina van de overname-assistent (`IHasWebPages.GetPages`, ADR-0036): een nieuw object dat de server alleen leest om de ingebedde pagina te tonen; `EnableInMainMenu` zet de assistent in het beheermenu. |
+| `PluginPageInfo` | `new`, met `Name`, `DisplayName`, `EmbeddedResourcePath` en `EnableInMainMenu` in de objectinitialisatie | `Plugin` | De configuratiepagina en de pagina van de overname-assistent (`IHasWebPages.GetPages`, ADR-0036): een nieuw object dat de server alleen leest om de ingebedde pagina te tonen; `EnableInMainMenu` mag, maar staat sinds Gate golf 2 uit (ADR-0036, aanvulling). |
 | `IApplicationPaths` | `DataPath`, `CachePath` | `PluginServiceRegistrator` | Twee paden lezen om de eigen schrijfmappen (`JlPaths`) te bepalen. |
 | `IApplicationHost` | `ApplicationVersionString`, `Name` | `Api.JellyLeonVersionController` | Versie en naam van de server tonen (B03-001); twee getters. |
 | `ILibraryManager` | `GetVirtualFolders` | `Core.BibliotheekMappen` | De mediamappen voor de alleen-lezencontrole van de mount. Niet zuiver lezen: maakt de hoofdmap van de server aan als die ontbreekt, net als elke opvraging van een gewone client (zie "Grenzen"); raakt geen kijkgegevens. |

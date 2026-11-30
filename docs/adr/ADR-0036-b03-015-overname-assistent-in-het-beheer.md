@@ -18,6 +18,8 @@ Bij dit besluit bevat de basisimage nog geen Python. Tot de omgeving uit S-G1-30
 
 De pagina **Overname uit Emby** volgt de vormgeving van het Jellyfin-beheer. Ze toont de huidige stap, het resultaat van de laatste run en welke beslissing nog nodig is. De beheerder kan de pagina sluiten en later hetzelfde rapport openen.
 
+Aanvulling Gate golf 2 (2026-11-30, gebruikersbesluit 3): de pagina staat niet meer in het hoofdmenu (`EnableInMainMenu` uit), omdat de upstreamtest `DashboardControllerTests.GetConfigurationPages_True_MainMenuConfigurationPages` daar geen pluginpagina verwacht. De pagina en de overname zelf zijn ongewijzigd; de pluginpagina Jelly Leon noemt het adres `/web/#/configurationpage?name=JellyLeonOvername`.
+
 | Stap | Wat de beheerder ziet en doet |
 |---|---|
 | 1. Inventaris | **Inventaris lezen** toont de Emby-versie, gebruikers, bibliotheken, paden en plugins (D07). Na de inventaris maakt de assistent met de exportfunctie van de tool een blijvend archief van de bron. De tool leest het terug en controleert de SHA-256. |
