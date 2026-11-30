@@ -156,6 +156,18 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
     /// <summary>Het besluit van dit moment voor één kostenklasse.</summary>
     public bool Mag(Kostenklasse klasse, bool beheerderNu = false) => PlannerRegels.Mag(PlannerRegels.Beslis(Meet(), beheerderNu), klasse);
 
+    /// <summary>Het besluit van dit moment voor één jobtype: de kostenklasse en wat alleen dat jobtype tegenhoudt.</summary>
+    public bool Mag(string jobType) => Reden(jobType) is null;
+
+    /// <summary>Waarom dit jobtype nu niet mag (vast woord), of null als het mag.</summary>
+    public string? Reden(string jobType)
+    {
+        var stand = Meet();
+        var besluit = PlannerRegels.Beslis(stand);
+        return PlannerRegels.Tegengehouden(jobType, stand.OpDeNas)
+            ?? (PlannerRegels.Mag(besluit, PlannerRegels.Kosten(jobType)) ? null : besluit.Reden);
+    }
+
     /// <summary>Eén controleronde: meten, beslissen en de werker stilzetten of laten doorgaan. Gooit nooit.</summary>
     public void Tik()
     {
@@ -188,7 +200,7 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
             _ = besluit.Zwaar ? StuurAsync(false) : StuurAsync(true);
             if (besluit.Zwaar)
             {
-                Verdeel(stand.Nu, beheerder);
+                Verdeel(stand, beheerder);
             }
 
             _ = BewaakAsync();
@@ -269,6 +281,8 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
             ["mediaguard_noodstop"] = stand.MediaGuardNoodstop,
             ["wachtrij"] = Wachtrij(),
             ["achterstand"] = Achterstand(),
+            ["taaktypen"] = Taaktypen(stand),
+            ["mediaguard_in_encode"] = _mediaGuard.Beeld.InEncode?.Count ?? 0,
             ["cgroup_marge_bytes"] = stand.CgroupMargeBytes,
             ["grenzen"] = new JsonObject
             {
@@ -369,9 +383,25 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
         }
     }
 
-    /// <summary>Start de volgende taak als er geen loopt; vult de rij hooguit eens per <see cref="VulUren"/> uur.</summary>
-    private void Verdeel(DateTimeOffset nu, bool beheerder)
+    /// <summary>De gemeten gemiddelde duur van een jobtype in seconden, of null zonder meting.</summary>
+    public double? GemiddeldeDuur(string jobType)
     {
+        lock (_slot)
+        {
+            return _duur.TryGetValue(jobType, out var d) && d.Aantal > 0 ? d.Seconden / d.Aantal : null;
+        }
+    }
+
+    /// <summary>
+    /// Start de volgende taak als er geen loopt; vult de rij hooguit eens per <see cref="VulUren"/> uur. Een taak die alleen
+    /// voor haar jobtype is tegengehouden (<see cref="PlannerRegels.Tegengehouden"/>) of een bestand dat MediaGuard nu
+    /// encodeert of verifieert, blijft staan.
+    /// </summary>
+    private void Verdeel(PlannerStand stand, bool beheerder)
+    {
+        var nu = stand.Nu;
+        var mg = _mediaGuard.Beeld;
+        bool Mag(BatchTaak t) => PlannerRegels.Tegengehouden(t.JobType, stand.OpDeNas) is null && !mg.Encodeert(t.Bron);
         lock (_slot)
         {
             if (_lopend is not null)
@@ -406,7 +436,7 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
                 return;
             }
 
-            if (!_rij.ProbeerNeem(out taak) || taak is null)
+            if (!_rij.ProbeerNeem(out taak, Mag) || taak is null)
             {
                 // Het verzoek "nu" geldt tot de wachtrij leeg is.
                 _beheerderNu = false;
@@ -429,7 +459,7 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
         try
         {
             var verzoek = taak.Van is double van
-                ? new JsonObject { ["taak"] = "beeldpas", ["bron"] = taak.Bron, ["van_s"] = van }
+                ? new JsonObject { ["taak"] = "beeldpas", ["bron"] = taak.Bron, ["van_s"] = van, ["fase"] = PlannerRegels.BeeldFase(taak.JobType) }
                 : new JsonObject { ["taak"] = "bestandspas", ["bron"] = taak.Bron, ["afnemer"] = taak.Afnemer };
             antwoord = await _werker.VoerUitAsync(verzoek, CancellationToken.None).ConfigureAwait(false);
         }
@@ -472,6 +502,12 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
                 _klaar++;
                 var (aantal, totaal) = _duur.GetValueOrDefault(taak.JobType);
                 _duur[taak.JobType] = (aantal + 1, totaal + seconden);
+            }
+
+            // De staartfase is klaar: de vensterfase van hetzelfde bestand volgt (S-G4-17).
+            if (taak.JobType == BatchTaak.StaartJob)
+            {
+                _rij.Voeg(taak.Module, BatchTaak.BeeldJob, taak.Prioriteit, taak.Bron, taak.Van);
             }
 
             return;
@@ -594,6 +630,42 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
                 ["laatste_fout"] = _laatsteFout,
             };
         }
+    }
+
+    /// <summary>
+    /// De aangemelde taaktypen (B03-078): per jobtype de kostenklasse, de kostenschatting per codecklasse, de prioriteit, de
+    /// gemeten gemiddelde duur en wat het jobtype nu tegenhoudt.
+    /// </summary>
+    private JsonArray Taaktypen(PlannerStand stand)
+    {
+        var lijst = new JsonArray();
+        foreach (var module in _rij.Modules.OfType<ITaakKosten>())
+        {
+            foreach (var k in module.Kosten)
+            {
+                lijst.Add(new JsonObject
+                {
+                    ["module"] = ((IJellyLeonModule)module).Slug,
+                    ["jobtype"] = k.JobType,
+#pragma warning disable CA1308 // De woorden zijn kleine letters in de API.
+                    ["kostenklasse"] = PlannerRegels.Kosten(k.JobType).ToString().ToLowerInvariant(),
+#pragma warning restore CA1308
+                    ["threads"] = k.Threads,
+                    ["prioriteit"] = k.Prioriteit,
+                    ["per_codec"] = new JsonArray(k.PerCodec.Select(c => (JsonNode)new JsonObject
+                    {
+                        ["codecklasse"] = c.Codecklasse,
+                        ["geheugen_bytes"] = c.GeheugenBytes,
+                        ["cpu_s_per_media_s"] = c.CpuSPerMediaS,
+                    }).ToArray()),
+                    ["gemiddelde_duur_s"] = GemiddeldeDuur(k.JobType),
+                    ["tegengehouden"] = PlannerRegels.Tegengehouden(k.JobType, stand.OpDeNas),
+                    ["soort"] = "schatting",
+                });
+            }
+        }
+
+        return lijst;
     }
 
     /// <summary>De achterstand per module: wachtende taken maal de gemeten gemiddelde duur, uitdrukkelijk een schatting.</summary>

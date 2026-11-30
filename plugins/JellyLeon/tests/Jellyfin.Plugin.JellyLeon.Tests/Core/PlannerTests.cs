@@ -16,6 +16,7 @@ using Jellyfin.Plugin.JellyLeon.Core.Modules;
 using Jellyfin.Plugin.JellyLeon.Core.Planner;
 using Jellyfin.Plugin.JellyLeon.Core.Werker;
 using Jellyfin.Plugin.JellyLeon.Modules.Quality;
+using Jellyfin.Plugin.JellyLeon.Modules.Segments;
 using Jellyfin.Plugin.JellyLeon.Tests.Hulp;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Session;
@@ -695,7 +696,7 @@ public sealed class PlannerTests : IDisposable
     {
         var (rij, _) = TweeModules();
         var werker = new RijWerker();
-        using var planner = Vrij(werker, rij);
+        using var planner = Vrij(werker, rij, opDeNas: false); // op de NAS houdt mg_auth_missing F6 tegen
         rij.Voeg("quality", QualityModule.ScanJob, 0, "/media/a.mkv");
         rij.Voeg("nep", NepBatchModule.Job, 0, "/media/b.mkv");
         for (var i = 0; i < 5; i++)
@@ -720,7 +721,7 @@ public sealed class PlannerTests : IDisposable
     {
         var (rij, _) = TweeModules();
         var werker = new RijWerker();
-        using var planner = Vrij(werker, rij);
+        using var planner = Vrij(werker, rij, opDeNas: false); // op de NAS houdt mg_auth_missing F6 nog tegen
 
         // Een beeldpas vraagt een staartbegin; elk ander jobtype weigert er een (S-G2-44).
         Assert.False(rij.Voeg("nep", BatchTaak.BeeldJob, 0, "/media/a.mkv"));
@@ -728,10 +729,106 @@ public sealed class PlannerTests : IDisposable
         Assert.False(rij.Voeg("nep", BatchTaak.BeeldJob, 0, "/media/a.mkv", double.NaN));
         Assert.False(rij.Voeg("quality", QualityModule.ScanJob, 0, "/media/a.mkv", 10));
         Assert.False(rij.Voeg("quality", BatchTaak.BeeldJob, 0, "/media/a.mkv", 10)); // niet het jobtype van die module
-        Assert.True(rij.VraagBeeldAan("/media/a.mkv", 1122.0));
+        Assert.False(rij.Voeg("nep", BatchTaak.StaartJob, 0, "/media/a.mkv"));
+        Assert.True(rij.VraagBeeldAan("/media/a.mkv", 1122.0, BatchTaak.BeeldJob));
         planner.Tik();
         var verzoek = Assert.Single(werker.Verzoeken);
-        Assert.Equal("""{"taak":"beeldpas","bron":"/media/a.mkv","van_s":1122}""", verzoek.ToJsonString());
+        Assert.Equal("""{"taak":"beeldpas","bron":"/media/a.mkv","van_s":1122,"fase":"vensters"}""", verzoek.ToJsonString());
+    }
+
+    [Fact]
+    public void BatchPlanner_SlaatEenBestandDatMediaGuardEncodeertOver_EnPaktHetLaterAlsnog()
+    {
+        var (rij, _) = TweeModules();
+        var werker = new RijWerker();
+        using var planner = Vrij(werker, rij, opDeNas: false);
+        var mg = _h.Dienst<MediaGuardClient>();
+        mg.ZetBeeld(VrijBeeld() with { InEncode = [MediaGuardClient.BestandSleutel("/data/media/a.mkv")] });
+        Assert.True(rij.Voeg("nep", NepBatchModule.Job, 5, "/media/a.mkv"));
+        Assert.True(rij.Voeg("quality", QualityModule.ScanJob, 0, "/media/b.mkv"));
+
+        planner.Tik();
+        Assert.Equal("/media/b.mkv", Assert.Single(werker.Verzoeken)["bron"]!.GetValue<string>());
+        Assert.Equal(1, planner.Status()["mediaguard_in_encode"]!.GetValue<int>());
+
+        // MediaGuard is klaar met het bestand: nu mag de analyse het lezen.
+        werker.Rond(new JsonObject { ["klaar"] = new JsonObject { ["duur_s"] = 3.0 } });
+        mg.ZetBeeld(VrijBeeld() with { InEncode = [] });
+        planner.Tik();
+        planner.Tik();
+        Assert.Equal(("bestandspas", "/media/a.mkv", "F6"), werker.Laatste());
+    }
+
+    [Fact]
+    public void BatchPlanner_OpDeNasHoudtMgAuthMissingF6Tegen_EnDeNoodstopAlHetWerk()
+    {
+        var schakelaars = new NepSchakelaars();
+        schakelaars.Zet("quality", true);
+        schakelaars.Zet("segments", true);
+        var rij = new BatchWachtrij(new ModuleRegistry([_h.Dienst<QualityModule>(), _h.Dienst<SegmentsModule>()], schakelaars));
+        var werker = new RijWerker();
+        using var planner = Vrij(werker, rij); // op de NAS
+        Assert.True(rij.Voeg("segments", BatchTaak.StaartJob, 0, "/media/a.mkv", 1122.0));
+        Assert.True(rij.Voeg("quality", QualityModule.ScanJob, 0, "/media/b.mkv"));
+
+        foreach (var job in new[] { "segments.audio", BatchTaak.StaartJob, BatchTaak.BeeldJob, "segments.align", "segments.classify" })
+        {
+            Assert.Equal("mg_auth_missing", planner.Reden(job));
+        }
+
+        Assert.Null(planner.Reden(QualityModule.ScanJob));
+        planner.Tik();
+        Assert.Equal("/media/b.mkv", Assert.Single(werker.Verzoeken)["bron"]!.GetValue<string>());
+
+        // De taaktypen van F6 met hun schatting per codecklasse, binnen de grenzen, en wat ze tegenhoudt.
+        var status = planner.Status();
+        Assert.Empty(SchemaControle.Afwijkingen(OpenApiBouwer.Bouw(), "Planner", JsonNode.Parse(status.ToJsonString())));
+        var taken = status["taaktypen"]!.AsArray().Select(t => t!.AsObject()).ToList();
+        Assert.Equal(["segments.audio", BatchTaak.StaartJob, BatchTaak.BeeldJob, "segments.align", "segments.classify"], taken.Select(t => t["jobtype"]!.GetValue<string>()));
+        Assert.All(taken, t => Assert.Equal(("segments", "mg_auth_missing", "schatting", -1), (t["module"]!.GetValue<string>(), t["tegengehouden"]!.GetValue<string>(), t["soort"]!.GetValue<string>(), t["prioriteit"]!.GetValue<int>())));
+        Assert.All(_h.Dienst<SegmentsModule>().Kosten, k => Assert.Null(PlannerRegels.KostenAfwijking(k)));
+
+        // De noodstop van MediaGuard houdt ook het werk van andere modules tegen.
+        werker.Rond(new JsonObject { ["klaar"] = new JsonObject { ["duur_s"] = 3.0 } });
+        _h.Dienst<MediaGuardClient>().ZetBeeld(VrijBeeld() with { Noodstop = true });
+        Assert.Equal("mediaguard_noodstop", planner.Reden(QualityModule.ScanJob));
+        Assert.False(planner.Mag("segments.align"));
+    }
+
+    [Fact]
+    public void BatchPlanner_DeBeeldpasLooptInTweeFasen_StaartDanVensters()
+    {
+        var schakelaars = new NepSchakelaars();
+        schakelaars.Zet("segments", true);
+        var rij = new BatchWachtrij(new ModuleRegistry([_h.Dienst<SegmentsModule>()], schakelaars));
+        var werker = new RijWerker();
+        using var planner = Vrij(werker, rij, opDeNas: false);
+        Assert.False(rij.Voeg("segments", BatchTaak.StaartJob, 0, "/media/a.mkv")); // zonder staartbegin
+        Assert.True(rij.Voeg("segments", BatchTaak.StaartJob, 0, "/media/a.mkv", 1122.0));
+
+        planner.Tik();
+        Assert.Equal("""{"taak":"beeldpas","bron":"/media/a.mkv","van_s":1122,"fase":"staart"}""", Assert.Single(werker.Verzoeken).ToJsonString());
+        werker.Rond(new JsonObject { ["klaar"] = new JsonObject { ["duur_s"] = 2.0 } });
+        planner.Tik();
+        planner.Tik();
+        Assert.Equal(2, werker.Verzoeken.Count);
+        Assert.Equal("""{"taak":"beeldpas","bron":"/media/a.mkv","van_s":1122,"fase":"vensters"}""", werker.Verzoeken[1].ToJsonString());
+    }
+
+    [Theory]
+    [InlineData(3, "h264_1080p", 100L * 1024 * 1024, "threads")]
+    [InlineData(0, "h264_1080p", 100L * 1024 * 1024, "threads")]
+    [InlineData(2, "h264_1080p", (200L * 1024 * 1024) + 1, "geheugen")]
+    [InlineData(2, "hevc10_4k", 768L * 1024 * 1024, null)]
+    [InlineData(2, "hevc10_4k", (768L * 1024 * 1024) + 1, "geheugen")]
+    public void BatchWachtrij_WeigertEenTaakBovenDeKostengrens(int threads, string codec, long geheugen, string? afwijking)
+    {
+        var kosten = new TaakKosten(NepBatchModule.Job, threads, -1, [new(codec, geheugen, 0.5)]);
+        Assert.Equal(afwijking, PlannerRegels.KostenAfwijking(kosten));
+        var schakelaars = new NepSchakelaars();
+        schakelaars.Zet("nep", true);
+        var rij = new BatchWachtrij(new ModuleRegistry([new NepBatchModule { Kosten = [kosten] }], schakelaars));
+        Assert.Equal(afwijking is null, rij.Voeg("nep", NepBatchModule.Job, 0, "/media/a.mkv"));
     }
 
     [Theory]
@@ -1201,9 +1298,11 @@ public sealed class PlannerTests : IDisposable
     }
 
     /// <summary>Een tweede module met een eigen zwaar jobtype (afnemer F6), om "één rij voor alle modules" te bewijzen.</summary>
-    private sealed class NepBatchModule : IJellyLeonModule, IBatchBron
+    private sealed class NepBatchModule : IJellyLeonModule, IBatchBron, ITaakKosten
     {
         public const string Job = "segments.nep";
+
+        public IReadOnlyList<TaakKosten> Kosten { get; init; } = [];
 
         public string Slug => "nep";
 
@@ -1276,7 +1375,7 @@ public sealed class PlannerTests : IDisposable
                 "auth.me" => "{\"role\":\"viewer\"}",
                 "mediaserver.status" => "{\"kind\":\"emby\",\"connected\":true,\"hold\":{\"active\":false}}",
                 "app.status" => app,
-                _ => throw new InvalidOperationException("onverwachte route in de test: " + route.Id),
+                _ => MgF6Antwoorden.Standaard(route) ?? throw new InvalidOperationException("onverwachte route in de test: " + route.Id),
             };
             return Task.FromResult(new MgAntwoord(200, Encoding.UTF8.GetBytes(body)));
         }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -40,6 +41,13 @@ public sealed class MediaGuardTests : IDisposable
         ["last"] = "Uniek-last-5105",
     };
     private readonly Harnas _h = new();
+
+    /// <summary>De leesroutes van F6 na <c>app/status</c> in elke ronde (S-G4-17).</summary>
+    private static readonly string[] F6Verzoeken =
+    [
+        "GET /api/v1/status", "GET /api/v1/encoding/jobs?status=running&limit=50", "GET /api/v1/encoding/jobs?status=verifying&limit=50",
+        "GET /api/v1/encoding/jobs?status=handing_off&limit=50", "GET /api/v1/events/recent?limit=100",
+    ];
 
     public void Dispose() => _h.Dispose();
 
@@ -89,7 +97,7 @@ public sealed class MediaGuardTests : IDisposable
         Assert.True(beeld.KijkpauzeActief);
         Assert.True(beeld.ServerVerbonden);
         Assert.Equal("emby", beeld.ServerSoort);
-        Assert.Equal(["GET /api/v1/auth/me", "GET /api/v1/mediaserver/status", "GET /api/v1/app/status"], mg.Verzoeken);
+        Assert.Equal(["GET /api/v1/auth/me", "GET /api/v1/mediaserver/status", "GET /api/v1/app/status", .. F6Verzoeken], mg.Verzoeken);
 
         // Niets van wat MediaGuard over kijkers of titels zegt komt in het beeld terecht.
         var tekst = JsonSerializer.Serialize(beeld);
@@ -120,7 +128,7 @@ public sealed class MediaGuardTests : IDisposable
         Assert.Equal(2, client.Aanroepen["mediaserver.status"]);
         Assert.Equal(4, client.Aanroepen["app.status"]);
         Assert.All(mg.Verzoeken, v => Assert.StartsWith("GET ", v, StringComparison.Ordinal));
-        Assert.Equal(3, client.Aanroepen.Count);
+        Assert.Equal(8, client.Aanroepen.Count); // plus noodstop, drie jobstatussen en events (F6)
     }
 
     [Theory]
@@ -208,7 +216,9 @@ public sealed class MediaGuardTests : IDisposable
         Assert.Equal(["audio.inspect"], MediaGuardWitteLijst.Alle.Where(r => r.Methode != "GET").Select(r => r.Id));
         Assert.Equal("POST", MediaGuardWitteLijst.Alle.Single(r => r.Id == "audio.inspect").Methode);
         Assert.Equal(MediaGuardWitteLijst.Alle.Count, MediaGuardWitteLijst.Alle.Select(r => r.Id).Distinct().Count());
-        Assert.Equal(["app.status", "auth.me", "mediaserver.status"], MediaGuardWitteLijst.Alle.Where(r => r.Bruikbaar).Select(r => r.Id).Order());
+        Assert.Equal(
+            ["app.status", "auth.me", "encoding.jobs.handing_off", "encoding.jobs.running", "encoding.jobs.verifying", "events.recent", "mediaserver.status", "recovery.transaction", "status"],
+            MediaGuardWitteLijst.Alle.Where(r => r.Bruikbaar).Select(r => r.Id).Order(StringComparer.Ordinal));
 
         // Een route die er net zo uitziet maar niet het object van de lijst is, telt niet.
         Assert.False(MediaGuardWitteLijst.Bevat(new MgRoute("app.control", "POST", "/api/v1/app/control", ["x"])));
@@ -217,6 +227,103 @@ public sealed class MediaGuardTests : IDisposable
         {
             Assert.DoesNotContain(MediaGuardWitteLijst.Alle.SelectMany(r => r.Velden), v => v.Split('.').Contains(verboden));
         }
+    }
+
+    [Fact]
+    public async Task F6_leest_noodstop_en_bestanden_in_encode_alleen_als_sleutel()
+    {
+        var mg = new NepMediaGuard();
+        mg.StatusJson = """{"emergency_stop":{"active":true,"reason":"Geheime-Titel-9917"}}""";
+        mg.Jobs["running"] = """[{"id":7,"source_path":"/media/series/Geheime-Titel-9917/a.mkv","status":"running","title":"Geheime-Titel-9917"}]""";
+        mg.Jobs["handing_off"] = """[{"id":8,"source_path":"/media/b.mkv","status":"handing_off"}]""";
+        using var client = new MediaGuardClient(mg, _h.Klok);
+
+        await client.VerversAsync(Ct);
+
+        var beeld = client.Beeld;
+        Assert.Equal((MgStatus.Ok, true), (beeld.Status, beeld.Noodstop));
+        Assert.True(beeld.Encodeert("/media/series/Geheime-Titel-9917/a.mkv"));
+        Assert.True(beeld.Encodeert("/data/media/b.mkv")); // ander koppelpunt, zelfde map en naam: zelfde bestand
+        Assert.False(beeld.Encodeert("/media/c.mkv"));
+        Assert.All(mg.Verzoeken, v => Assert.StartsWith("GET ", v, StringComparison.Ordinal));
+        var tekst = JsonSerializer.Serialize(beeld);
+        Assert.DoesNotContain(Merk, tekst, StringComparison.Ordinal);
+        Assert.DoesNotContain("/media/", tekst, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("""{"emergency_stop":{}}""")]
+    [InlineData("""{"emergency_stop":{"active":"nee"}}""")]
+    [InlineData("""{"noodstop":false}""")]
+    public async Task Zonder_bruikbare_noodstop_is_MediaGuard_onbereikbaar_dus_geen_batch(string status)
+    {
+        var mg = new NepMediaGuard { StatusJson = status };
+        using var client = new MediaGuardClient(mg, _h.Klok);
+
+        await client.VerversAsync(Ct);
+
+        Assert.Equal((MgStatus.Onbereikbaar, "status_mislukt"), (client.Beeld.Status, client.Beeld.Reden));
+    }
+
+    [Fact]
+    public async Task Recovery_committed_meldt_alleen_nieuwe_vervangingen_als_sleutel_en_herprobeert_een_mislukte()
+    {
+        var mg = new NepMediaGuard { Events = """[{"id":3,"topic":"recovery.committed","payload":{"transaction_id":1}}]""" };
+        mg.Transacties[1] = """{"final_path":"/media/oud.mkv","library_path":"/x"}""";
+        using var client = new MediaGuardClient(mg, _h.Klok);
+        var gemeld = new List<string>();
+        client.Vervangen += gemeld.Add;
+
+        // De eerste ronde legt alleen het beginpunt vast.
+        await client.VerversAsync(Ct);
+        Assert.Empty(gemeld);
+
+        mg.Events = """
+            [{"id":3,"topic":"recovery.committed","payload":{"transaction_id":1}},
+             {"id":4,"topic":"encoding.done","payload":{"transaction_id":2,"title":"Geheime-Titel-9917"}},
+             {"id":5,"topic":"recovery.committed","payload":{"transaction_id":5}},
+             {"id":6,"topic":"recovery.committed","payload":{"transaction_id":6}}]
+            """;
+        mg.Transacties[5] = """{"final_path":"/media/s/a.mkv"}""";
+        await client.VerversAsync(Ct); // transactie 6 bestaat (nog) niet: volgende ronde opnieuw
+
+        Assert.Equal([MediaGuardClient.BestandSleutel("/media/s/a.mkv")], gemeld);
+        Assert.Contains("GET /api/v1/recovery/transactions/5", mg.Verzoeken);
+        Assert.DoesNotContain("GET /api/v1/recovery/transactions/1", mg.Verzoeken);
+        Assert.DoesNotContain("GET /api/v1/recovery/transactions/2", mg.Verzoeken);
+
+        mg.Transacties[6] = """{"final_path":"/media/s/b.mkv"}""";
+        await client.VerversAsync(Ct);
+        await client.VerversAsync(Ct);
+        Assert.Equal([MediaGuardClient.BestandSleutel("/media/s/a.mkv"), MediaGuardClient.BestandSleutel("/media/s/b.mkv")], gemeld);
+        Assert.Equal(64, gemeld[0].Length);
+    }
+
+    [Fact]
+    public async Task Een_transactieroute_bestaat_alleen_met_een_positief_getal_uit_het_sjabloon()
+    {
+        var mg = new NepMediaGuard();
+        using var client = new MediaGuardClient(mg, _h.Klok);
+        var sjabloon = MediaGuardWitteLijst.RecoveryTransaction;
+
+        Assert.True(MediaGuardWitteLijst.Bevat(sjabloon.MetId(42)));
+        Assert.Equal("/api/v1/recovery/transactions/42", sjabloon.MetId(42).Pad);
+        Assert.Throws<ArgumentOutOfRangeException>(() => sjabloon.MetId(0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => sjabloon.MetId(42).MetId(1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => MediaGuardWitteLijst.AppStatus.MetId(1));
+        foreach (var pad in new[] { "/api/v1/recovery/transactions/", "/api/v1/recovery/transactions/042", "/api/v1/recovery/transactions/4/../x",
+            "/api/v1/recovery/transactions/4?x=1", "/api/v1/recovery/transactions/-4", "/api/v1/recovery/transactions/12345678901234567890" })
+        {
+            Assert.False(MediaGuardWitteLijst.Bevat(sjabloon.MetId(4) with { Pad = pad }), pad);
+        }
+
+        Assert.False(MediaGuardWitteLijst.Bevat(sjabloon.MetId(4) with { Methode = "POST" }));
+        Assert.False(MediaGuardWitteLijst.Bevat(sjabloon.MetId(4) with { Velden = ["final_path", "library_path"] }));
+        Assert.False(MediaGuardWitteLijst.Bevat(sjabloon.MetId(4) with { Sjabloon = sjabloon with { } }));
+
+        // Het sjabloon zelf (met {id}) wordt nooit aangeroepen.
+        await Assert.ThrowsAsync<InvalidOperationException>(() => client.LeesAsync(sjabloon, Ct));
+        Assert.Empty(mg.Verzoeken);
     }
 
     [Fact]
@@ -378,7 +485,7 @@ public sealed class MediaGuardTests : IDisposable
         using var client = new MediaGuardClient(mg, _h.Klok);
         var leeg = MediaGuardWitteLijst.Alle.Where(r => !r.Bruikbaar).ToList();
         Assert.Equal(
-            ["audio.inspect", "encoding.capabilities", "encoding.resources", "mediaserver.subtitles.missing", "policy.effective", "recovery.transaction"],
+            ["audio.inspect", "encoding.capabilities", "encoding.resources", "mediaserver.subtitles.missing", "policy.effective"],
             leeg.Select(r => r.Id).Order(StringComparer.Ordinal));
         foreach (var route in leeg)
         {
@@ -535,6 +642,18 @@ public sealed class MediaGuardTests : IDisposable
 
         public string Rol { get; set; } = "viewer";
 
+        /// <summary>Gets or sets het ruwe antwoord van <c>/api/v1/status</c>.</summary>
+        public string StatusJson { get; set; } = """{"emergency_stop":{"active":false,"reason":"Geheime-Titel-9917"},"version":"9.9.9","host":"192.0.2.20"}""";
+
+        /// <summary>Gets de jobs per status (ruwe lijst); een ontbrekende status is een lege lijst.</summary>
+        public Dictionary<string, string> Jobs { get; } = new(StringComparer.Ordinal);
+
+        /// <summary>Gets or sets de ruwe lijst van <c>events/recent</c>.</summary>
+        public string Events { get; set; } = "[]";
+
+        /// <summary>Gets de ruwe vervangtransacties per ID.</summary>
+        public Dictionary<long, string> Transacties { get; } = [];
+
         /// <summary>Gets or sets een vast ruw antwoord op <c>auth/me</c> (voor rollen die geen gewone tekst zijn).</summary>
         public string? AuthMe { get; set; }
 
@@ -555,8 +674,17 @@ public sealed class MediaGuardTests : IDisposable
                 "auth.me" => AuthMe ?? "{\"role\":\"" + Rol + "\",\"name\":\"Geheime-Titel-9917\",\"key_id\":\"k1\"}",
                 "app.status" => App,
                 "mediaserver.status" => Mediaserver,
+                "status" => StatusJson,
+                "events.recent" => Events,
+                "recovery.transaction" => Transacties.GetValueOrDefault(long.Parse(route.Pad[(route.Pad.LastIndexOf('/') + 1)..], CultureInfo.InvariantCulture), string.Empty),
+                _ when route.Id.StartsWith("encoding.jobs.", StringComparison.Ordinal) => Jobs.GetValueOrDefault(route.Id["encoding.jobs.".Length..], "[]"),
                 _ => throw new InvalidOperationException("De client vroeg een route op die niet bruikbaar is: " + route.Id),
             };
+            if (body.Length == 0)
+            {
+                return Task.FromResult(new MgAntwoord(404, Encoding.UTF8.GetBytes("""{"detail":"not found"}""")));
+            }
+
             if (Vast is not null)
             {
                 return Task.FromResult(new MgAntwoord(200, Vast));

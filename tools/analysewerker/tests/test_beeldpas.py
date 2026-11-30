@@ -181,6 +181,43 @@ def test_beeldpas_stapt_van_sleutelbeelden_naar_vensters_en_grenzen_en_cachet(om
     assert beeldpas.voer_uit(bewaking.Taken(), {"bron": bron, "van_s": 160.5}, cache)["uit_cache"] is False
 
 
+def test_beeldpas_in_twee_fasen_leest_de_staart_een_keer_en_geeft_hetzelfde(omgeving):
+    """S-G4-17: segments.tail_keyframes (fase staart, alleen 4a) en daarna segments.window_video (fase vensters)."""
+    maak, cache = omgeving
+    bron = maak()
+    args = Path(bron + ".nep.args")
+    staart = beeldpas.voer_uit(bewaking.Taken(), {"bron": bron, "van_s": 150, "fase": "staart"}, cache)
+    assert staart["uit_cache"] is False and set(staart["gelezen_bytes"]) == {"staart", "vensters", "grenzen", "kop", "totaal"}
+    assert staart["gelezen_bytes"]["vensters"] == 0 and staart["gelezen_bytes"]["grenzen"] == 0
+    k = json.loads((cache / f"{bestandspas.sleutel(bron)}.json").read_text())["kenmerken"]
+    assert k["fase"] == "staart" and "beelden" not in k and [t for t, kl in k["sleutelbeelden"] if kl == "A"][:1] == [200.0]
+    assert len(args.read_text().splitlines()) == 1 and "-skip_frame" in json.loads(args.read_text().splitlines()[0])
+    # Nog een staartfase: uit de cache. De vensterfase leest de staart niet opnieuw.
+    assert beeldpas.voer_uit(bewaking.Taken(), {"bron": bron, "van_s": 150, "fase": "staart"}, cache)["gelezen_bytes"] == {"totaal": 0}
+    vensters = beeldpas.voer_uit(bewaking.Taken(), {"bron": bron, "van_s": 150, "fase": "vensters"}, cache)
+    assert vensters["uit_cache"] is False and vensters["gelezen_bytes"]["staart"] == 0
+    regels = [json.loads(r) for r in args.read_text().splitlines()]
+    assert len(regels) == 1 + 1 + 2 and not any("-skip_frame" in r for r in regels[1:])
+    twee = json.loads((cache / f"{bestandspas.sleutel(bron)}.json").read_text())["kenmerken"]
+    assert "fase" not in twee and twee["vensters"] == [[185.0, 274.0]] and twee["scenewissels"] == [[200.0, 15.6]]
+    # Daarna is alles uit de cache, ook een staartfase; de oude vorm (zonder fase) geeft dezelfde kenmerken.
+    assert beeldpas.voer_uit(bewaking.Taken(), {"bron": bron, "van_s": 150, "fase": "vensters"}, cache)["uit_cache"] is True
+    assert beeldpas.voer_uit(bewaking.Taken(), {"bron": bron, "van_s": 150, "fase": "staart"}, cache)["uit_cache"] is True
+    (cache / f"{bestandspas.sleutel(bron)}.json").unlink()
+    beeldpas.voer_uit(bewaking.Taken(), {"bron": bron, "van_s": 150}, cache)
+    assert json.loads((cache / f"{bestandspas.sleutel(bron)}.json").read_text())["kenmerken"] == twee
+
+
+def test_beeldpas_vensterfase_zonder_staart_of_met_een_ander_staartbegin_rekent_alles(omgeving):
+    maak, cache = omgeving
+    bron = maak()
+    beeldpas.voer_uit(bewaking.Taken(), {"bron": bron, "van_s": 160.5, "fase": "staart"}, cache)
+    uit = beeldpas.voer_uit(bewaking.Taken(), {"bron": bron, "van_s": 150, "fase": "vensters"}, cache)
+    assert uit["gelezen_bytes"]["staart"] > 0
+    k = json.loads((cache / f"{bestandspas.sleutel(bron)}.json").read_text())["kenmerken"]
+    assert k["van_s"] == 150 and k["vensters"] == [[185.0, 274.0]]
+
+
 def test_beeldpas_vindt_tekst_over_beeld_via_het_masker(omgeving):
     maak, cache = omgeving
     bron = maak(stukken=[[200, "I"], [260, "T"], [290, "I"], [DUUR, "Z"]])
@@ -222,6 +259,9 @@ def test_beeldpas_zonder_beeld_of_bij_een_gewijzigd_bestand_schrijft_niets(omgev
     {"taak": "beeldpas", "bron": "/config/data/jellyfin.db", "van_s": 10},
     {"taak": "beeldpas", "bron": "/media/a.mkv", "van_s": 10, "uitvoer": "/media/a.json"},
     {"taak": "beeldpas", "bron": "/media/a.mkv", "van_s": 10, "hwaccel": "vaapi"},
+    {"taak": "beeldpas", "bron": "/media/a.mkv", "van_s": 10, "fase": "alles"},
+    {"taak": "beeldpas", "bron": "/media/a.mkv", "van_s": 10, "fase": 1},
+    {"taak": "beeldpas", "bron": "/media/a.mkv", "van_s": 10, "fase": "staart", "uitvoer": "/media/a.json"},
 ])
 def test_socket_weigert_een_beeldpas_met_vreemde_velden(verzoek):
     taken = bewaking.Taken()

@@ -44,6 +44,7 @@ Status: `Voorgesteld` → `Aanvaard` → (`Vervangen door ADR-xxxx`).
 | [ADR-0036](ADR-0036-b03-015-overname-assistent-in-het-beheer.md) | B03-015 — Overname-assistent in het beheer van Jelly Leon, met de interpreter van de analysewerker en akkoord per verschil | Aanvaard (ontwerp, bouw in S-P40-82) |
 | [ADR-0038](ADR-0038-b03-018-werkerbewaker-en-socket.md) | B03-018: werkerbewaker en unix-socket — stam en dienst als subreapers, socket in `/run/jelly-leon` (0700, 568, peercontrole), berichten ≤ 1 MiB, check `worker` uit de laatste ping, `WerkerSocket` als enige netwerkklasse | Aanvaard (unit-getest en herhaalproef lokaal; echte NAS NIET GEVALIDEERD) |
 | [ADR-0039](ADR-0039-f5-s2-spike-actionfilter-en-drm-fdinfo.md) | F5-S2 (b) en (e): een globaal MVC-actionfilter uit de plugin ziet en vult PlaybackInfo aan zonder upstream-wijziging (alleen in de proefbouw; de gewone bouw vraagt een eigen ADR); DRM-fdinfo van ffmpeg is leesbaar als 568 | Aanvaard (Intel-iGPU-getest op de ontwikkelmachine; A310, UHD 770 en echte NAS NIET GEVALIDEERD) |
+| [ADR-0040](ADR-0040-b03-078-f6-planner-mediaguard-en-connector.md) | B03-078: F6 in de ene planner (taaktypen met kosten per codecklasse, `mg_auth_missing`, noodstop), MediaGuard alleen lezen (status, encoding/jobs, events/recent, recovery/transactions/{id}; geen `mediaserver/status`), health `segments` en connector-items `segment_coverage` en `segment_review` | Aanvaard (Sim-getest; meting JLT-58 NIET GEMETEN; echte NAS, MediaGuard en Hub NIET GEVALIDEERD) |
 
 ## B03 2.0 — herkomst van de ADR's
 

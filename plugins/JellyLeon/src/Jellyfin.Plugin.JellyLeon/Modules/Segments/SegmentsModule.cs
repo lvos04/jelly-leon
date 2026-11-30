@@ -15,7 +15,7 @@ using Microsoft.Data.Sqlite;
 namespace Jellyfin.Plugin.JellyLeon.Modules.Segments;
 
 /// <summary>Bron van kandidaten, bevestigingen en gewenste publicaties in segments.db. De server bevat alleen de publicatiekopie.</summary>
-internal sealed partial class SegmentsModule : ModuleBasis
+internal sealed partial class SegmentsModule : ModuleBasis, Core.Planner.ITaakKosten
 {
     public const string ModuleSlug = "segments";
     private const string Schema = """
@@ -35,10 +35,12 @@ internal sealed partial class SegmentsModule : ModuleBasis
     private readonly IModuleSwitches _schakelaars;
     private readonly JlPaths _paden;
     private readonly InternalWriteScope _bestanden;
+    private readonly IServiceProvider? _diensten;
 
-    public SegmentsModule(JlPaths paden, SecretStore geheimen, Core.Outbox.Outbox outbox, IModuleSwitches schakelaars)
+    public SegmentsModule(JlPaths paden, SecretStore geheimen, Core.Outbox.Outbox outbox, IModuleSwitches schakelaars, IServiceProvider? diensten = null)
         : base(paden, ModuleSlug, 365, [Schema, Weesvenster], geheimen, [])
     {
+        _diensten = diensten;
         _outbox = outbox;
         _geheimen = geheimen;
         _schakelaars = schakelaars;
@@ -47,15 +49,15 @@ internal sealed partial class SegmentsModule : ModuleBasis
     }
 
     public override string Naam => "Intro’s en aftiteling";
-    public override IReadOnlyList<string> ItemTypes => [];
-    // De bestandspas (audio) en de beeldpas voor F6 (afnemer via PlannerRegels.Afnemer); de engine rekent in de segmentdienst.
-    public override IReadOnlyList<string> JobTypes => ["segments.audio", Core.Planner.BatchTaak.BeeldJob];
-    public override IReadOnlyList<string> EventTypes => ["media.segment_orphans.frozen"];
+    public override IReadOnlyList<string> ItemTypes => [CoverageType, ReviewType];
+    // De bestandspas (audio), de beeldpas in twee fasen (zwaar, via de werker) en de uitlijning en indeling (licht, in de
+    // segmentdienst). Kosten en prioriteit per jobtype: Kosten (B03-078).
+    public override IReadOnlyList<string> JobTypes => [.. Kosten.Select(k => k.JobType)];
+    public override IReadOnlyList<string> EventTypes => [AnalyseKlaarEvent, WezenEvent];
     public override IReadOnlyList<PersoonsgegevenRegel> Persoonsgegevens => [
         new(ModuleSlug, "audit", "sessiepseudoniem van beheerder", "publicatie en wezenbeheer verantwoorden", "365 dagen", "actor pseudonimiseren en de beheeractie behouden"),
         new(ModuleSlug, "configuratie", "account-ID van segmentredacteur", "recht op segmentbewerking verlenen", "tot intrekking of accountverwijdering", "account uit de redacteurenlijst wissen")];
 
-    public override IReadOnlyList<JsonObject> Items(string type, DateTimeOffset nu) => [];
     public override int VerwijderGebruiker(Guid gebruiker)
     {
         _schakelaars.VerwijderSegmentEditor(gebruiker);
@@ -279,7 +281,11 @@ internal sealed partial class SegmentsModule : ModuleBasis
         });
         if (incident)
         {
-            _outbox.Meld(Slug, "media.segment_orphans.frozen", "segment_library", "segments", new JsonObject { ["count"] = verdwenen.Count });
+            Meld(WezenEvent, "segment_library", "segments", new JsonObject
+            {
+                ["orphaned"] = verdwenen.Count,
+                ["threshold"] = new JsonObject { ["percent"] = (int)(OrphanBreaker.MaxAandeel * 100), ["items"] = OrphanBreaker.MaxAantal },
+            });
         }
     }
 

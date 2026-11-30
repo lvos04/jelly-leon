@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Text.Json.Nodes;
 using System.Threading;
@@ -31,6 +33,13 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
     // Per serie (films per item): items en cachebestanden van de laatste engine-run, en de paden zonder bruikbare kenmerken.
     private readonly Dictionary<Guid, (string Sleutel, (string Pad, double? Van)[] Ontbrekend)> _invoer = [];
     private bool _uitgesteld; // de planner hield de uitlijning tegen: eerder opnieuw proberen dan over een uur
+    private bool _mgVolgt;
+    // Per bibliotheek (alleen in het geheugen): de achterstand (bestanden zonder bruikbare kenmerken) en de laatste run.
+    private readonly ConcurrentDictionary<Guid, int> _achterstand = new();
+    private readonly ConcurrentDictionary<Guid, DateTimeOffset> _laatsteRun = new();
+    private readonly Dictionary<Guid, (int Geanalyseerd, double Duur)> _runs = [];
+    // Sleutels van door MediaGuard vervangen bestanden (recovery.committed), nog te verwerken.
+    private readonly ConcurrentQueue<string> _vervangen = new();
     private readonly SemaphoreSlim _slot = new(1, 1);
     private readonly Channel<bool> _wakker = Channel.CreateBounded<bool>(1);
     private SegmentBibliotheek Bron => diensten.GetRequiredService<SegmentBibliotheek>();
@@ -38,7 +47,29 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
 
     /// <summary>Gets of de planner de uitlijning (<c>segments.align</c>, licht) nu toelaat; een kijksessie pauzeert haar.</summary>
     internal Func<bool> MagUitlijnen { get; init; } = () =>
-        diensten.GetService<BatchPlanner>()?.Mag(PlannerRegels.Kosten("segments.align")) ?? true;
+        diensten.GetService<BatchPlanner>() is not { } planner || (planner.Mag("segments.align") && planner.Mag("segments.classify"));
+
+    /// <summary>De achterstand van een bibliotheek na de laatste volledige run, of null zolang die er niet is.</summary>
+    internal int? Achterstand(Guid bib) => _achterstand.TryGetValue(bib, out var n) ? n : null;
+
+    internal DateTimeOffset? LaatsteRun(Guid bib) => _laatsteRun.TryGetValue(bib, out var t) ? t : null;
+
+    /// <summary>
+    /// Schatting in dagen voor een achterstand: per bestand de gemeten gemiddelde duur van staart, vensters en (geschat) audio,
+    /// binnen het nachtvenster. Null zolang er niets gemeten is (geen gok).
+    /// </summary>
+    internal double? SchattingDagen(int achterstand)
+    {
+        var planner = diensten.GetService<BatchPlanner>();
+        var perBestand = new[] { BatchTaak.StaartJob, BatchTaak.BeeldJob, "segments.audio" }.Select(j => planner?.GemiddeldeDuur(j)).ToList();
+        if (planner is null || perBestand.All(d => d is null))
+        {
+            return null;
+        }
+
+        var venster = PlannerVenster.Uit(schakelaars.Planner).Seconden;
+        return Math.Round(achterstand * perBestand.Sum(d => d ?? 0) / Math.Max(3600, venster), 1);
+    }
 
     /// <summary>Gets a value indicating whether niemand het slot van Publiceer en de synchronisatie vasthoudt (tests).</summary>
     internal bool SlotVrij => _slot.CurrentCount == 1;
@@ -191,6 +222,14 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
                 _volgt = true;
             }
 
+            if (!_mgVolgt && diensten.GetService<MediaGuardClient>() is { } mg)
+            {
+                mg.Vervangen += OpVervangen;
+                _mgVolgt = true;
+            }
+
+            VerwerkVervangen(stop);
+
             var verdwenen = new HashSet<Guid>();
             foreach (var oud in module.Selectie())
             {
@@ -238,6 +277,7 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
                 if (schakelaars.IsAan(SegmentsModule.ModuleSlug))
                 {
                     await Synchroniseer(stop).ConfigureAwait(false);
+                    MeldRuns();
                 }
             }
             finally
@@ -245,6 +285,66 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
                 _slot.Release();
             }
         }
+    }
+
+    /// <summary>
+    /// Een door MediaGuard vervangen bestand (recovery.committed): de items met datzelfde bestand moeten opnieuw uitgelijnd
+    /// worden; hun gepubliceerde set wordt ingetrokken. Alleen sleutels vergelijken; het pad blijft in de bibliotheek.
+    /// </summary>
+    internal void VerwerkVervangen(CancellationToken stop)
+    {
+        var sleutels = new HashSet<string>(StringComparer.Ordinal);
+        while (_vervangen.TryDequeue(out var sleutel))
+        {
+            sleutels.Add(sleutel);
+        }
+
+        if (sleutels.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var item in module.Selectie().Where(i => !i.Wees))
+        {
+            stop.ThrowIfCancellationRequested();
+            if (Bron.Video(item.ItemId) is { } video && SegmentBibliotheek.Pad(video) is { } pad && sleutels.Contains(MediaGuardClient.BestandSleutel(pad)))
+            {
+                module.Verouder(item.ItemId);
+            }
+        }
+    }
+
+    internal void OpVervangen(string sleutel)
+    {
+        _vervangen.Enqueue(sleutel);
+        _wakker.Writer.TryWrite(true);
+    }
+
+    /// <summary>F6.5.5: één event per bibliotheek waarin deze run iets veranderde, alleen aantallen.</summary>
+    private void MeldRuns()
+    {
+        foreach (var (bib, run) in _runs)
+        {
+            var items = module.Selectie(bib).Where(i => !i.Wees).ToList();
+            var gepubliceerd = items.SelectMany(i => module.Gepubliceerd(i.ItemId)).ToList();
+            int Aantal(MediaSegmentType type) => gepubliceerd.Count(t => t.Type == type);
+            module.Meld(SegmentsModule.AnalyseKlaarEvent, "media_library", module.Opaak("library", bib), new JsonObject
+            {
+                ["scope"] = "library",
+                ["items_analyzed"] = run.Geanalyseerd,
+                ["published"] = new JsonObject
+                {
+                    ["intro"] = Aantal(MediaSegmentType.Intro), ["outro"] = Aantal(MediaSegmentType.Outro),
+                    ["recap"] = Aantal(MediaSegmentType.Recap), ["preview"] = Aantal(MediaSegmentType.Preview),
+                },
+                ["review_needed"] = items.Count(i => SegmentsModule.Redenen(i).Any()),
+                ["postcredit_guards_applied"] = items.Count(i => i.Beschermd is { Length: > 0 }),
+                ["duration_s"] = (long)Math.Round(run.Duur),
+                ["backlog"] = Achterstand(bib) ?? 0,
+            });
+        }
+
+        _runs.Clear();
     }
 
     /// <summary>
@@ -260,9 +360,13 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
         var kenmerken = diensten.GetRequiredService<Bestandskenmerken>();
         var gewijzigd = 0;
         _uitgesteld = false;
+        _runs.Clear();
         foreach (var bib in bibliotheken)
         {
-            foreach (var groep in module.Selectie(bib).Where(i => !i.Wees).GroupBy(i => i.Serie ?? i.ItemId))
+            var klok0 = Stopwatch.GetTimestamp();
+            var groepen = module.Selectie(bib).Where(i => !i.Wees).GroupBy(i => i.Serie ?? i.ItemId).ToList();
+            var inBib = 0;
+            foreach (var groep in groepen)
             {
                 stop.ThrowIfCancellationRequested();
                 if (!schakelaars.IsAan(SegmentsModule.ModuleSlug))
@@ -278,13 +382,24 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
 
                 try
                 {
-                    gewijzigd += DetecteerGroep(kenmerken, groep.Key, groep.OrderBy(i => i.ItemId).ToList(), stop);
+                    inBib += DetecteerGroep(kenmerken, groep.Key, groep.OrderBy(i => i.ItemId).ToList(), stop);
                 }
                 catch (Exception fout) when (fout is not OperationCanceledException)
                 {
                     log.LogWarning("Uitlijning van een serie of film overgeslagen ({Soort}).", fout.GetType().Name);
                 }
             }
+
+            // Alleen na een volledige ronde over de bibliotheek (een pauze laat het vorige getal staan).
+            _achterstand[bib] = groepen.SelectMany(g => _invoer.TryGetValue(g.Key, out var i) ? i.Ontbrekend.Select(o => o.Pad) : [])
+                .Distinct(StringComparer.Ordinal).Count();
+            _laatsteRun[bib] = klok.GetUtcNow();
+            if (inBib > 0)
+            {
+                _runs[bib] = (inBib, Stopwatch.GetElapsedTime(klok0).TotalSeconds);
+            }
+
+            gewijzigd += inBib;
         }
 
         return gewijzigd;
@@ -437,23 +552,37 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
                 standen.All(v => v == MountCheck.Uitkomst.AlleenLezen) ? MountCheck.Uitkomst.AlleenLezen : MountCheck.Uitkomst.Onbekend;
         }
 
+        var planner = diensten.GetRequiredService<BatchPlanner>();
+        var mgStatus = diensten.GetRequiredService<MediaGuardClient>().Beeld.Status;
+        var providers = diensten.GetServices<IMediaSegmentProvider>().OfType<SegmentProvider>().Count();
+        var actief = module.Bibliotheken().Where(module.BibliotheekAan).Select(Achterstand).ToList();
+        int? achterstand = actief.Count > 0 && actief.All(a => a.HasValue) ? actief.Sum() : null;
+        var (health, reden) = Gezondheid(mount, providers, module.Bevroren, mgStatus, planner.OpDeNas);
         return new JsonObject
         {
-            ["provider"] = new JsonObject { ["name"] = SegmentProvider.VasteNaam, ["registered"] = diensten.GetServices<IMediaSegmentProvider>().OfType<SegmentProvider>().Count() == 1 },
+            ["provider"] = new JsonObject { ["name"] = SegmentProvider.VasteNaam, ["registered"] = providers == 1 },
             ["libraries"] = libs, ["mount"] = new JsonObject { ["read_only"] = mount == MountCheck.Uitkomst.AlleenLezen },
-            ["health"] = mount == MountCheck.Uitkomst.Schrijfbaar ? "down" : module.Bevroren ? "degraded" :
-                mount == MountCheck.Uitkomst.AlleenLezen ? "healthy" : "unknown",
-            ["reason"] = mount == MountCheck.Uitkomst.Schrijfbaar ? "media_mount_writable" : module.Bevroren ? "orphans_frozen" :
-                mount == MountCheck.Uitkomst.Onbekend ? "media_mount_unknown" : "ok",
+            ["health"] = health,
+            ["reason"] = reden,
             ["orphans"] = module.Wezen(null),
-            ["budget"] = diensten.GetRequiredService<BatchPlanner>().Status(),
-            ["mediaguard"] = new JsonObject { ["state"] = diensten.GetRequiredService<MediaGuardClient>().Beeld.Status switch
-                {
-                    MgStatus.Ok => "ok", MgStatus.Geweigerd => "wrong_role", MgStatus.Onbereikbaar => "unreachable", _ => "unknown",
-                } },
+            ["budget"] = planner.Status(),
+            ["pause_reason"] = planner.Reden(BatchTaak.StaartJob),
+            ["backlog"] = new JsonObject { ["items"] = achterstand, ["estimate_days"] = achterstand is int n ? SchattingDagen(n) : null, ["soort"] = "schatting" },
+            ["mediaguard"] = new JsonObject { ["state"] = mgStatus switch { MgStatus.Ok => "ok", MgStatus.Geweigerd => "wrong_role", _ => "unknown" } },
             ["local_ai"] = new JsonObject { ["stt"] = "off", ["embedding"] = "off" },
         };
     }
+
+    /// <summary>F6.5.6: de ernstigste reden wint; MediaGuard onbekend telt alleen op de NAS (daar is ze verplicht).</summary>
+    internal static (string Health, string Reden) Gezondheid(MountCheck.Uitkomst mount, int providers, bool bevroren, MgStatus mg, bool opDeNas) =>
+        mount == MountCheck.Uitkomst.Schrijfbaar ? ("down", "media_mount_writable") :
+        providers == 0 ? ("down", "provider_not_registered") :
+        providers > 1 ? ("down", "multiple_providers_active") :
+        bevroren ? ("degraded", "orphans_frozen") :
+        mg == MgStatus.Geweigerd ? ("degraded", "mg_key_wrong_role") :
+        mount == MountCheck.Uitkomst.Onbekend ? ("unknown", "media_mount_unknown") :
+        mg == MgStatus.Onbereikbaar || (mg != MgStatus.Ok && opDeNas) ? ("unknown", "mediaguard_unknown") :
+        ("healthy", "ok");
 
     private void Gewijzigd(object? afzender, ItemChangeEventArgs gegevens) => _wakker.Writer.TryWrite(true);
 
@@ -464,6 +593,12 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
         {
             Bron.LaatLos(Gewijzigd);
             _volgt = false;
+        }
+
+        if (_mgVolgt && diensten.GetService<MediaGuardClient>() is { } mg)
+        {
+            mg.Vervangen -= OpVervangen;
+            _mgVolgt = false;
         }
     }
 

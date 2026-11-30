@@ -2,6 +2,8 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading;
@@ -32,9 +34,9 @@ internal enum MgStatus
 internal sealed record MgLane(string Lane, int? Running, int? Slots, bool? Paused);
 
 /// <summary>
-/// Momentopname van de ene viewerclient; onveranderlijk, zodat lezers nooit een half beeld zien. <see cref="Noodstop"/> is
-/// de ingang voor de noodstop van MediaGuard (S-G1-36): de viewerclient vult hem pas als het contract een veld noemt
-/// (S-G1-50); tot dan is hij null (niet gemeten). <c>true</c> zet al het batchwerk stil.
+/// Momentopname van de ene viewerclient; onveranderlijk, zodat lezers nooit een half beeld zien. <see cref="Noodstop"/> komt
+/// uit <c>/api/v1/status</c> (S-G4-17; null = niet gemeten); <c>true</c> zet al het batchwerk stil. <see cref="InEncode"/>
+/// zijn de bestanden die MediaGuard nu encodeert of verifieert, alleen als <see cref="MediaGuardClient.BestandSleutel"/>.
 /// </summary>
 internal sealed record MgBeeld(
     MgStatus Status,
@@ -45,8 +47,12 @@ internal sealed record MgBeeld(
     bool? KijkpauzeActief,
     bool? ServerVerbonden,
     string? ServerSoort,
-    bool? Noodstop = null)
+    bool? Noodstop = null,
+    IReadOnlyList<string>? InEncode = null)
 {
+    /// <summary>Encodeert of verifieert MediaGuard dit bestand nu?</summary>
+    public bool Encodeert(string pad) => InEncode is { Count: > 0 } lijst && lijst.Contains(MediaGuardClient.BestandSleutel(pad), StringComparer.Ordinal);
+
     public static MgBeeld Zonder(MgStatus status, string reden, DateTimeOffset? gemetenOp = null) =>
         new(status, reden, gemetenOp, null, [], null, null, null);
 }
@@ -64,6 +70,9 @@ internal sealed class MediaGuardClient : IDisposable
     /// <summary>Interval van de rol- en koppelcontrole in minuten (plan §10.5: <c>MediaGuard.LinkCheckMinutes</c>).</summary>
     public const int LinkCheckMinutes = 60;
 
+    /// <summary>Hooguit zoveel vervangtransacties per ronde; de rest volgt de volgende ronde.</summary>
+    public const int MaxTransacties = 10;
+
     private readonly IMediaGuardVervoer _vervoer;
     private readonly TimeProvider _klok;
     private readonly ConcurrentDictionary<string, int> _aanroepen = new(StringComparer.Ordinal);
@@ -72,6 +81,7 @@ internal sealed class MediaGuardClient : IDisposable
     private DateTimeOffset? _rolGecontroleerd;
     private bool _rolViewer;
     private JsonObject? _server;
+    private long? _laatsteEvent;
 
     public MediaGuardClient(IMediaGuardVervoer vervoer, TimeProvider klok)
     {
@@ -80,6 +90,24 @@ internal sealed class MediaGuardClient : IDisposable
     }
 
     public void Dispose() => _slot.Dispose();
+
+    /// <summary>
+    /// Na elke <c>recovery.committed</c> van MediaGuard: de <see cref="BestandSleutel"/> van het vervangen bestand. Het pad zelf
+    /// verlaat de client niet. De eerste ronde legt alleen het beginpunt vast (oudere events tellen niet).
+    /// </summary>
+    public event Action<string>? Vervangen;
+
+    /// <summary>
+    /// De vergelijkingssleutel van een bestand: sha256 van "map/bestandsnaam". MediaGuard en Jelly Leon zien dezelfde mediamap
+    /// onder een ander koppelpunt; de laatste map en de bestandsnaam zijn wel gelijk. Zo blijft er geen pad in het geheugen.
+    /// </summary>
+    public static string BestandSleutel(string pad)
+    {
+        ArgumentNullException.ThrowIfNull(pad);
+        var delen = pad.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+        var staart = string.Join('/', delen.TakeLast(2));
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(staart)));
+    }
 
     /// <summary>Gets de laatste momentopname.</summary>
     public MgBeeld Beeld => _beeld;
@@ -149,6 +177,26 @@ internal sealed class MediaGuardClient : IDisposable
                 return MgBeeld.Zonder(MgStatus.Onbereikbaar, "app_status_mislukt", nu);
             }
 
+            // F6 (S-G4-17): de noodstop en de bestanden in encode of verificatie. Zonder antwoord geen uitspraak, dus geen batch.
+            var status = await LeesAsync(MediaGuardWitteLijst.Status, annulering).ConfigureAwait(false);
+            if (WaarOnwaar(status?["emergency_stop"]?["active"]) is not bool noodstop)
+            {
+                return MgBeeld.Zonder(MgStatus.Onbereikbaar, "status_mislukt", nu);
+            }
+
+            var inEncode = new List<string>();
+            foreach (var route in MediaGuardWitteLijst.EncodingJobs)
+            {
+                if ((await LeesAsync(route, annulering).ConfigureAwait(false))?["items"] is not JsonArray jobs)
+                {
+                    return MgBeeld.Zonder(MgStatus.Onbereikbaar, "encoding_jobs_mislukt", nu);
+                }
+
+                inEncode.AddRange(jobs.Select(j => Tekst(j?["source_path"])).OfType<string>().Select(BestandSleutel));
+            }
+
+            await LeesEventsAsync(annulering).ConfigureAwait(false);
+
             var lanes = new List<MgLane>();
             foreach (var lane in app["encoder"]?["lanes"] as JsonArray ?? [])
             {
@@ -166,7 +214,9 @@ internal sealed class MediaGuardClient : IDisposable
                 lanes,
                 WaarOnwaar(_server?["hold"]?["active"]),
                 WaarOnwaar(_server?["connected"]),
-                Tekst(_server?["kind"]));
+                Tekst(_server?["kind"]),
+                noodstop,
+                inEncode.Distinct(StringComparer.Ordinal).ToList());
         }
         catch (OperationCanceledException) when (annulering.IsCancellationRequested)
         {
@@ -186,7 +236,7 @@ internal sealed class MediaGuardClient : IDisposable
     /// </summary>
     internal async Task<JsonObject?> LeesAsync(MgRoute route, CancellationToken annulering)
     {
-        if (!MediaGuardWitteLijst.Bevat(route) || !route.Bruikbaar)
+        if (!MediaGuardWitteLijst.Bevat(route) || !route.Bruikbaar || route.Pad.Contains('{', StringComparison.Ordinal))
         {
             throw new InvalidOperationException("Deze MediaGuard-route staat niet op de witte lijst: " + route.Id);
         }
@@ -200,13 +250,64 @@ internal sealed class MediaGuardClient : IDisposable
 
         try
         {
-            return MediaGuardWitteLijst.Filter(JsonNode.Parse(antwoord.Body.Span), route.Velden);
+            // Een lijst als antwoord (encoding/jobs, events/recent) heet voor de veldenlijst "items".
+            var ruw = JsonNode.Parse(antwoord.Body.Span);
+            return MediaGuardWitteLijst.Filter(ruw is JsonArray ? new JsonObject { ["items"] = ruw } : ruw, route.Velden);
         }
         catch (JsonException)
         {
             return null;
         }
     }
+
+    /// <summary>
+    /// Nieuwe <c>recovery.committed</c>-events sinds de vorige ronde: per event het eindpad van de transactie, als sleutel naar
+    /// <see cref="Vervangen"/>. Mislukt een transactie, dan begint de volgende ronde bij dat event. Een mislukte eventroute
+    /// slaat alleen deze ronde over.
+    /// shortcut: alleen de laatste 100 events per ronde (elke 20 s); meer vervangingen in 20 s worden gemist (Jellyfin ziet de mtime dan zelf).
+    /// </summary>
+    private async Task LeesEventsAsync(CancellationToken annulering)
+    {
+        if ((await LeesAsync(MediaGuardWitteLijst.EventsRecent, annulering).ConfigureAwait(false))?["items"] is not JsonArray lijst)
+        {
+            return;
+        }
+
+        var events = lijst.Select(e => (Id: Lang(e?["id"]), Topic: Tekst(e?["topic"]), Txn: Lang(e?["payload"]?["transaction_id"])))
+            .Where(e => e.Id is > 0).OrderBy(e => e.Id).ToList();
+        if (events.Count == 0)
+        {
+            return;
+        }
+
+        var tot = events[^1].Id!.Value;
+        if (_laatsteEvent is long basis)
+        {
+            var gedaan = 0;
+            foreach (var e in events.Where(e => e.Id > basis && e.Topic == "recovery.committed" && e.Txn is > 0))
+            {
+                var txn = gedaan < MaxTransacties
+                    ? await LeesAsync(MediaGuardWitteLijst.RecoveryTransaction.MetId(e.Txn!.Value), annulering).ConfigureAwait(false)
+                    : null;
+                if (txn is null)
+                {
+                    tot = e.Id!.Value - 1;
+                    break;
+                }
+
+                gedaan++;
+                if (Tekst(txn["final_path"]) is string pad)
+                {
+                    Vervangen?.Invoke(BestandSleutel(pad));
+                }
+            }
+        }
+
+        _laatsteEvent = Math.Max(tot, _laatsteEvent ?? tot);
+    }
+
+    private static long? Lang(JsonNode? node) =>
+        node is JsonValue v && v.GetValueKind() == JsonValueKind.Number && v.TryGetValue<long>(out var getal) ? getal : null;
 
     private static string? Tekst(JsonNode? node) =>
         node is JsonValue v && v.GetValueKind() == JsonValueKind.String ? v.GetValue<string>() : null;

@@ -285,9 +285,9 @@ def antwoord(verzoek: object, taken: Taken) -> dict:
         ):
             # Geen uitvoerveld: de cachemap ligt vast en ffmpeg schrijft alleen naar pijpen en -f null.
             return taken.bestandspas(verzoek)
-        case {"taak": "beeldpas", "bron": str(bron), "van_s": int(van) | float(van)} if (
-            len(verzoek) == 3 and type(van) is not bool and 0 <= van < 1e6 and bron.startswith("/") and "\0" not in bron
-            and invoer_toegestaan(bron)
+        case {"taak": "beeldpas", "bron": str(bron), "van_s": int(van) | float(van), **rest} if (
+            set(rest) <= {"fase"} and rest.get("fase", "staart") in ("staart", "vensters")
+            and type(van) is not bool and 0 <= van < 1e6 and bron.startswith("/") and "\0" not in bron and invoer_toegestaan(bron)
         ):
             # F6 stap 4 (S-G2-44): alleen de staart vanaf van_s en kleine vensters; ook hier geen uitvoerveld.
             return taken.bestandspas(verzoek, beeldpas)

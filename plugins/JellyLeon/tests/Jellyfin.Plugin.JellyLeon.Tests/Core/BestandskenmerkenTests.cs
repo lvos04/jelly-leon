@@ -60,23 +60,30 @@ public sealed class BestandskenmerkenTests : IDisposable
         var media = Media();
         var dienst = Dienst();
         Assert.Null(dienst.VraagBeeld(media, 1122));
-        Assert.Equal((media, "beeld@1122"), Assert.Single(_rij.Aanvragen));
+        Assert.Equal((media, "segments.tail_keyframes@1122"), Assert.Single(_rij.Aanvragen));
 
         var info = new FileInfo(media);
         var map = Path.Combine(_map, "beeldpas");
         Directory.CreateDirectory(map);
-        File.WriteAllText(Path.Combine(map, Bestandskenmerken.Sleutel(media) + ".json"), new JsonObject
+        void Schrijf(JsonObject kenmerken) => File.WriteAllText(Path.Combine(map, Bestandskenmerken.Sleutel(media) + ".json"), new JsonObject
         {
             ["versie"] = Bestandskenmerken.BeeldVersie, ["sleutel"] = Bestandskenmerken.Sleutel(media), ["grootte"] = info.Length,
-            ["mtime_ns"] = (info.LastWriteTimeUtc - DateTime.UnixEpoch).Ticks * 100, ["kenmerken"] = new JsonObject { ["van_s"] = 1122.0 },
+            ["mtime_ns"] = (info.LastWriteTimeUtc - DateTime.UnixEpoch).Ticks * 100, ["kenmerken"] = kenmerken,
         }.ToJsonString());
+
+        // S-G4-17: alleen de staartfase is klaar; dan is de vensterfase aan de beurt en zijn er nog geen kenmerken.
+        Schrijf(new JsonObject { ["van_s"] = 1122.0, ["fase"] = "staart", ["sleutelbeelden"] = new JsonArray() });
+        Assert.Null(dienst.VraagBeeld(media, 1122));
+        Assert.Equal((media, "segments.window_video@1122"), _rij.Aanvragen[^1]);
+
+        Schrijf(new JsonObject { ["van_s"] = 1122.0 });
         Assert.Equal(dienst.Beeldbestand(media).FullName, Path.Combine(map, Bestandskenmerken.Sleutel(media) + ".json"));
         Assert.Equal(1122.0, dienst.VraagBeeld(media, 1122)!["van_s"]!.GetValue<double>());
-        Assert.Single(_rij.Aanvragen);
+        Assert.Equal(2, _rij.Aanvragen.Count);
 
         // Een ander staartbegin (de duur veranderde) telt als ontbrekend; de bestandspas zelf staat er los van.
         Assert.Null(dienst.VraagBeeld(media, 1100.5));
-        Assert.Equal((media, "beeld@1100.5"), _rij.Aanvragen[^1]);
+        Assert.Equal((media, "segments.tail_keyframes@1100.5"), _rij.Aanvragen[^1]);
         Assert.Equal("nog_niet_beschikbaar", dienst.Vraag(media, "F6").Stand);
     }
 
@@ -211,9 +218,9 @@ public sealed class BestandskenmerkenTests : IDisposable
             return true;
         }
 
-        public bool VraagBeeldAan(string mediapad, double van)
+        public bool VraagBeeldAan(string mediapad, double van, string jobType)
         {
-            Aanvragen.Add((mediapad, "beeld@" + van.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            Aanvragen.Add((mediapad, jobType + "@" + van.ToString(System.Globalization.CultureInfo.InvariantCulture)));
             return true;
         }
     }

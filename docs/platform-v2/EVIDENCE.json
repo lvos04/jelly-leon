@@ -758,5 +758,35 @@
     "opmerking": "Overige delen in S-G4-02, S-G4-07, S-G4-18, S-G4-21, S-G4-37 en S-G4-39.",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-11-30"
+  },
+  {
+    "id": "B03-078",
+    "status": "Bezig",
+    "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (echte Hub); NIET GEVALIDEERD (hardware)",
+    "bewijs": "Serverdeel (S-G4-17, ADR-0040): taaktypen segments.audio, segments.tail_keyframes, segments.window_video, segments.align en segments.classify met kosten per codecklasse (hooguit 2 threads, 1080p tot 200 MiB, 4K tot 768 MiB, prioriteit laag) in de ene planner; mg_auth_missing op de NAS; noodstop en bestanden in encode via de viewerclient (alleen GET, veldenlijst, paden alleen als hash in het geheugen); heruitlijning alleen van het item na recovery.committed; health segments met wrong_role en unknown; connector-items segment_coverage en segment_review met ondoorzichtige ID's; events via de outbox met schemacontrole. Tests: PlannerTests, MediaGuardTests, SegmentConnectorTests (negatief a t/m f) en test_beeldpas.py tegen nepdiensten en de MediaGuard-simulator.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): niet tegen de echte NAS of MediaGuard gedraaid. NIET GEVALIDEERD (echte Hub): Hub-kaart volgt in S-G4-38. NIET GEVALIDEERD (hardware): A310 en UHD 770; D08 open.",
+    "opmerking": "Intel-iGPU-test op de ontwikkelmachine: in deze stap NIET GEMETEN (machinelast boven 4). Hub-kaart volgt in S-G4-38. De CPU-kosten zijn een bovengrens uit B03-073 en S-G2-42; uitlijnen en indelen zijn nog niet gemeten.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-11-30"
+  },
+  {
+    "id": "JLT-58",
+    "status": "Bezig",
+    "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware)",
+    "bewijs": "Deel Jelly Leon: kostengrenzen en weigering boven de grens (BatchWachtrij_WeigertEenTaakBovenDeKostengrens), pauze bij een kijksessie en noodstop, overslaan van een bestand in encode (PlannerTests); 0 aangeroepen MediaGuard-mutatieroutes (MediaGuardTests).",
+    "blokkade": "NIET GEMETEN: de meting in het exclusieve meetslot (3 runs; gelezen bytes per item, CPU-s per mediaseconde per codecklasse, pauze binnen 5 s, seizoen van 200 afleveringen) is niet gedraaid; loadavg 12,84 bij een eerdere poging en 6,10 op 2026-11-30 (grens 4). NIET GEVALIDEERD (echte NAS): budget op de NAS. NIET GEVALIDEERD (hardware): A310 en UHD 770; D08 open.",
+    "opmerking": "Deel Jelly Leon; cijfers zijn een bovengrens. De meting in het meetslot is niet uitgevoerd.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-11-30"
+  },
+  {
+    "id": "JLT-59",
+    "status": "Geblokkeerd",
+    "validatie": "NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): eigen bibliotheek; niet in deze stap.",
+    "opmerking": "Volgt na de meting van JLT-58 op de NAS.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-11-30"
   }
 ]

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Jellyfin.Plugin.JellyLeon.Configuration;
 using Jellyfin.Plugin.JellyLeon.Core.Budget;
 using Jellyfin.Plugin.JellyLeon.Core.Media;
@@ -32,6 +33,9 @@ internal sealed record PlannerVenster(int BeginUur, int EindUur, bool AlleenVens
     public static readonly PlannerVenster Standaard = new(23, 7, true);
 
     public string Tekst => string.Create(CultureInfo.InvariantCulture, $"{BeginUur:00}:00-{EindUur:00}:00");
+
+    /// <summary>De lengte van het venster in seconden per dag (begin gelijk aan einde: de hele dag).</summary>
+    public int Seconden => (BeginUur == EindUur ? 24 : (EindUur - BeginUur + 24) % 24) * 3600;
 
     /// <summary>Het venster uit de configuratie; een ontbrekende of ongeldige instelling geeft het standaardvenster.</summary>
     public static PlannerVenster Uit(PlannerOptions? opties) =>
@@ -139,14 +143,52 @@ internal static class PlannerRegels
         : jobType.StartsWith("segments.", StringComparison.Ordinal) ? "F6"
         : null;
 
+    /// <summary>
+    /// Toetst een kostenschatting aan de grenzen van al het batchwerk (B03-078: hooguit twee threads, 1080p tot 200 MiB,
+    /// 4K tot 768 MiB, alles onder <see cref="MaxBatchBytes"/>). Null: binnen de grenzen.
+    /// </summary>
+    public static string? KostenAfwijking(TaakKosten kosten) =>
+        kosten.Threads is < 1 or > MaxThreads ? "threads"
+        : kosten.PerCodec.Count == 0 || kosten.PerCodec.Any(c => c.GeheugenBytes <= 0 || c.GeheugenBytes > MaxBatchBytes || c.CpuSPerMediaS < 0
+            || c.GeheugenBytes > (c.Codecklasse.EndsWith("_4k", StringComparison.Ordinal) ? Max4kBytes : Max1080pBytes)) ? "geheugen"
+        : null;
+
+    /// <summary>Geheugenklasse voor 1080p (B03-078).</summary>
+    public const long Max1080pBytes = 200L * 1024 * 1024;
+
+    /// <summary>Geheugenklasse voor 4K (B03-078).</summary>
+    public const long Max4kBytes = 768L * 1024 * 1024;
+
     /// <summary>De kostenklasse van een jobtype. Wat hier niet staat is zwaar: nooit per ongeluk overdag draaien.</summary>
     public static Kostenklasse Kosten(string jobType) => jobType switch
     {
         "quality.inventory" => Kostenklasse.Geen,
         "rec.rebuild" => Kostenklasse.CpuLicht,
-        "segments.align" => Kostenklasse.CpuLicht,
+        "segments.align" or "segments.classify" => Kostenklasse.CpuLicht,
         _ => Kostenklasse.Zwaar,
     };
+
+    /// <summary>
+    /// Is Δ-MG-AUTH (MediaGuard ziet ook Jelly Leon-sessies) klaar? Tot dan start de planner op de NAS geen F6-batch
+    /// (BOUWPLAN F6.10, pauzereden <c>mg_auth_missing</c>).
+    /// shortcut: een vaste waarde; omzetten (met een meting of instelling) zodra Δ-MG-AUTH op de NAS bewezen is (S-P2-610).
+    /// </summary>
+    public static readonly bool MgAuthKlaar = false;
+
+    /// <summary>De beeldpasfase van een jobtype voor de werker (<c>staart</c> of <c>vensters</c>), of null.</summary>
+    public static string? BeeldFase(string jobType) => jobType switch
+    {
+        BatchTaak.StaartJob => "staart",
+        BatchTaak.BeeldJob => "vensters",
+        _ => null,
+    };
+
+    /// <summary>
+    /// Een reden die alleen dit jobtype tegenhoudt (naast <see cref="Beslis"/>), of null. Op de NAS houdt het ontbreken van
+    /// Δ-MG-AUTH al het F6-werk tegen.
+    /// </summary>
+    public static string? Tegengehouden(string jobType, bool opDeNas) =>
+        opDeNas && !MgAuthKlaar && Afnemer(jobType) == "F6" ? "mg_auth_missing" : null;
 
     public static bool Mag(PlannerBesluit besluit, Kostenklasse klasse) => klasse switch
     {

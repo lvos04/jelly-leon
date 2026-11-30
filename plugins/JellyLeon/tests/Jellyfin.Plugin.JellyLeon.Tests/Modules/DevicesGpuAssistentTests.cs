@@ -531,7 +531,7 @@ public sealed class DevicesGpuAssistentTests : IDisposable
                 "auth.me" => """{"role":"viewer"}""",
                 "app.status" => $$$"""{"encoder":{"reachable":true,"lanes":[{"lane":"gpu","running":{{{GpuRunning}}},"slots":1,"paused":false},{"lane":"cpu","running":0,"slots":2,"paused":false}]}}""",
                 "mediaserver.status" => """{"kind":"jellyfin","connected":true,"hold":{"active":false}}""",
-                _ => throw new InvalidOperationException("Onverwachte MediaGuard-route: " + route.Id),
+                _ => MgF6Antwoorden.Standaard(route) ?? throw new InvalidOperationException("Onverwachte MediaGuard-route: " + route.Id),
             };
             return Task.FromResult(new MgAntwoord(200, Encoding.UTF8.GetBytes(body)));
         }

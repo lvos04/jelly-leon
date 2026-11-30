@@ -21,8 +21,11 @@ internal interface IBestandspasAanvragen
     /// <summary>Vraagt één pas aan. Een tweede aanvraag voor hetzelfde bestand is dezelfde aanvraag; <c>false</c> als de lijst vol is.</summary>
     bool VraagAan(string mediapad, string afnemer);
 
-    /// <summary>Vraagt de beeldpas van F6 aan (staart vanaf <paramref name="van"/> s); <c>false</c> als dat niet kan.</summary>
-    bool VraagBeeldAan(string mediapad, double van) => false;
+    /// <summary>
+    /// Vraagt een fase van de beeldpas van F6 aan (<paramref name="jobType"/> <c>segments.tail_keyframes</c> of
+    /// <c>segments.window_video</c>; staart vanaf <paramref name="van"/> s); <c>false</c> als dat niet kan.
+    /// </summary>
+    bool VraagBeeldAan(string mediapad, double van, string jobType) => false;
 }
 
 /// <summary>
@@ -71,7 +74,8 @@ internal sealed class Bestandskenmerken
 
     /// <summary>
     /// De beeldkenmerken van F6 (S-G2-44) voor een staart vanaf <paramref name="van"/> s, of null; dan is de beeldpas
-    /// aangevraagd. Een invoer voor een ander staartbegin telt als ontbrekend.
+    /// aangevraagd. Een invoer voor een ander staartbegin telt als ontbrekend. De pas loopt in twee fasen (S-G4-17): zonder
+    /// invoer eerst <c>segments.tail_keyframes</c>; staat alleen de staart er (<c>fase: staart</c>), dan <c>segments.window_video</c>.
     /// </summary>
     public JsonObject? VraagBeeld(string mediapad, double van)
     {
@@ -87,13 +91,14 @@ internal sealed class Bestandskenmerken
             return null;
         }
 
-        if (Lees(mediapad, bestand, _beeldMap, BeeldVersie) is { } kenmerken && kenmerken["van_s"]?.GetValueKind() == JsonValueKind.Number
-            && kenmerken["van_s"]!.GetValue<double>() == van)
+        var kenmerken = Lees(mediapad, bestand, _beeldMap, BeeldVersie);
+        var zelfde = kenmerken?["van_s"]?.GetValueKind() == JsonValueKind.Number && kenmerken["van_s"]!.GetValue<double>() == van;
+        if (zelfde && kenmerken!["fase"] is null)
         {
             return kenmerken;
         }
 
-        _aanvragen.VraagBeeldAan(mediapad, van);
+        _aanvragen.VraagBeeldAan(mediapad, van, zelfde ? Planner.BatchTaak.BeeldJob : Planner.BatchTaak.StaartJob);
         return null;
     }
 

@@ -196,13 +196,17 @@ def _draai(taken, opdracht: list[str]) -> tuple[bytes, int]:
     return uit, meting["rchar"]
 
 
-def bereken(taken, bron: str, van: float) -> tuple[dict, dict]:
+def bereken(taken, bron: str, van: float, fase: str | None = None, sleutelbeelden: list | None = None) -> tuple[dict, dict]:
+    """Fase `staart` alleen 4a; fase `vensters` 4b en 4c op de sleutelbeelden van een eerdere staartfase (of 4a opnieuw)."""
     gelezen = {"staart": 0, "vensters": 0, "grenzen": 0}
-    uit, gelezen["staart"] = _draai(taken, opdrachten.bouw_beeld(bron, van, None, 1, True))
-    staart = beelden(uit, van, 1)
-    if not staart:
+    if sleutelbeelden is None:
+        uit, gelezen["staart"] = _draai(taken, opdrachten.bouw_beeld(bron, van, None, 1, True))
+        sleutelbeelden = [[t, k] for t, k, _ in beelden(uit, van, 1)]
+    if not sleutelbeelden:
         raise PasFout("media_decode_failed", "geen_beeld_gedecodeerd")
-    vensters = kandidaatvensters([(t, k) for t, k, _ in staart], van)
+    if fase == "staart":
+        return {"van_s": van, "decode": "cpu", "fase": "staart", "sleutelbeelden": sleutelbeelden}, gelezen
+    vensters = kandidaatvensters([(t, k) for t, k in sleutelbeelden], van)
     fijn: list[tuple[float, str, dict]] = []
     for a, b in vensters:
         uit, n = _draai(taken, opdrachten.bouw_beeld(bron, a, b - a, 2, False))
@@ -214,7 +218,7 @@ def bereken(taken, bron: str, van: float) -> tuple[dict, dict]:
         uit, n = _draai(taken, opdrachten.bouw_scenewissels(bron, a, b - a))
         gelezen["grenzen"] += n
         wissels += scenewissels(uit.decode("ascii", "replace"))
-    kenmerken = {"van_s": van, "decode": "cpu", "sleutelbeelden": [[t, k] for t, k, _ in staart], "vensters": vensters,
+    kenmerken = {"van_s": van, "decode": "cpu", "sleutelbeelden": sleutelbeelden, "vensters": vensters,
                  "beelden": [[t, k, m["y"], m["verzadiging"], m["egaal"], m["tekst"], m["dhash"], m["regels"], m["regels40"],
                              m["concentratie"]] for t, k, m in fijn],
                  "grenzen": grenzen, "scenewissels": [list(w) for w in sorted({tuple(w) for w in wissels})]}
@@ -222,9 +226,14 @@ def bereken(taken, bron: str, van: float) -> tuple[dict, dict]:
 
 
 def voer_uit(taken, verzoek: dict, map_: Path | None = None) -> dict:
-    """De taak `beeldpas`: uit de cache (0 bytes media) of de drie stappen. Gooit PasFout met een vaste code."""
+    """De taak `beeldpas`: uit de cache (0 bytes media) of de stappen. Gooit PasFout met een vaste code.
+
+    Zonder `fase` alle drie de stappen (oude vorm). Met `fase` "staart" (jobtype segments.tail_keyframes) alleen 4a; met
+    "vensters" (segments.window_video) 4b en 4c, op de sleutelbeelden uit de cache als een staartfase ze al vastlegde
+    (S-G4-17, F6.3.5). Zo blijft elke werkertaak klein en kan de planner tussen de twee fasen pauzeren.
+    """
     map_ = map_ or CACHE
-    bron, van = verzoek["bron"], float(verzoek["van_s"])
+    bron, van, fase = verzoek["bron"], float(verzoek["van_s"]), verzoek.get("fase")
     bestandspas.controleer_cachemap(map_)
     begin = time.monotonic()
     try:
@@ -235,14 +244,16 @@ def voer_uit(taken, verzoek: dict, map_: Path | None = None) -> dict:
         raise PasFout("media_read_failed") from fout
     naam = bestandspas.sleutel(bron)
     bestaand = bestandspas.lees_cache(bron, map_, VERSIE)
-    if bestaand is not None and bestaand["kenmerken"].get("van_s") == van:
+    eerder = bestaand["kenmerken"] if bestaand is not None and bestaand["kenmerken"].get("van_s") == van else None
+    if eerder is not None and (fase == "staart" or eerder.get("fase") != "staart"):
         return {"sleutel": naam, "uit_cache": True, "bestandsgrootte": afdruk["grootte"], "gelezen_bytes": {"totaal": 0},
                 "duur_s": round(time.monotonic() - begin, 3)}
     try:
         kop, kop_gelezen = bestandspas.kop_hash(bron)
     except OSError as fout:
         raise PasFout("media_read_failed") from fout
-    kenmerken, gelezen = bereken(taken, bron, van)
+    staart = eerder.get("sleutelbeelden") if eerder is not None and isinstance(eerder.get("sleutelbeelden"), list) else None
+    kenmerken, gelezen = bereken(taken, bron, van, fase, staart)
     try:
         na = bestandspas.vingerafdruk(bron)
     except OSError as fout:

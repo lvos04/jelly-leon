@@ -11684,6 +11684,96 @@
             "nullable": true,
             "minimum": 0
           },
+          "mediaguard_in_encode": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Aantal bestanden dat MediaGuard nu encodeert of verifieert; die slaat de planner over"
+          },
+          "taaktypen": {
+            "type": "array",
+            "description": "Per jobtype de opgegeven kosten (B03-078): een schatting per codecklasse, met de gemeten gemiddelde duur",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "module",
+                "jobtype",
+                "kostenklasse",
+                "threads",
+                "prioriteit",
+                "per_codec",
+                "gemiddelde_duur_s",
+                "tegengehouden",
+                "soort"
+              ],
+              "properties": {
+                "module": {
+                  "type": "string"
+                },
+                "jobtype": {
+                  "type": "string"
+                },
+                "kostenklasse": {
+                  "type": "string",
+                  "enum": [
+                    "geen",
+                    "cpulicht",
+                    "zwaar"
+                  ]
+                },
+                "threads": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "prioriteit": {
+                  "type": "integer"
+                },
+                "per_codec": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "codecklasse",
+                      "geheugen_bytes",
+                      "cpu_s_per_media_s"
+                    ],
+                    "properties": {
+                      "codecklasse": {
+                        "type": "string"
+                      },
+                      "geheugen_bytes": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "cpu_s_per_media_s": {
+                        "type": "number",
+                        "minimum": 0
+                      }
+                    }
+                  }
+                },
+                "gemiddelde_duur_s": {
+                  "type": "number",
+                  "nullable": true,
+                  "minimum": 0
+                },
+                "tegengehouden": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    "mg_auth_missing"
+                  ]
+                },
+                "soort": {
+                  "type": "string",
+                  "enum": [
+                    "schatting"
+                  ]
+                }
+              }
+            }
+          },
           "grenzen": {
             "type": "object",
             "additionalProperties": false,
@@ -13516,8 +13606,54 @@
           "budget": {
             "type": "object"
           },
+          "pause_reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Waarom de beeldpas nu niet mag (vast woord), bijvoorbeeld mg_auth_missing"
+          },
+          "backlog": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "items",
+              "estimate_days",
+              "soort"
+            ],
+            "properties": {
+              "items": {
+                "type": "integer",
+                "nullable": true,
+                "minimum": 0
+              },
+              "estimate_days": {
+                "type": "number",
+                "nullable": true,
+                "minimum": 0
+              },
+              "soort": {
+                "type": "string",
+                "enum": [
+                  "schatting"
+                ]
+              }
+            }
+          },
           "mediaguard": {
-            "type": "object"
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "state"
+            ],
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "wrong_role",
+                  "unknown"
+                ]
+              }
+            }
           },
           "local_ai": {
             "type": "object"
