@@ -388,5 +388,256 @@
   "F6.3.5 noemt jobtypes segments.tail_keyframes en segments.window_video; gebouwd als één werkertaak beeldpas onder jobtype segments.window_video (stap 4a-4c in één doorgang, één cache-item per bestand).",
   "Regel 6: bij een fout blijft de vorige set staan; het reviewitem in een reviewlijst komt met de correctieroute in golf 4.",
   "R-TECH-1 (hoogstens één intro tegenover F6.3.3 'meerdere intro's mogen') valt buiten deze stap; de code is ongewijzigd."
- ]
+ ],
+ "ronde_2": {
+  "besluit": "Gebruiker 2026-11-30 (keuzemenu, optie a): aftitelingklasse voor tekst over beeld, alleen afgesteld op een uitgebreide ontwikkelset; regels vóór de meting gepusht; één meting op de bevroren set; JLT-51 nultolerantie; ondergrenzen niet gehaald = melden en stoppen, geen tweede afstelronde.",
+  "regels_commit": "a1f7302409",
+  "adr": "ADR-0022, aanvulling 'aftitelingklasse voor tekst over beeld'",
+  "ontwikkelset": {
+   "vensters": 17,
+   "duur_s": 2280,
+   "bronnen": [
+    "BB",
+    "CL",
+    "TS",
+    "SI",
+    "HE",
+    "SP",
+    "ED"
+   ],
+   "bronscheiding": "per stuk van 10 s met b03h.corpus.r_f6_jlt50.bronscheiding; alleen stukken zonder overlap",
+   "vorm": "640x360 h264 crf 23",
+   "labels": "met de hand op contactbladen van alleen deze vensters",
+   "uitkomst": {
+    "inhoud_T": "1 van 3648 beelden",
+    "split_screen_T": "0 van 152 beelden",
+    "blokken_op_inhoud_of_split_screen": 0,
+    "dekking_tekst_over_beeld_s": {
+     "BB": "86/106",
+     "TS": "52/60",
+     "SI": "14/45",
+     "SP": "0/33"
+    }
+   },
+   "grenzen": {
+    "regels_min": 8,
+    "regels40_min": 10,
+    "concentratie_min": 0.5,
+    "tekstgat_s": 2.0
+   }
+  },
+  "meting": {
+   "image": "sha256:7f05d054c9e2b5e4c847ef2d74a77a67e05dfca4df3cdc08b8f7bdab391cadaa",
+   "rapport_sha256": "677e68e23a209b98bbe29be068d6d160cb1fb32c9ba0364084f014ebc0f04cc0",
+   "runs": [
+    {
+     "run": 1,
+     "loadavg_voor": [
+      1.35,
+      2.97,
+      4.08
+     ],
+     "loadavg_na": [
+      1.49,
+      2.97,
+      4.07
+     ],
+     "geldig": true
+    },
+    {
+     "run": 2,
+     "loadavg_voor": [
+      1.49,
+      2.97,
+      4.07
+     ],
+     "loadavg_na": [
+      1.49,
+      2.97,
+      4.07
+     ],
+     "geldig": true
+    },
+    {
+     "run": 3,
+     "loadavg_voor": [
+      1.49,
+      2.97,
+      4.07
+     ],
+     "loadavg_na": [
+      1.49,
+      2.97,
+      4.07
+     ],
+     "geldig": true
+    }
+   ],
+   "aantal_gepubliceerd": 138,
+   "gepubliceerd_per_type": {
+    "Outro": 39,
+    "Intro": 58,
+    "Recap": 37,
+    "Preview": 4,
+    "Unknown": 0
+   },
+   "outro": {
+    "n": 78,
+    "voorspeld": 39,
+    "tp": 37,
+    "fp": 2,
+    "fn": 41,
+    "precisie": {
+     "punt": 0.948718,
+     "onder": 0.831144,
+     "boven": 0.985822,
+     "methode": "wilson-95"
+    },
+    "recall": {
+     "punt": 0.474359,
+     "onder": 0.367373,
+     "boven": 0.583752,
+     "methode": "wilson-95"
+    },
+    "f1": 0.6324786324786325,
+    "grensfout": {
+     "mediaan_s": 1.25,
+     "p95_s": 2.51,
+     "aandeel_binnen_1s": 0.4864864864864865
+    },
+    "startfout": {
+     "mediaan_s": 0.52,
+     "p95_s": 1.52,
+     "aandeel_binnen_1s": 0.6486486486486487
+    },
+    "eindfout": {
+     "mediaan_s": 1.49,
+     "p95_s": 3.2059999999999853,
+     "aandeel_binnen_1s": 0.32432432432432434
+    },
+    "gate": "gate",
+    "voldoet": false
+   },
+   "beschermd": {
+    "n": 63,
+    "geschonden_scenes": 0,
+    "overlap_s": 0.0,
+    "wilson": {
+     "punt": 0.0,
+     "onder": 0.0,
+     "boven": 0.057471,
+     "methode": "wilson-95"
+    },
+    "gate": "gate",
+    "nultolerantie": true
+   },
+   "onterecht_overgeslagen_s_per_uur": 88.78037694834869
+  },
+  "jlt51_serverdeel": {
+   "uitkomst": "Sim-geslaagd",
+   "beschermde_scenes": 63,
+   "geschonden": 0,
+   "overlap_s": 0.0,
+   "wilson_boven": 0.057471,
+   "gepubliceerde_outros": 39
+  },
+  "outro_gate": {
+   "voldoet": false,
+   "ondergrenzen": "precisie Wilson-onder >= 0,90; recall >= 0,75; eindfout p95 <= 2,0 s",
+   "gemeten": "precisie Wilson-onder 0,831; recall 0,474; eindfout p95 3,21 s",
+   "gevolg": "STOP: geen tweede afstelronde (besluit 2026-11-30)"
+  },
+  "kosten_clips": {
+   "loadavg_voor": [
+    1.375,
+    2.72802734375,
+    3.9326171875
+   ],
+   "loadavg_na": [
+    1.5654296875,
+    2.5693359375,
+    3.802734375
+   ],
+   "regels": [
+    {
+     "bestand": "Test_Jellyfin_1080p_AVC_10M.mp4",
+     "codec": "h264",
+     "pix_fmt": "yuv420p",
+     "hoogte": 1080,
+     "duur_s": 29.95,
+     "stap": "4a_sleutelbeelden",
+     "media_s": 29.95,
+     "cpu_s": 1.541836,
+     "rchar": 37719047,
+     "exitcode": 0,
+     "uitvoer_bytes": 4147200
+    },
+    {
+     "bestand": "Test_Jellyfin_1080p_AVC_10M.mp4",
+     "codec": "h264",
+     "pix_fmt": "yuv420p",
+     "hoogte": 1080,
+     "duur_s": 29.95,
+     "stap": "4b_2fps",
+     "media_s": 29.95,
+     "cpu_s": 9.673821999999998,
+     "rchar": 37719067,
+     "exitcode": 0,
+     "uitvoer_bytes": 8294400
+    },
+    {
+     "bestand": "Test_Jellyfin_1080p_AVC_10M.mp4",
+     "codec": "h264",
+     "pix_fmt": "yuv420p",
+     "hoogte": 1080,
+     "duur_s": 29.95,
+     "stap": "4c_scdet",
+     "media_s": 6.0,
+     "cpu_s": 2.567336000000001,
+     "rchar": 8413391,
+     "exitcode": 0,
+     "uitvoer_bytes": 29692
+    },
+    {
+     "bestand": "Test_Jellyfin_4K_HEVC_HDR10_40M.mp4",
+     "codec": "hevc",
+     "pix_fmt": "yuv420p10le",
+     "hoogte": 2160,
+     "duur_s": 29.95,
+     "stap": "4a_sleutelbeelden",
+     "media_s": 29.95,
+     "cpu_s": 4.626132000000004,
+     "rchar": 147560838,
+     "exitcode": 0,
+     "uitvoer_bytes": 4147200
+    },
+    {
+     "bestand": "Test_Jellyfin_4K_HEVC_HDR10_40M.mp4",
+     "codec": "hevc",
+     "pix_fmt": "yuv420p10le",
+     "hoogte": 2160,
+     "duur_s": 29.95,
+     "stap": "4b_2fps",
+     "media_s": 29.95,
+     "cpu_s": 74.041055,
+     "rchar": 147560838,
+     "exitcode": 0,
+     "uitvoer_bytes": 8294400
+    },
+    {
+     "bestand": "Test_Jellyfin_4K_HEVC_HDR10_40M.mp4",
+     "codec": "hevc",
+     "pix_fmt": "yuv420p10le",
+     "hoogte": 2160,
+     "duur_s": 29.95,
+     "stap": "4c_scdet",
+     "media_s": 6.0,
+     "cpu_s": 19.702561999999972,
+     "rchar": 30153620,
+     "exitcode": 0,
+     "uitvoer_bytes": 29692
+    }
+   ]
+  }
+ }
 }
