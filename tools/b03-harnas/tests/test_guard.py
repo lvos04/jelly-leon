@@ -93,6 +93,17 @@ def test_commitbereik_vangt_ook_later_verwijderd(tmp_path: Path):
     assert guard.main(["--bereik", str(repo), f"{basis}..HEAD"]) == 1  # … maar de geschiedenis niet
 
 
+def test_commitbereik_slaat_submodule_verwijzing_over(tmp_path: Path):
+    repo = _repo(tmp_path)
+    basis = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+    subprocess.run(["git", "-C", str(repo), "update-index", "--add", "--cacheinfo", f"160000,{basis},web"], check=True)
+    subprocess.run(["git", "-C", str(repo), "commit", "-q", "-m", "submodule"], check=True)
+    (repo / "ratings.csv").write_text(MOVIELENS_KOP, encoding="utf-8")
+    _commit(repo, "per ongeluk")
+    assert guard.main(["--bereik", str(repo), f"{basis}..HEAD~1"]) == 0  # gitlink alleen: geen crash, niets te melden
+    assert guard.main(["--bereik", str(repo), f"{basis}..HEAD"]) == 1  # de rest van het bereik blijft gecontroleerd
+
+
 def test_image_modus_zonder_media_regel():
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w") as tar:

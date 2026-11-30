@@ -118,10 +118,16 @@ def bestanden_git(repo: Path) -> Iterator[tuple[str, bytes | None]]:
 def bestanden_bereik(repo: Path, bereik: str) -> Iterator[tuple[str, bytes | None]]:
     """Elk bestand dat in een commit van het bereik is toegevoegd of gewijzigd (ook als een latere commit het weer weghaalt)."""
     for commit in _git(repo, "rev-list", bereik).decode().split():
-        namen = _git(repo, "diff-tree", "-r", "--root", "--no-commit-id", "--diff-filter=AMR", "--name-only", "-z", commit)
-        for rel in namen.decode().split("\0"):
-            if not rel:
+        velden = iter(_git(repo, "diff-tree", "-r", "--root", "--no-commit-id", "--diff-filter=AMR", "--raw", "-z", commit).decode().split("\0"))
+        for meta in velden:
+            if not meta.startswith(":"):
                 continue
+            _, modus, _, _, status = meta[1:].split()
+            rel = next(velden)
+            if status.startswith("R"):
+                rel = next(velden)  # bij hernoemen volgt eerst het oude, dan het nieuwe pad
+            if modus == "160000":
+                continue  # submodule-verwijzing (gitlink): geen bestand en geen inhoud in deze repo
             grootte = int(_git(repo, "cat-file", "-s", f"{commit}:{rel}").decode().strip() or 0)
             inhoud = _git(repo, "cat-file", "blob", f"{commit}:{rel}") if grootte <= MAX_LEES else None
             yield f"{rel} (commit {commit[:9]})", inhoud
