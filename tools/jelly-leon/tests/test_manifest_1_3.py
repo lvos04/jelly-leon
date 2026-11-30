@@ -184,3 +184,43 @@ def test_spike_switch_stays_out_of_manifest_and_install_document():
     document = (REPO / "deploy/truenas/CUSTOM_APP.md").read_text(encoding="utf-8")
     for tekst in (MANIFEST, document):
         assert "SPIKE_STARTUPFILTER" not in tekst
+
+
+GOLF2_MODULES = ("Kwaliteitscontrole", "Aanbevelingen", "Intro’s en aftiteling", "Watch Together", "Apparaten en afspelen")
+
+
+def _install_surface_violations(manifest: str) -> list[str]:
+    """Golf 2 (S-G2-55): geen nieuwe capability, apparaat, host-netwerk, poort of omgevingsvariabele zonder ADR."""
+    fouten = []
+    for regel in ("  host_network: false\n", "  privileged: false\n", "  cap_add: []\n", "  devices: []\n", "  env: []\n"):
+        if regel not in manifest:
+            fouten.append(f"ontbreekt: {regel.strip()}")
+    if manifest.count("container_port:") != 1:
+        fouten.append("meer of minder dan één poort")
+    return fouten
+
+
+def test_golf2_modules_add_no_install_surface_and_are_documented_default_off():
+    assert _install_surface_violations(MANIFEST) == []
+    document = (REPO / "deploy/truenas/CUSTOM_APP.md").read_text(encoding="utf-8")
+    kop = document[document.index("## Het dashboard van Jelly Leon") :]
+    assert "standaard **uit**" in kop and "BG-07" in kop
+    for naam in GOLF2_MODULES:
+        assert naam in kop, f"CUSTOM_APP.md noemt module {naam} niet"
+    assert "image.digest: null" not in MANIFEST  # de releasedigest blijft gepind (S-G1-70)
+
+
+@pytest.mark.parametrize(
+    ("mutate", "fragment"),
+    [
+        (lambda t: t.replace("  host_network: false\n", "  host_network: true\n"), "host_network"),
+        (lambda t: t.replace("  cap_add: []\n", "  cap_add: [SYS_ADMIN]\n"), "cap_add"),
+        (lambda t: t.replace("  devices: []\n", "  devices: [/dev/dri]\n"), "devices"),
+        (lambda t: t.replace("  env: []\n", "  env:\n    - name: X\n      value: y\n"), "env"),
+        (lambda t: t.replace("network:\n  ports:\n", "network:\n  ports:\n    - name: x\n      container_port: 9999\n"), "poort"),
+    ],
+)
+def test_golf2_install_surface_violations_are_detected(mutate, fragment):
+    mutated = mutate(MANIFEST)
+    assert mutated != MANIFEST
+    assert any(fragment in f for f in _install_surface_violations(mutated))

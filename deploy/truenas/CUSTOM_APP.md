@@ -171,9 +171,16 @@ vóór de controle van `/health` naar 568 zonder capabilities (ADR-0014). Je hoe
 Na de startwizard zie je als beheerder in **Dashboard → Plugins → Jelly Leon** twee delen. Er komt geen formulierveld
 bij en je vult hier nooit een wachtwoord of geheime sleutel in.
 
-- **Modules.** Elke module staat standaard **uit**. Zet een module alleen aan als je hem wilt gebruiken. Laat de
-  batchmodules (modules met werk op de achtergrond, zoals Quality) op de NAS uit tot ze daar gemeten zijn (besluit
-  BG-07). Na het uitzetten kun je de gegevens van Devices en Quality nog exporteren en wissen.
+- **Modules.** Elke module staat standaard **uit**; er komt voor de modules geen formulierveld bij. Zet een module
+  alleen aan als je hem wilt gebruiken, met de schakelaar bij de naam. Het dashboard kent deze modules:
+  *Kwaliteitscontrole*, *Aanbevelingen*, *Intro’s en aftiteling*, *Watch Together* en *Apparaten en afspelen*. De
+  gegevens van elke module staan in je eigen config-dataset en de tijdelijke bestanden in je eigen cache-dataset: er is
+  geen extra opslagregel, poort of instelling in het formulier nodig.
+  Laat de batchmodules (modules met werk op de achtergrond: *Kwaliteitscontrole*, *Intro’s en aftiteling* en de
+  hardwareversnelling-assistent van *Apparaten en afspelen*) op de NAS uit tot ze daar gemeten zijn (besluit BG-07).
+  Zet *Aanbevelingen* en *Watch Together* aan als je ze wilt proberen. De assistent in *Apparaten en afspelen* kan
+  alleen een Intel-GPU proberen als je die bij *GPU Configuration* hebt doorgegeven (standaard uit, zie het formulier
+  hierboven). Na het uitzetten kun je de gegevens van Devices en Quality nog exporteren en wissen.
 - **Koppeling met de Hub.** Status *niet gekoppeld* tot je de Hub pint:
   1. Open in de Hub de koppelpagina van Jelly Leon en kopieer de sleutelset.
   2. Plak die bij *Sleutelset van de Hub (JSON)* en kies **Vingerafdruk berekenen**.
