@@ -1,0 +1,80 @@
+{
+ "stap": "S-G2-90 herstel jelly-leon (Gate golf 2: G2-02, G2-04, G2-06)",
+ "datum": "2026-11-30",
+ "fork_image": "jelly-leon:lokaal-2efe3214f (bronrevisie 2efe3214f7, plugin meegeleverd; zonder de menuwijziging van JLT-64)",
+ "stock_image": "docker.io/jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771",
+ "stock_plugin": "Release-DLL van de herstelbron; waarnemer via tools/jelly-leon/bouw_similar_proef.sh (alleen op stock)",
+ "uitvoering": "via stackslot nice -n 10, umask 022, synthetische films en series, wegwerpservers; niets tegen de echte NAS, Emby of accounts",
+ "similar_proef": {
+  "fork": {
+   "similar_koude_start_normaal": "eigen antwoord binnen de termijn na 1 poging(en)",
+   "similar_dekking": "10/10 bronnen met volledige rij na het zetten van de providervolgorde",
+   "similar_volgorde": "Movie en Series zichtbaar; providers-lijst en expliciete volgorde uitgelezen via Similar",
+   "similar_gebruiker": "twee profielen apart; afgeschermde bron HTTP 404 en afgeschermde treffer uitgesloten",
+   "similar_batch": "4 categorieverwijzingen gelijk aan stock",
+   "kijkgegevens": "acht kijkrecords en twee afzonderlijke hervatpunten gelijk voor installatie, bij start en na de proef",
+   "similar_homevoorkeur": "bekende sectie bewaard, onbekende sectie terug naar de enumstandaard",
+   "similar_home": "startscherm met gevulde secties zichtbaar in modern en desktop-legacy"
+  },
+  "stock_met_waarnemer": {
+   "similar_koude_start_normaal": "eigen antwoord binnen de termijn na 1 poging(en)",
+   "similar_dekking": "10/10 bronnen met volledige rij na het zetten van de providervolgorde",
+   "similar_volgorde": "Movie en Series zichtbaar; providers-lijst en expliciete volgorde uitgelezen via Similar",
+   "similar_gebruiker": "twee profielen apart; afgeschermde bron HTTP 404 en afgeschermde treffer uitgesloten",
+   "similar_batch": "4 categorieverwijzingen gelijk aan stock",
+   "kijkgegevens": "acht kijkrecords en twee afzonderlijke hervatpunten gelijk voor installatie, bij start en na de proef",
+   "similar_homevoorkeur": "bekende sectie bewaard, onbekende sectie terug naar de enumstandaard",
+   "similar_home": "startscherm met gevulde secties zichtbaar in modern en desktop-legacy",
+   "similar_koude_start_waarnemer": "eigen antwoord binnen de termijn na 1 poging(en)",
+   "similar_exportvolgorde": "zonder providerkeuze dezelfde volle stockuitkomst en nul eigen metadatalezingen, ook bij limit=10 met een onvolle rij van 3; met volgorde 3 lezingen bij 3 verzoeken",
+   "similar_zonder_cache": "drie verzoeken aan dezelfde bron bereikten de lokale provider drie keer",
+   "uitzondering": "stocktreffer terug via HTTP in 37 ms",
+   "vertraging": "stocktreffer terug via HTTP in 325 ms",
+   "similar_bewaarreden": "twee afzonderlijke opslagacties, TogglePlayed en UpdateUserRating waargenomen"
+  }
+ },
+ "feedback_proef": {
+  "fork": {
+   "niet_interessant_weg": "eerste item na 0.04 s weg uit home en similar",
+   "herhaling": "zelfde antwoord met Idempotent-Replay, één record; ander verzoek 422 idempotency_key_reused",
+   "ongedaan_terug": "item na 0.01 s terug in home",
+   "minder_genre": "Komedie in de top 10: 5 -> 3",
+   "vergeten_geen_replay": "na vergeten geeft dezelfde sleutel een nieuw record zonder Idempotent-Replay",
+   "beheer_weigert": "evaluate 403 local_history_consent_required; kijker 403; opruimen zonder export 409 export_required",
+   "export": "met interacties 422; export 202 en in de lijst met sha256; opruimen zonder wezen deleted 0",
+   "tempo": "60 feedbackverzoeken 201 in 3.1 s, verzoek 61 429 rate_limited met Retry-After 60; ander profiel 201",
+   "kijkgegevens": "kijkrecords (Likes, Played, favorieten) gelijk voor en na de proef"
+  },
+  "stock": {
+   "niet_interessant_weg": "eerste item na 0.04 s weg uit home en similar",
+   "herhaling": "zelfde antwoord met Idempotent-Replay, één record; ander verzoek 422 idempotency_key_reused",
+   "ongedaan_terug": "item na 0.02 s terug in home",
+   "minder_genre": "Komedie in de top 10: 4 -> 3",
+   "vergeten_geen_replay": "na vergeten geeft dezelfde sleutel een nieuw record zonder Idempotent-Replay",
+   "beheer_weigert": "evaluate 403 local_history_consent_required; kijker 403; opruimen zonder export 409 export_required",
+   "export": "met interacties 422; export 202 en in de lijst met sha256; opruimen zonder wezen deleted 0",
+   "tempo": "60 feedbackverzoeken 201 in 3.1 s, verzoek 61 429 rate_limited met Retry-After 60; ander profiel 201",
+   "kijkgegevens": "kijkrecords (Likes, Played, favorieten) gelijk voor en na de proef"
+  }
+ },
+ "herstel_proef": {
+  "fork": {
+   "export": "export 202 met 2 feedbackrecords van de kijker, sha256 in GET /exports",
+   "vergeten": "2 -> 0 feedbackrecords na me/forget",
+   "herstel_nieuwe_container": "sha256sum -c OK; nieuwe container ziet dezelfde 2 feedbackrecords",
+   "afgekapte_db": "home, feedback en status: {'/home': (503, 'storage_unavailable', None), '/feedback': (503, 'storage_unavailable', None), '/status': (503, 'storage_unavailable', None)}",
+   "jellyfin_blijft_werken": "/Items 16 films en /Items/{id}/Similar HTTP 200",
+   "kijkgegevens": "kijkrecords van de kijker gelijk voor de proef en na herstel en storing",
+   "corpus": "sha256sum -c: 32 van 32 bestanden OK"
+  },
+  "stock": {
+   "export": "export 202 met 2 feedbackrecords van de kijker, sha256 in GET /exports",
+   "vergeten": "2 -> 0 feedbackrecords na me/forget",
+   "herstel_nieuwe_container": "sha256sum -c OK; nieuwe container ziet dezelfde 2 feedbackrecords",
+   "afgekapte_db": "home, feedback en status: {'/home': (503, 'storage_unavailable', None), '/feedback': (503, 'storage_unavailable', None), '/status': (503, 'storage_unavailable', None)}",
+   "jellyfin_blijft_werken": "/Items 16 films en /Items/{id}/Similar HTTP 200",
+   "kijkgegevens": "kijkrecords van de kijker gelijk voor de proef en na herstel en storing",
+   "corpus": "sha256sum -c: 32 van 32 bestanden OK"
+  }
+ }
+}

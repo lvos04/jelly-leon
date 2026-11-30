@@ -323,13 +323,17 @@ def waarnemersproef(server, wachtwoord, ids, basis, meet):
     voor = tel("aanroep")
     eis(similar(beheer, ids["Bron"]) == basis[0]["Bron"] and tel("aanroep") == voor,
         "zonder providerkeuze veranderde de volle stockuitkomst of werd eigen metadata gelezen")
+    # G-F2-1: ook bij een onvolle stockrij (de host vraagt dan de lokale providers) leest de plugin zonder keuze niets.
+    onvol = beheer.http.doe("GET", "/Items/" + ids["Bron"] + "/Similar", {"limit": 10})["Items"]
+    eis(len(onvol) < 10 and tel("aanroep") == voor, "zonder providerkeuze las de provider bij een onvolle limiet eigen metadata")
     stel_volgorde(beheer, ["Jelly Leon"])
     opwarmen(beheer, ids, meet, "waarnemer")
     voor = tel("aanroep")
     for wie, naam in ((beheer, "Alfa"), (kijker, "Beta"), (beheer, "Alfa")):
         eis(similar(wie, ids["Bron"]) == ids[naam], "de provider zag het verkeerde profiel")
     eis(tel("aanroep") == voor + 3, "herhaalde lokale aanroepen bereikten de provider niet steeds opnieuw")
-    meet("similar_exportvolgorde", "zonder providerkeuze dezelfde volle stockuitkomst en nul eigen metadatalezingen")
+    meet("similar_exportvolgorde", f"zonder providerkeuze dezelfde volle stockuitkomst en nul eigen metadatalezingen, "
+         f"ook bij limit=10 met een onvolle rij van {len(onvol)}; met volgorde 3 lezingen bij 3 verzoeken")
     meet("similar_zonder_cache", "drie verzoeken aan dezelfde bron bereikten de lokale provider drie keer")
     for naam, marker in (("Bronfout", "uitzondering"), ("Bronduur", "vertraging")):
         voor = tel(marker)

@@ -1,0 +1,242 @@
+{
+ "id": "JLT-64",
+ "stap": "S-G2-90 herstel (Gate golf 2, gebruikersbesluit 3)",
+ "datum": "2026-11-30",
+ "bronrevisie": "git archive van de commit 'JLT-64: overname-assistent uit het hoofdmenu' (lokaal f0bdfc6f31, vóór de rebase op de branch)",
+ "plugin_dll_sha256": "e57718ccdf80da4ae8982c659884d2212acbb080e0ac52ea7385932292d07c6e",
+ "sdk": "mcr.microsoft.com/dotnet/sdk:10.0.403@sha256:212fe4cb74627d5adf9817a4088906ae3edff1bd853bb27565d4b46731efe61e",
+ "werkwijze": "Zelfde opzet als S-G1-90 (jlt64-upstream-suite-s-g1-90.json): dotnet test Jellyfin.sln -c Release (17 testprojecten) op een git-archive-kopie, eerst zonder plugin en daarna met de plugin-DLL van dezelfde revisie in <testserverdata>/plugins/JellyLeon_0.1.0.0 (alleen in de kopie toegevoegd aan JellyfinApplicationFactory.cs). Geen test gewijzigd of overgeslagen. Via stackslot nice -n 10, umask 022, --cpus 4, --memory 5g.",
+ "zonder_plugin": {
+  "exitcode": 0,
+  "totaal": {
+   "geslaagd": 4190,
+   "gefaald": 0,
+   "overgeslagen": 16,
+   "totaal": 4206
+  },
+  "projecten": {
+   "jellyfin.common.tests.dll": {
+    "geslaagd": 30,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 30
+   },
+   "jellyfin.api.tests.dll": {
+    "geslaagd": 156,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 156
+   },
+   "jellyfin.mediaencoding.tests.dll": {
+    "geslaagd": 103,
+    "gefaald": 0,
+    "overgeslagen": 1,
+    "totaal": 104
+   },
+   "jellyfin.xbmcmetadata.tests.dll": {
+    "geslaagd": 39,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 39
+   },
+   "jellyfin.controller.tests.dll": {
+    "geslaagd": 219,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 219
+   },
+   "jellyfin.networking.tests.dll": {
+    "geslaagd": 147,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 147
+   },
+   "jellyfin.model.tests.dll": {
+    "geslaagd": 748,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 748
+   },
+   "jellyfin.server.tests.dll": {
+    "geslaagd": 39,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 39
+   },
+   "jellyfin.providers.tests.dll": {
+    "geslaagd": 515,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 515
+   },
+   "jellyfin.extensions.tests.dll": {
+    "geslaagd": 164,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 164
+   },
+   "jellyfin.mediaencoding.hls.tests.dll": {
+    "geslaagd": 18,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 18
+   },
+   "jellyfin.naming.tests.dll": {
+    "geslaagd": 701,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 701
+   },
+   "jellyfin.mediaencoding.keyframes.tests.dll": {
+    "geslaagd": 2,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 2
+   },
+   "jellyfin.drawing.skia.tests.dll": {
+    "geslaagd": 28,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 28
+   },
+   "jellyfin.livetv.tests.dll": {
+    "geslaagd": 78,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 78
+   },
+   "jellyfin.server.implementations.tests.dll": {
+    "geslaagd": 1074,
+    "gefaald": 0,
+    "overgeslagen": 12,
+    "totaal": 1086
+   },
+   "jellyfin.server.integration.tests.dll": {
+    "geslaagd": 129,
+    "gefaald": 0,
+    "overgeslagen": 3,
+    "totaal": 132
+   }
+  }
+ },
+ "met_plugin": {
+  "exitcode": 0,
+  "totaal": {
+   "geslaagd": 4190,
+   "gefaald": 0,
+   "overgeslagen": 16,
+   "totaal": 4206
+  },
+  "projecten": {
+   "jellyfin.common.tests.dll": {
+    "geslaagd": 30,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 30
+   },
+   "jellyfin.api.tests.dll": {
+    "geslaagd": 156,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 156
+   },
+   "jellyfin.mediaencoding.tests.dll": {
+    "geslaagd": 103,
+    "gefaald": 0,
+    "overgeslagen": 1,
+    "totaal": 104
+   },
+   "jellyfin.controller.tests.dll": {
+    "geslaagd": 219,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 219
+   },
+   "jellyfin.xbmcmetadata.tests.dll": {
+    "geslaagd": 39,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 39
+   },
+   "jellyfin.networking.tests.dll": {
+    "geslaagd": 147,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 147
+   },
+   "jellyfin.model.tests.dll": {
+    "geslaagd": 748,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 748
+   },
+   "jellyfin.server.tests.dll": {
+    "geslaagd": 39,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 39
+   },
+   "jellyfin.providers.tests.dll": {
+    "geslaagd": 515,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 515
+   },
+   "jellyfin.extensions.tests.dll": {
+    "geslaagd": 164,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 164
+   },
+   "jellyfin.mediaencoding.hls.tests.dll": {
+    "geslaagd": 18,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 18
+   },
+   "jellyfin.mediaencoding.keyframes.tests.dll": {
+    "geslaagd": 2,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 2
+   },
+   "jellyfin.naming.tests.dll": {
+    "geslaagd": 701,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 701
+   },
+   "jellyfin.livetv.tests.dll": {
+    "geslaagd": 78,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 78
+   },
+   "jellyfin.drawing.skia.tests.dll": {
+    "geslaagd": 28,
+    "gefaald": 0,
+    "overgeslagen": 0,
+    "totaal": 28
+   },
+   "jellyfin.server.implementations.tests.dll": {
+    "geslaagd": 1074,
+    "gefaald": 0,
+    "overgeslagen": 12,
+    "totaal": 1086
+   },
+   "jellyfin.server.integration.tests.dll": {
+    "geslaagd": 129,
+    "gefaald": 0,
+    "overgeslagen": 3,
+    "totaal": 132
+   }
+  }
+ },
+ "dashboardtest_met_plugin": "DashboardControllerTests.GetConfigurationPages_True_MainMenuConfigurationPages: Passed",
+ "regressies": 0,
+ "openapi_extra_paden_met_plugin": 89,
+ "openapi_extra_paden_buiten_media_en_connector": [],
+ "opmerking": "Testnamen met tijd- of willekeurige waarden (3 theorie-gevallen) verschillen per run; de aantallen per project zijn gelijk. De wisselvallige schedulertest uit S-G1-90 slaagde in beide runs.",
+ "validatie": "Sim-geslaagd",
+ "validatie_reden": "Met de plugin geladen is de volledige upstream-suite groen (exit 0, 4190/0/16), gelijk aan de baseline zonder plugin."
+}

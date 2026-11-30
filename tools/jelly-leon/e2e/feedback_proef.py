@@ -5,7 +5,8 @@ Niet interessant haalt het item binnen 2 s uit de thuisrij en uit similar; onged
 herhaling geeft hetzelfde antwoord met Idempotent-Replay zonder tweede record en een ander verzoek met dezelfde sleutel
 422; Minder zoals dit op een genre verlaagt het aandeel van dat genre in de top 10; na vergeten geeft dezelfde sleutel
 geen gewiste feedback terug. De beheerdersroutes evaluate, export en orphans/cleanup weigeren zonder toestemming of
-verse export. De kijkgegevens van Jellyfin zijn na de proef gelijk aan ervoor.
+verse export. Feedback is begrensd op 60 per minuut per profiel (61e verzoek 429 met Retry-After). De kijkgegevens
+van Jellyfin zijn na de proef gelijk aan ervoor.
 """
 
 from __future__ import annotations
@@ -30,7 +31,7 @@ FILMS = {f"{genre} {n}": genre for genre in GENRES for n in range(1, 9)}
 BEKEKEN = ("Drama 1", "Komedie 1")
 REC = "/media/v1/recommendations"
 CHECKS = {"niet_interessant_weg", "herhaling", "ongedaan_terug", "minder_genre", "vergeten_geen_replay",
-          "beheer_weigert", "export", "kijkgegevens"}
+          "beheer_weigert", "export", "tempo", "kijkgegevens"}
 
 
 def maak_corpus(media: Path, stock: str) -> None:
@@ -177,6 +178,20 @@ def proef(beheer, kijker, ids, meet):
     status, ruw, _ = post(beheer, REC + "/admin/orphans/cleanup", {"export_id": export})
     eis(status == 200 and json.loads(ruw)["deleted"] == 0, f"opruimen zonder wezen HTTP {status}")
     meet("export", "met interacties 422; export 202 en in de lijst met sha256; opruimen zonder wezen deleted 0")
+
+    # G-F2-5 rate limits: feedback hooguit 60 per minuut per gebruiker (glijdend venster), daarna 429 met Retry-After.
+    lichaam = {"item_id": str(uuid.UUID(ids[BEKEKEN[1]])), "kind": "more_like_this"}
+    begin = time.monotonic()
+    for n in range(60):
+        soort = {**lichaam, "kind": "less_like_this"} if n % 2 else lichaam
+        eis(post(beheer, REC + "/feedback", soort)[0] == 201, f"feedback {n + 1} van 60 binnen de grens geweigerd")
+    status, ruw, koppen = post(beheer, REC + "/feedback", lichaam)
+    duur = time.monotonic() - begin
+    eis(duur < 55, f"60 feedbackverzoeken duurden {duur:.0f} s; het venster van een minuut is niet sluitend getoetst")
+    eis(status == 429 and fout(ruw)[0] == "rate_limited" and kop(koppen, "Retry-After"), f"verzoek 61 gaf HTTP {status}")
+    eis(post(kijker, REC + "/feedback", lichaam)[0] == 201, "de teller van een ander profiel werd geraakt")
+    meet("tempo", f"60 feedbackverzoeken 201 in {duur:.1f} s, verzoek 61 429 rate_limited met Retry-After "
+         f"{kop(koppen, 'Retry-After')}; ander profiel 201")
     schakel(beheer, False)
 
 

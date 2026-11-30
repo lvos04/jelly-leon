@@ -1,0 +1,30 @@
+{
+ "id": "B03-021",
+ "stap": "S-G2-90 herstel (Gate golf 2, G2-01)",
+ "datum": "2026-11-30",
+ "harnas": "tools/jelly-leon/e2e/watch_herhaal.py --herhalingen 50, als app-gebruiker 568 met umask 022 (R-TECH-1 van de review S-G2-10: onder umask 0002 weigert de plugin terecht de opslag)",
+ "wat_per_ronde": "twee keer POST /SyncPlay/New: de eerste groep wordt beëindigd (reconcile) en alleen de tweede staat nog open in wt_group_meta (geen wees-meta); uitloggen beëindigt de tweede (session_ended); een derde groep, echte serverstop en -start: daarna 0 open groepen en een einde met reden startup. Elk einde heeft precies één outbox-event media.watchgroup.ended met dezelfde reden.",
+ "fork": {
+  "image": "jelly-leon:lokaal-2efe3214f (bronrevisie 2efe3214f7, plugin meegeleverd)",
+  "rondes": 50,
+  "gevraagd": 50,
+  "bevestigde_events": {
+   "reconcile": 50,
+   "session_ended": 50,
+   "startup": 50
+  },
+  "volledig": true
+ },
+ "stock": {
+  "image": "docker.io/jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771",
+  "plugin": "Release-DLL van deze herstelcommit",
+  "rondes": 50,
+  "gevraagd": 50,
+  "bevestigde_events": {
+   "reconcile": 50,
+   "session_ended": 50,
+   "startup": 50
+  },
+  "volledig": true
+ }
+}
