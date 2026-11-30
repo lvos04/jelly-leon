@@ -838,7 +838,10 @@ internal static class Regels
         new ServerWit("MediaBrowser.Model.Entities.MediaStream", "Profile", PluginNamespace + ".Modules.Devices.Combinatie"),
         new ServerWit("MediaBrowser.Model.Entities.MediaStream", "Height", PluginNamespace + ".Modules.Devices.Combinatie"),
         new ServerWit("MediaBrowser.Model.Entities.MediaStream", "Channels", PluginNamespace + ".Modules.Devices.Combinatie"),
-        new ServerWit("MediaBrowser.Controller.Net.AuthorizationInfo", "DeviceId", PluginNamespace + ".Core.Http.JellyfinSessionAuthenticator"));
+        new ServerWit("MediaBrowser.Controller.Net.AuthorizationInfo", "DeviceId", PluginNamespace + ".Core.Http.JellyfinSessionAuthenticator"),
+        // B03-062: de GPU-assistent leest het pad van encoding.xml en zet de XML om met de deserialisatie van de server.
+        new ServerWit("MediaBrowser.Common.Configuration.IApplicationPaths", "ConfigurationDirectoryPath", PluginNamespace + ".Modules.Devices.EncodingAssistantApplier"),
+        new ServerWit("MediaBrowser.Model.Serialization.IXmlSerializer", "DeserializeFromBytes", PluginNamespace + ".Modules.Devices.EncodingAssistantApplier"));
 
     /// <summary>
     /// De witte lijst van uitbreidingspunten: welke servertypen een type van de plugin mag implementeren of ervan afleiden,

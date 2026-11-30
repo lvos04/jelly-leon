@@ -164,3 +164,33 @@ lezen), JLT-49/JLT-69 (NAS, *Geblokkeerd*).
     Together-groepspauze is niet uitgevoerd (de module bestaat nog niet; S-G2-50 herhaalt dat deel).
   - NIET GEVALIDEERD (hardware): A310 en UHD 770. NIET GEVALIDEERD (echte NAS): de manifestresources zijn niet op de NAS
     gemeten.
+
+## Aanvulling B03-062 (S-G2-32, 2026-11-30): de hardwareversnelling-assistent
+
+- **De ene schrijfactie.** `EncodingAssistantApplier` (module Devices) is de enige plek waar F5 buiten de eigen opslag
+  schrijft: `encoding.xml` via `IConfigurationManager.SaveConfiguration("encoding", …)` (BOUWPLAN F5.4.2). De analyzer
+  staat dat lid alleen in die klasse toe (regel in `JellyLeon.AnalyzerUitzonderingen.txt`, test
+  `GpuAssistent_SaveConfigurationAlleenInEncodingAssistantApplier`). De uitzondering geldt per lidnaam en dus ook voor de
+  overload zonder sleutel; dat de klasse alleen de sleutel `encoding` opslaat, bewaakt de review. Lezen gebeurt als bytes
+  (`ConfigurationDirectoryPath` + `encoding.xml`); het voorstel bewerkt de XML-elementen en zet ze via
+  `IXmlSerializer.DeserializeFromBytes` om, zodat er geen eigenschap van een servertype wordt gezet.
+- **Volgorde bij toepassen.** Voorstel met `preview_hash` (over modus, diff en de gemaskeerde huidige bytes) → controle op
+  D08 (`409 d08_unconfirmed` zonder bevestigde toewijzing of bij een gewijzigde topologie) → geen lopende transcode
+  (`409 active_sessions`; onbekend telt als bezet) → back-up in `devices.db` → schrijven → teruglezen. Wijkt het
+  teruggelezen bestand af, dan gaat het origineel terug (`409 readback_mismatch`). `EncoderAppPathDisplay` valt buiten
+  elke vergelijking (de server schrijft het bij elke start).
+- **D08.** De toewijzing (PCI-slot, renderD-pad, rol) is een bevestiging van de beheerder (`PUT
+  /media/v1/transcode/lanes/mapping` met If-Match). Op de ontwikkelmachine is dat een testbevestiging, geen D08-waarde;
+  de assistent vult nooit zelf een NAS-waarde in. Een bevestiging vervalt zodra slot en pad niet meer samen gezien worden.
+- **Meten.** Per bevestigde node via de analysewerker (taak `gpumeting`, synthetische bron, hooguit 10 s per stap, 1 tot 6
+  streams, ≥ 1,2× realtime), alleen zonder actieve sessies. Decode-klassen blijven ongemeten (geen corpusclip in de
+  werker). Zonder gemeten waarde geldt de standaard (1 voor 2160p en OpenCL, anders 2) met label `default_unmeasured`.
+- **BG-27 (2026-11-27).** a = optie 1: op de MediaGuard-node (`a310_class`, of `other` bij één kaart) mag live kijken
+  hooguit de helft van de gemeten capaciteit terwijl MediaGuard daar encodeert (`max_concurrent_when_mg_active`), en 1
+  stream zolang er geen meting is. b = optie 1: de beheerder pauzeert MediaGuard zelf (actie `handmatig_in_mediaguard`);
+  de assistent wacht alleen-lezend via de poller (15 min) en meet anders die node niet; of hij kiest bewust "meten met
+  MediaGuard-last" (label `measured_with_mg_load`). Jelly Leon roept `/api/v1/app/control` nooit aan.
+- **Nog niet.** De budgetbeslisser leest de bevestigde topologie en de gemeten capaciteit nog niet (hij telt nog de
+  render-nodes) en de BG-27a-grens wordt nog niet afgedwongen: er is geen lanewrapper (`enforcement:
+  none_stock_image`, B03-063).
+- NIET GEVALIDEERD (hardware): A310 en UHD 770 en twee kaarten (D08 open); het NAS-deel staat in JLT-49.

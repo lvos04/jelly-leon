@@ -1087,6 +1087,11 @@ internal static partial class OpenApiBouwer
             schemas[naam] = schema!.DeepClone();
         }
 
+        foreach (var (naam, schema) in JsonNode.Parse(TranscodeSchemas)!.AsObject())
+        {
+            schemas[naam] = schema!.DeepClone();
+        }
+
         schemas["Fout"]!["properties"]!["code"]!["enum"] = new JsonArray(
             Fouten.Catalogus.Keys.OrderBy(k => k, StringComparer.Ordinal).Select(k => (JsonNode)k).ToArray());
 
@@ -1119,6 +1124,12 @@ internal static partial class OpenApiBouwer
         else
         {
             codes.Add(route.Id switch { "watch.purge" => 202, "recommendations.feedback.post" => 201, "recommendations.feedback.delete" => 204, "recommendations.rebuild" or "recommendations.evaluate" or "recommendations.export.create" or "playback.outcomes" => 202, _ => 200 });
+        }
+
+        if (route.Id == "transcode.plan")
+        {
+            codes.Remove(200);
+            codes.Add(202);
         }
 
         if (route.Module is not null || heeftPadParameter || route.Id == "privacy.kid.confirm")

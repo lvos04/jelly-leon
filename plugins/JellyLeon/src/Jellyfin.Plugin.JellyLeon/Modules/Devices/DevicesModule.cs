@@ -28,6 +28,7 @@ internal sealed partial class DevicesModule : ModuleBasis
         + "hardware INTEGER NOT NULL, gestart INTEGER NOT NULL, gestopt INTEGER, PRIMARY KEY(sessie, gebruiker));"
         + "CREATE INDEX playback_sessions_gestart ON playback_sessions(gestart);",
         Migratie2,
+        Migratie3,
     ];
 
     private readonly SecretStore _geheimen;
@@ -50,7 +51,7 @@ internal sealed partial class DevicesModule : ModuleBasis
 
     public override IReadOnlyList<string> ItemTypes { get; } = ["playback_stats", "device", "gpu_lane"];
 
-    public override IReadOnlyList<string> EventTypes { get; } = ["media.transcode.started", "media.transcode.stopped", "media.gpu_lane.saturated", "media.playback_attempt.failed"];
+    public override IReadOnlyList<string> EventTypes { get; } = ["media.transcode.started", "media.transcode.stopped", "media.gpu_lane.saturated", "media.gpu_lane.configured", "media.playback_attempt.failed"];
 
     public override IReadOnlyList<string> JobTypes { get; } = [];
 

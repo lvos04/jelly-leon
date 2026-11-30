@@ -20,7 +20,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import beeldpas, bestandspas, opdrachten
+from . import beeldpas, bestandspas, gpumeting, opdrachten
 
 MAX_BERICHT = 1024 * 1024
 KOP = struct.Struct(">I")
@@ -291,6 +291,16 @@ def antwoord(verzoek: object, taken: Taken) -> dict:
         ):
             # F6 stap 4 (S-G2-44): alleen de staart vanaf van_s en kleine vensters; ook hier geen uitvoerveld.
             return taken.bestandspas(verzoek, beeldpas)
+        case {"taak": "gpumeting", "node": str(), "werkklasse": str(), "streams": int()} if len(verzoek) == 4:
+            # S-G2-32 (B03-062): vaste meetvorm met synthetische bron op één render-node; geen pad, geen uitvoerbestand.
+            try:
+                return {"klaar": gpumeting.voer_uit(taken, verzoek)}
+            except Gepauzeerd:
+                return {"fout": "worker_unavailable"}
+            except ValueError:
+                return {"fout": "validation_error"}
+            except OSError:
+                return {"fout": "dependency_unavailable"}
         case {"taak": "pauzeer"} if len(verzoek) == 1:
             return {"stand": "gepauzeerd", "groepen": taken.sein(signal.SIGSTOP, True)}
         case {"taak": "hervat"} if len(verzoek) == 1:

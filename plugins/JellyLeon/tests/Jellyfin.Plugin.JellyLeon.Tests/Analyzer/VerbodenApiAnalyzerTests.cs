@@ -1321,7 +1321,8 @@ public class VerbodenApiAnalyzerTests
         const string manager = "JL0001 MediaBrowser.Controller.MediaSegments.IMediaSegmentManager.";
         const string klasse = " Jellyfin.Plugin.JellyLeon.Modules.Segments.SegmentPublicatie";
         Assert.Equal([manager + "CreateSegmentAsync" + klasse, manager + "DeleteSegmentAsync" + klasse,
-            "JL0001 MediaBrowser.Controller.Entities.CollectionFolder.UpdateLibraryOptions " + Regels.ProviderVolgordeKlasse], regels);
+            "JL0001 MediaBrowser.Controller.Entities.CollectionFolder.UpdateLibraryOptions " + Regels.ProviderVolgordeKlasse,
+            "JL0001 MediaBrowser.Common.Configuration.IConfigurationManager.SaveConfiguration " + Modules + ".Devices.EncodingAssistantApplier"], regels);
     }
 
     [Fact]
@@ -1407,6 +1408,30 @@ public class VerbodenApiAnalyzerTests
             string.Equals(verwacht, vastgelegd.Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal),
             "De ledenlijst van de bewaakte servertypen is gewijzigd (upstream-sync?). Beoordeel elk nieuw lid: schrijft het, zet het dan in de regeltabel. "
             + "Draai daarna de tests één keer met JL_SCHRIJF_BEWAAKTE_LEDEN=1 en commit Analyzer/BewaakteLeden.txt.");
+    }
+
+    [Fact]
+    public async Task GpuAssistent_SaveConfigurationAlleenInEncodingAssistantApplier()
+    {
+        // B03-062 (F5.4.2): de enige schrijfactie van F5 buiten de eigen opslag is encoding.xml via de officiële route.
+        const string Romp = """
+            public void Zet(MediaBrowser.Common.Configuration.IConfigurationManager c, MediaBrowser.Model.Configuration.EncodingOptions o) => c.SaveConfiguration("encoding", o);
+
+            public void Ander(MediaBrowser.Common.Configuration.IConfigurationManager c) => c.ReplaceConfiguration(null!);
+            """;
+        const string WitteLijst = "JL0001 MediaBrowser.Common.Configuration.IConfigurationManager.SaveConfiguration " + Modules + ".Devices.EncodingAssistantApplier\n";
+        const string Ruimte = Modules + ".Devices";
+
+        var inDeKlasse = await AnalyzerHarnas.AnalyseerAsync(AnalyzerHarnas.Klasse(Ruimte, "EncodingAssistantApplier", Romp), WitteLijst, TestContext.Current.CancellationToken);
+        var elders = await AnalyzerHarnas.AnalyseerAsync(AnalyzerHarnas.Klasse(Ruimte, "GpuAssistent", Romp), WitteLijst, TestContext.Current.CancellationToken);
+        var zonderRegel = await AnalyzerHarnas.AnalyseerAsync(AnalyzerHarnas.Klasse(Ruimte, "EncodingAssistantApplier", Romp), null, TestContext.Current.CancellationToken);
+
+        // In de klasse blijft elk ander schrijvend lid verboden. De uitzondering geldt per lidnaam, dus ook voor de overload zonder
+        // sleutel; dat de klasse alleen de sleutel "encoding" opslaat, bewaakt de code-review (zie ADR-0018, aanvulling B03-062).
+        Assert.Single(inDeKlasse);
+        Assert.Equal(2, elders.Count);
+        Assert.Equal(2, zonderRegel.Count);
+        Assert.All(inDeKlasse.Concat(elders).Concat(zonderRegel), b => Assert.Equal(Regels.ServerSchrijf, b.Id));
     }
 
     private static string LedenBestand([CallerFilePath] string hier = "") =>

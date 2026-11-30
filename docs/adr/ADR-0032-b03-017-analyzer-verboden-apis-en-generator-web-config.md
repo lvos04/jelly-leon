@@ -189,6 +189,8 @@ elke regel in deze tabel staat):
 | `Device` | `DeviceId` | `Modules.Devices.DevicesListener` | B03-061: het apparaat-ID, direct gepseudonimiseerd. |
 | `MediaStream` | `Type`, `Index`, `IsDefault`, `VideoRangeType`, `DvProfile`, `Codec`, `Profile`, `Height`, `Channels` | `Modules.Devices.Combinatie` | B03-061: alleen formaatkenmerken voor de combinatiesleutel; geen titel, taal of pad. |
 | `AuthorizationInfo` | `DeviceId` | `Core.Http.JellyfinSessionAuthenticator` | B03-061: het eigen apparaat van de sessie voor devices/self en uitkomstmeldingen. |
+| `IApplicationPaths` | `ConfigurationDirectoryPath` | `Modules.Devices.EncodingAssistantApplier` | B03-062: het pad van `encoding.xml` (zelfde opbouw als de server) om de back-up te maken en terug te lezen; alleen lezen. |
+| `IXmlSerializer` | `DeserializeFromBytes` | `Modules.Devices.EncodingAssistantApplier` | B03-062: de voorgestelde of teruggezette XML omzetten naar `EncodingOptions` voor `SaveConfiguration("encoding", …)`; de enige schrijfuitzondering van F5 staat in `JellyLeon.AnalyzerUitzonderingen.txt` (BOUWPLAN F5.4.2). |
 
 | `SimilarItemsQuery` | `User`, `Limit` | `Modules.Recommendations.SimilarProvider` | Controleert de gebruikerscontext en de gevraagde limiet. |
 | `BaseItem` | `Id` | `Modules.Recommendations.SimilarProvider` | Controleert of de bron een bibliotheekitem is. |

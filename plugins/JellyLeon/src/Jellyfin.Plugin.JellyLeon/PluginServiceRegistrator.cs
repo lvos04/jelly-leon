@@ -67,6 +67,9 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
         // Modules: elk met een eigen schakelaar, eigen SQLite-bestand en eigen routes.
         serviceCollection.AddSingleton<DevicesModule>();
         serviceCollection.AddSingleton<IJellyLeonModule>(sp => sp.GetRequiredService<DevicesModule>());
+        // F5-S3 (B03-062): de GPU-assistent; de servervelden (configuratie, XML, paden) komen pas bij het eerste verzoek.
+        serviceCollection.AddSingleton<EncodingAssistantApplier>();
+        serviceCollection.AddSingleton<GpuAssistent>();
         serviceCollection.AddSingleton<QualityModule>();
         serviceCollection.AddSingleton<IJellyLeonModule>(sp => sp.GetRequiredService<QualityModule>());
         serviceCollection.AddSingleton<RecommendationsModule>();

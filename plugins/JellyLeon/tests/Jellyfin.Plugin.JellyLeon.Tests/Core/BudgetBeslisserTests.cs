@@ -414,7 +414,12 @@ public sealed class BudgetBeslisserTests : IDisposable
             Directory.CreateDirectory(Path.Combine(proef, "Core", "Budget"));
             File.WriteAllText(Path.Combine(proef, "Modules", "Eigen", "Kies.cs"), "class K { void M(EncodingOptions o) { o.QsvDevice = \"/dev/dri/renderD129\"; } }");
             File.WriteAllText(Path.Combine(proef, "Core", "Budget", "Toegestaan.cs"), "// /dev/dri");
-            Assert.Equal([Path.Combine("Modules", "Eigen", "Kies.cs")], NodekeuzesBuitenBeslisser(proef));
+            Directory.CreateDirectory(Path.Combine(proef, "Modules", "Devices"));
+            File.WriteAllText(Path.Combine(proef, "Modules", "Devices", "GpuAssistent.cs"), "// QsvDevice");
+            File.WriteAllText(Path.Combine(proef, "Modules", "Devices", "Naast.cs"), "// renderD128");
+            Assert.Equal(
+                [Path.Combine("Modules", "Devices", "Naast.cs"), Path.Combine("Modules", "Eigen", "Kies.cs")],
+                NodekeuzesBuitenBeslisser(proef).Order(StringComparer.Ordinal));
         }
         finally
         {
@@ -422,10 +427,16 @@ public sealed class BudgetBeslisserTests : IDisposable
         }
     }
 
+    // B03-062 (F5.4.2): de GPU-assistent leest de render-nodes uit sysfs en zet na D08 het ene serverapparaat in encoding.xml.
+    // Dat is geen live nodekeuze per transcode; die blijft alleen in de beslisser. Precies deze twee bestanden, geen map.
+    private static readonly string[] GpuAssistentBestanden =
+        [Path.Combine("Modules", "Devices", "GpuDetectie.cs"), Path.Combine("Modules", "Devices", "GpuAssistent.cs")];
+
     private static List<string> NodekeuzesBuitenBeslisser(string bron) => Directory
         .EnumerateFiles(bron, "*.cs", SearchOption.AllDirectories)
         .Select(p => Path.GetRelativePath(bron, p))
         .Where(p => !p.StartsWith(Path.Combine("Core", "Budget") + Path.DirectorySeparatorChar, StringComparison.Ordinal)
+            && !GpuAssistentBestanden.Contains(p, StringComparer.Ordinal)
             && !p.Split(Path.DirectorySeparatorChar).Any(d => d is "obj" or "bin"))
         .Where(p =>
         {

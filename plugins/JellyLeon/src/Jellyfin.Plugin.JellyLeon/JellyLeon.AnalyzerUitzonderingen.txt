@@ -15,3 +15,6 @@ JL0001 MediaBrowser.Controller.MediaSegments.IMediaSegmentManager.DeleteSegmentA
 # B03-033 (F2.4.5, ADR-0032). Alleen SimilarItemProviderOrder van één bibliotheek, na een expliciete beheerdersklik,
 # met vooraf een reservekopie van de TypeOptions en byte-gelijk terugzetten bij "Verwijderen voorbereiden".
 JL0001 MediaBrowser.Controller.Entities.CollectionFolder.UpdateLibraryOptions Jellyfin.Plugin.JellyLeon.Modules.Recommendations.ProviderOrderService
+# B03-062 (F5.4.2, ADR-0032). De enige schrijfactie van F5 buiten de eigen opslag: encoding.xml via de officiële route,
+# alleen na voorstel met preview_hash, D08-bevestiging, zonder lopende transcode en met back-up (GpuAssistent).
+JL0001 MediaBrowser.Common.Configuration.IConfigurationManager.SaveConfiguration Jellyfin.Plugin.JellyLeon.Modules.Devices.EncodingAssistantApplier
