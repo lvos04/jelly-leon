@@ -67,6 +67,8 @@ SIMILAR_N = 60
 WARM_N = 5
 OPWARMEN = 5
 REBUILD_WACHT_S = 1200.0
+# Lang genoeg dat de software-transcode tijdens de hele pauzeproef loopt (de planner telt alleen een lopende ffmpeg).
+HDR_S = 600
 
 
 # ------------------------------------------------------------------------------------------------- rekenwerk
@@ -107,6 +109,8 @@ def beoordeel(runs: list[dict[str, Any]], grenzen: dict[str, float] = GRENZEN, m
         "media_leesacties": sum(r["media_leesacties"] for r in jl),
     }
     waarden["similar_factor"] = round(waarden["similar_p95_ms"] / max(waarden["similar_stock_p95_ms"], 0.001), 3)
+    if all("home_na_herberekening_ms" in r for r in jl):
+        waarden["info_home_na_herberekening_p95_ms"] = p95([v for r in jl for v in r["home_na_herberekening_ms"]])
     oordeel = {k: waarden[k] <= g for k, g in grenzen.items()}
     uit.update(waarden={k: round(v, 3) if isinstance(v, float) else v for k, v in waarden.items()}, grenzen=grenzen,
                binnen_grens=oordeel, uitkomst="Sim-geslaagd" if all(oordeel.values()) else "Sim-mislukt")
@@ -192,7 +196,7 @@ def draai(naam: str, image: str, werk: Path, media: Path, zaad: Path | None, plu
 
 # ------------------------------------------------------------------------------------------------- zaaien
 def maak_media(image: str, media: Path) -> Path:
-    """Stub (h264, 2 s) en een HEVC-HDR-clip van 30 s, beide met de ffmpeg van de image; geeft het stubpad."""
+    """Stub (h264, 2 s) en een HEVC-HDR-clip van HDR_S seconden, beide met de ffmpeg van de image; geeft het stubpad."""
     (media / "Films").mkdir(parents=True)
     hdr = media / "Proef" / "HDR proefclip (2026)"
     hdr.mkdir(parents=True)
@@ -200,7 +204,7 @@ def maak_media(image: str, media: Path) -> Path:
     stub = media / "Proeffilm.mkv"
     docker("run", "--rm", "--network", "none", "--user", f"{os.getuid()}:{os.getgid()}", "--cap-drop", "ALL",
            "--entrypoint", "/usr/lib/jellyfin-ffmpeg/ffmpeg", "-v", f"{hdr}:/out", image, "-v", "error",
-           "-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=24:duration=30", "-f", "lavfi", "-i", "sine=frequency=440:duration=30",
+           "-f", "lavfi", "-i", f"testsrc2=size=1280x720:rate=24:duration={HDR_S}", "-f", "lavfi", "-i", f"sine=frequency=440:duration={HDR_S}",
            "-c:v", "libx265", "-preset", "ultrafast", "-pix_fmt", "yuv420p10le",
            "-x265-params", "hdr10=1:colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc:log-level=error",
            "-color_primaries", "bt2020", "-color_trc", "smpte2084", "-colorspace", "bt2020nc",
@@ -312,6 +316,8 @@ def meet_run(systeem: str, server: Server, wachtwoord: str, items: list[str], te
         uit["herberekening_ms"] = model["last_rebuild_ms"]
         uit["model_items"] = model["items"]
         uit["gebruikers_warm"] = model["users_warm"]
+        # Ter informatie, niet in het oordeel: het eerste verzoek per gebruiker nadat de herberekening de opnamen vulde.
+        uit["home_na_herberekening_ms"] = [ms(lambda s=s: home(s)) for s in kijkers]
     uit["media_leesacties"] = teller.lees()
     return uit
 
@@ -333,7 +339,10 @@ def blijft_wachten(beheer: Sessie, reden: str, duur: float = 30.0) -> dict[str, 
         waarnemingen.append((status(beheer)["model"].get("trained_at"), reden in stand["redenen"], stand["licht_toegestaan"]))
         time.sleep(3)
     gepauzeerd = all(t is None and r and not licht for t, r, licht in waarnemingen)
-    return {"waarnemingen": len(waarnemingen), "gepauzeerd": gepauzeerd, "laatste_planner": stand}
+    # Apart: hield de pauze stand (niet getraind, licht werk geweigerd) en hoe vaak zag de planner de reden.
+    return {"waarnemingen": len(waarnemingen), "gepauzeerd": gepauzeerd,
+            "niet_getraind_en_geweigerd": all(t is None and not licht for t, _, licht in waarnemingen),
+            "reden_gezien": [r for _, r, _ in waarnemingen], "laatste_planner": stand}
 
 
 def pauzeproef(server: Server, wachtwoord: str, ids: dict[str, str]) -> dict[str, Any]:
@@ -352,8 +361,13 @@ def pauzeproef(server: Server, wachtwoord: str, ids: dict[str, str]) -> dict[str
         stroom.bereid()
         stroom.start()
         try:
-            time.sleep(3)
+            # Het waarnemen begint pas als de planner de sessie ziet: ffmpeg start een paar seconden na het afspelen.
+            begin = time.monotonic()
+            while reden not in planner(beheer)["redenen"] and time.monotonic() - begin < 60:
+                time.sleep(1)
+            wacht_s = round(time.monotonic() - begin, 1)
             uit[soort] = blijft_wachten(beheer, reden)
+            uit[soort]["reden_zichtbaar_na_s"] = wacht_s
             uit[soort]["play_method"] = stroom.basis["PlayMethod"]
             uit[soort]["streamfout"] = stroom.fout
         finally:

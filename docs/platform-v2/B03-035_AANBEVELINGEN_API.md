@@ -44,6 +44,11 @@ gezondheid en de events van F2.5.4 en F2.5.5. De OpenAPI staat in `docs/openapi/
   vraagt de ronde de planner elke minuut opnieuw. Een lopende herberekening rekent op één thread en vraagt de planner
   vóór elk profiel opnieuw: bij een kijksessie of transcode pauzeert zij en daarna hervat zij op dezelfde plek
   (B03-039, JLT-19).
+- Thuisrij en Similar lezen de bibliotheek niet per verzoek opnieuw: per gebruiker blijft een momentopname (wat hij
+  mag zien, met kenmerken, en zijn kijkprofiel) bewaard. Een herberekening, een bibliotheekwijziging (toegevoegd,
+  verwijderd, bijgewerkt), een beleidswijziging van een gebruiker of andere animeinstellingen maakt alle opnamen
+  ongeldig; een kijkwijziging leest alleen het kijkprofiel van die gebruiker opnieuw. Gebruikers met precies hetzelfde
+  zicht delen één kopie. Eigen feedback en huishoudsignalen worden per verzoek gelezen (B03-039).
 - `POST /admin/provider-order/restore` met `library_id` zet de bewaarde `TypeOptions` van die bibliotheek
   byte-gelijk terug. `POST /admin/uninstall-prepare` doet dat voor alle bibliotheken en geeft ook
   `restored_libraries` en `export_id`.

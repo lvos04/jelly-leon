@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading;
 using Jellyfin.Data.Enums;
 using Jellyfin.Database.Implementations.Entities;
@@ -22,10 +25,21 @@ namespace Jellyfin.Plugin.JellyLeon.Modules.Recommendations;
 /// <c>InternalItemsQuery(user)</c> plus <see cref="BaseItem.IsVisibleStandalone"/> als tweede slot (B03-034).
 /// Zonder <paramref name="profielen"/> (of zonder veilige opslag) staan de huishoudsignalen uit; pas bij gebruik opgehaald,
 /// zodat SimilarProvider bij de serverstart nooit op de eigen opslag faalt (anders schakelt de server de plugin uit).
+/// B03-039: de momentopname per gebruiker (zicht en kijkprofiel) blijft bewaard tot een bibliotheek- of gebruikerswijziging
+/// of een herberekening; een kijkwijziging leest alleen het kijkprofiel opnieuw. Gebruikers met hetzelfde zicht delen één
+/// kopie (titels, items en kenmerken), zodat het geheugen niet met het aantal gebruikers groeit.
 /// </summary>
 internal sealed class AanbevelingsBibliotheek(ILibraryManager bibliotheek, IUserDataManager gebruikersdata,
-    ITVSeriesManager series, TimeProvider klok, Func<AnimeOptions> leesAnime, Func<AanbevelingsProfielen?>? profielen = null)
+    ITVSeriesManager series, TimeProvider klok, Func<AnimeOptions> leesAnime, Func<AanbevelingsProfielen?>? profielen = null,
+    IUserManager? gebruikers = null)
 {
+    private readonly ConcurrentDictionary<Guid, Bewaard> _bewaard = new();
+    private readonly ConcurrentDictionary<Guid, long> _kijkversie = new();
+    private readonly ConcurrentDictionary<string, Zicht> _gedeeld = new(StringComparer.Ordinal);
+    private long _versie;
+    private int _gekoppeld;
+    private string? _anime;
+
     public bool SimilarIngesteld(BaseItem bron)
     {
         var opties = bibliotheek.GetLibraryOptions(bron).GetTypeOptions(bron.GetType().Name);
@@ -87,22 +101,74 @@ internal sealed class AanbevelingsBibliotheek(ILibraryManager bibliotheek, IUser
     /// <summary>Wat deze gebruiker mag zien en de bijbehorende ranglijsten; zie <see cref="AanbevelingsOpname"/>.</summary>
     internal AanbevelingsOpname Opname(User gebruiker, CancellationToken stop)
     {
-        var (titels, items, profiel) = Lees(gebruiker, stop);
+        var (zicht, profiel) = Bewaarde(gebruiker, stop);
         var regels = profielen?.Invoke();
-        return new(titels, items, regels is null ? profiel : regels.Verrijk(gebruiker, regels.Eigen(gebruiker, profiel, titels)), klok, stop);
+        return new(zicht.Titels, zicht.Items, regels is null ? profiel : regels.Verrijk(gebruiker, regels.Eigen(gebruiker, profiel, zicht.Titels)),
+            klok, stop, zicht.KenmerkenVoor);
     }
+
+    /// <summary>Vergeet alle bewaarde momentopnamen (herberekening); de volgende vraag leest opnieuw.</summary>
+    internal void Vergeet() => Ongeldig();
 
     /// <summary>Nachtelijke momentopname: per deler de items die hij zelf mag zien en bekeken heeft. Alleen lezen.</summary>
     internal IReadOnlyDictionary<Guid, IReadOnlyCollection<string>> HuishoudKijkgedrag(IEnumerable<User> delers, CancellationToken stop) =>
-        delers.ToDictionary(d => d.Id, d => (IReadOnlyCollection<string>)Lees(d, stop).Profiel.Toestand
+        delers.ToDictionary(d => d.Id, d => (IReadOnlyCollection<string>)Bewaarde(d, stop).Profiel.Toestand
             .Where(t => t.Bekeken).Select(t => t.Item).ToArray());
 
-    private (List<Titel> Titels, Dictionary<string, BaseItem> Items, Kijkprofiel Profiel) Lees(User gebruiker, CancellationToken stop)
+    private (Zicht Zicht, Kijkprofiel Profiel) Bewaarde(User gebruiker, CancellationToken stop)
+    {
+        Koppel();
+        var anime = leesAnime();
+        // Op inhoud vergeleken: zonder animeblok geeft de configuratie bij elke vraag een nieuw object.
+        var animeSleutel = string.Join(',', anime.LibraryIds ?? []) + "|" + string.Join(',', anime.GenreNames ?? []);
+        if (Interlocked.Exchange(ref _anime, animeSleutel) is { } vorige && vorige != animeSleutel) { Ongeldig(); }
+        // Versies vóór het lezen: een wijziging tijdens het lezen maakt het resultaat bij de volgende vraag ongeldig.
+        var versie = Interlocked.Read(ref _versie);
+        var kijk = _kijkversie.GetValueOrDefault(gebruiker.Id);
+        _bewaard.TryGetValue(gebruiker.Id, out var oud);
+        var zicht = oud is not null && oud.Versie == versie ? oud.Zicht : Deel(versie, LeesZicht(gebruiker, anime, stop));
+        var profiel = oud is not null && ReferenceEquals(oud.Zicht, zicht) && oud.Kijkversie == kijk ? oud.Profiel : LeesProfiel(gebruiker, zicht, stop);
+        _bewaard[gebruiker.Id] = new(versie, kijk, zicht, profiel);
+        return (zicht, profiel);
+    }
+
+    private void Koppel()
+    {
+        if (Interlocked.Exchange(ref _gekoppeld, 1) == 1) { return; }
+        bibliotheek.ItemAdded += (_, _) => Ongeldig();
+        bibliotheek.ItemRemoved += (_, _) => Ongeldig();
+        bibliotheek.ItemUpdated += (_, _) => Ongeldig();
+        gebruikersdata.UserDataSaved += (_, e) => _kijkversie.AddOrUpdate(e.UserId, 1, (_, v) => v + 1);
+        if (gebruikers is not null) { gebruikers.OnUserUpdated += (_, _) => Ongeldig(); }
+    }
+
+    private void Ongeldig()
+    {
+        Interlocked.Increment(ref _versie);
+        _bewaard.Clear();
+        _gedeeld.Clear();
+    }
+
+    /// <summary>Gebruikers met precies hetzelfde zicht (ID's, collecties en anime) krijgen dezelfde gedeelde kopie.</summary>
+    private Zicht Deel(long versie, Zicht nieuw)
+    {
+        var tekst = new StringBuilder();
+        foreach (var t in nieuw.Titels)
+        {
+            tekst.Append(t.Id).Append(t.AnimeBibliotheek ? '+' : '-').AppendJoin(',', t.Collecties).Append(';');
+        }
+
+        tekst.Append('|').AppendJoin(',', nieuw.TvMappen.Select(m => m.Id.ToString("N")));
+        // Met de versie in de sleutel kan een lezing van vóór een wijziging nooit gedeeld worden met een latere vraag.
+        var sleutel = versie + ":" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(tekst.ToString())));
+        return _gedeeld.GetOrAdd(sleutel, nieuw);
+    }
+
+    private Zicht LeesZicht(User gebruiker, AnimeOptions anime, CancellationToken stop)
     {
         var items = new Dictionary<string, BaseItem>(StringComparer.Ordinal);
         var titels = new List<Titel>();
         var tvMappen = new List<BaseItem>();
-        var anime = leesAnime();
         var animeItems = new HashSet<Guid>();
         var verzamelingen = new Dictionary<Guid, List<string>>();
         foreach (var map in bibliotheek.GetVirtualFolders(false))
@@ -166,6 +232,12 @@ internal sealed class AanbevelingsBibliotheek(ILibraryManager bibliotheek, IUser
             });
         }
 
+        return new(titels, items, tvMappen);
+    }
+
+    private Kijkprofiel LeesProfiel(User gebruiker, Zicht zicht, CancellationToken stop)
+    {
+        var (items, tvMappen) = (zicht.Items, zicht.TvMappen);
         stop.ThrowIfCancellationRequested();
         var toestanden = gebruikersdata.GetUserDataBatch(items.Values.ToArray(), gebruiker);
         var eigen = new List<Kijktoestand>();
@@ -184,7 +256,18 @@ internal sealed class AanbevelingsBibliotheek(ILibraryManager bibliotheek, IUser
 
         var volgende = tvMappen.Count == 0 ? [] : series.GetNextUp(new NextUpQuery { User = gebruiker }, [.. tvMappen], new DtoOptions())
             .Items.OfType<Episode>().Select(a => a.SeriesId.ToString("N")).ToHashSet();
-        var profiel = new Kijkprofiel(gebruiker.Id.ToString("N"), items.Keys.ToHashSet(), [.. eigen]) { Volgende = volgende };
-        return (titels, items, profiel);
+        return new Kijkprofiel(gebruiker.Id.ToString("N"), items.Keys.ToHashSet(), [.. eigen]) { Volgende = volgende };
+    }
+
+    private sealed record Bewaard(long Versie, long Kijkversie, Zicht Zicht, Kijkprofiel Profiel);
+
+    /// <summary>Wat één gebruiker mag zien; de kenmerken per soort worden één keer berekend en daarna hergebruikt.</summary>
+    private sealed record Zicht(List<Titel> Titels, Dictionary<string, BaseItem> Items, List<BaseItem> TvMappen)
+    {
+        private readonly ConcurrentDictionary<string, Lazy<Kenmerken>> _kenmerken = new(StringComparer.Ordinal);
+
+        /// <summary>Kenmerken over alle titels (<c>null</c>) of over één soort, zoals de engine ze zelf zou berekenen.</summary>
+        public Kenmerken KenmerkenVoor(string? soort) => _kenmerken.GetOrAdd(soort ?? string.Empty, _ =>
+            new(() => new Kenmerken(soort is null ? Titels : Titels.Where(t => t.Soort == soort)))).Value;
     }
 }

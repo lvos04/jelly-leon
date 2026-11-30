@@ -389,7 +389,11 @@ internal sealed class ProefHuis : IDisposable
     public Dictionary<(Guid, Guid), DateTime> Tijden { get; } = [];
 
     /// <summary>Haalt een film uit de bibliotheek (ItemRemoved).</summary>
-    public void Verwijder(ProefFilm film) => _films.Remove(film);
+    public void Verwijder(ProefFilm film)
+    {
+        _films.Remove(film);
+        H.Dienst<AanbevelingsBibliotheek>().Vergeet();
+    }
 
     public CollectionFolder Map { get; } = new() { Id = Guid.NewGuid() };
 
@@ -411,6 +415,8 @@ internal sealed class ProefHuis : IDisposable
             Zichtbaar = zichtbaar, Voor = u => kindMag || u.MaxParentalRatingScore is null,
         };
         _films.Add(film);
+        // Zoals ItemAdded de bewaarde opnamen ongeldig maakt, zonder de nachtelijke ronde in de achtergrond te wekken.
+        H.Dienst<AanbevelingsBibliotheek>().Vergeet();
         return film;
     }
 
@@ -430,7 +436,11 @@ internal sealed class ProefHuis : IDisposable
         return gebruiker;
     }
 
-    public void Kijk(User gebruiker, params BaseItem[] items) => Bekeken[gebruiker.Id] = items.Select(i => i.Id).ToHashSet();
+    public void Kijk(User gebruiker, params BaseItem[] items)
+    {
+        Bekeken[gebruiker.Id] = items.Select(i => i.Id).ToHashSet();
+        _kijkdata.Raise(g => g.UserDataSaved += null, new UserDataSaveEventArgs { UserId = gebruiker.Id });
+    }
 
     public bool IsKind(User gebruiker) => H.Dienst<AanbevelingsProfielen>().IsKind(gebruiker);
 

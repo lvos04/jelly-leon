@@ -220,6 +220,10 @@ elke regel in deze tabel staat):
 | `IUserManager` | `GetUserById` | `Modules.Recommendations.AanbevelingsProfielController` | B03-034: leest de sessiegebruiker en bij de beheerderroute het doelprofiel (onbekend = 404). |
 | `BaseItem` | `PresentationUniqueKey`, `ProviderIds` | `Modules.Recommendations.AanbevelingsBibliotheek` | B03-033: herkenning van een titel om feedback na ItemRemoved/ItemAdded opnieuw aan te koppelen; alleen gelezen. |
 | `ILibraryManager` | `ItemAdded`, `ItemRemoved` (abonneren en afmelden) | `Modules.Recommendations.AanbevelingsBibliotheek` | B03-033: start het gebundelde afstemmen van wezen; de server roept alleen de handler aan. |
+| `ILibraryManager` | `ItemUpdated` (abonneren) | `Modules.Recommendations.AanbevelingsBibliotheek` | B03-039: maakt de bewaarde momentopnamen ongeldig na een bibliotheekwijziging. |
+| `IUserDataManager` | `UserDataSaved` (abonneren) | `Modules.Recommendations.AanbevelingsBibliotheek` | B03-039: na een kijkwijziging leest alleen het kijkprofiel van die gebruiker opnieuw. |
+| `UserDataSaveEventArgs` | `UserId` | `Modules.Recommendations.AanbevelingsBibliotheek` | B03-039: bepaalt welk kijkprofiel opnieuw gelezen wordt; verder wordt niets uit de gebeurtenis gelezen. |
+| `IUserManager` | `OnUserUpdated` (abonneren) | `Modules.Recommendations.AanbevelingsBibliotheek` | B03-039: een beleidswijziging (leeftijdsgrens, mappen) maakt de bewaarde momentopnamen ongeldig. |
 | `ILibraryManager` | `GetItemById` | `Modules.Recommendations.ProviderOrderService` | B03-033: zoekt de bibliotheekmap waarvan de beheerder de Similar-volgorde wijzigt of terugzet. |
 | `CollectionFolder` | `GetLibraryOptions` | `Modules.Recommendations.ProviderOrderService` | B03-033: leest de huidige instellingen als JSON-kopie (het cache-object wordt nooit gewijzigd) en leest na het schrijven terug. |
 | `BaseItem` | `Genres` | `SimilarProefRegistrator` | Alleen de proefbouw leest het bronkenmerk voor de synthetische foutinjectie. |

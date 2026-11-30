@@ -12,7 +12,7 @@ namespace Jellyfin.Plugin.JellyLeon.Modules.Recommendations;
 /// uitkomsten komen daaruit, zodat een verborgen item zich gedraagt als een onbestaand item.
 /// </summary>
 internal sealed class AanbevelingsOpname(List<Titel> titels, Dictionary<string, BaseItem> items, Kijkprofiel profiel,
-    TimeProvider klok, CancellationToken stop)
+    TimeProvider klok, CancellationToken stop, Func<string?, Kenmerken>? voorberekend = null)
 {
     public IReadOnlyList<Titel> Titels => titels;
 
@@ -24,13 +24,13 @@ internal sealed class AanbevelingsOpname(List<Titel> titels, Dictionary<string, 
 
     public bool IsZichtbaar(Guid item) => items.ContainsKey(item.ToString("N"));
 
-    public IReadOnlyList<Aanbeveling> Rangschik(int limiet = 10) => new KlassiekeEngine(klok).Rangschik(titels, profiel, limiet, stop: stop);
+    public IReadOnlyList<Aanbeveling> Rangschik(int limiet = 10) => new KlassiekeEngine(klok).Rangschik(titels, profiel, limiet, stop: stop, kenmerken: voorberekend?.Invoke(null));
 
     public IReadOnlyList<Aanbeveling> Similar(string bron, int limiet, HashSet<string> uitgesloten)
     {
         var soort = items[bron] is MediaBrowser.Controller.Entities.TV.Series ? "Series" : "Movie";
         return new KlassiekeEngine(klok).Rangschik(titels.Where(t => t.Soort == soort), profiel with { NietInteressant = [.. profiel.NietInteressant, .. uitgesloten] },
-            Math.Min(limiet, titels.Count), bron, stop: stop);
+            Math.Min(limiet, titels.Count), bron, stop: stop, kenmerken: voorberekend?.Invoke(soort));
     }
 
     /// <summary>Is dit item door eigen "Niet interessant" uitgesloten (item, serie, collectie of genre)?</summary>

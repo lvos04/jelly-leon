@@ -101,6 +101,7 @@ internal sealed class AanbevelingsOnderhoud(IServiceProvider diensten, Recommend
             var warm = 0;
             var koud = 0;
             Pauzes = 0;
+            Bron.Vergeet();
             foreach (var gebruiker in Profielen.Alle())
             {
                 WachtOpPlanner(mag);

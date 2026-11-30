@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Data.Enums;
+using Jellyfin.Data.Events;
 using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Plugin.JellyLeon.Configuration;
 using Jellyfin.Plugin.JellyLeon.Modules.Recommendations;
@@ -88,7 +89,78 @@ public sealed class AanbevelingsBibliotheekTests
         Assert.True(eigenData.Played && eigenData.IsFavorite);
         Assert.Equal((8.0, 174L, 2, 1), (eigenData.Rating, eigenData.PlaybackPositionTicks, eigenData.AudioStreamIndex, eigenData.SubtitleStreamIndex));
         gegevens.VerifyAll();
+        gegevens.VerifyAdd(g => g.UserDataSaved += It.IsAny<EventHandler<UserDataSaveEventArgs>>(), Times.Once());
         gegevens.VerifyNoOtherCalls();
+    }
+
+    // B03-039: de momentopname blijft bewaard tot een wijziging; kijkdata leest alleen het profiel opnieuw en een zicht lekt nooit naar een ander.
+    [Fact]
+    public void Momentopname_BlijftTotEenWijzigingEnLektNietTussenGebruikers()
+    {
+        var map = new CollectionFolder { Id = Guid.NewGuid() };
+        var ik = new User("ik", "lokaal", "lokaal") { Id = Guid.NewGuid() };
+        var ook = new User("ook", "lokaal", "lokaal") { Id = Guid.NewGuid() };
+        var kind = new User("kind", "lokaal", "lokaal") { Id = Guid.NewGuid() };
+        var kindMag = false;
+        var anime = new AnimeOptions();
+        var open = new ProefFilm { Id = Guid.NewGuid(), Genres = ["Drama"], RunTimeTicks = 1000 };
+        var grens = new ProefFilm { Id = Guid.NewGuid(), Genres = ["Drama"], RunTimeTicks = 1000, Voor = u => u.Id != kind.Id || kindMag };
+        var films = new List<BaseItem> { open, grens };
+        var bibliotheek = new Mock<ILibraryManager>();
+        var gegevens = new Mock<IUserDataManager>();
+        var gebruikers = new Mock<IUserManager>();
+        bibliotheek.Setup(b => b.GetVirtualFolders(false)).Returns([new() { ItemId = map.Id.ToString(), CollectionType = CollectionTypeOptions.movies }]);
+        bibliotheek.Setup(b => b.GetItemById<CollectionFolder>(map.Id, It.IsAny<User>())).Returns(map);
+        bibliotheek.Setup(b => b.GetItemList(It.IsAny<InternalItemsQuery>(), false)).Returns(() => films.ToArray());
+        bibliotheek.Setup(b => b.GetPeopleByItems(It.IsAny<IReadOnlyList<Guid>>())).Returns(new Dictionary<Guid, IReadOnlyList<PersonInfo>>());
+        gegevens.Setup(g => g.GetUserDataBatch(It.IsAny<IReadOnlyList<BaseItem>>(), It.IsAny<User>())).Returns(new Dictionary<Guid, UserItemData>());
+        var adapter = new AanbevelingsBibliotheek(bibliotheek.Object, gegevens.Object, Mock.Of<ITVSeriesManager>(), TimeProvider.System,
+            () => anime, gebruikers: gebruikers.Object);
+        HashSet<string> Ziet(User u) => adapter.Opname(u, CancellationToken.None).Items.Keys.ToHashSet();
+        void Lezingen(int zicht, int kijk)
+        {
+            bibliotheek.Verify(b => b.GetItemList(It.IsAny<InternalItemsQuery>(), false), Times.Exactly(zicht));
+            gegevens.Verify(g => g.GetUserDataBatch(It.IsAny<IReadOnlyList<BaseItem>>(), It.IsAny<User>()), Times.Exactly(kijk));
+        }
+
+        var beide = new HashSet<string> { open.Id.ToString("N"), grens.Id.ToString("N") };
+        Assert.Equal(beide, Ziet(ik));
+        Assert.Equal(beide, Ziet(ik));
+        Lezingen(1, 1);
+        Assert.Equal(beide, Ziet(ook));
+        Assert.Equal([open.Id.ToString("N")], Ziet(kind));
+        Assert.Same(adapter.Opname(ik, CancellationToken.None).Items, adapter.Opname(ook, CancellationToken.None).Items);
+        Assert.NotSame(adapter.Opname(ik, CancellationToken.None).Items, adapter.Opname(kind, CancellationToken.None).Items);
+        Lezingen(3, 3);
+
+        gegevens.Raise(g => g.UserDataSaved += null, new UserDataSaveEventArgs { UserId = ik.Id });
+        Ziet(ik);
+        Ziet(ook);
+        Lezingen(3, 4);
+
+        kindMag = true;
+        Assert.Equal([open.Id.ToString("N")], Ziet(kind));
+        gebruikers.Raise(g => g.OnUserUpdated += null, new GenericEventArgs<User>(kind));
+        Assert.Equal(beide, Ziet(kind));
+        Lezingen(4, 5);
+
+        var nieuw = new ProefFilm { Id = Guid.NewGuid(), Genres = ["Drama"], RunTimeTicks = 1000 };
+        films.Add(nieuw);
+        bibliotheek.Raise(b => b.ItemAdded += null, bibliotheek.Object, new ItemChangeEventArgs { Item = nieuw });
+        Assert.Contains(nieuw.Id.ToString("N"), Ziet(ik));
+        films.Remove(nieuw);
+        bibliotheek.Raise(b => b.ItemUpdated += null, bibliotheek.Object, new ItemChangeEventArgs { Item = nieuw });
+        Assert.DoesNotContain(nieuw.Id.ToString("N"), Ziet(ik));
+        Lezingen(6, 7);
+
+        adapter.Vergeet();
+        Ziet(ik);
+        Lezingen(7, 8);
+        anime = new AnimeOptions();
+        Ziet(ik);
+        anime = new AnimeOptions { GenreNames = ["Manga"] };
+        Ziet(ik);
+        Lezingen(8, 9);
     }
 
     // B03-034: het tweede slot. Een item dat de query wel geeft maar dat de vrager niet los mag zien, telt nergens mee.

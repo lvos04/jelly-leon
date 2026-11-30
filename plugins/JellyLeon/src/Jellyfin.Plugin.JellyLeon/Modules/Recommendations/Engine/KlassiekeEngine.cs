@@ -12,14 +12,14 @@ internal sealed record ScoreGewichten(double Inhoud, double Seed)
     public const double Versheid = 0.05;
 }
 
-internal sealed record Kandidaat(Titel Titel, double Score, Reden Reden, Dictionary<string, double> Vector);
+internal sealed record Kandidaat(Titel Titel, double Score, Reden Reden, Compact Vector, string Type);
 
 internal sealed class KlassiekeEngine(TimeProvider klok, ScoreGewichten? gewichten = null)
 {
     private readonly ScoreGewichten _gewichten = gewichten ?? ScoreGewichten.Vast;
 
     public IReadOnlyList<Aanbeveling> Rangschik(IEnumerable<Titel> catalogus, Kijkprofiel profiel,
-        int limiet = 10, string? bron = null, bool evaluatie = false, CancellationToken stop = default)
+        int limiet = 10, string? bron = null, bool evaluatie = false, Kenmerken? kenmerken = null, CancellationToken stop = default)
     {
         stop.ThrowIfCancellationRequested();
         var nu = klok.GetUtcNow();
@@ -37,7 +37,9 @@ internal sealed class KlassiekeEngine(TimeProvider klok, ScoreGewichten? gewicht
         }
 
         limiet = Math.Min(limiet, zichtbaar.Count);
-        var kenmerken = new Kenmerken(zichtbaar.Values);
+        // Vooraf berekende kenmerken (B03-039) alleen als ze over precies deze zichtbare titels gaan; anders opnieuw.
+        kenmerken = kenmerken is not null && kenmerken.Vectoren.Count == zichtbaar.Count && zichtbaar.Keys.All(kenmerken.Vectoren.ContainsKey)
+            ? kenmerken : new Kenmerken(zichtbaar.Values);
         var toestand = profiel.Toestand.Where(t => zichtbaar.ContainsKey(t.Item)).ToDictionary(t => t.Item, StringComparer.Ordinal);
         var positief = toestand.Values.Where(t => t.Gewicht(nu) > 0)
             .OrderByDescending(t => t.Tijd).ThenBy(t => t.Item, StringComparer.Ordinal).ToArray();
@@ -80,13 +82,13 @@ internal sealed class KlassiekeEngine(TimeProvider klok, ScoreGewichten? gewicht
             && !profiel.NietInteressant.Contains(t.Id)
             && (t.Serie is null || (!profiel.Volgende.Contains(t.Serie) && !profiel.NietInteressant.Contains(t.Serie)))
             && !t.Collecties.Any(profiel.NietInteressant.Contains)
-            && !kenmerken.Vectoren[t.Id].Keys.Any(profiel.NietTermen.Contains)
+            && (profiel.NietTermen.Count == 0 || !kenmerken.Vectoren[t.Id].Keys.Any(profiel.NietTermen.Contains))
             && (bron is not null || !toestand.TryGetValue(t.Id, out var s) || !s.Bekeken);
 
         var kandidaten = zichtbaar.Values.Where(Toegelaten).ToArray();
         // Algemene kenmerken dragen bij aan de score. Alleen zeldzame termen openen een op inhoud gevonden kandidaat.
         // Het globale aanbod per type vult het aanbod ook voor nieuwe gebruikers en schaarse metadata.
-        var algemeen = kandidaten.GroupBy(t => t.QuotumType).SelectMany(g => g
+        var algemeen = kandidaten.GroupBy(t => kenmerken.TypeVoor(t.Id)).SelectMany(g => g
             .OrderByDescending(t => ScoreGewichten.Kwaliteit * Kwaliteit(t) + ScoreGewichten.Versheid * Versheid(t, nu))
             .ThenBy(t => t.Id, StringComparer.Ordinal).Take(Math.Max(50, 5 * limiet))).Select(t => t.Id).ToHashSet();
         bool PastBijOnboarding(Titel t) => profiel.OnboardingTitels.Contains(t.Id)
@@ -94,13 +96,26 @@ internal sealed class KlassiekeEngine(TimeProvider klok, ScoreGewichten? gewicht
         var selectie = kandidaten.Where(t => algemeen.Contains(t.Id) || kenmerken.HeeftZeldzaam(t.Id, voorkeur)
             || PastBijOnboarding(t) || huishouden.ContainsKey(t.Id)).ToArray();
 
+        // Eén keer per vraag: de zaad- en bronvectoren en de smaak als vaste rij per term-ID.
+        var zaadVectoren = zaden.Select(z => kenmerken.CompactVoor(z.Item)).ToArray();
+        var bronVector = bron is null ? null : kenmerken.CompactVoor(bron);
+        var smaakDicht = kenmerken.Dicht(smaak);
+
         Kandidaat Bereken(Titel titel)
         {
             stop.ThrowIfCancellationRequested();
             var vector = kenmerken.Vectoren[titel.Id];
-            var inhoud = Kenmerken.Cosinus(smaak, vector);
-            var besteZaad = zaden.Select(z => (Toestand: z, Gelijk: Kenmerken.Cosinus(kenmerken.Vectoren[z.Item], vector)))
-                .DefaultIfEmpty().MaxBy(z => z.Gelijk);
+            var compact = kenmerken.CompactVoor(titel.Id);
+            // Zelfde volgorde als Cosinus(smaak, vector): bij een grotere smaak loopt die over de vector.
+            var inhoud = smaak.Count > vector.Count ? Kenmerken.Cosinus(compact, smaakDicht) : Kenmerken.Cosinus(smaak, vector);
+            // Het eerste zaad met de hoogste gelijkenis (zoals MaxBy); zonder zaden (null, 0).
+            (Kijktoestand? Toestand, double Gelijk) besteZaad = (null, 0);
+            for (var z = 0; z < zaden.Length; z++)
+            {
+                var gelijk = Kenmerken.Cosinus(zaadVectoren[z], compact);
+                if (z == 0 || gelijk > besteZaad.Gelijk) { besteZaad = (zaden[z], gelijk); }
+            }
+
             var kwaliteit = ScoreGewichten.Kwaliteit * Kwaliteit(titel);
             var vers = ScoreGewichten.Versheid * Versheid(titel, nu);
             var basis = kwaliteit + vers;
@@ -116,15 +131,9 @@ internal sealed class KlassiekeEngine(TimeProvider klok, ScoreGewichten? gewicht
 
             if (bron is not null)
             {
-                score = 0.85 * Kenmerken.Cosinus(kenmerken.Vectoren[bron], vector) + 0.10 * inhoud + vers;
-                var gedeeld = kenmerken.Vectoren[bron];
-                var bijdrage = vector.Where(k => gedeeld.ContainsKey(k.Key))
-                    .OrderByDescending(k => k.Value * gedeeld[k.Key]).Select(k => k.Key.Split('/')[0]);
-                var code = bijdrage.Select(kenmerk => kenmerk switch
-                {
-                    "regisseur" => "same_director", "acteur" => "same_actor", "collectie" => "same_collection",
-                    "studio" => "same_studio", "genre" => "genre_match", _ => null,
-                }).FirstOrDefault(c => c is not null);
+                score = 0.85 * Kenmerken.Cosinus(bronVector!, compact) + 0.10 * inhoud + vers;
+                var code = kenmerken.SterksteCode(bron, titel.Id);
+
                 if (code is not null) { reden = new(code); }
                 if (toestand.GetValueOrDefault(titel.Id)?.Bekeken == true) { score *= 0.5; }
             }
@@ -152,8 +161,8 @@ internal sealed class KlassiekeEngine(TimeProvider klok, ScoreGewichten? gewicht
             }
 
             // "Minder zoals dit" op een kenmerk halveert de score, ook in de koude start en bij Similar.
-            if (vector.Keys.Any(profiel.MinderTermen.Contains)) { score *= 0.5; }
-            return new(titel, Math.Clamp(score, 0, 1), reden, vector);
+            if (profiel.MinderTermen.Count > 0 && vector.Keys.Any(profiel.MinderTermen.Contains)) { score *= 0.5; }
+            return new(titel, Math.Clamp(score, 0, 1), reden, compact, kenmerken.TypeVoor(titel.Id));
         }
 
         List<Aanbeveling> Kies(IEnumerable<Titel> pool) =>

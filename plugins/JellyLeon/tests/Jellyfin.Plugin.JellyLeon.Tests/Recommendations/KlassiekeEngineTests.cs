@@ -15,6 +15,17 @@ public sealed class KlassiekeEngineTests
     private static Kijkprofiel Profiel(Titel[] titels, params Kijktoestand[] toestand) => new("eigen", titels.Select(t => t.Id).ToHashSet(), toestand);
     private static Kijktoestand Gezien(string id) => new(id, T.AddDays(-8), Bekeken: true, Favoriet: true);
 
+    // B03-039: de loting zonder hexstrings kiest precies wat MinBy over de hexloten koos.
+    [Fact]
+    public void Loting_KiestHetzelfdeAlsDeHexvolgorde()
+    {
+        var vrij = Enumerable.Range(0, 500).Select(i => new Kandidaat(Film(Guid.NewGuid().ToString("N")), 0, new("exploration"), new([], []), "Movie")).ToList();
+        foreach (var dagseed in new[] { "eigen/2026-11-30/", "ander/2026-12-01/", "ü/2026-11-30/" })
+        {
+            Assert.Same(vrij.MinBy(k => Herrangschikking.Lot(dagseed, k.Titel.Id), StringComparer.Ordinal), Herrangschikking.Loting(vrij, dagseed));
+        }
+    }
+
     [Fact]
     public void Kenmerken_NormaliserenSynoniemenGebruikenVijfActeursEnWegenZeldzameTermenZwaarder()
     {
@@ -28,6 +39,17 @@ public sealed class KlassiekeEngineTests
         Assert.False(k.HeeftZeldzaam("a", ["genre/sciencefiction"]));
         Assert.True(k.HeeftZeldzaam("a", ["tag/uniek"]));
         Assert.Equal(1, Kenmerken.Cosinus(k.Vectoren["b"], k.Vectoren["d"]), 12);
+        // B03-039: de compacte vorm geeft bitgelijk dezelfde cosinus, dus dezelfde ranglijst.
+        foreach (var x in k.Vectoren.Keys)
+        {
+            foreach (var y in k.Vectoren.Keys)
+            {
+                var verwacht = Kenmerken.Cosinus(k.Vectoren[x], k.Vectoren[y]);
+                Assert.Equal(verwacht, Kenmerken.Cosinus(k.CompactVoor(x), k.CompactVoor(y)));
+                if (k.Vectoren[x].Count <= k.Vectoren[y].Count) { Assert.Equal(verwacht, Kenmerken.Cosinus(k.CompactVoor(x), k.Dicht(k.Vectoren[y]))); }
+            }
+        }
+
         Assert.True((Film("anime", "Animatie") with { Landen = ["Japan"] }).Anime);
         Assert.True((Film("anime") with { AnimeBibliotheek = true }).Anime);
         Assert.True((Film("a", "Eigen genre") with { AnimeGenres = ["eigen genre"] }).Anime);
