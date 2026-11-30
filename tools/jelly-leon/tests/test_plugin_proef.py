@@ -23,6 +23,8 @@ def test_grensantwoord_vraagt_de_hele_contractfout() -> None:
         assert not proef.is_grensantwoord(413, fout, kop)
     assert not proef.is_grensantwoord(200, inhoud, kop)
     assert not proef.is_grensantwoord(413, inhoud, {})
+    assert not proef.is_grensantwoord(413, inhoud, kop, 65536)
+    assert proef.is_grensantwoord(413, {**inhoud, "details": {"max_bytes": 65536}}, kop, 65536)
 
 
 def test_grensantwoord_volgt_de_eigen_grens_van_de_route() -> None:
