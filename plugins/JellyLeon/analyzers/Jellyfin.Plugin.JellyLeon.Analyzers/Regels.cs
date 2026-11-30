@@ -606,6 +606,10 @@ internal static class Regels
         new ServerWit("MediaBrowser.Controller.Library.IUserDataManager", "UserDataSaved", PluginNamespace + ".SimilarProefRegistrator"),
         new ServerWit("MediaBrowser.Controller.Library.UserDataSaveEventArgs", "SaveReason", PluginNamespace + ".SimilarProefRegistrator"),
 #endif
+#if JL_SPIKE_F5S2
+        // Spike F5-S2 (b), ADR-0039: alleen de proefbouw SpikeF5S2 telt de mediabronnen van een PlaybackInfo-antwoord.
+        new ServerWit("MediaBrowser.Model.MediaInfo.PlaybackInfoResponse", "MediaSources", PluginNamespace + ".PlaybackInfoWaarnemer"),
+#endif
         new ServerWit("MediaBrowser.Controller.Library.SimilarItemsQuery", "User", PluginNamespace + ".Modules.Recommendations.SimilarProvider"),
         new ServerWit("MediaBrowser.Controller.Library.SimilarItemsQuery", "Limit", PluginNamespace + ".Modules.Recommendations.SimilarProvider"),
         new ServerWit("MediaBrowser.Controller.Entities.BaseItem", "Id", PluginNamespace + ".Modules.Recommendations.SimilarProvider"),
@@ -983,6 +987,11 @@ internal static class Regels
         new HttpWit("Microsoft.AspNetCore.Mvc.Filters.IAsyncActionFilter", HttpWit.Implementeert, PluginNamespace + ".Core.Http.JlRouteAttribute"),
         // Hetzelfde attribuut ook als resultaatfilter, alleen op de eigen acties: na het resultaat schrijft de wacht tegen
         // doorsturen (DoorstuurWacht, R-HARDE-EIS-20) de vaste fout als het antwoord een 3xx of Location had.
+#if JL_SPIKE_F5S2
+        // Spike F5-S2 (b), ADR-0039: alleen de proefbouw SpikeF5S2 zet één globaal actionfilter dat PlaybackInfo waarneemt.
+        new HttpWit("Microsoft.AspNetCore.Mvc.MvcOptions", "Filters", PluginNamespace + ".SpikeF5S2Registrator"),
+        new HttpWit("Microsoft.AspNetCore.Mvc.Filters.IAsyncActionFilter", HttpWit.Implementeert, PluginNamespace + ".PlaybackInfoWaarnemer"),
+#endif
         new HttpWit("Microsoft.AspNetCore.Mvc.Filters.IAsyncAlwaysRunResultFilter", HttpWit.Implementeert, PluginNamespace + ".Core.Http.JlRouteAttribute"));
 
     /// <summary>
@@ -1069,7 +1078,13 @@ internal static class Regels
     /// <see cref="HttpWit.Type"/> het optietype). Leeg: de plugin gebruikt geen optietype van de host. Een regel komt er alleen
     /// op met een eigen ADR.
     /// </summary>
+#if JL_SPIKE_F5S2
+    // Spike F5-S2 (b), ADR-0039: alleen in de proefbouw SpikeF5S2; in elke andere bouw blijft de lijst leeg.
+    public static readonly ImmutableArray<HttpWit> HostOptieWitteLijst = ImmutableArray.Create(
+        new HttpWit("Microsoft.AspNetCore.Mvc.MvcOptions", "Configure", PluginNamespace + ".SpikeF5S2Registrator"));
+#else
     public static readonly ImmutableArray<HttpWit> HostOptieWitteLijst = ImmutableArray<HttpWit>.Empty;
+#endif
 
     /// <summary>
     /// Netwerkclients (R-HARDE-EIS-17, besluit punt 2): elk lid van een type uit deze namespaces (ook aanmaken, ook een eigen

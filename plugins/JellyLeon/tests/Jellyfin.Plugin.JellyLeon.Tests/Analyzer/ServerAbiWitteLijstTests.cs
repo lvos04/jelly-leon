@@ -662,6 +662,20 @@ public class ServerAbiWitteLijstTests
         Assert.Equal(Verwacht(bron), uitkomst.Select(b => (b.Regel, b.Id)).ToHashSet());
     }
 
+    /// <summary>
+    /// Spike F5-S2 (b) en (e), ADR-0039: de bron van de proefbouw SpikeF5S2 (een globaal MVC-actionfilter en een
+    /// fdinfo-lezer) geeft in de gewone bouw precies de JL0001-meldingen die erin gemarkeerd staan. De uitzonderingen in
+    /// Regels.cs gelden alleen met JL_SPIKE_F5S2; de fdinfo-lezer leest alleen en blijft zonder melding.
+    /// </summary>
+    [Fact]
+    public async Task GewoneBouwWeigertDeSpikeF5S2Proef()
+    {
+        var bron = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "SpikeF5S2Registrator.cs.txt"), TestContext.Current.CancellationToken);
+        var uitkomst = await AnalyzerHarnas.AnalyseerAsync(bron, null, TestContext.Current.CancellationToken);
+        Assert.Equal(3, Verwacht(bron).Count);
+        Assert.Equal(Verwacht(bron), uitkomst.Select(b => (b.Regel, b.Id)).ToHashSet());
+    }
+
     [Fact]
     public async Task AanbevelingsBibliotheekMagKijktoestandAlleenLezen()
     {

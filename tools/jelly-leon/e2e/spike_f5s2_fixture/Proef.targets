@@ -1,0 +1,10 @@
+<Project>
+  <!-- Spike F5-S2 (b) en (e), S-G2-34, ADR-0039. Alleen de expliciete proefbouw SpikeF5S2 krijgt deze bron en de
+       uitzonderingen in de analyzer; de gewone Release-bouw en de image blijven ongewijzigd. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'SpikeF5S2' and '$(MSBuildProjectName)' == 'Jellyfin.Plugin.JellyLeon.Analyzers'">
+    <DefineConstants>$(DefineConstants);JL_SPIKE_F5S2</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(Configuration)' == 'SpikeF5S2' and '$(MSBuildProjectName)' == 'Jellyfin.Plugin.JellyLeon'">
+    <Compile Include="$(MSBuildThisFileDirectory)SpikeF5S2Registrator.cs" />
+  </ItemGroup>
+</Project>
