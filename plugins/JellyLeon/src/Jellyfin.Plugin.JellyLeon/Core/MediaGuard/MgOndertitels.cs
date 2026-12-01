@@ -12,7 +12,7 @@ namespace Jellyfin.Plugin.JellyLeon.Core.MediaGuard;
 /// <param name="GemetenOp">Het moment van de meting.</param>
 /// <param name="NlGewenst"><c>audio.nl_subtitles_wanted</c>; null = het veld ontbrak (telt als gewenst).</param>
 /// <param name="Bron"><c>subtitles.source</c> van MediaGuard; null = MediaGuard heeft geen ondertitelbron.</param>
-/// <param name="ZochtOp">Per provider-ID (kleine letters) het laatste <c>searched_at</c> uit de werklijst.</param>
+/// <param name="ZochtOp">Per provider-ID (hoofdletters) het laatste <c>searched_at</c>. In v1 altijd leeg: provider_id is een intern arr-ID; koppelen via /library is VERSIE 2.</param>
 internal sealed record MgOndertitels(
     MgStatus Status,
     string Reden,

@@ -154,3 +154,9 @@ de deeplink en JLT-23, JLT-37 en JLT-45 horen bij golf 3.
   onbewezen code op het pad naar een sleutel.
 - **Status `healthy` melden zolang er geen koppeling is, ook met batchmodules aan:** afgewezen; dat verbergt dat de
   planner niet mag draaien.
+
+## Aanvulling S-G3-07 (ondertitelroutes)
+
+- Beleidsroute `GET /api/v1/policy/effective`: het veld staat op `config.audio.nl_subtitles_wanted` (de vorm van MediaGuard); plan en BOUWPLAN F3.3.7 noemen `audio.nl_subtitles_wanted`, dat is onjuist.
+- `provider_id` uit de werklijst is het interne arr-ID (geheel getal), geen Tmdb- of Tvdb-waarde. Jelly Leon koppelt er niets mee en leest de werklijst in v1 niet; de wachttijd van 72 uur loopt vanaf `DateCreated`. Regel 4b (wachttijd vanaf `searched_at`) is NIET GEVALIDEERD en VERSIE 2: dat vraagt de route `/api/v1/library` op de witte lijst.
+- `Retry-After` wordt volledig gevolgd (alleen een bovengrens van een jaar tegen datumoverloop).

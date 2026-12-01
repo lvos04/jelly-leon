@@ -56,7 +56,7 @@ internal static class MediaGuardWitteLijst
     /// Is Nederlands gewenst (S-G3-07, F3.3.7 regel 3)? Alleen het ene veld. shortcut: het beleid zonder item-parameters (het
     /// algemene beleid); per serie of film volgt als Δ-MG-5 per-item beleid levert.
     /// </summary>
-    public static readonly MgRoute PolicyEffective = new("policy.effective", "GET", "/api/v1/policy/effective", ["audio.nl_subtitles_wanted"]);
+    public static readonly MgRoute PolicyEffective = new("policy.effective", "GET", "/api/v1/policy/effective", ["config.audio.nl_subtitles_wanted"]);
 
     /// <summary>
     /// De werklijst "NL ontbreekt" met het moment waarop MediaGuard zocht (S-G3-07, F3.10). Een <c>title</c> staat er bewust

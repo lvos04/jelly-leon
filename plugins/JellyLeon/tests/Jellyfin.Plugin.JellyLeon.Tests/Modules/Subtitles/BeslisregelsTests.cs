@@ -208,15 +208,12 @@ public sealed class BeslisregelsTests : IDisposable
     }
 
     [Fact]
-    public async Task Het_item_toont_wachttijd_bron_en_zoekmoment_uit_MediaGuard_en_dekking_volgt_dezelfde_regel()
+    public async Task Het_item_toont_wachttijd_en_bron_uit_MediaGuard_en_dekking_volgt_dezelfde_regel()
     {
         var nu = _h.Klok.Nu;
-        _mg.Missing = [("tt0001", nu.AddHours(-71))];
-        var wacht = Film("Wacht", [Ingebed(2, "eng")]);
-        var klaar = Film("Klaar", [Ingebed(2, "eng")], "tt0002");
-        _mg.Missing.Add(("tt0002", nu.AddHours(-80)));
+        var wacht = Film("Wacht", [Ingebed(2, "eng")], geplaatst: nu.AddHours(-71).UtcDateTime);
+        var klaar = Film("Klaar", [Ingebed(2, "eng")], "tt0002", nu.AddHours(-80).UtcDateTime);
         var menselijk = Film("Mens", [Ingebed(2, "eng"), Ingebed(3, "nld")], "tt0003");
-        _mg.Missing.Add(("tt0003", nu.AddDays(-9)));
         await Client.VerversAsync(Ct, ondertitels: true);
         Assert.Equal(MgStatus.Ok, Client.Ondertitels.Status);
 
@@ -225,7 +222,7 @@ public sealed class BeslisregelsTests : IDisposable
         Assert.Equal(nu.AddHours(1).ToString("yyyy-MM-ddTHH:mm:ss", System.Globalization.CultureInfo.InvariantCulture), a["wait_until"]!.GetValue<string>()[..19]);
         Assert.Equal("bazarr", a["mediaguard"]!["subtitle_source"]!.GetValue<string>());
         Assert.Equal("gekoppeld", a["mediaguard"]!["state"]!.GetValue<string>());
-        Assert.NotNull(a["mediaguard"]!["searched_at"]);
+        Assert.Null(a["mediaguard"]!["searched_at"]); // v1: de wachttijd loopt vanaf DateCreated (provider_id is een intern arr-ID)
 
         var b = await ItemAsync(klaar.Id);
         Assert.Equal("in_wachtrij", b["nl_status"]!.GetValue<string>());
@@ -332,17 +329,17 @@ public sealed class BeslisregelsTests : IDisposable
     }
 
     [Fact]
-    public async Task Retry_After_is_begrensd_tot_een_uur_en_een_zeer_korte_waarde_telt_als_een_seconde()
+    public async Task Retry_After_wordt_volledig_gevolgd_ook_boven_een_uur_en_een_zeer_korte_waarde_telt_als_een_seconde()
     {
         await Client.VerversAsync(Ct, ondertitels: true);
         _mg.Storing = "429";
-        _mg.RetryAfter = TimeSpan.FromDays(3);
+        _mg.RetryAfter = TimeSpan.FromSeconds(7200);
         _h.Klok.Nu = _h.Klok.Nu.AddMinutes(MediaGuardClient.LinkCheckMinutes + 1);
         await Client.VerversAsync(Ct, ondertitels: true);
         _mg.Storing = null;
         _mg.Verzoeken.Clear();
 
-        _h.Klok.Nu = _h.Klok.Nu.AddSeconds(MediaGuardClient.MaxWachtSeconden - 1);
+        _h.Klok.Nu = _h.Klok.Nu.AddSeconds(7199);
         await Client.VerversAsync(Ct, ondertitels: true);
         Assert.Empty(_mg.Verzoeken);
         _h.Klok.Nu = _h.Klok.Nu.AddSeconds(1);
@@ -362,6 +359,33 @@ public sealed class BeslisregelsTests : IDisposable
     }
 
     [Fact]
+    public async Task R1_echte_MediaGuard_vorm_beleid_NL_niet_gewenst_geeft_niet_mogelijk()
+    {
+        _mg.NlGewenst = false;
+        var film = Film("Beleid", [Ingebed(2, "eng")]);
+        await Client.VerversAsync(Ct, ondertitels: true);
+
+        Assert.Equal(false, Client.Ondertitels.NlGewenst);
+        Assert.Equal("niet_mogelijk", (await ItemAsync(film.Id))["nl_status"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Een_geheel_getal_als_provider_id_maakt_geen_koppeling_en_de_werklijst_wordt_niet_gelezen()
+    {
+        _mg.Missing = [("550", _h.Klok.Nu.AddHours(-1))];
+        var film = Film("Arr", [Ingebed(2, "eng")], "550", _h.Klok.Nu.AddHours(-10).UtcDateTime);
+        film.ProviderIds["Tmdb"] = "550";
+        await Client.VerversAsync(Ct, ondertitels: true);
+
+        var antwoord = await ItemAsync(film.Id);
+
+        Assert.Empty(Client.Ondertitels.ZochtOp);
+        Assert.Null(antwoord["mediaguard"]!["searched_at"]);
+        Assert.Equal(_h.Klok.Nu.AddHours(62).ToString("yyyy-MM-ddTHH:mm:ss", System.Globalization.CultureInfo.InvariantCulture), antwoord["wait_until"]!.GetValue<string>()[..19]);
+        Assert.DoesNotContain(_mg.Verzoeken, v => v.Contains("subtitles/missing", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Het_verzoeklog_bevat_alleen_GET_routes_van_de_witte_lijst_en_geen_operatorroute()
     {
         _mg.Missing = [("tt0001", _h.Klok.Nu.AddDays(-9))];
@@ -373,7 +397,7 @@ public sealed class BeslisregelsTests : IDisposable
 
         var toegestaan = MediaGuardWitteLijst.Alle.Where(r => r.Bruikbaar).Select(r => r.Methode + " " + r.Pad).ToHashSet();
         Assert.Contains("GET /api/v1/policy/effective", _mg.Verzoeken);
-        Assert.Contains("GET /api/v1/mediaserver/subtitles/missing?limit=1000", _mg.Verzoeken);
+        Assert.DoesNotContain("GET /api/v1/mediaserver/subtitles/missing?limit=1000", _mg.Verzoeken); // VERSIE 2
         Assert.All(_mg.Verzoeken, v => Assert.True(
             toegestaan.Contains(v) || v.StartsWith("GET /api/v1/recovery/transactions/", StringComparison.Ordinal), v));
         Assert.All(_mg.Verzoeken, v => Assert.StartsWith("GET /api/v1/", v, StringComparison.Ordinal));
@@ -400,7 +424,7 @@ public sealed class BeslisregelsTests : IDisposable
         var health = await _h.RoepHub("connector.health", _h.Hub.Token(_h.Klok.Nu));
 
         Assert.Contains(Titel, _mg.MissingAntwoord(), StringComparison.Ordinal);
-        foreach (var waarde in new[] { Titel, "/mnt/geheim/pad", "Uniek-sessions-9981", "Uniek-reason-9982", "10.9.8.7" })
+        foreach (var waarde in new[] { Titel, "/mnt/geheim/pad", "Uniek-sessions-9981", "Uniek-reason-9982", "mediaserver.invalid" })
         {
             await GeenSpaarWaardeAsync(waarde, antwoord.ToJsonString() + dekking.Json!.ToJsonString() + health.Json!.ToJsonString());
         }
@@ -410,12 +434,12 @@ public sealed class BeslisregelsTests : IDisposable
     public void Het_veldenfilter_van_de_nieuwe_routes_neemt_alleen_de_genoemde_bladeren_over()
     {
         _mg.Missing.Add(("tt1", DateTimeOffset.UnixEpoch));
-        var gefilterd = MediaGuardWitteLijst.Filter(new JsonObject { ["items"] = JsonNode.Parse(_mg.MissingAntwoord()) }, MediaGuardWitteLijst.SubtitlesMissing.Velden);
+        var gefilterd = MediaGuardWitteLijst.Filter(JsonNode.Parse(_mg.MissingAntwoord()), MediaGuardWitteLijst.SubtitlesMissing.Velden);
         var rij = gefilterd["items"]![0]!.AsObject();
         Assert.Equal(["instance_id", "key", "media_kind", "provider_id", "searched_at", "source"], rij.Select(p => p.Key).Order(StringComparer.Ordinal).ToList());
         Assert.DoesNotContain("title", rij.Select(p => p.Key));
         Assert.DoesNotContain("path", rij.Select(p => p.Key));
-        Assert.Single(MediaGuardWitteLijst.Filter(JsonNode.Parse("""{"audio":{"nl_subtitles_wanted":false,"andere":"x"},"geheim":"y"}"""), MediaGuardWitteLijst.PolicyEffective.Velden));
+        Assert.Single(MediaGuardWitteLijst.Filter(JsonNode.Parse("""{"config":{"audio":{"nl_subtitles_wanted":false,"andere":"x"}},"geheim":"y"}"""), MediaGuardWitteLijst.PolicyEffective.Velden));
     }
 
     private async Task GeenSpaarWaardeAsync(string waarde, string uitkomst)
@@ -438,6 +462,8 @@ public sealed class BeslisregelsTests : IDisposable
 
         public string? Storing { get; set; }
 
+        public bool NlGewenst { get; set; } = true;
+
         public TimeSpan? RetryAfter { get; set; }
 
         public List<(string Id, DateTimeOffset Op)> Missing { get; set; } = [];
@@ -448,8 +474,8 @@ public sealed class BeslisregelsTests : IDisposable
 
         public string AuthMeAntwoord(string rol) => $$"""{"role":"{{rol}}","name":"{{Geheim}}","key":"{{Geheim}}"}""";
 
-        public string MissingAntwoord() => "[" + string.Join(",", Missing.Select(m =>
-            $$"""{"key":"k-{{m.Id}}","instance_id":1,"media_kind":"movie","provider_id":"{{m.Id}}","source":"radarr","searched_at":"{{m.Op:O}}","title":"{{Titel}}","path":"/mnt/geheim/pad"}""")) + "]";
+        public string MissingAntwoord() => "{\"items\":[" + string.Join(",", Missing.Select(m =>
+            $$"""{"key":"k-{{m.Id}}","instance_id":1,"media_kind":"movie","provider_id":550,"source":"radarr","searched_at":"{{m.Op:O}}","title":"{{Titel}}","path":"/mnt/geheim/pad"}""")) + "]}";
 
         public Task<MgAntwoord> VraagAsync(MgRoute route, CancellationToken annulering)
         {
@@ -468,8 +494,8 @@ public sealed class BeslisregelsTests : IDisposable
             {
                 "auth.me" => AuthMeAntwoord(Rol),
                 "app.status" => """{"encoder":{"reachable":true,"lanes":[]}}""",
-                "mediaserver.status" => $$"""{"kind":"jellyfin","url":"http://10.9.8.7:8096","connected":true,"hold":{"active":false,"reason":"Uniek-reason-9982"},"sessions":[{"user":"Uniek-sessions-9981"}],"subtitles":{"source":"bazarr","nl_wanted":3,"nl_auto":false,"missing":""" + Missing.Count + "}}",
-                "policy.effective" => """{"audio":{"nl_subtitles_wanted":true,"andere":"Uniek-reason-9982"},"geheim":"Uniek-sessions-9981"}""",
+                "mediaserver.status" => $$"""{"kind":"jellyfin","url":"http://mediaserver.invalid:8096","connected":true,"hold":{"active":false,"reason":"Uniek-reason-9982"},"sessions":[{"user":"Uniek-sessions-9981"}],"subtitles":{"source":"bazarr","nl_wanted":3,"nl_auto":false,"missing":""" + Missing.Count + "}}",
+                "policy.effective" => """{"profile_id":"p1","config":{"audio":{"nl_subtitles_wanted":NLG,"andere":"Uniek-reason-9982"}},"trace":[],"chain":["x"],"geheim":"Uniek-sessions-9981"}""".Replace("NLG", NlGewenst ? "true" : "false", StringComparison.Ordinal),
                 "mediaserver.subtitles.missing" => MissingAntwoord(),
                 _ => MgF6Antwoorden.Standaard(route) ?? throw new InvalidOperationException("Onverwachte route: " + route.Id),
             };

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
@@ -71,11 +70,11 @@ internal sealed class MediaGuardClient : IDisposable
     /// <summary>Interval van de rol- en koppelcontrole in minuten (plan §10.5: <c>MediaGuard.LinkCheckMinutes</c>).</summary>
     public const int LinkCheckMinutes = 60;
 
-    /// <summary>Wachttijd na 401, 429 zonder <c>Retry-After</c> of een tijdslimiet; een <c>Retry-After</c> geldt tot dit maximum.</summary>
+    /// <summary>Wachttijd na 401, 429 zonder <c>Retry-After</c> of een tijdslimiet; een <c>Retry-After</c> wordt volledig gevolgd.</summary>
     public const int StandaardWachtSeconden = 60;
 
-    /// <summary>Het langste wat een <c>Retry-After</c> de client stil mag zetten.</summary>
-    public const int MaxWachtSeconden = 3600;
+    /// <summary>Alleen een bovengrens tegen overloop van de datum (een jaar); in de praktijk volgt de client Retry-After volledig.</summary>
+    public const int MaxWachtSeconden = 31_536_000;
 
     /// <summary>De ondertitelmeting (S-G3-07) is na zoveel uur verouderd en telt dan als onbekend.</summary>
     public const int OndertitelsGeldigUren = 3;
@@ -145,7 +144,7 @@ internal sealed class MediaGuardClient : IDisposable
 
     /// <summary>
     /// Eén ronde: rolcontrole als die aan de beurt is, daarna de leesroutes. Gooit nooit; de uitkomst staat in <see cref="Beeld"/>.
-    /// Met <paramref name="ondertitels"/> (module Subtitles aan) leest dezelfde ronde ook beleid en werklijst, zo vaak als de
+    /// Met <paramref name="ondertitels"/> (module Subtitles aan) leest dezelfde ronde ook het beleid, zo vaak als de
     /// rolcontrole; de uitkomst staat in <see cref="Ondertitels"/>.
     /// </summary>
     public async Task VerversAsync(CancellationToken annulering, bool ondertitels = false)
@@ -329,7 +328,7 @@ internal sealed class MediaGuardClient : IDisposable
     }
 
     /// <summary>
-    /// Beleid (NL gewenst), werklijst (<c>searched_at</c>) en ondertitelbron voor de beslisregels van module Subtitles. Een mislukte
+    /// Beleid (NL gewenst) en ondertitelbron voor de beslisregels van module Subtitles. Een mislukte
     /// route geeft "onbekend" en laat het beeld van de andere routes ongemoeid. Alleen aanroepen met rol viewer.
     /// </summary>
     private async Task<MgOndertitels> LeesOndertitelsAsync(CancellationToken annulering)
@@ -338,24 +337,13 @@ internal sealed class MediaGuardClient : IDisposable
         try
         {
             var beleid = await LeesAsync(MediaGuardWitteLijst.PolicyEffective, annulering).ConfigureAwait(false);
-            var werklijst = await LeesAsync(MediaGuardWitteLijst.SubtitlesMissing, annulering).ConfigureAwait(false);
-            if (beleid is null || werklijst?["items"] is not JsonArray lijst || _server is null)
+            if (beleid is null || _server is null)
             {
                 return MgOndertitels.Zonder(MgStatus.Onbereikbaar, "ondertitels_mislukt", nu);
             }
 
-            var zocht = new Dictionary<string, DateTimeOffset>(StringComparer.Ordinal);
-            foreach (var rij in lijst)
-            {
-                if (Tekst(rij?["provider_id"]) is string id && id.Length > 0
-                    && DateTimeOffset.TryParse(Tekst(rij?["searched_at"]), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var op)
-                    && (!zocht.TryGetValue(id.ToUpperInvariant(), out var eerder) || op > eerder))
-                {
-                    zocht[id.ToUpperInvariant()] = op;
-                }
-            }
-
-            return new MgOndertitels(MgStatus.Ok, "gemeten", nu, WaarOnwaar(beleid["audio"]?["nl_subtitles_wanted"]), Tekst(_server["subtitles"]?["source"]), zocht);
+            // shortcut: de werklijst (searched_at) wordt niet gelezen; provider_id is een intern arr-ID, geen Tmdb/Tvdb. VERSIE 2: koppelen via /library.
+            return new MgOndertitels(MgStatus.Ok, "gemeten", nu, WaarOnwaar(beleid["config"]?["audio"]?["nl_subtitles_wanted"]), Tekst(_server["subtitles"]?["source"]), new Dictionary<string, DateTimeOffset>());
         }
         catch (OperationCanceledException) when (annulering.IsCancellationRequested)
         {
