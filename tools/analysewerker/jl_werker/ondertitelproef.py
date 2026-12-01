@@ -50,20 +50,28 @@ def licenties() -> None:
 
 
 def vijandige_vormen(map_: Path) -> None:
-    """1 MB vijandige markup per formaat (ReDoS): elke vorm blijft snel, wordt echt gelezen en meldt `afgekapt`. Schrijft in de proefmap."""
+    """1 MB vijandige markup en cijfers per formaat (ReDoS): snel, echt gelezen, `afgekapt`; plus de WebVTT-weigering."""
     ass_kop = (
         "[Script Info]\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize\nStyle: Default,Arial,20\n[Events]\n"
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
     )
-    for formaat in ("srt", "vtt", "ass"):
-        for vorm in ("<a", "<i ", "< a", "{", "{a"):
+    # WebVTT is in v1 niet ondersteund (E-002): een duidelijke weigering, zonder de inhoud te lezen.
+    vtt = map_ / "vijand.vtt"
+    vtt.write_text("WEBVTT\n\n00:00:01.000 --> 00:00:03.000\n" + "1" * 1_000_000 + "\n", encoding="utf-8")
+    try:
+        begin = time.monotonic()
+        antw = vraag("subtitle.qc", vtt)
+        eis(antw == {"fout": "validation_error"} and time.monotonic() - begin < 1, f"WebVTT niet geweigerd: {antw}")
+    finally:
+        vtt.unlink()
+    for formaat in ("srt", "ass"):
+        for vorm in ("<a", "<i ", "< a", "{", "{a", "1"):
             for meerregelig in (False, True):
                 inhoud = vorm * (1_000_000 // len(vorm))
-                if meerregelig and formaat != "ass":
+                if meerregelig and formaat == "srt":
                     inhoud = "\n".join(inhoud[i : i + 1999] for i in range(0, len(inhoud), 1999))
                 tekst = {
                     "srt": f"1\n00:00:01,000 --> 00:00:03,000\n{inhoud}\n",
-                    "vtt": f"WEBVTT\n\n00:00:01.000 --> 00:00:03.000\n{inhoud}\n",
                     "ass": f"{ass_kop}Dialogue: 0,0:00:01.00,0:00:03.00,Default,,0,0,0,,{inhoud}\n",
                 }[formaat]
                 bron = map_ / f"vijand.{formaat}"

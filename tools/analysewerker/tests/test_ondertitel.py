@@ -153,24 +153,22 @@ ASS_KOP = (
     "Style: Default,Arial,20,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,2,2,2,10,10,10,1\n\n[Events]\n"
     "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
 )
-VIJAND = {"a": "<a", "i": "<i ", "spatie-a": "< a", "accolade": "{", "haak": "<", "accolade-a": "{a"}
+VIJAND = {"a": "<a", "i": "<i ", "spatie-a": "< a", "accolade": "{", "haak": "<", "accolade-a": "{a", "cijfers": "1"}
 
 
 def vijandig_bestand(formaat: str, vorm: str, meerregelig: bool) -> str:
-    """Ca. 1 MB vijandige markup in één cue; `meerregelig`: regels van 1999 tekens zonder lege regel ertussen (WebVTT, SRT)."""
+    """Ca. 1 MB vijandige markup in één cue; `meerregelig`: regels van 1999 tekens zonder lege regel ertussen (SRT)."""
     inhoud = vorm * (1_000_000 // len(vorm))
     if formaat == "ass":
         return f"{ASS_KOP}Dialogue: 0,0:00:01.00,0:00:03.00,Default,,0,0,0,,{inhoud}\n"
     if meerregelig:
         inhoud = "\n".join(inhoud[i : i + 1999] for i in range(0, len(inhoud), 1999))
-    if formaat == "vtt":
-        return f"WEBVTT\n\n00:00:01.000 --> 00:00:03.000\n{inhoud}\n"
     return f"1\n00:00:01,000 --> 00:00:03,000\n{inhoud}\n"
 
 
 @pytest.mark.parametrize("meerregelig", [False, True], ids=["een-regel", "meerregelig"])
 @pytest.mark.parametrize("vorm", list(VIJAND.values()), ids=list(VIJAND))
-@pytest.mark.parametrize("formaat", ["srt", "vtt", "ass"])
+@pytest.mark.parametrize("formaat", ["srt", "ass"])
 def test_vijandige_markup_van_1_mb_blijft_snel(tmp_path, monkeypatch, formaat, vorm, meerregelig):
     if formaat == "ass":
         pytest.importorskip("pysubs2", reason="pysubs2 staat in tools/jelly-leon/requirements-dev.txt en draait in de werker-image")
@@ -188,7 +186,20 @@ def test_vijandige_markup_van_1_mb_blijft_snel(tmp_path, monkeypatch, formaat, v
     assert "afgekapt" not in vraag("subtitle.inventory", bron)["klaar"]
 
 
-def test_webvtt_gaat_nooit_naar_pysubs2(tmp_path, monkeypatch):
+def test_cijferregel_van_1_mb_in_srt_blijft_snel(tmp_path, monkeypatch):
+    bron = tmp_path / "cijfers.srt"
+    bron.write_text("1\n00:00:01,000 --> 00:00:03,000\n" + "1" * 1_000_000 + "\n\n" + "2" * 1_000_000 + "\n", encoding="utf-8")
+    monkeypatch.setattr(bewaking, "INVOER", (tmp_path,))
+    monkeypatch.setattr(o, "vensters", lambda cues: [])
+    begin = time.monotonic()
+    assert vraag("subtitle.qc", bron)["klaar"]["afgekapt"] is True
+    assert time.monotonic() - begin < 1
+
+
+VTT = b"WEBVTT\n\n00:01.000 --> 00:02.000\nHallo\n"
+
+
+def test_webvtt_wordt_in_v1_geweigerd_zonder_pysubs2_of_regex_op_de_inhoud(tmp_path, monkeypatch):
     import builtins
     echt = builtins.__import__
 
@@ -197,15 +208,21 @@ def test_webvtt_gaat_nooit_naar_pysubs2(tmp_path, monkeypatch):
         return echt(naam, *a, **k)
 
     monkeypatch.setattr(builtins, "__import__", geen_pysubs2)
-    vtt = b"WEBVTT\n\nkop-id\n00:01.000 --> 01:02:03.500 align:start\n<c.geel>Hallo</c>\n\n2\n00:05.000 --> 00:06.000\nTweede\nregel\n"
-    cues, info = o.lees(vtt)
-    assert [(c.begin_ms, c.eind_ms) for c in cues] == [(1000, 3723500), (5000, 6000)]
-    assert cues[1].tekst == "Tweede\nregel" and info["formaat"] == "vtt" and not info["misvormd"]
+    monkeypatch.setattr(bewaking, "INVOER", (tmp_path,))
+    vijandig = b"WEBVTT\n\n00:01.000 --> 00:02.000\n" + b"1" * 1_000_000 + b"\n"
+    for naam, inhoud in (("a.vtt", VTT), ("b.srt", VTT), ("c.srt", vijandig), ("d.vtt", vijandig)):
+        (tmp_path / naam).write_bytes(inhoud)
+        for tak in ("subtitle.inventory", "subtitle.qc"):
+            begin = time.monotonic()
+            antw = vraag(tak, tmp_path / naam)
+            assert antw["fout"] == "validation_error" and "klaar" not in antw and time.monotonic() - begin < 1
+    assert vraag("subtitle.qc", tmp_path / "c.srt")["reden"] == "formaat_webvtt_niet_ondersteund_v1"
+    assert not o.tekstbestand("x.vtt") and not hasattr(o, "TIJD_VTT")
 
 
-def test_vtt_met_alleen_cr_als_regeleinde_en_ass_met_cr_verliest_niets():
-    cues, _ = o.lees(b"WEBVTT\r\r00:01.000 --> 00:02.000\r" + b"x" * 5000 + b"\r\r00:03.000 --> 00:04.000\rtweede\r")
-    assert len(cues) == 2 and len(cues[0].tekst) == 5000
+def test_srt_en_ass_met_alleen_cr_als_regeleinde_verliezen_niets():
+    cues, _ = o.lees(b"1\r00:00:01,000 --> 00:00:02,000\r" + b"x" * 1500 + b"\r\r2\r00:00:03,000 --> 00:00:04,000\rtweede\r")
+    assert len(cues) == 2 and len(cues[0].tekst) == 1500
     pytest.importorskip("pysubs2")
     dialoog = "Dialogue: 0,0:00:0{}.00,0:00:0{}.50,Default,,0,0,0,,{}\n"
     cues, _ = o.lees((ASS_KOP + dialoog.format(1, 2, "Hallo") + dialoog.format(4, 5, "Tweede")).replace("\n", "\r").encode())

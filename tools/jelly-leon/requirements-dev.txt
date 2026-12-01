@@ -4,4 +4,4 @@ actionlint-py==1.7.12.25
 ruff==0.14.4
 shellcheck-py==0.11.0.1
 jsonschema==4.26.0
-pysubs2==1.9.1  # werker-tests (ASS; vtt en srt gebruiken de eigen lezer): zelfde versie als tools/analysewerker/requirements.lock
+pysubs2==1.9.1  # werker-tests (ASS; srt gebruikt de eigen lezer): zelfde versie als tools/analysewerker/requirements.lock

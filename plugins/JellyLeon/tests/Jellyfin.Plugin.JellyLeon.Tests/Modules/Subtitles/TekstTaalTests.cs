@@ -127,7 +127,7 @@ public sealed class TekstTaalTests : IDisposable
     public void BatchTaken_AlleenTekstbestanden_NietAlGemeten_EnOpnieuwNaWijziging()
     {
         var srt = Bestand("a.srt");
-        Bestand("b.VTT");
+        Bestand("b.VTT"); // WebVTT: in v1 niet ondersteund, dus geen taak
         Bestand("c.ass");
         Bestand("film.mkv");
         Bestand("poster.jpg");
@@ -135,7 +135,7 @@ public sealed class TekstTaalTests : IDisposable
         Bestand(Path.Combine("s01", "d.ssa"));
 
         var taken = Module.BatchTaken([_media, Path.Combine(_h.Map, "weg")]).ToList();
-        Assert.Equal(["a.srt", "b.VTT", "c.ass", Path.Combine("s01", "d.ssa")], taken.Select(t => Path.GetRelativePath(_media, t.Bron)).Order(StringComparer.Ordinal));
+        Assert.Equal(["a.srt", "c.ass", Path.Combine("s01", "d.ssa")], taken.Select(t => Path.GetRelativePath(_media, t.Bron)).Order(StringComparer.Ordinal));
         Assert.All(taken, t => Assert.Equal(SubtitlesModule.InventarisJob, t.JobType));
 
         Meld(srt, Klaar());

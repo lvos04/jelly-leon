@@ -29,7 +29,7 @@ internal sealed class SubtitlesModule : ModuleBasis, ITaakKosten, IBatchBron, IB
     public const string InventarisJob = "subtitle.inventory";
 
     private const long MiB = 1024 * 1024;
-    private static readonly string[] _tekstBestanden = [".srt", ".ass", ".ssa", ".vtt"];
+    private static readonly string[] _tekstBestanden = [".srt", ".ass", ".ssa"];
     private const string Schema = """
         CREATE TABLE items(item TEXT PRIMARY KEY, bibliotheek TEXT NOT NULL, status TEXT NOT NULL, gemeten INTEGER NOT NULL);
         CREATE INDEX items_bibliotheek ON items(bibliotheek);
@@ -112,7 +112,7 @@ internal sealed class SubtitlesModule : ModuleBasis, ITaakKosten, IBatchBron, IB
         .Select(r => (string)r[0]!).ToList());
 
     /// <summary>
-    /// De tekstbestanden naast de media (srt, ass, ssa, vtt) die nog geen taalmeting hebben; één <c>subtitle.inventory</c> per bestand.
+    /// De tekstbestanden naast de media (srt, ass, ssa; WebVTT valt in v1 buiten de ondersteuning, E-002) die nog geen taalmeting hebben; één <c>subtitle.inventory</c> per bestand.
     /// De track_key bevat grootte en mtime, dus een gewijzigd bestand komt vanzelf opnieuw aan de beurt.
     /// </summary>
     public IEnumerable<BatchVraag> BatchTaken(IReadOnlyList<string> mediamappen) =>
