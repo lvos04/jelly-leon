@@ -4,7 +4,11 @@ Acceptatie: elke client start en speelt hero.mp4 af in een rooktest, of staat me
 geslaagde spike) of NIET GEVALIDEERD (Swiftfin, echte apparaten); emulatorruns onder gradle.lock zonder
 geheugenoverschrijding.
 
-    python -m b03h clientmatrix [--onderdelen web,ua,webdir,legacy,telefoon,tablet,tv,tv36] [--uit …json]
+    python -m b03h clientmatrix [--onderdelen web,ua,webdir,legacy,telefoon,tablet,tv,tv36] [--uit …json] [--logproxy]
+
+Met ``--logproxy`` praat elke client via een eigen loggende proxy (``logproxy.py``, S-G3-09): per client staat in het
+rapport welke routeklassen hij opvroeg en of daar een aanmelding in een kop of in de URL bij zat. Verzoeken van het harnas
+zelf (inrichten, afstandsbediening, Quick Connect) gaan rechtstreeks naar de server en tellen niet mee.
 """
 
 from __future__ import annotations
@@ -14,6 +18,8 @@ import json
 import shutil
 import subprocess
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -22,6 +28,7 @@ from . import legacy, meetslot
 from .android import APKS, AVDS, Emulator, haal_apks, maak_avd
 from .diffrun import modulelijst, zet_alle_modules_aan
 from .jfapi import Jellyfin
+from .logproxy import LogProxy
 from .stock import GEBRUIKER, STOCK_IMAGE, WACHTWOORD, WERK, StockServer, docker
 from .web import UA, WebFout, harnas
 
@@ -41,10 +48,25 @@ def log(tekst: str) -> None:
     print(f"[{time.strftime('%H:%M:%S')}] {tekst}", flush=True)
 
 
-def _web(server: StockServer, browser: str, label: str, ua: str | None = None, scherm: Path | None = None) -> dict[str, Any]:
+@contextmanager
+def _via(server: StockServer, proxy: bool, client_id: str, metingen: dict[str, Any]) -> Iterator[int]:
+    """De poort waarop de client de server bereikt: met ``proxy`` een eigen loggende proxy voor deze ene client."""
+    if not proxy:
+        yield server.poort
+        return
+    with LogProxy(server.poort) as p:
+        try:
+            yield p.poort
+        finally:
+            metingen[client_id] = p.samenvatting()
+
+
+def _web(server: StockServer, browser: str, label: str, ua: str | None = None, scherm: Path | None = None,
+         poort: int | None = None) -> dict[str, Any]:
     assert server.jf
     hero = next(i for i in server.jf.items() if i["Path"] == HERO)
-    cfg: dict[str, Any] = {"browser": browser, "url": server.url, "gebruiker": GEBRUIKER, "wachtwoord": WACHTWOORD,
+    url = f"http://127.0.0.1:{poort}" if poort else server.url
+    cfg: dict[str, Any] = {"browser": browser, "url": url, "gebruiker": GEBRUIKER, "wachtwoord": WACHTWOORD,
                            "items": [{"id": hero["Id"], "naam": "hero"}], "orakelMs": 15000, "label": label}
     if ua:
         cfg["ua"] = ua
@@ -214,7 +236,8 @@ def _inloggen_tv(emu: Emulator, url: str, server: StockServer) -> list[str]:
     return stappen
 
 
-def _android_poging(server: StockServer, soort: str, apks: dict[str, Path], uitmap: Path, geheugen_gib: int) -> dict[str, Any]:
+def _android_poging(server: StockServer, soort: str, apks: dict[str, Path], uitmap: Path, geheugen_gib: int,
+                    poort: int | None = None) -> dict[str, Any]:
     a = AVDS[soort]
     poging: dict[str, Any] = {"geheugenlimiet_gib": geheugen_gib}
     maak_avd(soort)
@@ -223,7 +246,7 @@ def _android_poging(server: StockServer, soort: str, apks: dict[str, Path], uitm
         poging["boot_s"] = round(emu.start(apks[a["app"]].parent), 1)
         inst = emu.adb("install", "-r", f"/apk/{apks[a['app']].name}", timeout=300)
         poging["installatie"] = (inst.stdout + inst.stderr).strip()[-120:]
-        url = f"http://10.0.2.2:{server.poort}"
+        url = f"http://10.0.2.2:{poort or server.poort}"
         try:
             if a["app"] == "android":
                 poging["stappen"] = _inloggen_telefoon(emu, url)
@@ -241,7 +264,7 @@ def _android_poging(server: StockServer, soort: str, apks: dict[str, Path], uitm
     return poging
 
 
-def android_rooktest(server: StockServer, soort: str, uitmap: Path) -> dict[str, Any]:
+def android_rooktest(server: StockServer, soort: str, uitmap: Path, poort: int | None = None) -> dict[str, Any]:
     """Eerst binnen de plan-limiet van 4 GiB; wordt de emulator daar door de OOM-killer gestopt, dan één keer met 5 GiB
     (afwijking van het plan, met beide pogingen in het bewijs)."""
     if not Path("/dev/kvm").exists():
@@ -256,7 +279,7 @@ def android_rooktest(server: StockServer, soort: str, uitmap: Path) -> dict[str,
     with meetslot.exclusief_slot("gradle.lock", bij_wachten=log) as wacht:
         resultaat["gradle_lock_wacht_s"] = round(wacht, 1)
         for gib in (4, 5):
-            poging = _android_poging(server, soort, apks, uitmap, gib)
+            poging = _android_poging(server, soort, apks, uitmap, gib, poort)
             resultaat["pogingen"].append(poging)
             if poging["ok"] or not poging.get("geheugen", {}).get("oom_kill"):
                 break
@@ -290,6 +313,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--image", default=STOCK_IMAGE,
                    help="server: stock 12.x op digest (standaard) of de jelly-leon-image (JLT-63-rooktest, B03-019)")
     p.add_argument("--alle-modules", action="store_true", help="schakel op elke proefserver alle gemelde modules in en lees hun stand terug")
+    p.add_argument("--logproxy", action="store_true",
+                   help="elke client via een eigen loggende proxy: routeklassen en aanmelding per verzoek (S-G3-09)")
     a = p.parse_args(argv)
     a.uit = a.uit.resolve()  # het harnas (Playwright) draait in een andere map; een relatief pad kwam daar terecht
     jelly_leon = a.image != STOCK_IMAGE
@@ -303,11 +328,13 @@ def main(argv: list[str] | None = None) -> int:
     uitmap.mkdir(parents=True, exist_ok=True)
     clients: list[dict[str, Any]] = []
     modulemetingen: dict[str, list[str]] = {}
+    proxymetingen: dict[str, Any] = {}
     oud = {}
     if a.aanvullen and a.uit.exists():
         oud = json.loads(a.uit.read_text(encoding="utf-8"))
-        if oud.get("server") != a.image or oud.get("alle_modules", False) != a.alle_modules:
-            p.error("aanvullen vereist dezelfde server en module-instelling")
+        if (oud.get("server") != a.image or oud.get("alle_modules", False) != a.alle_modules
+                or oud.get("logproxy", False) != a.logproxy):
+            p.error("aanvullen vereist dezelfde server, module-instelling en logproxy-instelling")
     legacy_afwijkingen: list[str] = []
     begin = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     koppelingen = {"/media/movies/hero": "bron/blender/hero", "/media/movies/sintel": "bron/blender/sintel"}
@@ -323,14 +350,16 @@ def main(argv: list[str] | None = None) -> int:
             server.jf.gebruiker(ANDROID_GEBRUIKER, ANDROID_WACHTWOORD)
             if "web" in delen:
                 for b in ("chromium", "firefox", "webkit"):
-                    r = _web(server, b, f"web-{b}", scherm=uitmap)
+                    with _via(server, a.logproxy, f"web-{b}", proxymetingen) as poort:
+                        r = _web(server, b, f"web-{b}", scherm=uitmap, poort=poort)
                     clients.append({"id": f"web-{b}", "client": r["browser"] + " (Playwright 1.63, headless)", "rol": webrol,
                                     **r, "status": webstatus(r["orakel_ok"], "Sim-getest (rooktest geslaagd)"),
                                     "opmerking": "WebKit op Linux is geen Safari" if b == "webkit" else ""})
                     log(f"web {b}: {clients[-1]['status']}")
             if "ua" in delen:
                 for naam, ua in UA.items():
-                    r = _web(server, "chromium", f"ua-{naam}", ua=ua, scherm=uitmap)
+                    with _via(server, a.logproxy, f"ua-{naam}", proxymetingen) as poort:
+                        r = _web(server, "chromium", f"ua-{naam}", ua=ua, scherm=uitmap, poort=poort)
                     clients.append({"id": f"ua-{naam}", "client": f"{naam} via UA-simulatie (Chromium-engine)", "rol": "webclient (profielcode)",
                                     **r, "status": webstatus(r["orakel_ok"], "Sim-getest (UA-simulatie, geen echte decoder)"),
                                     "opmerking": "alleen de takken in browserDeviceProfile.js; echte tv NIET GEVALIDEERD (hardware)"})
@@ -338,7 +367,8 @@ def main(argv: list[str] | None = None) -> int:
             if "legacy" in delen:
                 hero = next(i for i in server.jf.items() if i["Path"] == HERO)
                 server.jf.login(GEBRUIKER, WACHTWOORD)
-                statussen = legacy.meet(server.url, server.jf.token, server.jf.admin_id, hero["Id"])
+                with _via(server, a.logproxy, "legacy", proxymetingen) as poort:
+                    statussen = legacy.meet(f"http://127.0.0.1:{poort}", server.jf.token, server.jf.admin_id, hero["Id"])
                 legacy_afwijkingen = legacy.afwijkingen(statussen)
                 clients.append({"id": "legacy", "aantal_pogingen": 1,
                                 "client": "derden-client met legacy-headers (gesimuleerd: X-Emby-Token, X-MediaBrowser-Token, "
@@ -355,7 +385,8 @@ def main(argv: list[str] | None = None) -> int:
             for soort in ("telefoon", "tablet", "tv", "tv36"):
                 if soort in delen:
                     try:
-                        r = android_rooktest(server, soort, uitmap)
+                        with _via(server, a.logproxy, soort, proxymetingen) as poort:
+                            r = android_rooktest(server, soort, uitmap, poort)
                     except Exception as fout:  # noqa: BLE001 - elke emulatorfout wordt eerlijk gerapporteerd
                         r = {"client": f"Android-{soort}-emulator", "status": "Sim-mislukt", "fout": type(fout).__name__}
                     r["id"] = soort
@@ -377,7 +408,8 @@ def main(argv: list[str] | None = None) -> int:
                 server.inrichten([("Films", "movies", ["/media/movies"])])
                 assert server.jf
                 modules = zet_alle_modules_aan(server.jf.a) if a.alle_modules else []
-                r = _web(server, "chromium", "webdir-chromium", scherm=uitmap)
+                with _via(server, a.logproxy, "webdir", proxymetingen) as poort:
+                    r = _web(server, "chromium", "webdir-chromium", scherm=uitmap, poort=poort)
                 controleer_modules(server, modules)
                 if modules:
                     modulemetingen["stock_webdir"] = modules
@@ -394,7 +426,10 @@ def main(argv: list[str] | None = None) -> int:
                 "server": a.image, "image_id": image_id, "alle_modules": a.alle_modules, "actieve_modules": modulemetingen,
                 "testitem": "bron/blender/hero/hero.mp4 (CC BY 4.0)", "clients": clients,
                 "desktop": {"client": "jellyfin-desktop 2.0.0 onder Xvfb", "status": "zie b03-016-desktop-spike.json"},
-                "niet_hier": NIET_HIER}
+                "niet_hier": NIET_HIER, "logproxy": a.logproxy}
+    for c in clients:
+        if c["id"] in proxymetingen:
+            c["logproxy"] = proxymetingen[c["id"]]
     if oud:
         nieuw = {c["id"] for c in clients}
         namen = {c["client"] for c in clients}
