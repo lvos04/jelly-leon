@@ -146,6 +146,7 @@ def test_corpus_nl_referenties():
         assert r["cues"] == cues and r["nl_aandeel"] == 1.0 and r["blokkades"] == []
 
 
+@taal
 @pytest.mark.parametrize("vorm", ["<a" * 500_000, "{" * 1_000_000, "<" * 1_000_000, "{a" * 500_000])
 def test_vijandige_markup_van_1_mb_blijft_snel(tmp_path, monkeypatch, vorm):
     bron = tmp_path / "vijand.srt"
@@ -157,6 +158,7 @@ def test_vijandige_markup_van_1_mb_blijft_snel(tmp_path, monkeypatch, vorm):
     assert time.monotonic() - begin < 5
 
 
+@taal
 @pytest.mark.parametrize("opties", [
     {"max_tekens": 42.5}, {"max_regels": 2.0}, {"max_tekens": 0}, {"max_tekens": 10**6}, {"max_regels": 11},
 ])
