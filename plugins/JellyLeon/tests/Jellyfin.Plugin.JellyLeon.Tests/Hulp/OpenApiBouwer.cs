@@ -438,6 +438,26 @@ internal static partial class OpenApiBouwer
           "observed_at": { "type": "string", "format": "date-time" }
         }
       },
+      "QualityStatus": {
+        "type": "object", "required": ["module", "state", "reason_code", "media_mount", "warnings", "observed_at"],
+        "description": "Q1 (BOUWPLAN F4.5.3, deel fundament B03-050): toestand, mediamount en aantallen; geen titels, namen of paden",
+        "properties": {
+          "module": { "type": "string" },
+          "state": { "type": "string", "enum": ["healthy", "degraded", "down", "unknown"] },
+          "reason_code": { "type": "string", "enum": ["media_mount_writable", "media_mount_unknown", "storage_unavailable"], "nullable": true },
+          "media_mount": { "type": "object", "additionalProperties": false, "required": ["read_only", "checked_at"],
+            "properties": { "read_only": { "enum": [true, false, "unknown"], "description": "alleen-lezen volgens de mountvlag; unknown als dat niet vast te stellen is" }, "checked_at": { "type": "string", "format": "date-time" } } },
+          "warnings": { "type": "object", "additionalProperties": false, "required": ["jellyfin_writes_to_media"],
+            "properties": { "jellyfin_writes_to_media": { "type": "array", "items": { "type": "string", "enum": ["SaveLocalMetadata", "SaveSubtitlesWithMedia", "SaveTrickplayWithMedia", "SaveLyricsWithMedia", "MetadataSavers"] } } } },
+          "bewaar_dagen": { "type": "integer" },
+          "bevindingen": { "type": "integer", "minimum": 0 },
+          "onderdrukt": { "type": "integer", "minimum": 0 },
+          "per_code": { "type": "object", "additionalProperties": { "type": "integer" } },
+          "scans": { "type": "integer", "minimum": 0 },
+          "laatste_scan": { "type": "string", "format": "date-time", "nullable": true },
+          "observed_at": { "type": "string", "format": "date-time" }
+        }
+      },
       "RecVergeten": {
         "type": "object", "additionalProperties": false, "required": ["deleted", "jellyfin_history_untouched", "copies_expire_before"], "description": "Gewiste eigen F2-rijen; Jellyfin-kijkgeschiedenis, favorieten en Likes blijven staan",
         "properties": {

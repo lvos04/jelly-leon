@@ -4,6 +4,9 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
+using Jellyfin.Plugin.JellyLeon.Core.Connector;
+using Jellyfin.Plugin.JellyLeon.Core.Errors;
+using Jellyfin.Plugin.JellyLeon.Core.Media;
 using Jellyfin.Plugin.JellyLeon.Core.Modules;
 using Jellyfin.Plugin.JellyLeon.Core.Planner;
 using Jellyfin.Plugin.JellyLeon.Core.Secrets;
@@ -14,6 +17,9 @@ namespace Jellyfin.Plugin.JellyLeon.Modules.Quality;
 /// <summary>
 /// Module Quality (F4, prototype van golf 1): bewaart bevindingen over mediabestanden (alleen een code en een
 /// ondoorzichtige verwijzing) en wie een bevinding heeft onderdrukt. Wijzigt nooit een mediabestand of de bibliotheek.
+/// Fundament (B03-050, QC-0): eigen <c>quality.db</c> met versietabel <c>qc_schema</c> en forward-only migraties (kopie vóór
+/// elke migratie in <see cref="JlDatabase"/>); een schrijfbare mediamount geeft <c>down</c>, een mislukte migratie
+/// <c>degraded</c>, en in beide gevallen levert de module geen enkele scan.
 /// </summary>
 internal sealed class QualityModule : ModuleBasis, IBatchBron
 {
@@ -24,16 +30,21 @@ internal sealed class QualityModule : ModuleBasis, IBatchBron
         "CREATE TABLE findings(id INTEGER PRIMARY KEY AUTOINCREMENT, item TEXT NOT NULL, code TEXT NOT NULL, ernst TEXT NOT NULL, gemaakt INTEGER NOT NULL, UNIQUE(item, code));"
         + "CREATE TABLE suppressions(item TEXT NOT NULL, code TEXT NOT NULL, gebruiker TEXT NOT NULL, gemaakt INTEGER NOT NULL, PRIMARY KEY(item, code));"
         + "CREATE TABLE scans(id INTEGER PRIMARY KEY AUTOINCREMENT, klaar INTEGER NOT NULL, bestanden INTEGER NOT NULL, bevindingen INTEGER NOT NULL);",
+
+        // Versie 3 (B03-050): de versietabel. Elke latere migratie voegt hier haar eigen rij toe; nooit terug.
+        "CREATE TABLE qc_schema(versie INTEGER PRIMARY KEY, toegepast INTEGER NOT NULL);"
+        + "INSERT INTO qc_schema(versie, toegepast) VALUES(1, 0), (2, 0), (3, CAST(strftime('%s', 'now') AS INTEGER));",
     ];
 
     private static readonly string[] _ernst = ["info", "waarschuwing", "fout"];
     private readonly SecretStore _geheimen;
     private readonly Core.Outbox.Outbox _outbox;
+    private readonly IMediaMappen _media;
 
     private const int MaxDiepte = 16;
     private static readonly HashSet<string> _video = new(StringComparer.OrdinalIgnoreCase) { ".mkv", ".mp4", ".m4v", ".avi", ".mov", ".ts", ".m2ts", ".webm", ".wmv", ".mpg", ".mpeg" };
 
-    public QualityModule(JlPaths paden, SecretStore geheimen, Core.Outbox.Outbox outbox)
+    public QualityModule(JlPaths paden, SecretStore geheimen, Core.Outbox.Outbox outbox, IMediaMappen media)
         : base(paden, ModuleSlug, 90, _migraties, geheimen,
             [
                 new("findings", "id", "item", "code", "ernst", "gemaakt"),
@@ -43,7 +54,11 @@ internal sealed class QualityModule : ModuleBasis, IBatchBron
     {
         _geheimen = geheimen;
         _outbox = outbox;
+        _media = media;
     }
+
+    /// <summary>Gets de mountcontrole per mediamap (alleen de mountvlag, nooit een schrijfpoging); alleen een test vervangt haar.</summary>
+    internal Func<string, MountCheck.Uitkomst> Mount { get; init; } = MountCheck.BeoordeelBibliotheek;
 
     public override string Naam => "Kwaliteitscontrole";
 
@@ -66,7 +81,7 @@ internal sealed class QualityModule : ModuleBasis, IBatchBron
     /// een koppeling eindigt) en de werker toetst elk pad nog eens op de mediamap. De module zelf start niets.
     /// </summary>
     public IEnumerable<BatchVraag> BatchTaken(IReadOnlyList<string> mediamappen) =>
-        mediamappen.SelectMany(map => Bestanden(map, 0))
+        Toestand(mediamappen).State != "healthy" ? [] : mediamappen.SelectMany(map => Bestanden(map, 0))
             .Where(pad => _video.Contains(Path.GetExtension(pad)))
             .Take(BatchWachtrij.Max)
             .Select(pad => new BatchVraag(ScanJob, 0, pad));
@@ -163,12 +178,52 @@ internal sealed class QualityModule : ModuleBasis, IBatchBron
             }).ToList());
     }
 
+    /// <summary>
+    /// De toestand (QualityStatus.state, F4.5.3): <c>down</c> bij een schrijfbare mediamount, <c>degraded</c> als de eigen
+    /// opslag niet opent (zoals na een mislukte migratie; het origineel en de kopie blijven dan staan), <c>unknown</c> als de
+    /// mount niet vast te stellen is, anders <c>healthy</c>. Alleen <c>healthy</c> levert scans.
+    /// </summary>
+    internal (string State, string? Reden, MountCheck.Uitkomst Media) Toestand(IReadOnlyList<string> mediamappen)
+    {
+        var uitkomsten = mediamappen.Select(Mount).ToList();
+        var media = uitkomsten.Contains(MountCheck.Uitkomst.Schrijfbaar) ? MountCheck.Uitkomst.Schrijfbaar
+            : uitkomsten.Count > 0 && uitkomsten.All(u => u == MountCheck.Uitkomst.AlleenLezen) ? MountCheck.Uitkomst.AlleenLezen : MountCheck.Uitkomst.Onbekend;
+        if (media == MountCheck.Uitkomst.Schrijfbaar)
+        {
+            return ("down", "media_mount_writable", media);
+        }
+
+        try
+        {
+            ControleerOpslag();
+        }
+        catch (JlException)
+        {
+            return ("degraded", "storage_unavailable", media);
+        }
+
+        return media == MountCheck.Uitkomst.AlleenLezen ? ("healthy", null, media) : ("unknown", "media_mount_unknown", media);
+    }
+
     public override JsonObject Status(DateTimeOffset nu)
     {
-        var status = Samenvatting(nu, "status");
+        var (state, reden, media) = Toestand(_media.Paden());
+        var status = state == "degraded" ? new JsonObject { ["observed_at"] = Core.Outbox.Outbox.Iso(nu) } : Samenvatting(nu, "status");
         status.Remove("id");
         status["module"] = ModuleSlug;
-        status["bewaar_dagen"] = BewaarDagen();
+        if (state != "degraded")
+        {
+            status["bewaar_dagen"] = BewaarDagen();
+        }
+
+        status["state"] = state;
+        status["reason_code"] = reden;
+        status["media_mount"] = new JsonObject
+        {
+            ["read_only"] = media switch { MountCheck.Uitkomst.AlleenLezen => true, MountCheck.Uitkomst.Schrijfbaar => false, _ => "unknown" },
+            ["checked_at"] = Core.Outbox.Outbox.Iso(nu),
+        };
+        status["warnings"] = new JsonObject { ["jellyfin_writes_to_media"] = new JsonArray([.. _media.SchrijvendeOpties().Select(o => (JsonNode)o)]) };
         return status;
     }
 

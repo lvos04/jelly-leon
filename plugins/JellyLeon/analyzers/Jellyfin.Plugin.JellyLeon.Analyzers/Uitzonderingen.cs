@@ -85,6 +85,11 @@ internal sealed class Uitzonderingen
         {
             Fouten.Add((regel, "voor deze API bestaat geen uitzondering (nergens toegestaan)"));
         }
+        else if (klasse.StartsWith(Regels.PluginNamespace + ".Modules.Quality.", StringComparison.Ordinal))
+        {
+            // BOUWPLAN F4.4.2 (B03-050): in Quality geldt elke regel zonder uitzondering, ook die van F3.
+            Fouten.Add((regel, "Quality kent geen enkele uitzondering (alleen lezen)"));
+        }
         else if (!klasse.StartsWith(Regels.PluginNamespace + ".Modules.", StringComparison.Ordinal) || klasse.EndsWith(".", StringComparison.Ordinal) || klasse.Contains("*"))
         {
             Fouten.Add((regel, "een uitzondering geldt voor precies één klasse onder " + Regels.PluginNamespace + ".Modules"));

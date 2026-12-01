@@ -22,6 +22,12 @@ internal interface IHealthBron
 internal interface IMediaMappen
 {
     IReadOnlyList<string> Paden();
+
+    /// <summary>
+    /// De bibliotheekopties waarmee de server zelf in de mediamappen schrijft (F4.4.2: alleen een waarschuwing; Jelly Leon
+    /// zet ze niet om). Een onbekende stand geeft een lege lijst.
+    /// </summary>
+    IReadOnlyList<string> SchrijvendeOpties() => [];
 }
 
 /// <summary>

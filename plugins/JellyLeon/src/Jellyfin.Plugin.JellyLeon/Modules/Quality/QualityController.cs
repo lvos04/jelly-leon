@@ -39,6 +39,18 @@ public sealed class QualityController : ControllerBase
     [JlRoute("quality.settings.put")]
     public IActionResult InstellingenZet() => ModuleRoutes.SchrijfInstellingen(Module, JlContext.Van(HttpContext));
 
+    /// <summary>De configuratie van de module (Q13), met ETag.</summary>
+    /// <returns>De configuratie.</returns>
+    [HttpGet("config")]
+    [JlRoute("quality.config.get")]
+    public IActionResult Configuratie() => ModuleRoutes.LeesInstellingen(Module);
+
+    /// <summary>Wijzigt de configuratie (Q13; If-Match en Idempotency-Key verplicht).</summary>
+    /// <returns>De nieuwe configuratie.</returns>
+    [HttpPut("config")]
+    [JlRoute("quality.config.put")]
+    public IActionResult ConfiguratieZet() => ModuleRoutes.SchrijfInstellingen(Module, JlContext.Van(HttpContext));
+
     /// <summary>Exporteert de eigen tabellen met gepseudonimiseerde accountverwijzingen.</summary>
     /// <returns>De opgeslagen JSON met de SHA-256 als ETag.</returns>
     [HttpGet("export")]

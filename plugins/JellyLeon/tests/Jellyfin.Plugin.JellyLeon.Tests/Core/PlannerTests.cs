@@ -23,6 +23,7 @@ using MediaBrowser.Controller.Session;
 using MediaBrowser.Model.Dto;
 using MediaBrowser.Model.Entities;
 using MediaBrowser.Model.Session;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Xunit;
@@ -39,7 +40,13 @@ public sealed class PlannerTests : IDisposable
 {
     private static readonly JsonObject _openapi = OpenApiBouwer.Bouw();
     private static readonly DateTimeOffset _nacht = new(2026, 11, 11, 23, 30, 0, TimeSpan.Zero);
-    private readonly Harnas _h = new();
+    // De testmappen zijn geen alleen-lezen mount; Quality levert alleen dan scans (S-G3-01, getoetst in QualityFundamentTests).
+    private readonly Harnas _h = new(extraDiensten: d => d.AddSingleton(sp => new QualityModule(
+        sp.GetRequiredService<Jellyfin.Plugin.JellyLeon.Core.Storage.JlPaths>(), sp.GetRequiredService<Jellyfin.Plugin.JellyLeon.Core.Secrets.SecretStore>(),
+        sp.GetRequiredService<Jellyfin.Plugin.JellyLeon.Core.Outbox.Outbox>(), sp.GetRequiredService<Jellyfin.Plugin.JellyLeon.Core.Connector.IMediaMappen>())
+    {
+        Mount = _ => MountCheck.Uitkomst.AlleenLezen,
+    }));
     private readonly StilleKlok _klok = new();
 
     public void Dispose() => _h.Dispose();

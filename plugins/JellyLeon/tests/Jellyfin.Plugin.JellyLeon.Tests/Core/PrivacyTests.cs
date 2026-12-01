@@ -188,7 +188,7 @@ public sealed partial class PrivacyTests : IDisposable
         (string, string)[] zonderAccount = [
             ("core", "jobs"),
             ("devices", "instellingen"),
-            ("quality", "instellingen"), ("quality", "findings"), ("quality", "scans"),
+            ("quality", "instellingen"), ("quality", "findings"), ("quality", "scans"), ("quality", "qc_schema"),
             ("recommendations", "instellingen"), ("recommendations", "rec_model_meta"), ("recommendations", "rec_config_backup"), ("recommendations", "rec_status"), ("recommendations", "rec_eval_run"),
             ("segments", "instellingen"), ("segments", "items"), ("segments", "scope"), ("segments", "beheer"),
             ("segments", "exports"), ("segments", "weesmoment"),

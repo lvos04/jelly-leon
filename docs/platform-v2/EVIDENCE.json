@@ -848,5 +848,35 @@
     "opmerking": "Serverdeel; webdeel in S-G3-24. Route E10 met idempotentie op window_id, 429 bij meer dan één melding per 10 s per gebruiker en apparaat, 404 voor een niet-lid, 413 boven 1 MiB. De instelling SyncSeed.Enabled en het veld sync_seed in E1 zijn aanwezig; de waarden voor het zaaien volgen na de meting in S-G3-24. De diagnose-route E9 (WT-1) toont drift_ms en ping_ms nog als null.",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-12-01"
+  },
+  {
+    "id": "B03-050",
+    "status": "Bezig",
+    "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "Fundament (S-G3-01, ADR-0041): schakelaar Quality.Enabled en eigen quality.db (map 0700) met versietabel qc_schema en forward-only migraties; gecontroleerde kopie vóór elke migratie (laatste 3, 30 dagen); mislukte migratie geeft degraded en geen scan; mountcontrole zonder schrijfpoging (schrijfbaar geeft down en 0 scans, onbekend geeft unknown); waarschuwing bij schrijvende bibliotheekopties; geen enkele analyzeruitzondering in Quality plus architectuurtest; Q1 status (QualityStatus), Q13 GET/PUT config (If-Match, Idempotency-Key), Q14 wissen alleen na export van hooguit 24 uur. Tests: QualityFundamentTests (positief en negatief a t/m d), ModuleGegevensbeheerTests, BeheerTests, PrivacyTests. Testrapport: docs/platform-v2/test-evidence/s-g3-01-quality-fundament.md.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): niet op de echte NAS-mount of bibliotheek gedraaid (JLT-39).",
+    "opmerking": "Deel fundament. Opdrachtbouwer ffmpeg/ffprobe, stabiele spoorsleutel, cachemap en het event bij Q13 volgen in latere stappen; module uit geeft 404 (ADR-0016) in plaats van 501 (zie ADR-0041).",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-01"
+  },
+  {
+    "id": "JLT-35",
+    "status": "Bezig",
+    "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "Deel fundament (S-G3-01): schrijfbare mount geeft down en 0 jobs; mislukte migratie laat kopie en oude DB intact; analyzer en architectuurtest schoon voor Quality; export, import en wissen na export. Testrapport: docs/platform-v2/test-evidence/s-g3-01-quality-fundament.md.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): differentiele run en echte mount nog niet gedraaid (S-G3-27, JLT-39).",
+    "opmerking": "deel fundament; differentiele run volgt in S-G3-27",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-01"
+  },
+  {
+    "id": "JLT-39",
+    "status": "Geblokkeerd",
+    "validatie": "NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "",
+    "blokkade": "NIET GEVALIDEERD: echte NAS nodig (QC-8, kwaliteitscontrole op de echte bibliotheek); zie STAPPEN_P6.md",
+    "opmerking": "",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-01"
   }
 ]

@@ -147,6 +147,8 @@ elke regel in deze tabel staat):
 | `IApplicationHost` | `ApplicationVersionString`, `Name` | `Api.JellyLeonVersionController` | Versie en naam van de server tonen (B03-001); twee getters. |
 | `ILibraryManager` | `GetVirtualFolders` | `Core.BibliotheekMappen` | De mediamappen voor de alleen-lezencontrole van de mount. Niet zuiver lezen: maakt de hoofdmap van de server aan als die ontbreekt, net als elke opvraging van een gewone client (zie "Grenzen"); raakt geen kijkgegevens. |
 | `VirtualFolderInfo` | `Locations` | `Core.BibliotheekMappen` | Automatische eigenschap van het resultaat. |
+| `VirtualFolderInfo` | `LibraryOptions` | `Core.BibliotheekMappen` | Automatische eigenschap van het resultaat; alleen gelezen voor de waarschuwing hieronder (B03-050). |
+| `LibraryOptions` | `SaveLocalMetadata`, `SaveSubtitlesWithMedia`, `SaveTrickplayWithMedia`, `SaveLyricsWithMedia`, `MetadataSavers` | `Core.BibliotheekMappen` | Automatische eigenschappen, alleen gelezen: module Quality waarschuwt als de server zelf in de mediamappen schrijft (BOUWPLAN F4.4.2). Jelly Leon zet ze nooit om. |
 | `IAuthService` | `Authenticate` | `Core.Http.JellyfinSessionAuthenticator` | De sessiecontrole van de pluginroutes. Niet zuiver lezen: werkt de apparaatregel bij, zoals elk verzoek aan de server (zie "Grenzen"); raakt geen kijkgegevens. |
 | `AuthorizationInfo` | `IsApiKey`, `IsAuthenticated`, `User` | `Core.Http.JellyfinSessionAuthenticator` | Automatische eigenschappen van het resultaat van de sessiecontrole. |
 | `User` | `Id` | `Core.Http.JellyfinSessionAuthenticator` | Het ID van de aangemelde gebruiker. |
@@ -1261,7 +1263,8 @@ Status: Bezig; Sim-getest; NIET GEVALIDEERD (echte NAS). Uitvoering, rode herhal
 `Jellyfin.Plugin.JellyLeon.Modules` liggen. Een regel die niet past (onbekende API, een API die nergens mag, een klasse
 buiten de modules, een dubbele regel, een verkeerde vorm) is zelf een bouwfout en staat niets toe. Zo volgt de lijst de
 tabel uit het plan: F3 krijgt straks precies `ResetPlaybackStreamSelections`/`SaveUserData` in `SelectionGuard`,
-`QueueRefresh` in `PublishTransaction` en `File.Delete` in `Depublisher`; Quality krijgt niets. Voor JL0002 kan een
+`QueueRefresh` in `PublishTransaction` en `File.Delete` in `Depublisher`; Quality krijgt niets: elke regel voor een klasse
+onder `Modules.Quality` is sinds B03-050 zelf JL0009 ("Quality kent geen enkele uitzondering"). Voor JL0002 kan een
 uitzondering alleen op `File`, `Directory`, `FileInfo`/`DirectoryInfo` en `IFileSystem`; een ander lid uit de
 bestandsnamespaces, de server-ABI die zelf schrijft, een omweg en databasetoegang kennen er geen (JL0009).
 

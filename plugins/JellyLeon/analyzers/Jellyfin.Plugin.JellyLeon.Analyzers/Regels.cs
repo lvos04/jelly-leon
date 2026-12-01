@@ -753,6 +753,13 @@ internal static class Regels
         // De mediamappen van de bibliotheek (alleen-lezencontrole van de mount).
         new ServerWit("MediaBrowser.Controller.Library.ILibraryManager", "GetVirtualFolders", PluginNamespace + ".Core.BibliotheekMappen"),
         new ServerWit("MediaBrowser.Model.Entities.VirtualFolderInfo", "Locations", PluginNamespace + ".Core.BibliotheekMappen"),
+        // De bibliotheekopties waarmee de server zelf in de mediamappen schrijft (alleen lezen, waarschuwing van Quality, B03-050).
+        new ServerWit("MediaBrowser.Model.Entities.VirtualFolderInfo", "LibraryOptions", PluginNamespace + ".Core.BibliotheekMappen"),
+        new ServerWit("MediaBrowser.Model.Configuration.LibraryOptions", "SaveLocalMetadata", PluginNamespace + ".Core.BibliotheekMappen"),
+        new ServerWit("MediaBrowser.Model.Configuration.LibraryOptions", "SaveSubtitlesWithMedia", PluginNamespace + ".Core.BibliotheekMappen"),
+        new ServerWit("MediaBrowser.Model.Configuration.LibraryOptions", "SaveTrickplayWithMedia", PluginNamespace + ".Core.BibliotheekMappen"),
+        new ServerWit("MediaBrowser.Model.Configuration.LibraryOptions", "SaveLyricsWithMedia", PluginNamespace + ".Core.BibliotheekMappen"),
+        new ServerWit("MediaBrowser.Model.Configuration.LibraryOptions", "MetadataSavers", PluginNamespace + ".Core.BibliotheekMappen"),
         // De sessiecontrole van de pluginroutes.
         new ServerWit("MediaBrowser.Controller.Net.IAuthService", "Authenticate", PluginNamespace + ".Core.Http.JellyfinSessionAuthenticator"),
         new ServerWit("MediaBrowser.Controller.Net.AuthorizationInfo", "IsApiKey", PluginNamespace + ".Core.Http.JellyfinSessionAuthenticator"),

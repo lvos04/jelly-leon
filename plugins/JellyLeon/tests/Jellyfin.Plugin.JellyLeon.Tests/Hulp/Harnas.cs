@@ -83,6 +83,10 @@ internal sealed class NepMedia : IMediaMappen
     public List<string> Mappen { get; } = [];
 
     public IReadOnlyList<string> Paden() => Mappen;
+
+    public List<string> Schrijvend { get; } = [];
+
+    public IReadOnlyList<string> SchrijvendeOpties() => Schrijvend;
 }
 
 /// <summary>Een nagebouwde Hub die tokens tekent met een tweede, onafhankelijke Ed25519-implementatie.</summary>
