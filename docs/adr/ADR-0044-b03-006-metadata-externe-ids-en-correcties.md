@@ -83,3 +83,20 @@ bestanden die op één aflevering uitkomen.
   echt voorkomt.
 - **NIET GEVALIDEERD (echte NAS):** alleen getest met een synthetische testserie zonder echte media (BG-37). Het corpus
   heeft geen serie met absolute nummering. Echte anime-bibliotheek en metadatabronnen: zie STAPPEN_P6.md, N-P6-09.
+
+## Beheerpagina (S-G3-29)
+
+De suggesties staan op de pluginpagina "Metadata-suggesties" (`JellyLeonMetadata`, bereikbaar via de pagina Jelly Leon).
+De pagina draait in de browser van de beheerder, gebruikt alleen de routes van deze module en toont wat die leveren.
+
+- Per suggestie: huidige waarde en suggestie, elk met bron en zekerheid. Een eigen wijziging is gemarkeerd als "eigen"
+  en vervalt pas na een tweede, bevestigende klik op Aannemen.
+- Aannemen stuurt `accept_observed`. Afwijzen stuurt `keep_correction` als er een eigen wijziging is; anders legt het de
+  huidige waarde vast als eigen wijziging, zodat een volgende verversing hem niet meer verandert. Het item in Jellyfin
+  verandert niet.
+- Toestanden: laden, leeg, fout, geen rechten (401 of 403) en module uit. Bij een uitgeschakelde module vraagt de pagina
+  alleen de modulelijst op en doet ze geen verzoek naar de metadataroutes.
+- Beperking: de upstream-route voor pluginpagina's (`/web/ConfigurationPage`) is niet afgeschermd, dus de pagina-HTML is
+  voor iedereen op te halen. De webclient stuurt een niet-beheerder terug naar de startpagina en de routes geven 403.
+  Een 403 op de pagina zelf vraagt een patch op de kern en is niet gedaan.
+- Bewijs: `tools/jelly-leon/e2e/metadatapagina_proef.py` (Chromium, Firefox en WebKit tegen stock Jellyfin 12.4).

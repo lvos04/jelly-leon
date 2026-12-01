@@ -158,3 +158,9 @@ Het rapport geeft per type de mediaan en p95 van de absolute grensfout, het aand
 De publicatie mag maximaal twee seconden inhoud per uur onterecht overslaan. De unie van overlappende voorspellingen telt één keer. Voor mid-credit, post-credit en previews geldt nultolerantie bij minstens 30 beschermde scènes. De uitvoer bevat de overlaptijd, het aantal scènes met ten minste 0,1 s overlap en de Wilson-bovengrens. Een correct als Preview getypeerde preview geldt als beschermd bij een overslaand Intro, Outro, Recap of Commercial. De eindpoort vereist nul beschermde overlaptijd.
 
 De verwachte stockuitkomst is nul segmenten. Alleen een geldige meting levert een stockcijfer. Bij een ontbrekende definitieve baseline of te hoge éénminuutbelasting (grens 4,0) eindigt het commando met exitcode 3 en `NIET GEMETEN (machinelast)`. Bij een ontbrekende of onbruikbare IS-laadproef blijft baseline (b) Geblokkeerd. Echte series vragen twee onafhankelijk gelabelde rondes, menselijke bevestiging voor Pioneer One en een eigen bibliotheeksteekproef.
+
+## Pluginpagina Metadata-suggesties (S-G3-29)
+
+`playwright/pluginpagina.mjs` opent de pluginpagina in Chromium, Firefox of WebKit en meldt toestand, kaarten en
+verzoeken naar `/media/v1/`. Aangestuurd door `tools/jelly-leon/e2e/metadatapagina_proef.py`:
+`python tools/jelly-leon/e2e/metadatapagina_proef.py --image <runtime-image> --plugin-map <map met plugin> --werkmap <map> --rapport <json>`.

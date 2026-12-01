@@ -60,5 +60,12 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
             // Niet in het hoofdmenu: upstream DashboardControllerTests verwacht daar geen pluginpagina's (Gate golf 2, besluit 3).
             EmbeddedResourcePath = typeof(Plugin).Namespace + ".Configuration.overnamePage.html",
         };
+        yield return new PluginPageInfo
+        {
+            Name = "JellyLeonMetadata",
+            DisplayName = "Metadata-suggesties",
+            // Ook niet in het hoofdmenu (zelfde reden als de overnamepagina); bereikbaar via de pagina Jelly Leon.
+            EmbeddedResourcePath = typeof(Plugin).Namespace + ".Configuration.metadataPage.html",
+        };
     }
 }

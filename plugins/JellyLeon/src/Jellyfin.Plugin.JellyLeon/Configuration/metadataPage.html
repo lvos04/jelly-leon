@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <title>Metadata-suggesties</title>
+</head>
+<body>
+<div id="JellyLeonMetadataPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-button">
+    <div data-role="content">
+        <div class="content-primary">
+            <h2 class="sectionTitle">Metadata-suggesties</h2>
+            <p class="fieldDescription">
+                Wijkt wat de server nu van een item weet af van wat eerder bekend was of van uw eigen wijziging, dan staat er hier een
+                suggestie. Per suggestie ziet u de bron en de zekerheid. Aannemen neemt de nieuwe waarde over. Afwijzen houdt de huidige
+                waarde. Een eigen wijziging is gemarkeerd als <strong>eigen</strong> en blijft bestaan tot u zelf Aannemen kiest. Alles blijft
+                in Jelly Leon: de bibliotheek, de kijkgeschiedenis en de voortgang van MediaGuard worden niet aangepast.
+            </p>
+            <div id="jlmStatus" role="status" aria-live="polite" data-toestand="laden" style="padding:1em;margin:1em 0;border-radius:.3em;background:rgba(128,128,128,.15)">Suggesties worden opgehaald…</div>
+            <p id="jlmMelding" role="alert" style="min-height:1.5em"></p>
+            <button is="emby-button" type="button" class="raised" id="jlmVerversen"><span>Verversen</span></button>
+            <div id="jlmLijst"></div>
+        </div>
+    </div>
+    <script type="text/javascript">
+        (function () {
+            var pagina = document.querySelector('#JellyLeonMetadataPage');
+            var lopend = 0;
+            var PREFIX = 'provider:';
+
+            function uuid() {
+                var b = new Uint8Array(16);
+                window.crypto.getRandomValues(b);
+                b[6] = (b[6] & 0x0f) | 0x40;
+                b[8] = (b[8] & 0x3f) | 0x80;
+                var h = Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+                return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+            }
+
+            // Fail-closed (R-HARDE-EIS-18, ADR-0032): alleen eigen paden van Jelly Leon, elk ander pad wordt geweigerd vóór er
+            // een verzoek vertrekt. Elke wijziging krijgt een nieuwe Idempotency-Key. Een fout draagt de HTTP-status mee.
+            var EIGEN_PAD = /^(?:media|connector)\/v1\/[a-z0-9-]+(?:\/[a-z0-9-]+)*$/;
+            var METHODEN = ['GET', 'POST'];
+
+            function mislukt(status, tekst) {
+                var f = new Error(tekst || 'Het is niet gelukt.');
+                f.status = status;
+                return f;
+            }
+
+            function vraag(methode, pad, body) {
+                if (typeof pad !== 'string' || !EIGEN_PAD.test(pad) || METHODEN.indexOf(methode) < 0) { throw new Error('Geweigerd: geen eigen pad van Jelly Leon.'); }
+                var headers = { 'Accept': 'application/json' };
+                if (methode !== 'GET') { headers['Idempotency-Key'] = uuid(); }
+                if (body) { headers['Content-Type'] = 'application/json'; }
+                return ApiClient.fetch({ type: methode, url: ApiClient.getUrl(pad), headers: headers, data: body ? JSON.stringify(body) : undefined, dataType: 'none' })
+                    .then(function (antwoord) {
+                        return antwoord.text().then(function (tekst) { return tekst ? JSON.parse(tekst) : null; });
+                    }, function (fout) {
+                        var status = fout && typeof fout.status === 'number' ? fout.status : 0;
+                        if (fout && typeof fout.json === 'function') {
+                            return fout.json().then(function (j) {
+                                var regels = ((j.details || {}).fouten || []).map(function (f) { return f.melding; });
+                                throw mislukt(status, [j.message || 'Het is niet gelukt.'].concat(regels).join(' '));
+                            }, function () { throw mislukt(status, null); });
+                        }
+                        throw mislukt(0, 'De server is niet bereikbaar.');
+                    });
+            }
+
+            function el(soort, tekst) {
+                var e = document.createElement(soort);
+                if (tekst !== undefined && tekst !== null) { e.textContent = String(tekst); }
+                return e;
+            }
+
+            function meld(tekst) { pagina.querySelector('#jlmMelding').textContent = tekst; }
+
+            function toestand(naam, tekst) {
+                var status = pagina.querySelector('#jlmStatus');
+                status.setAttribute('data-toestand', naam);
+                status.textContent = tekst;
+                pagina.querySelector('#jlmVerversen').disabled = naam === 'laden';
+            }
+
+            function waarde(w) {
+                if (w === null || w === undefined) { return '—'; }
+                if (typeof w !== 'object') { return String(w); }
+                var delen = [];
+                if (w.season !== null && w.season !== undefined) { delen.push('seizoen ' + w.season); }
+                if (w.episode !== null && w.episode !== undefined) { delen.push('aflevering ' + w.episode); }
+                if (w.absolute !== null && w.absolute !== undefined) { delen.push('absoluut nummer ' + w.absolute); }
+                return delen.length ? delen.join(', ') : '—';
+            }
+
+            function procent(z) { return typeof z === 'number' ? Math.round(z * 100) + '%' : 'niet gemeld'; }
+
+            function veldnaam(veld) { return veld === 'episode' ? 'Afleveringskoppeling' : 'Extern ID ' + String(veld).slice(PREFIX.length); }
+
+            // Het beeld van het item geeft bron en zekerheid van het veld; zonder dat beeld blijft "niet gemeld" staan.
+            function regelVan(item, veld) {
+                if (!item) { return null; }
+                if (veld === 'episode') { return item.episode || null; }
+                var naam = String(veld).slice(PREFIX.length);
+                return (item.external_ids || []).filter(function (i) { return i.provider === naam; })[0] || null;
+            }
+
+            function heeftEigen(item, veld) {
+                return !!item && (item.corrections || []).some(function (c) { return c.field === veld; });
+            }
+
+            function tabel(rijen) {
+                var t = el('table');
+                t.className = 'detailTable';
+                t.style.width = '100%';
+                var kop = el('tr');
+                ['', 'Waarde', 'Bron', 'Zekerheid'].forEach(function (k) { kop.appendChild(el('th', k)); });
+                t.appendChild(kop);
+                rijen.forEach(function (rij) {
+                    var tr = el('tr');
+                    rij.forEach(function (c) { tr.appendChild(el('td', c)); });
+                    t.appendChild(tr);
+                });
+                return t;
+            }
+
+            function afhandelen(kaart, knoppen, melding, aanroep) {
+                knoppen.forEach(function (k) { k.disabled = true; });
+                meld('');
+                aanroep().then(function () {
+                    meld(melding);
+                    laad();
+                }, function (f) {
+                    if (f.status === 403 || f.status === 404) { toonFout(f); return; }
+                    meld(f.message);
+                    knoppen.forEach(function (k) { k.disabled = false; });
+                });
+            }
+
+            function kaart(c, item) {
+                var eigen = heeftEigen(item, c.field);
+                var regel = regelVan(item, c.field);
+                var doos = el('div');
+                doos.className = 'jlmKaart';
+                doos.setAttribute('data-conflict', c.id);
+                doos.style.cssText = 'border:1px solid rgba(128,128,128,.4);border-radius:.3em;padding:1em;margin:1em 0';
+                doos.appendChild(el('h3', veldnaam(c.field)));
+                doos.appendChild(el('p', (item ? (item.kind === 'episode' ? 'Aflevering' : 'Item') : 'Item') + ' ' + String(c.item_id).slice(0, 8) + ' · gesignaleerd ' + c.created_at));
+                doos.appendChild(tabel([
+                    ['Huidig', waarde(c.current), eigen ? 'eigen (beheerder)' : 'server (eerdere waarneming)', eigen && regel ? procent(regel.confidence) : 'niet gemeld'],
+                    ['Suggestie', waarde(c.observed), 'server (nieuwe waarneming)', !eigen && regel && regel.source === 'server' ? procent(regel.confidence) : 'niet gemeld']
+                ]));
+                var aan = el('button', 'Aannemen');
+                aan.type = 'button';
+                aan.className = 'raised button-submit';
+                var af = el('button', 'Afwijzen');
+                af.type = 'button';
+                af.className = 'raised';
+                var uitleg = el('p', eigen
+                    ? 'Aannemen vervangt uw eigen wijziging in Jelly Leon door de suggestie. Afwijzen houdt uw eigen wijziging.'
+                    : 'Afwijzen legt de huidige waarde vast als uw eigen wijziging, zodat een volgende verversing hem niet meer verandert.');
+                uitleg.className = 'fieldDescription';
+                var zeker = false;
+                aan.addEventListener('click', function () {
+                    if (eigen && !zeker) {
+                        zeker = true;
+                        aan.textContent = 'Bevestig: eigen wijziging vervalt';
+                        return;
+                    }
+                    afhandelen(doos, [aan, af], 'De suggestie is aangenomen.', function () {
+                        return vraag('POST', 'media/v1/metadata/conflicts/' + c.id + '/resolve', { decision: 'accept_observed' });
+                    });
+                });
+                af.addEventListener('click', function () {
+                    afhandelen(doos, [aan, af], 'De suggestie is afgewezen.', function () {
+                        return eigen
+                            ? vraag('POST', 'media/v1/metadata/conflicts/' + c.id + '/resolve', { decision: 'keep_correction' })
+                            : vraag('POST', 'media/v1/metadata/items/' + c.item_id + '/corrections', { field: c.field, value: c.current, reason: 'Suggestie afgewezen op de pluginpagina.' });
+                    });
+                });
+                doos.appendChild(aan);
+                doos.appendChild(af);
+                doos.appendChild(uitleg);
+                return doos;
+            }
+
+            function toonFout(f) {
+                var lijst = pagina.querySelector('#jlmLijst');
+                lijst.textContent = '';
+                if (f.status === 401 || f.status === 403) {
+                    toestand('geen-rechten', 'U hebt beheerdersrechten nodig voor deze pagina. Meld u aan als beheerder.');
+                } else if (f.status === 404) {
+                    toestand('module-uit', 'De module Metadata staat uit. Zet hem aan op de pagina Jelly Leon om suggesties te zien.');
+                } else {
+                    toestand('fout', 'De suggesties konden niet worden opgehaald. ' + f.message);
+                }
+            }
+
+            function laad() {
+                var nummer = ++lopend;
+                toestand('laden', 'Suggesties worden opgehaald…');
+                pagina.querySelector('#jlmLijst').textContent = '';
+                // Eerst de modulestand: een uitgeschakelde module krijgt geen verzoek naar zijn eigen routes (die geven 404).
+                vraag('GET', 'media/v1/modules').then(function (m) {
+                    var eigen = (m.items || []).filter(function (x) { return x.slug === 'metadata'; })[0];
+                    if (!eigen || !eigen.enabled) { throw mislukt(404, null); }
+                    return vraag('GET', 'media/v1/metadata/conflicts');
+                }).then(function (a) {
+                    if (nummer !== lopend) { return null; }
+                    if (!a.items.length) {
+                        toestand('leeg', 'Er zijn geen open suggesties.');
+                        return null;
+                    }
+                    return Promise.all(a.items.map(function (c) {
+                        return vraag('GET', 'media/v1/metadata/items/' + c.item_id).then(function (item) { return [c, item]; }, function () { return [c, null]; });
+                    })).then(function (paren) {
+                        if (nummer !== lopend) { return; }
+                        var lijst = pagina.querySelector('#jlmLijst');
+                        paren.forEach(function (p) { lijst.appendChild(kaart(p[0], p[1])); });
+                        toestand('klaar', paren.length + ' open ' + (paren.length === 1 ? 'suggestie' : 'suggesties') +
+                            (a.next_cursor ? '. Er zijn er meer: handel deze af om de volgende te zien.' : '.'));
+                    });
+                }).catch(function (f) { if (nummer === lopend) { toonFout(f); } });
+            }
+
+            pagina.querySelector('#jlmVerversen').addEventListener('click', function () { meld(''); laad(); });
+            pagina.addEventListener('pageshow', function () { meld(''); laad(); });
+        })();
+    </script>
+</div>
+</body>
+</html>

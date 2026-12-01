@@ -612,7 +612,7 @@ jobs:
         run: dotnet --version
 
       - name: Proefcontainer met uitvoerbare serveropslag starten
-        run: bash .forgejo/proeven/proefomgeving.sh start chromium dataset
+        run: bash .forgejo/proeven/proefomgeving.sh start browser dataset
 
       - name: Server publiceren (self-contained, linux-x64)
         run: >
@@ -689,6 +689,14 @@ jobs:
         run: >
           python3 tools/jelly-leon/e2e/plugin_proef.py --image "$JL_RUNTIME_IMAGE" --plugin-map "$JL_PROEFMAP/plugin"
           --werkmap "$JL_PROEFMAP" --rapport "$RUNNER_TEMP/pluginproef-stock.json"
+
+      # S-G3-29 (B03-006, schermdeel): de pluginpagina Metadata-suggesties in Chromium, Firefox en WebKit tegen stock 12.x met
+      # de plugin, synthetische afleveringen en testaccounts (module uit, leeg, geen rechten, gevuld, aannemen en afwijzen).
+      - name: Pluginpagina Metadata-suggesties in Chromium, Firefox en WebKit
+        shell: bash .forgejo/proeven/proefomgeving.sh voer {0}
+        run: >
+          python3 tools/jelly-leon/e2e/metadatapagina_proef.py --image "$JL_RUNTIME_IMAGE" --plugin-map "$JL_PROEFMAP/plugin"
+          --werkmap "$JL_PROEFMAP" --rapport "$RUNNER_TEMP/metadatapagina.json"
 
       - name: Spike IStartupFilter op JL_RUNTIME_IMAGE (ADR-0033)
         shell: bash .forgejo/proeven/proefomgeving.sh voer {0}

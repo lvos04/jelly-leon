@@ -53,6 +53,8 @@ public class BrowserTussenpersoonTests
         var namen = assembly.GetManifestResourceNames();
         Assert.NotEmpty(namen);
         Assert.Contains("Jellyfin.Plugin.JellyLeon.Configuration.configPage.html", namen);
+        Assert.Contains("Jellyfin.Plugin.JellyLeon.Configuration.metadataPage.html", namen);
+        Assert.Contains(((Plugin)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(Plugin))).GetPages(), p => p.Name == "JellyLeonMetadata" && namen.Contains(p.EmbeddedResourcePath));
 
         foreach (var naam in namen)
         {
