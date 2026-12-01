@@ -165,6 +165,7 @@ internal static class PlannerRegels
         "quality.inventory" => Kostenklasse.Geen,
         "quality.dialogue_contrast" => Kostenklasse.CpuLicht, // leest alleen de gedeelde spraakkaart uit de featurecache, geen mediabestand
         "rec.rebuild" => Kostenklasse.CpuLicht,
+        "metadata.scan" => Kostenklasse.CpuLicht,
         "segments.align" or "segments.classify" => Kostenklasse.CpuLicht,
         _ => Kostenklasse.Zwaar,
     };

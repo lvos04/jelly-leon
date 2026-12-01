@@ -6330,6 +6330,455 @@
         }
       }
     },
+    "/media/v1/metadata/items/{itemId}": {
+      "get": {
+        "operationId": "JlMetadataItem",
+        "summary": "Metadata: externe ID's en afleveringskoppeling met versie, zekerheid en bron (B03-006)",
+        "tags": [
+          "metadata"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Metadata: externe ID's en afleveringskoppeling met versie, zekerheid en bron (B03-006)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetadataItem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/metadata/items/{itemId}/corrections": {
+      "post": {
+        "operationId": "JlMetadataCorrections",
+        "summary": "Metadata: correctie van de beheerder zetten of wissen; alleen in metadata.db, overleeft een verversing",
+        "tags": [
+          "metadata"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MetadataCorrectieVerzoek"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Metadata: correctie van de beheerder zetten of wissen; alleen in metadata.db, overleeft een verversing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetadataItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Een verzoek met dezelfde Idempotency-Key wordt nog verwerkt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/metadata/conflicts": {
+      "get": {
+        "operationId": "JlMetadataConflicts",
+        "summary": "Metadata: conflicten tussen waarneming en correctie of vorige waarde",
+        "tags": [
+          "metadata"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "resolved"
+              ]
+            },
+            "description": "open (standaard) of resolved"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "De next_cursor van de vorige pagina"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "1 tot 200"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Metadata: conflicten tussen waarneming en correctie of vorige waarde",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetadataConflicten"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/metadata/conflicts/{conflictId}/resolve": {
+      "post": {
+        "operationId": "JlMetadataConflictsResolve",
+        "summary": "Metadata: conflict afhandelen (correctie houden of waarneming aannemen)",
+        "tags": [
+          "metadata"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MetadataConflictBesluit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Metadata: conflict afhandelen (correctie houden of waarneming aannemen)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetadataConflict"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Een verzoek met dezelfde Idempotency-Key wordt nog verwerkt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/media/v1/subtitles/items/{itemId}": {
       "get": {
         "operationId": "JlSubtitlesItem",
@@ -14947,6 +15396,322 @@
           "next_cursor": {
             "type": "string",
             "nullable": true
+          }
+        }
+      },
+      "MetadataKoppeling": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "season",
+          "episode",
+          "absolute"
+        ],
+        "properties": {
+          "season": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 99999
+          },
+          "episode": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 99999
+          },
+          "absolute": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 99999
+          }
+        }
+      },
+      "MetadataItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item_id",
+          "kind",
+          "external_ids",
+          "episode",
+          "corrections",
+          "conflicts"
+        ],
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "movie",
+              "series",
+              "episode"
+            ]
+          },
+          "external_ids": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "provider",
+                "value",
+                "observed",
+                "version",
+                "confidence",
+                "source",
+                "observed_at"
+              ],
+              "properties": {
+                "provider": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string",
+                  "description": "Geldende waarde: de correctie, anders de laatste waarneming"
+                },
+                "observed": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Laatste waarneming van de server"
+                },
+                "version": {
+                  "type": "integer",
+                  "description": "Versie van de waarneming; 0 = alleen een correctie"
+                },
+                "confidence": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "server",
+                    "beheerder"
+                  ]
+                },
+                "observed_at": {
+                  "type": "string",
+                  "nullable": true
+                }
+              }
+            }
+          },
+          "episode": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": false,
+            "required": [
+              "season",
+              "episode",
+              "absolute",
+              "observed",
+              "order",
+              "version",
+              "confidence",
+              "source",
+              "observed_at"
+            ],
+            "properties": {
+              "season": {
+                "type": "integer",
+                "nullable": true
+              },
+              "episode": {
+                "type": "integer",
+                "nullable": true
+              },
+              "absolute": {
+                "type": "integer",
+                "nullable": true
+              },
+              "observed": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/MetadataKoppeling"
+                  }
+                ],
+                "nullable": true
+              },
+              "order": {
+                "type": "string",
+                "nullable": true,
+                "description": "Afleveringsvolgorde van de serie (bv. aired, dvd, absolute)"
+              },
+              "version": {
+                "type": "integer"
+              },
+              "confidence": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "server",
+                  "beheerder"
+                ]
+              },
+              "observed_at": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          },
+          "corrections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "field",
+                "value",
+                "reason",
+                "created_at"
+              ],
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "value": {},
+                "reason": {
+                  "type": "string"
+                },
+                "created_at": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "conflicts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MetadataConflict"
+            }
+          }
+        }
+      },
+      "MetadataConflict": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "item_id",
+          "field",
+          "observed",
+          "current",
+          "status",
+          "created_at",
+          "resolved_at",
+          "decision"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "item_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "field": {
+            "type": "string",
+            "description": "episode of provider:<Naam>"
+          },
+          "observed": {
+            "description": "Waarneming van de server (tekst of MetadataKoppeling)"
+          },
+          "current": {
+            "description": "Geldende waarde op het moment van het conflict (correctie of vorige waarneming)"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "resolved"
+            ]
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "resolved_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "decision": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "keep_correction",
+              "accept_observed",
+              "correctie",
+              null
+            ]
+          }
+        }
+      },
+      "MetadataConflicten": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MetadataConflict"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "MetadataCorrectieVerzoek": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "field",
+          "reason"
+        ],
+        "properties": {
+          "field": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "episode of provider:<Naam> (letters en cijfers)"
+          },
+          "value": {
+            "nullable": true,
+            "description": "Bij episode een MetadataKoppeling, bij een provider een ID van 1 tot 128 tekens; weg of null wist de correctie"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      },
+      "MetadataConflictBesluit": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "decision"
+        ],
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "keep_correction",
+              "accept_observed"
+            ]
           }
         }
       },

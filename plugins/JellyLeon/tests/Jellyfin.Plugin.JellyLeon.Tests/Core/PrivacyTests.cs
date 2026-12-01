@@ -192,6 +192,7 @@ public sealed partial class PrivacyTests : IDisposable
             ("recommendations", "instellingen"), ("recommendations", "rec_model_meta"), ("recommendations", "rec_config_backup"), ("recommendations", "rec_status"), ("recommendations", "rec_eval_run"),
             ("segments", "instellingen"), ("segments", "items"), ("segments", "scope"), ("segments", "beheer"),
             ("segments", "exports"), ("segments", "weesmoment"),
+            ("metadata", "instellingen"), ("metadata", "externe_ids"), ("metadata", "afleveringen"),
             ("subtitles", "instellingen"), ("subtitles", "items"), ("subtitles", "sporen"),
             ("devices", "gpu_mapping"), ("devices", "gpu_capacity"), ("devices", "encoding_backup")];
         var data = _h.Dienst<JlPaths>().DataRoot;

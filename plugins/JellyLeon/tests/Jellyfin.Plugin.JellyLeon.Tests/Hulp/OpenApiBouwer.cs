@@ -832,6 +832,81 @@ internal static partial class OpenApiBouwer
           "next_cursor": {"type": "string", "nullable": true}
         }
       },
+      "MetadataKoppeling": {
+        "type": "object", "additionalProperties": false,
+        "required": ["season", "episode", "absolute"],
+        "properties": {
+          "season": {"type": "integer", "nullable": true, "minimum": 0, "maximum": 99999},
+          "episode": {"type": "integer", "nullable": true, "minimum": 1, "maximum": 99999},
+          "absolute": {"type": "integer", "nullable": true, "minimum": 1, "maximum": 99999}
+        }
+      },
+      "MetadataItem": {
+        "type": "object", "additionalProperties": false,
+        "required": ["item_id", "kind", "external_ids", "episode", "corrections", "conflicts"],
+        "properties": {
+          "item_id": {"type": "string", "format": "uuid"},
+          "kind": {"type": "string", "enum": ["movie", "series", "episode"]},
+          "external_ids": {"type": "array", "items": {"type": "object", "additionalProperties": false,
+            "required": ["provider", "value", "observed", "version", "confidence", "source", "observed_at"],
+            "properties": {
+              "provider": {"type": "string"}, "value": {"type": "string", "description": "Geldende waarde: de correctie, anders de laatste waarneming"},
+              "observed": {"type": "string", "nullable": true, "description": "Laatste waarneming van de server"},
+              "version": {"type": "integer", "description": "Versie van de waarneming; 0 = alleen een correctie"},
+              "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+              "source": {"type": "string", "enum": ["server", "beheerder"]},
+              "observed_at": {"type": "string", "nullable": true}}}},
+          "episode": {"type": "object", "nullable": true, "additionalProperties": false,
+            "required": ["season", "episode", "absolute", "observed", "order", "version", "confidence", "source", "observed_at"],
+            "properties": {
+              "season": {"type": "integer", "nullable": true}, "episode": {"type": "integer", "nullable": true}, "absolute": {"type": "integer", "nullable": true},
+              "observed": {"allOf": [{"$ref": "#/components/schemas/MetadataKoppeling"}], "nullable": true},
+              "order": {"type": "string", "nullable": true, "description": "Afleveringsvolgorde van de serie (bv. aired, dvd, absolute)"},
+              "version": {"type": "integer"}, "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+              "source": {"type": "string", "enum": ["server", "beheerder"]}, "observed_at": {"type": "string", "nullable": true}}},
+          "corrections": {"type": "array", "items": {"type": "object", "additionalProperties": false,
+            "required": ["field", "value", "reason", "created_at"],
+            "properties": {"field": {"type": "string"}, "value": {}, "reason": {"type": "string"}, "created_at": {"type": "string"}}}},
+          "conflicts": {"type": "array", "items": {"$ref": "#/components/schemas/MetadataConflict"}}
+        }
+      },
+      "MetadataConflict": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "item_id", "field", "observed", "current", "status", "created_at", "resolved_at", "decision"],
+        "properties": {
+          "id": {"type": "string"}, "item_id": {"type": "string", "format": "uuid"},
+          "field": {"type": "string", "description": "episode of provider:<Naam>"},
+          "observed": {"description": "Waarneming van de server (tekst of MetadataKoppeling)"},
+          "current": {"description": "Geldende waarde op het moment van het conflict (correctie of vorige waarneming)"},
+          "status": {"type": "string", "enum": ["open", "resolved"]},
+          "created_at": {"type": "string"}, "resolved_at": {"type": "string", "nullable": true},
+          "decision": {"type": "string", "nullable": true, "enum": ["keep_correction", "accept_observed", "correctie", null]}
+        }
+      },
+      "MetadataConflicten": {
+        "type": "object", "additionalProperties": false,
+        "required": ["items", "next_cursor"],
+        "properties": {
+          "items": {"type": "array", "items": {"$ref": "#/components/schemas/MetadataConflict"}},
+          "next_cursor": {"type": "string", "nullable": true}
+        }
+      },
+      "MetadataCorrectieVerzoek": {
+        "type": "object", "additionalProperties": false,
+        "required": ["field", "reason"],
+        "properties": {
+          "field": {"type": "string", "maxLength": 64, "description": "episode of provider:<Naam> (letters en cijfers)"},
+          "value": {"nullable": true, "description": "Bij episode een MetadataKoppeling, bij een provider een ID van 1 tot 128 tekens; weg of null wist de correctie"},
+          "reason": {"type": "string", "minLength": 1, "maxLength": 500}
+        }
+      },
+      "MetadataConflictBesluit": {
+        "type": "object", "additionalProperties": false,
+        "required": ["decision"],
+        "properties": {
+          "decision": {"type": "string", "enum": ["keep_correction", "accept_observed"]}
+        }
+      },
       "SegmentView": {
         "type": "object", "additionalProperties": false,
         "required": ["item_id", "media_source_id", "duration_s", "view", "publication", "analysis_state", "segments", "protected", "etag"],
@@ -1353,7 +1428,7 @@ internal static partial class OpenApiBouwer
 
         if (route.HeeftBody || route.Id is "connector.items" or "connector.events" or "watch.groups" or "segments.item" or "segments.orphans" or "segments.export"
             or "recommendations.home" or "recommendations.similar" or "recommendations.onboarding.candidates" or "recommendations.feedback.list"
-            or "devices.list" or "playback.stats" or "devices.self.advice" or "subtitles.coverage")
+            or "devices.list" or "playback.stats" or "devices.self.advice" or "subtitles.coverage" or "metadata.conflicts")
         {
             codes.Add(422);
         }
@@ -1399,6 +1474,15 @@ internal static partial class OpenApiBouwer
         if (route.Id == "subtitles.coverage")
         {
             parameters.Add(Parameter("library_id", "query", false, "string", "Beperk tot één bibliotheek-ID."));
+            parameters.Add(Parameter("cursor", "query", false, "string", "De next_cursor van de vorige pagina"));
+            parameters.Add(Parameter("limit", "query", false, "integer", "1 tot 200"));
+        }
+
+        if (route.Id == "metadata.conflicts")
+        {
+            var status = Parameter("status", "query", false, "string", "open (standaard) of resolved");
+            status["schema"]!["enum"] = new JsonArray("open", "resolved");
+            parameters.Add(status);
             parameters.Add(Parameter("cursor", "query", false, "string", "De next_cursor van de vorige pagina"));
             parameters.Add(Parameter("limit", "query", false, "integer", "1 tot 200"));
         }

@@ -938,5 +938,15 @@
     "opmerking": "regels getest; meting met exclusief meetslot volgt in S-G3-12",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-12-01"
+  },
+  {
+    "id": "B03-006",
+    "status": "Bezig",
+    "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "S-G3-28, ADR-0044: module Metadata (eigen schakelaar, eigen metadata.db) met externe ID's en afleveringskoppeling {season, episode, absolute} per item met versie, zekerheid (0,8 eerste waarneming, 0,5 gewijzigd, 1,0 correctie) en bron; correcties van de beheerder en een conflictlijst; routes GET /media/v1/metadata/items/{itemId}, POST .../corrections, GET /media/v1/metadata/conflicts en POST /media/v1/metadata/conflicts/{conflictId}/resolve (alleen beheerder, module uit = 404, additief in de OpenAPI). Vertraagde achtergrondscan via de ene planner (jobtype metadata.scan, CpuLicht). De module schrijft niets in Jellyfin, jellyfin.db, de kijkgegevens of MediaGuard; analyzer JL0001 kent in Modules.Metadata alleen lezende leden. Tests MetadataTests (synthetische testserie zonder echte media, BG-37): S01E01 versus absolute E13 blijft correct gelinkt na twee metadataverversingen; correctie (ook provider-ID) overleeft een verversing; gezien-status en hervatpunt van een testgebruiker voor en na gelijk, 0 SaveUserData en alleen lezende bibliotheekaanroepen; 0 aanroepen naar een bereikbare MediaGuard; niet-beheerder 403 op alle vier routes; module uit 404 en geen achtergrondwerk; 409 episode_taken; 422-validatie; planner weigert = wachtrij blijft.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): echte anime-bibliotheek en metadatabronnen; zie STAPPEN_P6.md, N-P6-09.",
+    "opmerking": "Serverdeel; beheer-UI volgt apart. Geen terugschrijven naar Jellyfin (bewust, harde eis); segmenten volgen de nummers van Jellyfin, geen herberekening. EX37 blijft bij S-P6-15.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-01"
   }
 ]

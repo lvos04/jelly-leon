@@ -249,6 +249,13 @@ elke regel in deze tabel staat):
 | `InternalItemsQuery` | `new` | `Modules.Segments.SegmentBibliotheek` | F6-S1, ADR-0037. |
 | `IChapterRepository` | `GetChapters` | `Modules.Segments.SegmentBibliotheek` | F6-S1, ADR-0037. |
 | `ChapterInfo` | `StartPositionTicks`, `Name` | `Modules.Segments.SegmentBibliotheek` | F6-S1, ADR-0037. |
+| `ILibraryManager` | `ItemAdded`, `ItemUpdated` | `Modules.Metadata.MetadataBibliotheek` | de vertraagde scan krijgt een signaal na toevoegen of verversen; B03-006 (ADR-0043): module Metadata leest externe ID's en de afleveringsnummering, alleen lezen; de enige schrijfactie is `metadata.db`. |
+| `ILibraryManager` | `GetItemById`, `GetItemList` | `Modules.Metadata.MetadataBibliotheek` | B03-006 (ADR-0043): module Metadata leest externe ID's en de afleveringsnummering, alleen lezen; de enige schrijfactie is `metadata.db`. |
+| `ItemChangeEventArgs` | `Item` | `Modules.Metadata.MetadataBibliotheek` | alleen de item-ID van het signaal; B03-006 (ADR-0043): module Metadata leest externe ID's en de afleveringsnummering, alleen lezen; de enige schrijfactie is `metadata.db`. |
+| `BaseItem` | `Id`, `ProviderIds`, `ParentIndexNumber`, `IndexNumber` | `Modules.Metadata.MetadataBibliotheek` | B03-006 (ADR-0043): module Metadata leest externe ID's en de afleveringsnummering, alleen lezen; de enige schrijfactie is `metadata.db`. |
+| `Episode` | `SeriesId` | `Modules.Metadata.MetadataBibliotheek` | B03-006 (ADR-0043): module Metadata leest externe ID's en de afleveringsnummering, alleen lezen; de enige schrijfactie is `metadata.db`. |
+| `Series` | `DisplayOrder` | `Modules.Metadata.MetadataBibliotheek` | airdate, dvd of absolute bepaalt hoe het nummer gelezen wordt; B03-006 (ADR-0043): module Metadata leest externe ID's en de afleveringsnummering, alleen lezen; de enige schrijfactie is `metadata.db`. |
+| `InternalItemsQuery` | `new` | `Modules.Metadata.MetadataBibliotheek` | B03-006 (ADR-0043): module Metadata leest externe ID's en de afleveringsnummering, alleen lezen; de enige schrijfactie is `metadata.db`. |
 | `IUserManager` | `GetUserById` | `Modules.Subtitles.OndertitelInventaris` | Vereist het bestaande account voor de itemrechten (onzichtbaar = 404). |
 | `ILibraryManager` | `GetItemById`, `GetCollectionFolders`, `GetVirtualFolders`, `GetItemList` | `Modules.Subtitles.OndertitelInventaris` | B03-040 (F3.4.2): inventaris van de ondertitelsporen, alleen lezen; de enige schrijfactie is `subtitles.db`. |
 | `IMediaSourceManager` | `GetMediaStreams` | `Modules.Subtitles.OndertitelInventaris` | B03-040 (F3.4.2): inventaris van de ondertitelsporen, alleen lezen; de enige schrijfactie is `subtitles.db`. Opent geen mediabestand. |
