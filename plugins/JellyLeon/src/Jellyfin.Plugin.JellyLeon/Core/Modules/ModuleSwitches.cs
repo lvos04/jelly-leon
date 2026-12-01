@@ -19,6 +19,9 @@ internal interface IModuleSwitches
 
     int GroepBewaarUren { get; }
 
+    /// <summary>Gets a value indicating whether de webplugin gemeten syncwaarden mag zaaien (WatchTogether.SyncSeed.Enabled).</summary>
+    bool SyncSeedAan => true;
+
     void VerwijderGast(Guid gebruiker);
 
     void VerwijderSegmentEditor(Guid gebruiker);
@@ -80,6 +83,9 @@ internal sealed class PluginModuleSwitches : IModuleSwitches
     }
 
     public PlannerOptions? Planner => Config?.Planner;
+
+    // Zonder leesbare configuratie zaait niemand: de webplugin draait gezaaide waarden dan terug.
+    public bool SyncSeedAan => Config is { } config && (config.WatchTogether?.SyncSeed?.Enabled ?? true);
 
     public int GroepBewaarUren => Math.Clamp(Config?.WatchTogether?.GroupRetentionHours ?? 6, 1, 24 * 365);
 

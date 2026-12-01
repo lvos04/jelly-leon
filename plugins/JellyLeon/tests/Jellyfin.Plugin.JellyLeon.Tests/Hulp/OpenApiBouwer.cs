@@ -101,7 +101,7 @@ internal static partial class OpenApiBouwer
           "decorator_active": {"type": "boolean"},
           "health": {"type": "string", "enum": ["healthy", "degraded", "down"]},
           "observed_at": {"type": "string", "format": "date-time"},
-          "features": {"type": "object", "additionalProperties": false, "required": ["privacy", "invites", "laggard_policy", "follow_mode", "telemetry", "chat", "reactions", "external"], "properties": {"privacy": {"type": "boolean"}, "invites": {"type": "boolean"}, "laggard_policy": {"type": "string", "enum": ["uit"]}, "follow_mode": {"type": "boolean"}, "telemetry": {"type": "boolean"}, "chat": {"type": "boolean"}, "reactions": {"type": "boolean"}, "external": {"type": "string", "enum": ["uit"]}}}
+          "features": {"type": "object", "additionalProperties": false, "required": ["privacy", "invites", "laggard_policy", "follow_mode", "telemetry", "sync_seed", "chat", "reactions", "external"], "properties": {"privacy": {"type": "boolean"}, "invites": {"type": "boolean"}, "laggard_policy": {"type": "string", "enum": ["uit"]}, "follow_mode": {"type": "boolean"}, "telemetry": {"type": "boolean"}, "sync_seed": {"type": "boolean"}, "chat": {"type": "boolean"}, "reactions": {"type": "boolean"}, "external": {"type": "string", "enum": ["uit"]}}}
         }
       },
       "WatchGroepen": {
@@ -128,11 +128,27 @@ internal static partial class OpenApiBouwer
           "confirm": {"type": "string", "enum": ["WISSEN"]}
         }
       },
+      "WatchTelemetrie": {
+        "type": "object", "additionalProperties": false,
+        "required": ["group_id", "window_id", "window_started_at", "window_s", "samples", "drift_ms", "corrections", "buffer_events", "player", "settings_seed"],
+        "properties": {
+          "group_id": {"type": "string", "format": "uuid"},
+          "window_id": {"type": "string", "format": "uuid", "description": "Gelijk aan de Idempotency-Key"},
+          "window_started_at": {"type": "string", "format": "date-time", "description": "Hooguit een dag van de servertijd"},
+          "window_s": {"type": "integer", "minimum": 1, "maximum": 60},
+          "samples": {"type": "integer", "minimum": 0, "maximum": 1000},
+          "drift_ms": {"type": "object", "additionalProperties": false, "required": ["p50", "p95", "max"], "description": "p50 <= p95 <= max", "properties": {"p50": {"type": "integer", "minimum": 0, "maximum": 600000}, "p95": {"type": "integer", "minimum": 0, "maximum": 600000}, "max": {"type": "integer", "minimum": 0, "maximum": 600000}}},
+          "corrections": {"type": "object", "additionalProperties": false, "required": ["speed", "skip"], "properties": {"speed": {"type": "integer", "minimum": 0, "maximum": 1000}, "skip": {"type": "integer", "minimum": 0, "maximum": 1000}}},
+          "buffer_events": {"type": "integer", "minimum": 0, "maximum": 1000},
+          "player": {"type": "string", "enum": ["htmlvideoplayer", "htmlaudioplayer", "mpv", "onbekend"]},
+          "settings_seed": {"type": "string", "enum": ["wt-1", "user", "none"]}
+        }
+      },
       "WatchGewist": {
         "type": "object", "additionalProperties": false,
         "required": ["deleted", "secret_removed"],
         "properties": {
-          "deleted": {"type": "object", "additionalProperties": false, "required": ["wt_group_meta"], "properties": {"wt_group_meta": {"type": "integer", "minimum": 0}}},
+          "deleted": {"type": "object", "additionalProperties": false, "required": ["wt_group_meta", "wt_metric_agg", "wt_metric_dag"], "properties": {"wt_group_meta": {"type": "integer", "minimum": 0}, "wt_metric_agg": {"type": "integer", "minimum": 0}, "wt_metric_dag": {"type": "integer", "minimum": 0}}},
           "secret_removed": {"type": "boolean"}
         }
       },
@@ -1238,7 +1254,7 @@ internal static partial class OpenApiBouwer
         }
         else
         {
-            codes.Add(route.Id switch { "watch.purge" => 202, "recommendations.feedback.post" => 201, "recommendations.feedback.delete" => 204, "recommendations.rebuild" or "recommendations.evaluate" or "recommendations.export.create" or "playback.outcomes" or "devices.self.probe" => 202, _ => 200 });
+            codes.Add(route.Id switch { "watch.purge" => 202, "recommendations.feedback.post" => 201, "recommendations.feedback.delete" or "watch.telemetry" => 204, "recommendations.rebuild" or "recommendations.evaluate" or "recommendations.export.create" or "playback.outcomes" or "devices.self.probe" => 202, _ => 200 });
         }
 
         if (route.Id == "transcode.plan")
@@ -1279,7 +1295,7 @@ internal static partial class OpenApiBouwer
             codes.Add(412);
         }
 
-        if (route.Id is "recommendations.feedback.post" or "recommendations.evaluate" or "playback.outcomes" or "devices.self.probe")
+        if (route.Id is "recommendations.feedback.post" or "recommendations.evaluate" or "playback.outcomes" or "devices.self.probe" or "watch.telemetry")
         {
             codes.Add(429);
         }

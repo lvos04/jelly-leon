@@ -58,6 +58,16 @@ public class WatchTogetherOptions : ModuleSwitch
 
     /// <summary>Gets or sets de bewaartermijn van beëindigde groepen in uren.</summary>
     public int GroupRetentionHours { get; set; } = 6;
+
+    /// <summary>Gets or sets het zaaien van gemeten syncwaarden door de webplugin.</summary>
+    public SyncSeedOptions SyncSeed { get; set; } = new();
+}
+
+/// <summary>Of de webplugin per apparaat gemeten syncwaarden mag zaaien. Uit betekent: gezaaide, ongewijzigde waarden terugdraaien.</summary>
+public sealed class SyncSeedOptions
+{
+    /// <summary>Gets or sets a value indicating whether zaaien is toegestaan.</summary>
+    public bool Enabled { get; set; } = true;
 }
 
 /// <summary>Instellingen van de MediaGuard-viewerclient (plan §10.5). Nooit een sleutel: die beheert de Hub (BG-04).</summary>

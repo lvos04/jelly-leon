@@ -310,6 +310,214 @@ public sealed class WatchTogetherTests : IDisposable
         Assert.Equal((false, "down"), h.Dienst<WatchBewaking>().Meet());
     }
 
+    private string Venster() => Guid.NewGuid().ToString();
+
+    private static string TelemetrieBody(Guid groep, string venster, string start = "2026-11-11T09:59:50Z", string extra = "", int p95 = 40) =>
+        $$"""{"group_id":"{{groep}}","window_id":"{{venster}}","window_started_at":"{{start}}","window_s":10,"samples":10,"drift_ms":{"p50":12,"p95":{{p95}},"max":55},"corrections":{"speed":1,"skip":0},"buffer_events":2,"player":"htmlvideoplayer","settings_seed":"wt-1"{{extra}}}""";
+
+    private Task<Antwoord> Telemetrie(Guid groep, string? venster = null, string? body = null, string? sleutel = null)
+    {
+        venster ??= Venster();
+        return _h.Roep("watch.telemetry", body ?? TelemetrieBody(groep, venster), ["Idempotency-Key: " + (sleutel ?? venster)]);
+    }
+
+    private long Metingen(string tabel = "wt_metric_agg") => File.Exists(_h.Dienst<JlPaths>().ModuleDb(Module.Slug))
+        ? new JlDatabase(_h.Dienst<JlPaths>(), _h.Dienst<JlPaths>().ModuleDb(Module.Slug), []).Met(v => JlDatabase.Getal(v, "SELECT count(*) FROM " + tabel))
+        : 0;
+
+    [Fact]
+    public async Task HerhaaldeWindowIdGeeft204ZonderTweedeRij()
+    {
+        var groep = Nieuw();
+        MeldAan(_lid);
+        var venster = Venster();
+        var eerste = await Telemetrie(groep.GroupId, venster);
+        Assert.Equal(204, eerste.Status);
+        Assert.Equal(1, Metingen());
+        // Een herhaling binnen 10 s is geen nieuwe melding maar hetzelfde antwoord, ook zonder tweede telling.
+        var opnieuw = await Telemetrie(groep.GroupId, venster);
+        Assert.Equal(204, opnieuw.Status);
+        Assert.Equal("true", opnieuw.Kop["Idempotent-Replay"]);
+        Assert.Equal(1, Metingen());
+        // Dezelfde sleutel met een ander lichaam is geen herhaling.
+        Assert.Equal(422, (await Telemetrie(groep.GroupId, venster, TelemetrieBody(groep.GroupId, venster, p95: 41))).Status);
+        Assert.Equal(1, Metingen());
+    }
+
+    [Fact]
+    public async Task TweedeMeldingBinnenTienSecondenGeeftRateLimitedOpDeEigenIdentiteit()
+    {
+        var groep = Nieuw();
+        MeldAan(_lid);
+        Assert.Equal(204, (await Telemetrie(groep.GroupId)).Status);
+        _h.Klok.Nu = _h.Klok.Nu.AddSeconds(9);
+        var venster = Venster();
+        var geweigerd = await _h.Roep("watch.telemetry", TelemetrieBody(groep.GroupId, venster), ["Idempotency-Key: " + venster, "X-Forwarded-For: 203.0.113.9", "X-Device-Id: ander"]);
+        Assert.Equal(429, geweigerd.Status);
+        Assert.Equal("rate_limited", geweigerd.Code);
+        Assert.Equal("1", geweigerd.Kop["Retry-After"]);
+        Assert.Equal(1, Metingen());
+        // Een tweede apparaat van dezelfde gebruiker is een eigen sessie; een header verandert de teller niet.
+        _h.Sessies.Wie = new SessieIdentiteit(_lid.UserId, false, false, true, ApparaatId: "tweede-apparaat");
+        Assert.Equal(204, (await Telemetrie(groep.GroupId)).Status);
+        MeldAan(_lid);
+        _h.Klok.Nu = _h.Klok.Nu.AddSeconds(1);
+        Assert.Equal(204, (await Telemetrie(groep.GroupId)).Status);
+        Assert.Equal(3, Metingen());
+    }
+
+    [Fact]
+    public async Task NietLidEnOnbekendeGroepGevenDezelfde404ZonderRij()
+    {
+        var groep = Nieuw();
+        MeldAan(_kijker);
+        var bekend = await Telemetrie(groep.GroupId);
+        var onbekend = await Telemetrie(Guid.NewGuid());
+        Assert.Equal(404, bekend.Status);
+        foreach (var veld in new[] { "code", "message", "details" })
+        {
+            Assert.Equal(onbekend.Json![veld]!.ToJsonString(), bekend.Json![veld]!.ToJsonString());
+        }
+
+        MeldAan(_kijker, beheer: true);
+        Assert.Equal(404, (await Telemetrie(groep.GroupId)).Status);
+        Assert.Equal(0, Metingen());
+        _h.Schakelaars.Zet("watch", false);
+        MeldAan(_lid);
+        Assert.Equal(404, (await Telemetrie(groep.GroupId)).Status);
+    }
+
+    [Fact]
+    public async Task TeGrootLichaamWordtGeweigerdVoorVerwerking()
+    {
+        var groep = Nieuw();
+        MeldAan(_lid);
+        var groot = new byte[1024 * 1024 + 1];
+        Array.Fill(groot, (byte)' ');
+        foreach (var chunked in new[] { false, true })
+        {
+            var antwoord = await _h.Roep("watch.telemetry", ruw: groot, chunked: chunked, kop: ["Idempotency-Key: " + Guid.NewGuid()]);
+            Assert.Equal(413, antwoord.Status);
+        }
+
+        Assert.Equal(0, Metingen());
+    }
+
+    [Theory]
+    [InlineData("""{"group_id":"x"}""")]
+    [InlineData("""{"zomaar":1}""")]
+    public async Task OnvolledigeOfOnbekendeVeldenGeven422(string body)
+    {
+        MeldAan(_lid);
+        Assert.Equal(422, (await _h.Roep("watch.telemetry", body, ["Idempotency-Key: " + Guid.NewGuid()])).Status);
+        Assert.Equal(0, Metingen());
+    }
+
+    [Fact]
+    public async Task OngeldigeWaardenGeven422EnNiets()
+    {
+        var groep = Nieuw();
+        MeldAan(_lid);
+        // Extra veld (zoals een titel), verkeerde volgorde, tijd ver buiten nu en een sleutel die niet de window_id is.
+        var gevallen = new (Func<string, string> Body, bool EigenSleutel)[]
+        {
+            (w => TelemetrieBody(groep.GroupId, w, extra: ",\"title\":\"Geheime film\""), false),
+            (w => TelemetrieBody(groep.GroupId, w, p95: 5), false),
+            (w => TelemetrieBody(groep.GroupId, w, start: "2026-10-01T00:00:00Z"), false),
+            (w => TelemetrieBody(groep.GroupId, w), true),
+        };
+        foreach (var (body, eigenSleutel) in gevallen)
+        {
+            var w = Venster();
+            Assert.Equal(422, (await Telemetrie(groep.GroupId, w, body(w), eigenSleutel ? Venster() : null)).Status);
+        }
+
+        Assert.Equal(0, Metingen());
+    }
+
+    [Fact]
+    public async Task OpgeslagenMetingBevatAlleenAantallenTijdenEnVasteWoorden()
+    {
+        var groep = Nieuw();
+        MeldAan(_lid);
+        Assert.Equal(204, (await Telemetrie(groep.GroupId)).Status);
+        var db = new JlDatabase(_h.Dienst<JlPaths>(), _h.Dienst<JlPaths>().ModuleDb(Module.Slug), []);
+        var rij = db.Met(v => JlDatabase.Rijen(v, "SELECT * FROM wt_metric_agg").Single());
+        Assert.Equal(15, rij.Length);
+        var bytes = await File.ReadAllBytesAsync(_h.Dienst<JlPaths>().ModuleDb(Module.Slug), TestContext.Current.CancellationToken);
+        foreach (var naam in new[] { _lid.UserName, _lid.UserId.ToString("N"), _lid.UserId.ToString("D"), "Proefgroep" })
+        {
+            Assert.True(bytes.AsSpan().IndexOf(System.Text.Encoding.UTF8.GetBytes(naam)) < 0, naam);
+        }
+
+        Assert.Equal(2, Module.TelGebruiker(_lid.UserId));
+    }
+
+    [Fact]
+    public async Task MetingenVerdwijnenBijVerwijderenVanDeGebruikerEnBijPurge()
+    {
+        var groep = Nieuw();
+        MeldAan(_lid);
+        Assert.Equal(204, (await Telemetrie(groep.GroupId)).Status);
+        Assert.Equal(2, Module.TelGebruiker(_lid.UserId));
+        await _h.Dienst<IEventConsumer<UserDeletedEventArgs>>().OnEvent(new UserDeletedEventArgs(new User("Lid", "proef", "proef") { Id = _lid.UserId }));
+        Assert.Equal(0, Module.TelGebruiker(_lid.UserId));
+        Assert.Equal(0, Metingen());
+        MeldAan(_lid);
+        _h.Klok.Nu = _h.Klok.Nu.AddSeconds(10);
+        Assert.Equal(204, (await Telemetrie(groep.GroupId)).Status);
+        MeldAan(_kijker, beheer: true);
+        var wis = await _h.Roep("watch.purge", """{"confirm":"WISSEN"}""", ["Idempotency-Key: " + Guid.NewGuid()]);
+        Assert.Equal(1, (int)wis.Json!["deleted"]!["wt_metric_agg"]!);
+        Assert.Equal(0, Metingen());
+    }
+
+    [Fact]
+    public async Task RuweVensterenBlijven30DagenDaarnaDaggemiddeldenTot180Dagen()
+    {
+        var groep = Nieuw();
+        MeldAan(_lid);
+        Assert.Equal(204, (await Telemetrie(groep.GroupId)).Status);
+        Module.VerzendEnRuimOp(_h.Klok.Nu.AddDays(30).AddSeconds(-1));
+        Assert.Equal(1, Metingen());
+        Assert.Equal(0, Metingen("wt_metric_dag"));
+        Module.VerzendEnRuimOp(_h.Klok.Nu.AddDays(30).AddSeconds(1));
+        Assert.Equal(0, Metingen());
+        Assert.Equal(1, Metingen("wt_metric_dag"));
+        Module.VerzendEnRuimOp(_h.Klok.Nu.AddDays(179));
+        Assert.Equal(1, Metingen("wt_metric_dag"));
+        Module.VerzendEnRuimOp(_h.Klok.Nu.AddDays(182));
+        Assert.Equal(0, Metingen("wt_metric_dag"));
+    }
+
+    [Fact]
+    public async Task CapabilitiesMeldenTelemetrieEnSyncSeedUitDeInstelling()
+    {
+        MeldAan(_lid);
+        var aan = (await _h.Roep("watch.capabilities")).Json!["features"]!;
+        Assert.True((bool)aan["telemetry"]!);
+        Assert.True((bool)aan["sync_seed"]!);
+        _h.Schakelaars.SyncSeedAan = false;
+        var uit = (await _h.Roep("watch.capabilities")).Json!["features"]!;
+        Assert.False((bool)uit["sync_seed"]!);
+        Assert.True((bool)uit["telemetry"]!);
+    }
+
+    [Fact]
+    public async Task DiagnoseGeeftExactDeVeldenVanHetGepubliceerdeSchema()
+    {
+        var groep = Nieuw();
+        MeldAan(_lid);
+        var antwoord = await Diagnose(groep.GroupId);
+        Assert.Equal(200, antwoord.Status);
+        var schema = OpenApiBouwer.Bouw()["components"]!["schemas"]!["WatchDiagnose"]!;
+        Assert.Equal(schema["required"]!.AsArray().Select(n => (string)n!).Order(), antwoord.Json!.AsObject().Select(p => p.Key).Order());
+        var deelnemer = Assert.Single(antwoord.Json["participants"]!.AsArray())!.AsObject();
+        var item = schema["properties"]!["participants"]!["items"]!;
+        Assert.Equal(item["required"]!.AsArray().Select(n => (string)n!).Order(), deelnemer.Select(p => p.Key).Order());
+        Assert.Equal(item["properties"]!.AsObject().Select(p => p.Key).Order(), deelnemer.Select(p => p.Key).Order());
+    }
+
     [Fact]
     public async Task UserDeletedEnPurgeBewarenKijkgegevensEnMediaGuardVoortgang()
     {

@@ -2372,6 +2372,137 @@
         }
       }
     },
+    "/media/v1/watch/telemetry": {
+      "post": {
+        "operationId": "JlWatchTelemetry",
+        "summary": "Geaggregeerde afspeeldrift van een groepslid melden (hooguit één per 10 s)",
+        "tags": [
+          "watch"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie. De groepslijst volgt de SyncPlay-rechten. Diagnose vereist lidmaatschap of beheerrecht.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchTelemetrie"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Geaggregeerde afspeeldrift van een groepslid melden (hooguit één per 10 s)"
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Een verzoek met dezelfde Idempotency-Key wordt nog verwerkt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Er zijn te veel openstaande importvoorbeelden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/media/v1/watch/admin/purge": {
       "post": {
         "operationId": "JlWatchPurge",
@@ -11069,6 +11200,7 @@
               "laggard_policy",
               "follow_mode",
               "telemetry",
+              "sync_seed",
               "chat",
               "reactions",
               "external"
@@ -11090,6 +11222,9 @@
                 "type": "boolean"
               },
               "telemetry": {
+                "type": "boolean"
+              },
+              "sync_seed": {
                 "type": "boolean"
               },
               "chat": {
@@ -11265,6 +11400,117 @@
           }
         }
       },
+      "WatchTelemetrie": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "group_id",
+          "window_id",
+          "window_started_at",
+          "window_s",
+          "samples",
+          "drift_ms",
+          "corrections",
+          "buffer_events",
+          "player",
+          "settings_seed"
+        ],
+        "properties": {
+          "group_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "window_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Gelijk aan de Idempotency-Key"
+          },
+          "window_started_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Hooguit een dag van de servertijd"
+          },
+          "window_s": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60
+          },
+          "samples": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "drift_ms": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "p50",
+              "p95",
+              "max"
+            ],
+            "description": "p50 <= p95 <= max",
+            "properties": {
+              "p50": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 600000
+              },
+              "p95": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 600000
+              },
+              "max": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 600000
+              }
+            }
+          },
+          "corrections": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "speed",
+              "skip"
+            ],
+            "properties": {
+              "speed": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000
+              },
+              "skip": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000
+              }
+            }
+          },
+          "buffer_events": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "player": {
+            "type": "string",
+            "enum": [
+              "htmlvideoplayer",
+              "htmlaudioplayer",
+              "mpv",
+              "onbekend"
+            ]
+          },
+          "settings_seed": {
+            "type": "string",
+            "enum": [
+              "wt-1",
+              "user",
+              "none"
+            ]
+          }
+        }
+      },
       "WatchGewist": {
         "type": "object",
         "additionalProperties": false,
@@ -11277,10 +11523,20 @@
             "type": "object",
             "additionalProperties": false,
             "required": [
-              "wt_group_meta"
+              "wt_group_meta",
+              "wt_metric_agg",
+              "wt_metric_dag"
             ],
             "properties": {
               "wt_group_meta": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "wt_metric_agg": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "wt_metric_dag": {
                 "type": "integer",
                 "minimum": 0
               }

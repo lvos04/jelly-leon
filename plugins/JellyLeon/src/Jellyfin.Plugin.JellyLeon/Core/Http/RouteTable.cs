@@ -131,6 +131,7 @@ internal static class RouteTable
         new("watch.capabilities", "GET", "/media/v1/watch/capabilities", JlAuth.GebruikersSessie, "watch", JlIdem.Geen, "Beschikbare Watch Together-functies", "WatchCapabilities"),
         new("watch.groups", "GET", "/media/v1/watch/groups", JlAuth.GebruikersSessie, "watch", JlIdem.Geen, "Zichtbare SyncPlay-groepen", "WatchGroepen"),
         new("watch.diagnostics", "GET", "/media/v1/watch/groups/{id}/diagnostics", JlAuth.GebruikersSessie, "watch", JlIdem.Geen, "Diagnose voor een groepslid of beheerder", "WatchDiagnose"),
+        new("watch.telemetry", "POST", "/media/v1/watch/telemetry", JlAuth.GebruikersSessie, "watch", JlIdem.Verplicht, "Geaggregeerde afspeeldrift van een groepslid melden (hooguit één per 10 s)", "Leeg", "WatchTelemetrie"),
         new("watch.purge", "POST", "/media/v1/watch/admin/purge", JlAuth.PersoonlijkeBeheerder, "watch", JlIdem.Verplicht, "Eigen Watch Together-gegevens en modulegeheim wissen", "WatchGewist", "WatchWisVerzoek"),
         new("devices.export", "GET", "/media/v1/devices/export", JlAuth.PersoonlijkeBeheerder, null, JlIdem.Geen, "Devices exporteren en de opgeslagen JSON teruglezen", "ModuleExport"),
         new("devices.purge", "POST", "/media/v1/devices/data/purge", JlAuth.PersoonlijkeBeheerder, null, JlIdem.Verplicht, "Devices wissen na verificatie van de actuele export van hoogstens 24 uur oud", "ModuleWisResultaat", "ModuleWisVerzoek", WisModule: "devices"),

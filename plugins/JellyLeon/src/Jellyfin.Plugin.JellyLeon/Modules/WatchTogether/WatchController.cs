@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.Json.Nodes;
 using Jellyfin.Plugin.JellyLeon.Core.Errors;
 using Jellyfin.Plugin.JellyLeon.Core.Http;
+using Jellyfin.Plugin.JellyLeon.Core.Modules;
 using Jellyfin.Plugin.JellyLeon.Core.Outbox;
 using MediaBrowser.Controller.Session;
 using MediaBrowser.Controller.SyncPlay;
@@ -39,7 +40,7 @@ public sealed class WatchController(IServiceProvider services) : ControllerBase
             ["features"] = new JsonObject
             {
                 ["privacy"] = false, ["invites"] = false, ["laggard_policy"] = "uit", ["follow_mode"] = false,
-                ["telemetry"] = false, ["chat"] = false, ["reactions"] = false, ["external"] = "uit",
+                ["telemetry"] = actief, ["sync_seed"] = services.GetRequiredService<IModuleSwitches>().SyncSeedAan, ["chat"] = false, ["reactions"] = false, ["external"] = "uit",
             },
         });
     }
@@ -124,6 +125,63 @@ public sealed class WatchController(IServiceProvider services) : ControllerBase
         return JlResult.Ok(new JsonObject { ["group_id"] = groepId.ToString(), ["observed_at"] = Outbox.Iso(Nu), ["participants"] = deelnemers });
     }
 
+    /// <summary>Neemt één geaggregeerd driftvenster van een groepslid aan (E10): alleen aantallen en tijden.</summary>
+    /// <returns>204; een herhaalde window_id geeft hetzelfde antwoord zonder tweede rij.</returns>
+    [HttpPost("telemetry")]
+    [JlRoute("watch.telemetry")]
+    public IActionResult Telemetrie()
+    {
+        var context = JlContext.Van(HttpContext);
+        var lezer = new BodyLezer(context.Body);
+        var groep = Uuid(lezer, "group_id");
+        var venster = Uuid(lezer, "window_id");
+        var startTekst = lezer.Tekst("window_started_at", true, 40);
+        var vensterS = lezer.Geheel("window_s", true, 1, 60);
+        var samples = lezer.Geheel("samples", true, 0, 1000);
+        var drift = Object(lezer, "drift_ms");
+        var p50 = drift?.Geheel("p50", true, 0, MaxDrift);
+        var p95 = drift?.Geheel("p95", true, 0, MaxDrift);
+        var max = drift?.Geheel("max", true, 0, MaxDrift);
+        drift?.Klaar();
+        var correcties = Object(lezer, "corrections");
+        var snelheid = correcties?.Geheel("speed", true, 0, 1000);
+        var sprong = correcties?.Geheel("skip", true, 0, 1000);
+        correcties?.Klaar();
+        var buffer = lezer.Geheel("buffer_events", true, 0, 1000);
+        var speler = Keuze(lezer, "player", ["htmlvideoplayer", "htmlaudioplayer", "mpv", "onbekend"]);
+        var zaad = Keuze(lezer, "settings_seed", ["wt-1", "user", "none"]);
+        DateTimeOffset start = default;
+        if (startTekst is not null && (!DateTimeOffset.TryParse(startTekst, CultureInfo.InvariantCulture, DateTimeStyles.None, out start)
+            || (start - Nu).Duration() > TimeSpan.FromDays(1)))
+        {
+            lezer.Fout("window_started_at", "bereik", "Verwacht een ISO-8601-tijd binnen een dag van nu.");
+        }
+
+        if (p50 > p95 || p95 > max)
+        {
+            lezer.Fout("drift_ms", "volgorde", "Verwacht p50 \u2264 p95 \u2264 max.");
+        }
+
+        if (venster is not null && !string.Equals(context.IdemSleutel, venster.ToString(), StringComparison.OrdinalIgnoreCase))
+        {
+            lezer.Fout("window_id", "sleutel", "window_id moet gelijk zijn aan de Idempotency-Key.");
+        }
+
+        lezer.Klaar();
+        var account = Wie.GebruikerId!.Value;
+        var sessie = EigenSessie(account);
+        if (services.GetService<ISyncPlayManager>() is not WatchDecorator decorator || !decorator.IsLid(groep!.Value, account)
+            || Manager.GetGroup(sessie, groep.Value) is not { } info || !IsLid(info, sessie, account))
+        {
+            throw Fouten.NietGevonden();
+        }
+
+        Module.MeldTelemetrie(account, Wie.ApparaatId ?? string.Empty,
+            new WatchTelemetrie(groep.Value, venster!.Value, start, vensterS!.Value, samples!.Value, p50!.Value, p95!.Value, max!.Value,
+                snelheid!.Value, sprong!.Value, buffer!.Value, speler!, zaad!), Nu);
+        return new JlResult(204, (string?)null);
+    }
+
     /// <summary>Wist alle groepsmetadata, module-events en het WT-geheim vóór verwijderen.</summary>
     /// <returns>Het aantal gewiste rijen.</returns>
     [HttpPost("admin/purge")]
@@ -138,6 +196,54 @@ public sealed class WatchController(IServiceProvider services) : ControllerBase
 
         body.Klaar();
         return new JlResult(202, Module.Wis());
+    }
+
+    // Een drift van meer dan 10 minuten is geen meting meer maar een fout in de client.
+    private const int MaxDrift = 600_000;
+
+    private static Guid? Uuid(BodyLezer lezer, string naam)
+    {
+        var tekst = lezer.Tekst(naam, true, 36);
+        if (tekst is null)
+        {
+            return null;
+        }
+
+        if (tekst.Length == 36 && Guid.TryParseExact(tekst, "D", out var id))
+        {
+            return id;
+        }
+
+        lezer.Fout(naam, "formaat", "Verwacht een UUID.");
+        return null;
+    }
+
+    private static BodyLezer? Object(BodyLezer lezer, string naam)
+    {
+        var node = lezer.Node(naam, true);
+        if (node is JsonObject o)
+        {
+            return new BodyLezer(o);
+        }
+
+        if (node is not null)
+        {
+            lezer.Fout(naam, "type", "Verwacht een object.");
+        }
+
+        return null;
+    }
+
+    private static string? Keuze(BodyLezer lezer, string naam, string[] toegestaan)
+    {
+        var waarde = lezer.Tekst(naam, true, 32);
+        if (waarde is not null && !toegestaan.Contains(waarde))
+        {
+            lezer.Fout(naam, "waarde", "Kies een van: " + string.Join(", ", toegestaan) + ".");
+            return null;
+        }
+
+        return waarde;
     }
 
     private SessionInfo EigenSessie(Guid account)

@@ -52,6 +52,8 @@ internal sealed class NepSchakelaars : IModuleSwitches
 
     public int GroepBewaarUren { get; set; } = 6;
 
+    public bool SyncSeedAan { get; set; } = true;
+
     public Jellyfin.Plugin.JellyLeon.Configuration.PlannerOptions? Planner { get; set; }
 
     public void VerwijderGast(Guid gebruiker) => Gasten.Remove(gebruiker);
