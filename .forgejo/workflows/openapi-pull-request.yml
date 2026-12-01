@@ -1,12 +1,22 @@
 name: OpenAPI Check
 on:
   pull_request:
+    paths-ignore:
+      # Niet gelezen door dotnet build/test/format (gecontroleerd 2026-11-30); twijfel = laten staan.
+      - '**/*.md'
+      - 'docs/**'
+      - '.lokaal/**'
   workflow_dispatch:
     inputs:
       basis:
         description: Volledige commit-SHA om met de geselecteerde revisie te vergelijken
         required: true
         type: string
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  # Een handmatige run (afvinkroute) wordt nooit door een push geannuleerd.
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/') && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/hotfix-') }}
 
 permissions:
   contents: read
