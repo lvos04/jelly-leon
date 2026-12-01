@@ -126,7 +126,8 @@ public sealed class WatchPrivacyTests : IDisposable
     }
 
     [Theory]
-    [InlineData("open", "eigenaar,lid,genodigde,huishouden,gast,verborgen,beheerder,kind")]
+    // BG-11 (besluit regisseur): ook "open" alleen voor volwaardige huishoudleden; gast, verborgen gebruiker en kind zien niets.
+    [InlineData("open", "eigenaar,lid,genodigde,huishouden,beheerder")]
     [InlineData("huishouden", "eigenaar,lid,genodigde,huishouden,beheerder")]
     [InlineData("prive", "eigenaar,lid,genodigde")]
     public async Task RollenmatrixLektGeenGroepOfDeelnemersnamen(string zichtbaarheid, string zien)
@@ -327,13 +328,101 @@ public sealed class WatchPrivacyTests : IDisposable
     [Fact]
     public async Task OpenMetEenKindInDeGroepWordtGeweigerd()
     {
-        var groep = Groep("open");
-        Manager.JoinGroup(_rol["kind"], new JoinGroupRequest(groep.GroupId), CancellationToken.None);
-        MeldAan("eigenaar");
-        var etag = Module.LeesMeta(groep.GroupId, Id("eigenaar")).Etag;
+        // Het kind maakte zelf de groep; een volwassen beheerder probeert haar open te zetten.
+        var groep = Manager.NewGroup(_rol["kind"], new NewGroupRequest("Tekenfilm"), CancellationToken.None);
+        MeldAan("beheerder");
+        var etag = Module.LeesMeta(groep.GroupId, Id("beheerder")).Etag;
         var antwoord = await _h.Roep("watch.meta.put", """{"visibility":"open"}""", ["Idempotency-Key: " + Guid.NewGuid(), "If-Match: " + etag],
             new() { ["groupId"] = groep.GroupId.ToString() });
-        Assert.Equal(422, antwoord.Status);
+        Assert.Equal((422, "huishouden"), (antwoord.Status, Module.LeesMeta(groep.GroupId, Id("beheerder")).Zichtbaarheid));
+    }
+
+    [Fact]
+    public void OpenLaatGastVerborgenEnKindNietJoinen()
+    {
+        var groep = Groep("open");
+        foreach (var rol in new[] { "gast", "verborgen", "kind" })
+        {
+            Manager.JoinGroup(_rol[rol], new JoinGroupRequest(groep.GroupId), CancellationToken.None);
+        }
+
+        Assert.Equal(3, _updates.Count(u => u.Soort == typeof(SyncPlayGroupDoesNotExistUpdate)));
+        Assert.Equal(["eigenaar", "lid"], _groep!.Participants);
+        Manager.JoinGroup(_rol["huishouden"], new JoinGroupRequest(groep.GroupId), CancellationToken.None);
+        Assert.Contains("huishouden", _groep!.Participants);
+    }
+
+    // Regressie Adv1 (ronde 2): E7 op een ingetrokken uitnodiging is geen bestaansorakel voor de groep.
+    [Fact]
+    public async Task AfwijzenVanIngetrokkenUitnodigingVerraadtNietOfDeGroepNogBestaat()
+    {
+        var groep = Groep("prive");
+        var u = Module.Nodig(groep.GroupId, Id("eigenaar"), [Id("huishouden")], 120, _h.Klok.Nu).Single().Uitnodiging;
+        Module.ZetStatus(u.Id, "ingetrokken", Id("eigenaar"), "invite_revoked", _h.Klok.Nu);
+        Assert.False(Ziet("huishouden", groep.GroupId));
+        MeldAan("huishouden");
+        var pad = new Dictionary<string, string> { ["inviteId"] = u.Id.ToString() };
+        var levend = await _h.Roep("watch.invites.decline", kop: ["Idempotency-Key: " + Guid.NewGuid()], pad: pad);
+        Module.Beeindig(groep.GroupId, "reconcile", _h.Klok.Nu);
+        _groep = null;
+        var weg = await _h.Roep("watch.invites.decline", kop: ["Idempotency-Key: " + Guid.NewGuid()], pad: pad);
+        Assert.Equal((409, "invite_revoked"), (levend.Status, levend.Reden));
+        Assert.Equal((levend.Status, levend.Reden), (weg.Status, weg.Reden));
+
+        // Bij een open uitnodiging is de groep zichtbaar en mag het antwoord wel group_ended zijn.
+        var open = Module.Nodig(groep.GroupId, Id("eigenaar"), [Id("genodigde")], 120, _h.Klok.Nu).Single().Uitnodiging;
+        MeldAan("genodigde");
+        var beeindigd = await _h.Roep("watch.invites.decline", kop: ["Idempotency-Key: " + Guid.NewGuid()], pad: new() { ["inviteId"] = open.Id.ToString() });
+        Assert.Equal((409, "group_ended"), (beeindigd.Status, beeindigd.Reden));
+    }
+
+    // Regressie Adv2 (ronde 2): na UserDeleted staat de GUID van de genodigde niet meer in het bewaarde E4-antwoord (JLT-65).
+    [Fact]
+    public async Task UserDeletedWistDeGenodigdeUitBewaardeIdempotentieAntwoorden()
+    {
+        var groep = Groep("prive");
+        MeldAan("eigenaar");
+        var antwoord = await _h.Roep("watch.invites.create", $$"""{"user_ids":["{{Id("huishouden")}}"]}""", ["Idempotency-Key: " + Guid.NewGuid()], new() { ["groupId"] = groep.GroupId.ToString() });
+        Assert.Equal(201, antwoord.Status);
+        var privacy = _h.Dienst<Jellyfin.Plugin.JellyLeon.Core.Privacy.PrivacyService>();
+        Assert.True(privacy.TelGebruiker(Id("huishouden")) > 0);
+        privacy.VerwijderGebruiker(Id("huishouden"));
+        Assert.Equal(0, privacy.TelGebruiker(Id("huishouden")));
+        var kern = new JlDatabase(_h.Dienst<JlPaths>(), _h.Dienst<JlPaths>().CoreDb, []);
+        Assert.Equal(0, kern.Met(v => JlDatabase.Getal(v, "SELECT COUNT(*) FROM idempotentie WHERE instr(lower(body), $i) > 0",
+            ("$i", Id("huishouden").ToString()))));
+    }
+
+    // Regressie Adv3 (ronde 2): een lid krijgt geen uitnodiging, en E8 trekt een open uitnodiging in vóór LeaveGroup.
+    [Fact]
+    public async Task VerwijderdLidKomtNietTerugViaEenOpenUitnodiging()
+    {
+        var groep = Groep("prive");
+        MeldAan("eigenaar");
+        var nodig = await _h.Roep("watch.invites.create", $$"""{"user_ids":["{{Id("lid")}}"]}""", ["Idempotency-Key: " + Guid.NewGuid()], new() { ["groupId"] = groep.GroupId.ToString() });
+        Assert.Empty(nodig.Json!["invites"]!.AsArray());
+        Assert.Equal("niet_uitnodigbaar", (string?)Assert.Single(nodig.Json["skipped"]!.AsArray())!["reason"]);
+
+        // Een uitnodiging van vóór het lidmaatschap (of uit een race) staat nog open.
+        Module.Nodig(groep.GroupId, Id("eigenaar"), [Id("lid")], 120, _h.Klok.Nu);
+        Assert.True(Module.HeeftOpenUitnodiging(groep.GroupId, Id("lid"), _h.Klok.Nu));
+        ((WatchDecorator)Manager).Verwijder(groep.GroupId, Id("eigenaar"), Id("lid"));
+        Assert.False(Module.HeeftOpenUitnodiging(groep.GroupId, Id("lid"), _h.Klok.Nu));
+        Manager.JoinGroup(_rol["lid"], new JoinGroupRequest(groep.GroupId), CancellationToken.None);
+        Assert.DoesNotContain("lid", _groep!.Participants);
+        Assert.Equal(1, Audit("participant_removed"));
+    }
+
+    [Fact]
+    public void E8ZonderAuditVerwijdertNiemand()
+    {
+        var groep = Groep("prive");
+        Module.Nodig(groep.GroupId, Id("eigenaar"), [Id("huishouden")], 120, _h.Klok.Nu);
+        new JlDatabase(_h.Dienst<JlPaths>(), _h.Dienst<JlPaths>().ModuleDb(Module.Slug), []).Met(v => JlDatabase.Voer(v, "DROP TABLE wt_audit"));
+        Assert.ThrowsAny<Exception>(() => ((WatchDecorator)Manager).Verwijder(groep.GroupId, Id("eigenaar"), Id("lid")));
+        _stock.Verify(m => m.LeaveGroup(It.IsAny<SessionInfo>(), It.IsAny<LeaveGroupRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+        Assert.Contains("lid", _groep!.Participants);
+        Assert.True(((WatchDecorator)Manager).IsLid(groep.GroupId, Id("lid")));
     }
 
     [Fact]
@@ -367,6 +456,12 @@ public sealed class WatchPrivacyTests : IDisposable
         var etag = Module.LeesMeta(groep.GroupId, Id("eigenaar")).Etag;
         Module.ZetMeta(groep.GroupId, Id("eigenaar"), etag, "huishouden", "wachten", 10, _h.Klok.Nu);
         Assert.True(Module.TelGebruiker(Id("genodigde")) > 0);
+        var db0 = new JlDatabase(_h.Dienst<JlPaths>(), _h.Dienst<JlPaths>().ModuleDb(Module.Slug), []);
+        var deelnemerIds = Rollen.Select(rol => Module.DeelnemerId(Id(rol))).ToList();
+        // Het auditpseudoniem heeft een eigen afleiding: geen enkele auditwaarde begint met een participant_id van E9.
+        var voor = db0.Met(v => JlDatabase.Rijen(v, "SELECT actor, doel FROM wt_audit").SelectMany(r => new[] { (string?)r[0], (string?)r[1] }).OfType<string>().ToList());
+        Assert.NotEmpty(voor);
+        Assert.DoesNotContain(voor, a => deelnemerIds.Any(d => a.StartsWith(d[..8], StringComparison.Ordinal)));
         Assert.True(Module.VerwijderGebruiker(Id("eigenaar")) > 0);
         Module.VerwijderGebruiker(Id("genodigde"));
         Assert.Equal(0, Module.TelGebruiker(Id("eigenaar")));
@@ -376,6 +471,7 @@ public sealed class WatchPrivacyTests : IDisposable
         var actoren = db.Met(v => JlDatabase.Rijen(v, "SELECT actor FROM wt_audit").Select(r => (string?)r[0]).ToList());
         Assert.NotEmpty(actoren);
         Assert.All(actoren, a => Assert.Matches("^verwijderd-[0-9a-f]{8}$", a!));
+        Assert.DoesNotContain(actoren, a => deelnemerIds.Any(d => a == "verwijderd-" + d[..8]));
         var gewist = Module.Wis()["deleted"]!.AsObject();
         Assert.True(gewist.ContainsKey("wt_invite") && gewist.ContainsKey("wt_audit"));
     }

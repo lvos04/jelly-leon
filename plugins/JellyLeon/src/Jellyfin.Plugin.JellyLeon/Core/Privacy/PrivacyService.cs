@@ -32,7 +32,7 @@ internal sealed class PrivacyService
     {
         var regels = new List<PersoonsgegevenRegel>
         {
-            new("core", "idempotentie", "sessiepseudoniem", "herhaalde wijzigingen herkennen", "24 uur", "verzoeken van het account wissen"),
+            new("core", "idempotentie", "sessiepseudoniem", "herhaalde wijzigingen herkennen", "24 uur", "verzoeken van het account wissen, en bewaarde antwoorden waarin het account-ID staat"),
             new("core", "kinderprofielen", "accountpseudoniem en profielstatus", "kinderregels toepassen en de beheerkeuze bewaren", "tot het account wordt verwijderd", "profielrij wissen"),
             new("core", "outbox", "accountpseudoniem als actor van een gebeurtenis", "gebeurtenissen aan de Hub leveren", "30 dagen", "actor pseudonimiseren en de gebeurtenis behouden"),
             new("core", "hub_jti", "verzoekkenmerk zonder account-ID", "herhaling van Hub-verzoeken weigeren", "tot het token verloopt plus 30 seconden klokmarge", "herhaalbeveiliging behouden tot de termijn verstrijkt"),
@@ -40,6 +40,9 @@ internal sealed class PrivacyService
         regels.AddRange(_modules.Alle.SelectMany(m => m.Persoonsgegevens));
         return regels;
     }
+
+    // Een bewaard antwoord (bijvoorbeeld E4 van Watch Together) kan het account-ID van een ander noemen (JLT-65).
+    private const string NoemtAccount = "(instr(lower(body), $d) > 0 OR instr(lower(body), $n) > 0)";
 
     public string Pseudoniem(Guid gebruiker) => _geheimen.AccountPseudoniem(gebruiker);
 
@@ -56,6 +59,7 @@ internal sealed class PrivacyService
         var verwijderd = _core.Kinderprofielen.Met(v => JlDatabase.Voer(v, "DELETE FROM kinderprofielen WHERE account=$p", ("$p", pseudoniem)));
         verwijderd += _core.Db.Transactioneel(v =>
             JlDatabase.Voer(v, "DELETE FROM idempotentie WHERE instr(scope, $begin) = 1", ("$begin", "session:" + pseudoniem + "\n"))
+            + JlDatabase.Voer(v, "DELETE FROM idempotentie WHERE " + NoemtAccount, ("$d", gebruiker.ToString("D")), ("$n", gebruiker.ToString("N")))
             + JlDatabase.Voer(v, "UPDATE outbox SET json=json_set(json, '$.actor.id', 'verwijderd') WHERE json_extract(json, '$.actor.id')=$p", ("$p", pseudoniem)));
         foreach (var module in _modules.Alle)
         {
@@ -78,10 +82,10 @@ internal sealed class PrivacyService
     {
         var pseudoniem = Pseudoniem(gebruiker);
         return (int)_core.Kinderprofielen.Met(v => JlDatabase.Getal(v, "SELECT count(*) FROM kinderprofielen WHERE account=$p", ("$p", pseudoniem)))
-            + (int)_core.Db.Met(v => JlDatabase.Getal(v, """
-                SELECT (SELECT count(*) FROM idempotentie WHERE instr(scope, $begin) = 1)
+            + (int)_core.Db.Met(v => JlDatabase.Getal(v, $$"""
+                SELECT (SELECT count(*) FROM idempotentie WHERE instr(scope, $begin) = 1 OR {{NoemtAccount}})
                      + (SELECT count(*) FROM outbox WHERE json_extract(json, '$.actor.id')=$p)
-                """, ("$begin", "session:" + pseudoniem + "\n"), ("$p", pseudoniem)))
+                """, ("$begin", "session:" + pseudoniem + "\n"), ("$p", pseudoniem), ("$d", gebruiker.ToString("D")), ("$n", gebruiker.ToString("N"))))
             + _modules.Alle.Sum(m => m.TelGebruiker(gebruiker));
     }
 }

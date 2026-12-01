@@ -223,12 +223,14 @@ public sealed class WatchController(IServiceProvider services) : ControllerBase
             throw Fouten.NietGevonden();
         }
 
+        // Een lid uitnodigen kan niet: een open uitnodiging zou een verwijderd lid via E8 weer binnenlaten.
+        var leden = Decorator!.Leden(groep.GroupId).Select(l => l.Gebruiker).ToHashSet();
         var geldig = new List<Guid>();
         var overgeslagen = new JsonArray();
         foreach (var id in ids.Distinct())
         {
-            // Eén reden voor elk geval (bestaat niet, verborgen, gast, kind, uitgeschakeld, geen SyncPlay, zelf): geen orakel.
-            if (id != account && Huishouden.Lees(id) is { IsHuishouden: true } genodigde && genodigde.SyncPlay != "None")
+            // Eén reden voor elk geval (bestaat niet, verborgen, gast, kind, uitgeschakeld, geen SyncPlay, zelf, al lid): geen orakel.
+            if (id != account && !leden.Contains(id) && Huishouden.Lees(id) is { IsHuishouden: true } genodigde && genodigde.SyncPlay != "None")
             {
                 geldig.Add(id);
             }
@@ -309,7 +311,9 @@ public sealed class WatchController(IServiceProvider services) : ControllerBase
             throw Fouten.NietGevonden();
         }
 
-        if (Module.IsBeeindigd(u.Groep))
+        // Alleen bij een open uitnodiging (groep nog zichtbaar) mag het antwoord zeggen dat de groep beëindigd is; anders
+        // hangt het antwoord niet af van het bestaan van de groep (geen bestaansorakel).
+        if (u.Status == "open" && Module.IsBeeindigd(u.Groep))
         {
             throw Fouten.Conflict("group_ended");
         }
@@ -338,8 +342,7 @@ public sealed class WatchController(IServiceProvider services) : ControllerBase
             throw Fouten.NietGevonden();
         }
 
-        Decorator.Verwijder(groep.GroupId, deelnemer);
-        Module.NoteerVerwijdering(groep.GroupId, account, deelnemer, Nu);
+        Decorator.Verwijder(groep.GroupId, account, deelnemer);
         return new JlResult(202, new JsonObject { ["participant_id"] = participantId, ["status"] = "verwijderd" });
     }
 

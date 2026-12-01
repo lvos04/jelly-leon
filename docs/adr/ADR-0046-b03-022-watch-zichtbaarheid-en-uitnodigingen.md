@@ -13,25 +13,32 @@
 1. **Zichtbaarheid** per groep: `open`, `huishouden` (standaard, BG-11) of `prive`, in `wt_group_meta`. Het filter zit in de
    decorator op `ListGroups`, `GetGroup` en `JoinGroup`, dus ook op de upstream-routes `/SyncPlay/List`, `/SyncPlay/{id}` en
    `/SyncPlay/Join`. Een groep is zichtbaar voor een lid, de eigenaar en een genodigde met een open uitnodiging; bij
-   `huishouden` ook voor elk huishoudaccount (geen gast, geen kind, niet verborgen, niet uitgeschakeld) en een volwassen
-   beheerder; bij `open` voor iedereen met SyncPlay-recht. Bij twijfel (account niet te lezen, fout in de opslag) niet zichtbaar.
+   `huishouden` én bij `open` ook voor elk volwaardig huishoudaccount (geen gast, geen kind, niet verborgen, niet
+   uitgeschakeld) en een volwassen beheerder. **Besluit regisseur (ronde 2, veiligste keuze bij BG-11):** ook bij `open`
+   zien en joinen gasten, verborgen gebruikers en kinderen zonder verzorger niets; `open` verschilt in v1 voor de
+   zichtbaarheid dus niet van `huishouden` (alleen de regel `kind_in_groep` bij het omzetten). De relatie kind-verzorger
+   volgt in S-G3-18. Bij twijfel (account niet te lezen, fout in de opslag) niet zichtbaar.
    Een join op een niet-zichtbare groep krijgt exact het upstream-antwoord voor een onbekende groep
    (`SyncPlayGroupDoesNotExistUpdate` met lege id); de eigen routes geven 404 voor beide gevallen. Geen core-patch.
 2. **E3** `PUT /media/v1/watch/groups/{groupId}/meta`: eigenaar of volwassen beheerder, `Idempotency-Key` en `If-Match`
    verplicht (428 zonder, 412 bij een oude ETag). `open` met een kind of onbekend account in de groep geeft 422
    `kind_in_groep`; `doorgaan_na_wachttijd` geeft 422 `route_uit` (BG-13). Elke wijziging komt in `wt_audit`.
 3. **E4–E7** uitnodigingen in `wt_invite`: alleen bestaande, niet-verborgen huishoudaccounts met SyncPlay-recht; elke andere ID
-   (bestaat niet, verborgen, gast, kind, uitgeschakeld, zichzelf) krijgt dezelfde reden `niet_uitnodigbaar`. Levensduur
+   (bestaat niet, verborgen, gast, kind, uitgeschakeld, zichzelf, al lid) krijgt dezelfde reden `niet_uitnodigbaar`. Levensduur
    standaard 120 minuten (5–1440), hooguit 20 per aanroep en 20 per uitnodiger per uur (daarna 429 met `Retry-After`).
    Kind en gast kunnen niet uitnodigen (403). Een open uitnodiging maakt de groep zichtbaar; een join via upstream geldt als
    accepteren. Intrekken (E5), lijst (E6) en afwijzen (E7) geven 409 bij een verlopen, ingetrokken, geaccepteerde of
-   afgewezen uitnodiging. Een verlopen of ingetrokken uitnodiging geeft geen toegang meer.
+   afgewezen uitnodiging. Een verlopen of ingetrokken uitnodiging geeft geen toegang meer. E7 geeft `group_ended` alleen
+   bij een open uitnodiging (dan is de groep zichtbaar); anders hangt het antwoord niet af van het bestaan van de groep.
+   Een bewaard idempotentie-antwoord (E4) dat het ID van een verwijderd account noemt, wordt bij `UserDeleted` gewist (JLT-65).
 4. **Melding** aan de genodigde alleen via `InviteNotifier` (DisplayMessage met lege controllingSessionId). JL0001 weigert
    `SendMessageCommand` en elk ander Send-commando elders; de enige twee uitzonderingen staan in
    `JellyLeon.AnalyzerUitzonderingen.txt` (InviteNotifier en het join-antwoord van de decorator).
 5. **E8** deelnemer verwijderen: eigenaar of volwassen beheerder, via upstream `LeaveGroup` voor elke sessie van de deelnemer
-   (`DeelnemerVerwijderaar`, de enige plek met een zelfgemaakt verzoek). Open uitnodigingen aan die deelnemer worden
-   ingetrokken. `wt_audit` bewaart actor en doel als HMAC-pseudoniem; bij `UserDeleted` worden ze vervangen door
+   (`DeelnemerVerwijderaar`, de enige plek met een zelfgemaakt verzoek). Onder één slot worden eerst de open
+   uitnodigingen aan die deelnemer ingetrokken en de audit geschreven, daarna volgt LeaveGroup; faalt de opslag, dan volgt
+   geen LeaveGroup en krijgt de aanroeper de fout. `wt_audit` bewaart actor en doel als HMAC-pseudoniem met een eigen
+   doellabel (niet terug te koppelen aan de `participant_id` van E9); bij `UserDeleted` worden ze vervangen door
    `verwijderd-<kort>` en verdwijnen de uitnodigingen van en aan het account. Audit 180 dagen, uitnodigingen 24 uur na afloop.
 6. **E16** `GET /media/v1/watch/admin/rights-check`: alleen lezen (gebruikers, netwerkinstellingen, decoratorstatus). De
    module wijzigt nooit UserPolicy of serverinstellingen; adviezen gaan naar het Jellyfin-dashboard. Zelftest, waargenomen
@@ -44,5 +51,7 @@
 
 - Kijkgeschiedenis, MediaGuard-voortgang en Emby worden niet geraakt; alleen de eigen Watch Together-database (additieve migratie).
 - Zonder actieve decorator geven E3, E4 en E8 501 `watch_privacy`; E16 adviseert dan SyncPlay op Geen voor kinderen en gasten.
-- Open: de relatie kind–verzorger volgt in S-G3-18 (B03-023); tot dan ziet een kind alleen groepen waarin het lid of genodigde is.
+- Open: de relatie kind–verzorger volgt in S-G3-18 (B03-023); tot dan ziet een kind alleen groepen waarin het lid is.
+- Open (VERSIE 2): E8 bij `huishouden` of `open` houdt de verwijderde niet buiten (opnieuw joinen kan); Retry-After bij een
+  grote batch kan te kort zijn.
 - NIET GEVALIDEERD (echte NAS): echte apparaten en echte Tailscale (JLT-06, STAPPEN_P6.md).

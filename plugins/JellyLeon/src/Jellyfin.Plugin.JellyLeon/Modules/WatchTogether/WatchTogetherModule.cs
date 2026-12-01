@@ -251,7 +251,7 @@ internal sealed class WatchTogetherModule : ModuleOverdracht, IJellyLeonModule
         "UPDATE wt_invite SET status='geaccepteerd' WHERE group_id=$g AND genodigde=$u AND status='open' AND verloopt > $nu",
         ("$g", groep.ToString("N")), ("$u", gebruiker.ToString("N")), ("$nu", nu.ToUnixTimeSeconds())));
 
-    /// <summary>E8: trekt openstaande uitnodigingen van de verwijderde deelnemer in en legt de verwijdering vast.</summary>
+    /// <summary>E8: trekt openstaande uitnodigingen van de deelnemer in en legt de verwijdering vast, vóór de upstream-LeaveGroup.</summary>
     public void NoteerVerwijdering(Guid groep, Guid actor, Guid deelnemer, DateTimeOffset nu) => _db.Transactioneel(v =>
     {
         JlDatabase.Voer(v, "UPDATE wt_invite SET status='ingetrokken' WHERE group_id=$g AND genodigde=$u AND status='open'",
@@ -276,8 +276,8 @@ internal sealed class WatchTogetherModule : ModuleOverdracht, IJellyLeonModule
 
     private void Audit(Microsoft.Data.Sqlite.SqliteConnection v, string actie, Guid groep, Guid actor, Guid? doel, string? waarde, DateTimeOffset nu) =>
         JlDatabase.Voer(v, "INSERT INTO wt_audit(tijd, actie, group_id, actor, doel, waarde) VALUES($t,$a,$g,$actor,$doel,$w)",
-            ("$t", nu.ToUnixTimeSeconds()), ("$a", actie), ("$g", groep.ToString("N")), ("$actor", Pseudoniem(actor)),
-            ("$doel", doel is Guid d ? Pseudoniem(d) : null), ("$w", waarde));
+            ("$t", nu.ToUnixTimeSeconds()), ("$a", actie), ("$g", groep.ToString("N")), ("$actor", AuditPseudoniem(actor)),
+            ("$doel", doel is Guid d ? AuditPseudoniem(d) : null), ("$w", waarde));
 
     public void Beeindig(Guid groep, string reden, DateTimeOffset nu) => _db.Met(v =>
         JlDatabase.Voer(v, "UPDATE wt_group_meta SET ended_at=$t, detected_by=$r, event_id=$event WHERE group_id=$id AND ended_at IS NULL",
@@ -400,8 +400,9 @@ internal sealed class WatchTogetherModule : ModuleOverdracht, IJellyLeonModule
             var eigenaar = Pseudoniem(gebruiker, zout);
             _db.OntkoppelInKopieen("wt_group_meta", Sql, eigenaar);
             _db.OntkoppelInKopieen("wt_metric_agg", MetingSql, eigenaar);
-            _db.OntkoppelInKopieen("wt_audit", AuditSql, eigenaar);
-            return aantal + JlDatabase.Voer(v, Sql, ("$g", eigenaar)) + JlDatabase.Voer(v, MetingSql, ("$g", eigenaar)) + JlDatabase.Voer(v, AuditSql, ("$g", eigenaar));
+            var auditor = AuditPseudoniem(gebruiker, zout);
+            _db.OntkoppelInKopieen("wt_audit", AuditSql, auditor);
+            return aantal + JlDatabase.Voer(v, Sql, ("$g", eigenaar)) + JlDatabase.Voer(v, MetingSql, ("$g", eigenaar)) + JlDatabase.Voer(v, AuditSql, ("$g", auditor));
         });
     }
 
@@ -417,7 +418,7 @@ internal sealed class WatchTogetherModule : ModuleOverdracht, IJellyLeonModule
         var p = Pseudoniem(gebruiker, zout);
         return aantal + (int)(JlDatabase.Getal(v, "SELECT COUNT(*) FROM wt_group_meta WHERE owner=$e", ("$e", p))
             + JlDatabase.Getal(v, "SELECT COUNT(*) FROM wt_metric_agg WHERE lid=$e", ("$e", p))
-            + JlDatabase.Getal(v, "SELECT COUNT(*) FROM wt_audit WHERE actor=$e OR doel=$e", ("$e", p)));
+            + JlDatabase.Getal(v, "SELECT COUNT(*) FROM wt_audit WHERE actor=$e OR doel=$e", ("$e", AuditPseudoniem(gebruiker, zout))));
     });
 
     public JsonObject Wis() => _db.Met(v =>
@@ -441,6 +442,12 @@ internal sealed class WatchTogetherModule : ModuleOverdracht, IJellyLeonModule
     private string Pseudoniem(Guid id) => Pseudoniem(id, _geheimen.LeesOfMaak(Zout, 32));
 
     private static string Pseudoniem(Guid id, byte[] zout) => Convert.ToHexStringLower(HMACSHA256.HashData(zout, id.ToByteArray()));
+
+    // Eigen doellabel: een auditregel (ook verwijderd-<hmac8>) is niet terug te koppelen aan de participant_id van E9.
+    private string AuditPseudoniem(Guid id) => AuditPseudoniem(id, _geheimen.LeesOfMaak(Zout, 32));
+
+    private static string AuditPseudoniem(Guid id, byte[] zout) =>
+        Convert.ToHexStringLower(HMACSHA256.HashData(zout, (byte[])[.. "wt-audit\n"u8, .. id.ToByteArray()]));
 }
 
 /// <summary>De Jelly Leon-metadata van een groep zoals één gebruiker hem ziet.</summary>

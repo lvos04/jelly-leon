@@ -167,14 +167,20 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
         }
     }
 
-    /// <summary>E8: haalt alle sessies van één account via upstream-LeaveGroup uit de groep.</summary>
+    /// <summary>
+    /// E8: trekt eerst de open uitnodigingen in en schrijft de audit, en haalt daarna alle sessies van één account via
+    /// upstream-LeaveGroup uit de groep; alles onder het slot, zodat een join via een open uitnodiging er niet tussen past.
+    /// Faalt de opslag, dan volgt geen LeaveGroup (nooit een verwijdering zonder audit) en gaat de fout naar de aanroeper.
+    /// </summary>
     /// <param name="groep">Groeps-ID.</param>
+    /// <param name="actor">Wie verwijdert.</param>
     /// <param name="gebruiker">Account van de deelnemer.</param>
     /// <returns>Het aantal verwijderde sessies.</returns>
-    public int Verwijder(Guid groep, Guid gebruiker)
+    public int Verwijder(Guid groep, Guid actor, Guid gebruiker)
     {
         lock (_slot)
         {
+            opslag().NoteerVerwijdering(groep, actor, gebruiker, klok.GetUtcNow());
             var aantal = 0;
             foreach (var id in _leden.Where(p => p.Value == (groep, gebruiker)).Select(p => p.Key).ToArray())
             {
@@ -205,12 +211,14 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
         {
             var module = opslag();
             var meta = module.LeesMeta(groep, sessie.UserId);
-            if (meta.Zichtbaarheid == "open" || meta.Eigenaar || module.HeeftOpenUitnodiging(groep, sessie.UserId, klok.GetUtcNow()))
+            if (meta.Eigenaar || module.HeeftOpenUitnodiging(groep, sessie.UserId, klok.GetUtcNow()))
             {
                 return true;
             }
 
-            return meta.Zichtbaarheid == "huishouden" && huishouden.Lees(sessie.UserId) is { } account
+            // BG-11 (besluit regisseur, ronde 2): ook "open" geldt alleen voor volwaardige huishoudleden; gasten, verborgen
+            // gebruikers en kinderen zonder verzorger zien niets (de verzorgerrelatie volgt in S-G3-18).
+            return meta.Zichtbaarheid is "huishouden" or "open" && huishouden.Lees(sessie.UserId) is { } account
                 && (account.IsHuishouden || (account.IsBeheerder && !account.IsKind && !account.IsUitgeschakeld));
         }
         catch (Exception fout) when (fout is JlException or InvalidOperationException or System.IO.IOException or UnauthorizedAccessException)
