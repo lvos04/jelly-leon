@@ -1415,7 +1415,7 @@ def main(argv: list[str] | None = None) -> int:
                f"HTTP {status}, {len(ruw)} bytes")
         exports = {}
         for slug in VERWACHTE_MODULES:
-            tijdelijk_aan = slug in ("recommendations", "segments", "subtitles")
+            tijdelijk_aan = slug in ("metadata", "recommendations", "segments", "subtitles")
             if tijdelijk_aan:
                 plugin.schakel(slug, True)
             basis = f"/media/v1/modules/{slug}"
