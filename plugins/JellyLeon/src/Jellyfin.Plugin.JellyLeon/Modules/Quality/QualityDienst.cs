@@ -20,8 +20,9 @@ namespace Jellyfin.Plugin.JellyLeon.Modules.Quality;
 internal sealed record PlanUitkomst(string Stand, long? JobId, int Positie);
 
 /// <summary>
-/// De kwaliteitscontrole van niveau 0, 1 en 1,5 (B03-051): triggers (ItemAdded, ItemUpdated, ItemRemoved, na de bibliotheekscan en
-/// MediaGuard-vervangingen), de planning via de ene wachtrij van S-G3-02 en het verwerken van de uitkomst van de werker. Leest de server
+/// De kwaliteitscontrole van niveau 0, 1 en 1,5 (B03-051) en 2 (B03-052): triggers (ItemAdded, ItemUpdated, ItemRemoved, na de bibliotheekscan en
+/// MediaGuard-vervangingen), de planning via de ene wachtrij van S-G3-02 en het verwerken van de uitkomst van de werker. Niveau 2 (volledige
+/// decode in brokken van 10 min met checkpoint) alleen voor nieuwe bestanden (hooguit 24 uur), door MediaGuard vervangen bestanden en op verzoek (BG-23). Leest de server
 /// alleen via <see cref="IKwaliteitBron"/>, schrijft alleen in quality.db, en opent nooit een mediabestand zelf.
 /// </summary>
 internal sealed class QualityDienst : IHostedService, IDisposable
@@ -29,6 +30,9 @@ internal sealed class QualityDienst : IHostedService, IDisposable
     public const int BatchPerTik = 200;
     public const int PrioriteitNieuw = 3;
     public const int PrioriteitVervangen = 4;
+
+    /// <summary>Niveau 2 automatisch alleen voor een bestand dat hooguit zo oud is (mtime); de hele bibliotheek pas na BG-23.</summary>
+    public static readonly TimeSpan NieuwGrens = TimeSpan.FromHours(24);
 
     private readonly QualityModule _module;
     private readonly IKwaliteitBron _bron;
@@ -44,6 +48,7 @@ internal sealed class QualityDienst : IHostedService, IDisposable
     private readonly ConcurrentDictionary<string, byte> _vervangen = new(StringComparer.Ordinal);
     private int _bezig;
     private int _vervangBezig;
+    private int _hervat;
 
     public QualityDienst(QualityModule module, IKwaliteitBron bron, BatchWachtrij rij, ModuleRegistry modules, IServiceProvider diensten, TimeProvider klok, ILogger<QualityDienst> log)
     {
@@ -97,7 +102,10 @@ internal sealed class QualityDienst : IHostedService, IDisposable
         _timer = null;
     }
 
-    /// <summary>Plant één item op een niveau (<c>0</c>, <c>1</c> of <c>1.5</c>); niveau 0 loopt direct. Gooit niets voor een geweigerde taak.</summary>
+    /// <summary>
+    /// Plant één item op een niveau (<c>0</c>, <c>1</c>, <c>1.5</c> of <c>2</c>); niveau 0 loopt direct. Niveau 2 hervat vanaf het checkpoint als het
+    /// bestand sinds dat checkpoint niet veranderde (grootte en mtime), anders vanaf het begin. Gooit niets voor een geweigerde taak.
+    /// </summary>
     public PlanUitkomst Plan(KwaliteitItem item, string niveau, int prioriteit)
     {
         if (niveau == "0")
@@ -111,13 +119,24 @@ internal sealed class QualityDienst : IHostedService, IDisposable
             return new PlanUitkomst("geweigerd", null, 0);
         }
 
-        var jobType = niveau == "1" ? QualityModule.StructureJob : QualityModule.SampleJob;
+        var jobType = niveau switch { "1" => QualityModule.StructureJob, "2" => QualityModule.FullJob, _ => QualityModule.SampleJob };
         if (_rij.Bevat(jobType, item.Pad) || (niveau == "1" && _rij.Bevat(QualityModule.SampleJob, item.Pad)))
         {
             return new PlanUitkomst("bestond", _rij.Zoek(jobType, item.Pad)?.Id, _rij.Zoek(jobType, item.Pad)?.Positie ?? 0);
         }
 
-        if (!_rij.Voeg(QualityModule.ModuleSlug, jobType, prioriteit, item.Pad))
+        double? van = null;
+        if (niveau == "2")
+        {
+            var info = new FileInfo(item.Pad);
+            van = _module.Checkpoint(item.Id, item.Pad) is { } cp && info.Exists && cp.Grootte == info.Length && cp.Mtime == Mtime(info) ? cp.Van : 0;
+            if (van == 0)
+            {
+                _module.WisCheckpoint(item.Id);
+            }
+        }
+
+        if (!_rij.Voeg(QualityModule.ModuleSlug, jobType, prioriteit, item.Pad, van))
         {
             return new PlanUitkomst("geweigerd", null, 0);
         }
@@ -187,6 +206,22 @@ internal sealed class QualityDienst : IHostedService, IDisposable
                 return; // de gebundelde items blijven staan tot de module weer gezond is
             }
 
+            if (Interlocked.Exchange(ref _hervat, 1) == 0)
+            {
+                // Na een herstart staat de wachtrij leeg: elke onderbroken volledige controle gaat vanaf haar checkpoint verder.
+                foreach (var id in _module.Checkpoints())
+                {
+                    if (_bron.Item(id) is { } open)
+                    {
+                        Plan(open, "2", PrioriteitNieuw);
+                    }
+                    else
+                    {
+                        _module.WisCheckpoint(id);
+                    }
+                }
+            }
+
             foreach (var (id, prioriteit) in _wacht.Take(BatchPerTik).ToList())
             {
                 _wacht.TryRemove(id, out _);
@@ -200,6 +235,13 @@ internal sealed class QualityDienst : IHostedService, IDisposable
                 if (info.Exists && !_module.Gecontroleerd(item.Pad, info.Length, Mtime(info), "1.5"))
                 {
                     Plan(item, "1.5", prioriteit);
+                }
+
+                // BG-23: niveau 2 alleen voor een nieuw bestand (ItemAdded, mtime hooguit 24 uur oud).
+                if (info.Exists && prioriteit == PrioriteitNieuw && _klok.GetUtcNow() - info.LastWriteTimeUtc <= NieuwGrens
+                    && !_module.Gecontroleerd(item.Pad, info.Length, Mtime(info), "2"))
+                {
+                    Plan(item, "2", PrioriteitNieuw);
                 }
             }
         }
@@ -274,6 +316,10 @@ internal sealed class QualityDienst : IHostedService, IDisposable
                 _module.Vervallen(item.Id, _klok.GetUtcNow());
                 Inventariseer(item);
                 Plan(item, "1.5", PrioriteitVervangen);
+                if (!DoorMediaGuardGedecodeerd(k, item.Pad))
+                {
+                    Plan(item, "2", PrioriteitVervangen);
+                }
                 if (gezien.Add(k) && gezien.Count == sleutels.Count)
                 {
                     break;
@@ -287,6 +333,24 @@ internal sealed class QualityDienst : IHostedService, IDisposable
             _log.LogWarning("Jelly Leon kwaliteit: vervangen bestand niet verwerkt ({Soort}).", fout.GetType().Name);
         }
     }
+
+    /// <summary>
+    /// Heeft MediaGuard dit vervangen bestand al helemaal gedecodeerd? Alleen als de vrijgavecontrole slaagde met <c>volledige-decode</c> en
+    /// <c>ongewijzigd-sinds-activatie</c>, en ná de laatste wijziging van het bestand (mtime). Dan is niveau 2 dubbel werk.
+    /// </summary>
+    private bool DoorMediaGuardGedecodeerd(string sleutel, string pad)
+    {
+        if (_mg is not { } mg)
+        {
+            return false;
+        }
+
+        return NaLaatsteWijziging(mg.VrijgaveAsync(sleutel, CancellationToken.None).GetAwaiter().GetResult(), pad);
+    }
+
+    /// <summary>Telt de vrijgavecontrole voor dit bestand: alleen als ze ná de laatste wijziging (mtime) liep.</summary>
+    internal static bool NaLaatsteWijziging(DateTimeOffset? vrijgave, string pad) =>
+        vrijgave is { } m && File.Exists(pad) && m > File.GetLastWriteTimeUtc(pad);
 
     private void OpAfgerond(BatchTaak taak, JsonObject? klaar, string? fout)
     {
@@ -305,6 +369,17 @@ internal sealed class QualityDienst : IHostedService, IDisposable
         {
             // Een mislukte pas laat eerdere bevindingen staan en voegt alleen de reden "niet te controleren" toe; nooit groen.
             _module.BewaarOnbekend(item.Id, item.Bibliotheek, Detectie.Niet(fout ?? "worker_failed"), nu);
+            if (niveau == "2")
+            {
+                _module.WisCheckpoint(item.Id);
+            }
+
+            return;
+        }
+
+        if (niveau == "2")
+        {
+            Volledig(item, taak, klaar, nu);
             return;
         }
 
@@ -339,6 +414,62 @@ internal sealed class QualityDienst : IHostedService, IDisposable
             {
                 _verificatie.TryRemove(taak.Bron, out _);
             }
+        }
+    }
+
+    /// <summary>
+    /// Eén brok van niveau 2 is klaar: bij een volgend brok het checkpoint bijwerken en het volgende brok in de rij; na het laatste brok de
+    /// bevindingen over het hele bestand. Veranderde het bestand tussen twee brokken, dan begint de controle opnieuw.
+    /// </summary>
+    private void Volledig(KwaliteitItem item, BatchTaak taak, JsonObject klaar, DateTimeOffset nu)
+    {
+        var afdruk = klaar["vingerafdruk"]!.AsObject();
+        var grootte = afdruk["grootte"]!.GetValue<long>();
+        var vinger = grootte + ":" + afdruk["sha256"]!.GetValue<string>();
+        var van = taak.Van ?? 0;
+        var checkpoint = _module.Checkpoint(item.Id, taak.Bron);
+        if (van > 0 && (checkpoint is not { } c || c.Vingerafdruk != vinger || c.Van != van))
+        {
+            _module.WisCheckpoint(item.Id);
+            _rij.Voeg(QualityModule.ModuleSlug, QualityModule.FullJob, taak.Prioriteit, taak.Bron, 0);
+            return;
+        }
+
+        var brokken = van > 0 ? checkpoint!.Value.Brokken : [];
+        var deel = klaar["volledig"] as JsonObject;
+        if (deel is not null)
+        {
+            brokken.Add(deel.DeepClone());
+        }
+
+        if (deel is not null && deel["laatste"]?.GetValue<bool>() == false)
+        {
+            var volgende = deel["tot_s"]!.GetValue<double>();
+            _module.BewaarCheckpoint(item.Id, taak.Bron, grootte, Mtime(new FileInfo(taak.Bron)), vinger, volgende, brokken, nu);
+            _rij.Voeg(QualityModule.ModuleSlug, QualityModule.FullJob, taak.Prioriteit, taak.Bron, volgende); // vol: na een herstart of de volgende tik
+            return;
+        }
+
+        _module.WisCheckpoint(item.Id);
+        IReadOnlyList<Bevinding> gevonden;
+        try
+        {
+            gevonden = Detectie.Niveau2(klaar, [.. brokken.Select(b => b!.AsObject())]);
+        }
+        catch (OnbekendVoorvoegselException)
+        {
+            _log.LogWarning("Jelly Leon kwaliteit: onbekend voorvoegsel in de foutregels van niveau 2; het item blijft onbekend.");
+            _module.BewaarOnbekend(item.Id, item.Bibliotheek, Detectie.OnbekendLog() with { Niveau = "2" }, nu);
+            return;
+        }
+
+        var nieuw = _module.BewaarUitkomst(item.Id, item.Bibliotheek, taak.Bron, grootte, Mtime(new FileInfo(taak.Bron)), vinger, "2", gevonden, nu);
+
+        // De lokalisatie is een tweede, onafhankelijke decode die de fout terugvond: daarmee is een gelokaliseerde decodeerfout geverifieerd.
+        // Andere bevindingen van niveau 2 blijven open (de metingen zijn deterministisch; een tweede run voegt niets toe).
+        foreach (var b in nieuw.Where(b => b.Type == "decode_error" && b.Gelokaliseerd))
+        {
+            _module.Verifieer(item.Id, b, true, nu);
         }
     }
 

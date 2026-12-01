@@ -217,7 +217,7 @@ public sealed class MediaGuardTests : IDisposable
         Assert.Equal("POST", MediaGuardWitteLijst.Alle.Single(r => r.Id == "audio.inspect").Methode);
         Assert.Equal(MediaGuardWitteLijst.Alle.Count, MediaGuardWitteLijst.Alle.Select(r => r.Id).Distinct().Count());
         Assert.Equal(
-            ["app.status", "auth.me", "encoding.jobs.handing_off", "encoding.jobs.running", "encoding.jobs.verifying", "events.recent", "mediaserver.status", "mediaserver.subtitles.missing", "policy.effective", "recovery.transaction", "status"],
+            ["app.status", "auth.me", "encoding.jobs.handing_off", "encoding.jobs.running", "encoding.jobs.verifying", "events.recent", "mediaserver.status", "mediaserver.subtitles.missing", "policy.effective", "quarantine.list", "recovery.transaction", "status"],
             MediaGuardWitteLijst.Alle.Where(r => r.Bruikbaar).Select(r => r.Id).Order(StringComparer.Ordinal));
 
         // Een route die er net zo uitziet maar niet het object van de lijst is, telt niet.
@@ -263,6 +263,36 @@ public sealed class MediaGuardTests : IDisposable
         await client.VerversAsync(Ct);
 
         Assert.Equal((MgStatus.Onbereikbaar, "status_mislukt"), (client.Beeld.Status, client.Beeld.Reden));
+    }
+
+    [Fact]
+    public async Task Vrijgave_geeft_checked_at_alleen_bij_doorstane_decode_en_ongewijzigd_voor_een_bekende_sleutel()
+    {
+        var mg = new NepMediaGuard { Events = """[{"id":3,"topic":"encoding.done","payload":{"transaction_id":2}}]""" };
+        using var client = new MediaGuardClient(mg, _h.Klok);
+        await client.VerversAsync(Ct); // de eerste ronde legt alleen het beginpunt vast
+        mg.Events = """[{"id":3,"topic":"encoding.done","payload":{"transaction_id":2}},{"id":5,"topic":"recovery.committed","payload":{"transaction_id":5}}]""";
+        mg.Transacties[5] = """{"final_path":"/media/s/a.mkv"}""";
+        await client.VerversAsync(Ct);
+        var sleutel = MediaGuardClient.BestandSleutel("/media/s/a.mkv");
+
+        static string Lijst(string status, bool decode, string tweede = "ongewijzigd-sinds-activatie") =>
+            "[{\"transaction_id\":5,\"release_check\":{\"status\":\"" + status + "\",\"checked_at\":\"2026-11-11T09:00:00Z\",\"checks\":[{\"name\":\"volledige-decode\",\"passed\":"
+            + (decode ? "true" : "false") + "},{\"name\":\"" + tweede + "\",\"passed\":true}]}}]";
+
+        mg.Quarantaine = Lijst("passed", true);
+        Assert.Equal(new DateTimeOffset(2026, 11, 11, 9, 0, 0, TimeSpan.Zero), await client.VrijgaveAsync(sleutel, Ct));
+        Assert.Contains("GET /api/v1/quarantine?limit=200", mg.Verzoeken);
+        Assert.Null(await client.VrijgaveAsync(MediaGuardClient.BestandSleutel("/media/s/onbekend.mkv"), Ct));
+
+        mg.Quarantaine = Lijst("failed", true);
+        Assert.Null(await client.VrijgaveAsync(sleutel, Ct));
+        mg.Quarantaine = Lijst("passed", false);
+        Assert.Null(await client.VrijgaveAsync(sleutel, Ct));
+        mg.Quarantaine = Lijst("passed", true, "iets-anders");
+        Assert.Null(await client.VrijgaveAsync(sleutel, Ct));
+        mg.Quarantaine = "niet-json";
+        Assert.Null(await client.VrijgaveAsync(sleutel, Ct));
     }
 
     [Fact]
@@ -654,6 +684,8 @@ public sealed class MediaGuardTests : IDisposable
         /// <summary>Gets de ruwe vervangtransacties per ID.</summary>
         public Dictionary<long, string> Transacties { get; } = [];
 
+        public string Quarantaine { get; set; } = "[]";
+
         /// <summary>Gets or sets een vast ruw antwoord op <c>auth/me</c> (voor rollen die geen gewone tekst zijn).</summary>
         public string? AuthMe { get; set; }
 
@@ -676,6 +708,7 @@ public sealed class MediaGuardTests : IDisposable
                 "mediaserver.status" => Mediaserver,
                 "status" => StatusJson,
                 "events.recent" => Events,
+                "quarantine.list" => Quarantaine,
                 "recovery.transaction" => Transacties.GetValueOrDefault(long.Parse(route.Pad[(route.Pad.LastIndexOf('/') + 1)..], CultureInfo.InvariantCulture), string.Empty),
                 _ when route.Id.StartsWith("encoding.jobs.", StringComparison.Ordinal) => Jobs.GetValueOrDefault(route.Id["encoding.jobs.".Length..], "[]"),
                 _ => throw new InvalidOperationException("De client vroeg een route op die niet bruikbaar is: " + route.Id),

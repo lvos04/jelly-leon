@@ -1,0 +1,64 @@
+{
+ "sleutel": "4ae817b590df9dce464e00c73b6b4cd41aa2c7b31a7fe7a7e84a1840fd740cd2",
+ "versie": 1,
+ "niveau": "2",
+ "vingerafdruk": {
+  "grootte": 64662567,
+  "sha256": "145b95144880b7f7698f7896efd1183417a6c02b8846eba152b57c721b05e3fd",
+  "gelezen": 8388608
+ },
+ "probe": {
+  "exitcode": 0,
+  "regels": [],
+  "duur_s": 62.083,
+  "sporen": [
+   {
+    "index": 0,
+    "soort": "video",
+    "codec": "h264",
+    "taal": "eng"
+   }
+  ],
+  "start_s": 0.125
+ },
+ "staart": {
+  "exitcode": 0,
+  "laatste_s": {
+   "0": 62.042
+  },
+  "regels": []
+ },
+ "vensters": [],
+ "volledig": {
+  "van_s": 0.0,
+  "tot_s": 62.208,
+  "laatste": true,
+  "exitcode": 0,
+  "fouten": [],
+  "fouten_totaal": 0,
+  "stilte_hard": [],
+  "stilte_zacht": [],
+  "kanalen": [],
+  "luid": [],
+  "zwart": [
+   [
+    28.542,
+    32.583
+   ]
+  ],
+  "bevroren": [
+   [
+    29.542,
+    32.458
+   ]
+  ],
+  "lokalisatie": null
+ },
+ "gelezen_bytes": {
+  "vingerafdruk": 8388608,
+  "ffprobe": 22426520,
+  "ffmpeg": 65044569,
+  "totaal": 95859697
+ },
+ "duur_s": 5.019
+}

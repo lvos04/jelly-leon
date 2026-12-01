@@ -1,0 +1,97 @@
+{
+ "sleutel": "e2aeb1d724d71bd424f29cd2e4c56cf8dc7637dd06a917c96dc81bea84f3c0f8",
+ "versie": 1,
+ "niveau": "2",
+ "vingerafdruk": {
+  "grootte": 48725294,
+  "sha256": "cc44979ce3c13b7bab23a44d9676a55fe2cac0213e57eb0d523db0f50941b66a",
+  "gelezen": 8388608
+ },
+ "probe": {
+  "exitcode": 0,
+  "regels": [],
+  "duur_s": 62.083,
+  "sporen": [
+   {
+    "index": 0,
+    "soort": "video",
+    "codec": "h264",
+    "taal": "eng"
+   },
+   {
+    "index": 1,
+    "soort": "audio",
+    "codec": "ac3",
+    "taal": "eng",
+    "kanalen": 6,
+    "indeling": "5.1(side)"
+   },
+   {
+    "index": 2,
+    "soort": "subtitle",
+    "codec": "subrip",
+    "taal": "dut"
+   }
+  ],
+  "start_s": 0.0
+ },
+ "staart": {
+  "exitcode": 0,
+  "laatste_s": {
+   "1": 45.552,
+   "0": 45.625
+  },
+  "regels": [
+   "[matroska,webm @ 0x634de3557c00] File ended prematurely"
+  ]
+ },
+ "vensters": [],
+ "volledig": {
+  "van_s": 0.0,
+  "tot_s": 62.083,
+  "laatste": true,
+  "exitcode": 0,
+  "fouten": [
+   {
+    "t_s": 29.0,
+    "regel": "[in#0/matroska,webm @ 0x64b7a14aed40] [error] File ended prematurely"
+   }
+  ],
+  "fouten_totaal": 1,
+  "stilte_hard": [],
+  "stilte_zacht": [],
+  "kanalen": [
+   -15.355,
+   -14.056,
+   -3.787,
+   null,
+   -27.651,
+   -26.333
+  ],
+  "luid": [],
+  "zwart": [
+   [
+    28.542,
+    32.583
+   ]
+  ],
+  "bevroren": [
+   [
+    29.542,
+    32.458
+   ]
+  ],
+  "lokalisatie": {
+   "video_s": 45.583,
+   "audio_s": 45.552,
+   "regel_prefix": "[in#0/matroska,webm @ 0x6258e3aafb40]"
+  }
+ },
+ "gelezen_bytes": {
+  "vingerafdruk": 8388608,
+  "ffprobe": 56624441,
+  "ffmpeg": 108497416,
+  "totaal": 173510465
+ },
+ "duur_s": 6.44
+}

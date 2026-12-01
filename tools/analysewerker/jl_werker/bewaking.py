@@ -305,9 +305,12 @@ def antwoord(verzoek: object, taken: Taken) -> dict:
             except Exception:  # noqa: BLE001 - een onverwachte fout mag de verbindingsthread niet stil laten sterven
                 return {"fout": "internal_error"}
         case {"taak": "kwaliteit", "bron": str(bron), "niveau": str(niveau)} if (
-            len(verzoek) == 3 and niveau in kwaliteit.NIVEAUS and bron.startswith("/") and "\0" not in bron and invoer_toegestaan(bron)
+            niveau in kwaliteit.NIVEAUS and bron.startswith("/") and "\0" not in bron and invoer_toegestaan(bron)
+            and (len(verzoek) == 3 or (len(verzoek) == 4 and niveau == "2" and type(verzoek.get("van_s")) in (int, float)
+                                        and 0 <= verzoek["van_s"] < 1e6))
         ):
-            # F4 (S-G3-11): vaste ffprobe- en ffmpeg-vormen uit opdrachten.bouw_kwaliteit_*; geen uitvoerveld, geen cache.
+            # F4 (S-G3-11, S-G3-12): vaste ffprobe- en ffmpeg-vormen uit opdrachten.bouw_kwaliteit_*; geen uitvoerveld, geen cache.
+            # Niveau 2 krijgt alleen het begin van het brok (van_s) erbij.
             return taken.bestandspas(verzoek, kwaliteit)
         case {"taak": "gpumeting", "node": str(), "werkklasse": str(), "streams": int()} if len(verzoek) == 4:
             # S-G2-32 (B03-062): vaste meetvorm met synthetische bron op één render-node; geen pad, geen uitvoerbestand.

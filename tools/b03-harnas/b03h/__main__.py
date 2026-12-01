@@ -8,7 +8,7 @@ import sys
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     hulp = ("gebruik: python -m b03h {corpus|guard|baseline|baseline-f2|eval-f2|apparaten|segmenten|diffrun|legacy|"
-            "clientmatrix|desktop|rapport|watchtogether|spike-f5s2} …\n"
+            "clientmatrix|desktop|rapport|watchtogether|spike-f5s2|qc-recall} …\n"
             "  corpus        corpusgenerator (recepten F1–F6, manifest, bevriezen, opruimen)\n"
             "  guard         CI-guard testdatalicenties (repo, commitbereik, image, map)\n"
             "  baseline      baselinemetingen tegen stock jellyfin/jellyfin (stock-standaard en stock-best)\n"
@@ -22,7 +22,8 @@ def main(argv: list[str] | None = None) -> int:
             "  desktop       gezamenlijke desktop-spike (jellyfin-desktop 2.0.0 onder Xvfb, ruwe CDP)\n"
             "  rapport       baselinebewijs als Markdown-tabel\n"
             "  watchtogether  Watch Together-voormeting S1–S5 op de forkdigest\n"
-            "  spike-f5s2    spikes F5-S2 (c) dynamic-range via CDP en (f) stilte-orakel (B03-065)")
+            "  spike-f5s2    spikes F5-S2 (c) dynamic-range via CDP en (f) stilte-orakel (B03-065)\n"
+            "  qc-recall     recall kwaliteitscontrole niveau 1,5 en 2 op T-QC, N-QC en N-QC-rommelig (B03-051/052)")
     if not argv or argv[0] in ("-h", "--help"):
         print(hulp)
         return 0
@@ -55,6 +56,8 @@ def main(argv: list[str] | None = None) -> int:
         from .watchtogether import main as m
     elif onderdeel == "spike-f5s2":
         from .spike_f5s2 import main as m
+    elif onderdeel == "qc-recall":
+        from .qc.recall import main as m
     else:
         print(hulp, file=sys.stderr)
         return 2

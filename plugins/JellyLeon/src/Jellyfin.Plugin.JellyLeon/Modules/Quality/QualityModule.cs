@@ -28,6 +28,7 @@ internal sealed partial class QualityModule : ModuleBasis, IBatchBron, ITaakKost
     public const string StructureJob = "quality.structure";
     public const string SampleJob = "quality.sample";
     public const string VerifyJob = "quality.verify";
+    public const string FullJob = "quality.full_pass";
     private static readonly string[] _migraties =
     [
         "CREATE TABLE findings(id INTEGER PRIMARY KEY AUTOINCREMENT, item TEXT NOT NULL, code TEXT NOT NULL, ernst TEXT NOT NULL, gemaakt INTEGER NOT NULL, UNIQUE(item, code));"
@@ -48,6 +49,11 @@ internal sealed partial class QualityModule : ModuleBasis, IBatchBron, ITaakKost
         + "CREATE TABLE qc_file(item_id TEXT PRIMARY KEY, pad_sleutel TEXT NOT NULL, grootte INTEGER NOT NULL, mtime INTEGER NOT NULL, vingerafdruk TEXT, niveaus TEXT NOT NULL, laatst INTEGER NOT NULL);"
         + "CREATE TABLE qc_aanvragen(id INTEGER PRIMARY KEY AUTOINCREMENT, gemaakt INTEGER NOT NULL);"
         + "INSERT INTO qc_schema(versie, toegepast) VALUES(4, CAST(strftime('%s', 'now') AS INTEGER));",
+
+        // Versie 5 (B03-052): het checkpoint van de volledige controle (niveau 2) per item: het volgende brok en de ruwe feiten tot nu toe.
+        "CREATE TABLE qc_checkpoint(item_id TEXT PRIMARY KEY, pad_sleutel TEXT NOT NULL, grootte INTEGER NOT NULL, mtime INTEGER NOT NULL, vingerafdruk TEXT NOT NULL,"
+        + " van REAL NOT NULL, brokken TEXT NOT NULL, bijgewerkt INTEGER NOT NULL);"
+        + "INSERT INTO qc_schema(versie, toegepast) VALUES(5, CAST(strftime('%s', 'now') AS INTEGER));",
     ];
 
     private static readonly string[] _ernst = ["info", "waarschuwing", "fout"];
@@ -67,6 +73,7 @@ internal sealed partial class QualityModule : ModuleBasis, IBatchBron, ITaakKost
                 new("qc_findings", "id", "finding_id", "item_id", "bibliotheek", "sleutel", "type", "categorie", "ernst", "status", "niveau", "log_bron", "reden", "bereiken", "metingen", "vingerafdruk", "runs", "gereproduceerd", "gemaakt", "bijgewerkt"),
                 new("qc_file", "item_id", "pad_sleutel", "grootte", "mtime", "vingerafdruk", "niveaus", "laatst"),
                 new("qc_aanvragen", "id", "gemaakt"),
+                new("qc_checkpoint", "item_id", "pad_sleutel", "grootte", "mtime", "vingerafdruk", "van", "brokken", "bijgewerkt"),
             ])
     {
         _geheimen = geheimen;

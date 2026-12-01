@@ -182,12 +182,14 @@ internal static class PlannerRegels
 
     /// <summary>
     /// Het niveau van de kwaliteitspas (werkertaak <c>kwaliteit</c>) van een jobtype, of null: <c>quality.structure</c> is niveau 1,
-    /// <c>quality.sample</c> en de verificatierun <c>quality.verify</c> zijn niveau 1,5 (S-G3-11).
+    /// <c>quality.sample</c> en de verificatierun <c>quality.verify</c> zijn niveau 1,5 (S-G3-11), <c>quality.full_pass</c> is niveau 2
+    /// (S-G3-12: één brok van 10 min vanaf <see cref="BatchTaak.Van"/>).
     /// </summary>
     public static string? KwaliteitNiveau(string jobType) => jobType switch
     {
         "quality.structure" => "1",
         "quality.sample" or "quality.verify" => "1.5",
+        "quality.full_pass" => "2",
         _ => null,
     };
 

@@ -138,7 +138,8 @@ def bouw_kwaliteit_probe(bron: str) -> list[str]:
     if not Path(bron).is_absolute():
         raise ValueError("opdracht of uitvoer geweigerd")
     return [str(FFMPEG_MAP / "ffprobe"), "-v", "error", "-protocol_whitelist", "file", "-show_entries",
-            "format=duration,format_name:stream=index,codec_type,codec_name:stream_tags=language", "-of", "json", bron]
+            "format=duration,format_name,start_time:stream=index,codec_type,codec_name,channels,channel_layout:stream_tags=language",
+            "-of", "json", bron]
 
 
 def bouw_kwaliteit_staart(bron: str, van: float) -> list[str]:
@@ -155,6 +156,39 @@ def bouw_kwaliteit_venster(bron: str, van: float) -> list[str]:
         raise ValueError("opdracht of uitvoer geweigerd")
     return [str(FFMPEG_MAP / "ffmpeg"), "-nostdin", "-hide_banner", "-nostats", "-loglevel", "level+error",
             "-protocol_whitelist", "file,pipe", "-threads", "1", "-ss", _tijd(van), "-t", _tijd(KWALITEIT_VENSTER_S),
+            "-i", bron, "-map", "0:v?", "-map", "0:a?", "-f", "null", "-"]
+
+
+# Niveau 2 (S-G3-12, B03-052): volledige CPU-decode in brokken van 10 min met audio- en beeldmetingen, plus de lokalisatie.
+KWALITEIT_BROK_S = 600.0
+KWALITEIT_LOK_S = 20.0
+_AUDIO = ("[0:a:0]asplit=3[a1][a2][a3];[a1]silencedetect@hard=n=-90dB:d=0.5[s1];"
+          "[a2]silencedetect@zacht=n=-50dB:d=0.5,astats@kanalen=measure_perchannel=RMS_level+Peak_level:measure_overall=none[s2];"
+          "[a3]aresample=48000,asetnsamples=48000,astats@sec=metadata=1:reset=1:measure_perchannel=none:"
+          "measure_overall=RMS_level+Peak_level,ametadata@secp=print[s3]")
+_BEELD = "[0:v:0]scale=320:-2:flags=fast_bilinear,blackdetect@zwart=d=1:pix_th=0.10,freezedetect@stil=n=-60dB:d=2[v]"
+
+
+def bouw_kwaliteit_volledig(bron: str, van: float, video: bool, audio: bool) -> list[str]:
+    """CPU-decode van één brok (`van` tot `van` + 10 min, echte tijden via -copyts) van alle video- en audiosporen, met
+    stilte, kanaalniveaus, piek/RMS per seconde (eerste audiospoor) en zwart/stilstaand beeld op 320 px (eerste videospoor).
+    Alles gaat als logregel naar stderr; de uitvoer is -f null."""
+    if not Path(bron).is_absolute():
+        raise ValueError("opdracht of uitvoer geweigerd")
+    graaf = ";".join(([_BEELD] if video else []) + ([_AUDIO] if audio else []))
+    gefilterd = (["-map", "[v]"] if video else []) + (["-map", "[s1]", "-map", "[s2]", "-map", "[s3]"] if audio else [])
+    return [str(FFMPEG_MAP / "ffmpeg"), "-nostdin", "-hide_banner", "-loglevel", "level+info", "-stats", "-stats_period", "1",
+            "-protocol_whitelist", "file,pipe", "-threads", "2", "-copyts", "-ss", _tijd(van), "-t", _tijd(KWALITEIT_BROK_S),
+            "-i", bron, *(["-filter_complex", graaf, *gefilterd, "-f", "null", "-"] if graaf else []),
+            "-map", "0:v?", "-map", "0:a?", "-f", "null", "-"]
+
+
+def bouw_kwaliteit_lokaliseer(bron: str, van: float) -> list[str]:
+    """Zoekt het eerste foutpakket: decode van 20 s met één thread en -debug_ts (pakkettijden van de demuxer op stderr)."""
+    if not Path(bron).is_absolute():
+        raise ValueError("opdracht of uitvoer geweigerd")
+    return [str(FFMPEG_MAP / "ffmpeg"), "-nostdin", "-hide_banner", "-nostats", "-loglevel", "level+info", "-debug_ts",
+            "-protocol_whitelist", "file,pipe", "-threads", "1", "-copyts", "-ss", _tijd(van), "-t", _tijd(KWALITEIT_LOK_S),
             "-i", bron, "-map", "0:v?", "-map", "0:a?", "-f", "null", "-"]
 
 

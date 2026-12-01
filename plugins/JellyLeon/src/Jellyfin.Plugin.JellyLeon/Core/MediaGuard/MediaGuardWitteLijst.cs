@@ -56,6 +56,13 @@ internal static class MediaGuardWitteLijst
     /// Is Nederlands gewenst (S-G3-07, F3.3.7 regel 3)? Alleen het ene veld. shortcut: het beleid zonder item-parameters (het
     /// algemene beleid); per serie of film volgt als Δ-MG-5 per-item beleid levert.
     /// </summary>
+    /// <summary>
+    /// De vrijgavecontrole van MediaGuard per quarantaine-item (S-G3-12, B03-052): alleen de transactie, de status, het moment en per
+    /// controle de naam en de uitkomst. Een doorstane volledige decode na de vervanging maakt niveau 2 voor dat bestand overbodig.
+    /// </summary>
+    public static readonly MgRoute QuarantaineLijst = new("quarantine.list", "GET", "/api/v1/quarantine?limit=200",
+        ["items[].transaction_id", "items[].release_check.status", "items[].release_check.checked_at", "items[].release_check.checks[].name", "items[].release_check.checks[].passed"]);
+
     public static readonly MgRoute PolicyEffective = new("policy.effective", "GET", "/api/v1/policy/effective", ["config.audio.nl_subtitles_wanted"]);
 
     /// <summary>
@@ -75,6 +82,7 @@ internal static class MediaGuardWitteLijst
         .. EncodingJobs,
         EventsRecent,
         RecoveryTransaction,
+        QuarantaineLijst,
         new("encoding.resources", "GET", "/api/v1/encoding/resources", []),
         new("encoding.capabilities", "GET", "/api/v1/encoding/capabilities", []),
         SubtitlesMissing,

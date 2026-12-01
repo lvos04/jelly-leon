@@ -1239,6 +1239,53 @@ public sealed class PlannerTests : IDisposable
     }
 
     [Fact]
+    public void Quality_VolledigeControle_WordtBijPlaybackStartGepauzeerdEnAfgebroken_EnHetzelfdeBrokKomtTerug()
+    {
+        // S-G3-12 negatief (c): een brok van niveau 2 blijft niet 10 min gepauzeerd staan; na het pauzesein volgt afbreken
+        // (geen achterblijvend ffmpeg-proces) en later hetzelfde brok vanaf het checkpoint. Geen uitkomst naar de module.
+        var werker = new RijWerker();
+        var sessies = new NepSessieBron();
+        var rij = new BatchWachtrij(_h.Dienst<ModuleRegistry>());
+        using var planner = Vrij(werker, rij, sessies: sessies);
+        var uitkomsten = 0;
+        rij.Afgerond += (_, _, _) => uitkomsten++;
+        Assert.False(rij.Voeg("quality", "quality.sample", 2, "/media/a.mkv", 600)); // alleen niveau 2 en de beeldpas krijgen een begin
+        Assert.True(rij.Voeg("quality", "quality.full_pass", 3, "/media/b.mkv", 600));
+        planner.Tik();
+        var verzoek = Assert.Single(werker.Verzoeken);
+        Assert.Equal(("kwaliteit", "2", 600.0, 4), (verzoek["taak"]!.GetValue<string>(), verzoek["niveau"]!.GetValue<string>(), verzoek["van_s"]!.GetValue<double>(), verzoek.Count));
+
+        var pauzes = werker.Pauzeer;
+        sessies.Start();
+        Assert.Equal((pauzes + 1, 1), (werker.Pauzeer, werker.Afgebroken));
+        var status = planner.Status();
+        var pauze = DateTimeOffset.Parse(status["pauze_gevraagd_op"]!.GetValue<string>(), System.Globalization.CultureInfo.InvariantCulture);
+        Assert.InRange((pauze - _klok.Nu).TotalSeconds, -PlannerRegels.PauzeBinnenSeconden, 0);
+
+        werker.Rond(new JsonObject { ["fout"] = "media_decode_failed", ["reden"] = "tool_gestopt" });
+        Assert.Equal(0, uitkomsten);
+        Assert.True(rij.ProbeerNeem(out var terug));
+        Assert.Equal(("quality.full_pass", "/media/b.mkv", 600.0), (terug!.JobType, terug.Bron, terug.Van));
+    }
+
+    [Fact]
+    public void Quality_SteekproefBijPlaybackStart_WordtAlleenGepauzeerd()
+    {
+        var werker = new RijWerker();
+        var sessies = new NepSessieBron();
+        var rij = new BatchWachtrij(_h.Dienst<ModuleRegistry>());
+        using var planner = Vrij(werker, rij, sessies: sessies);
+        Assert.True(rij.Voeg("quality", "quality.sample", 2, "/media/a.mkv"));
+        planner.Tik();
+        Assert.Single(werker.Verzoeken);
+        Assert.Equal(3, werker.Verzoeken[0].Count); // niveau 1,5 zonder van_s
+
+        sessies.Start();
+
+        Assert.Equal(0, werker.Afgebroken);
+    }
+
+    [Fact]
     public void Quality_PauzeBinnenVijfSecondenNaPlaybackStart_EnHervatPasNaTienMinutenRust()
     {
         var werker = new RijWerker();
@@ -1275,7 +1322,7 @@ public sealed class PlannerTests : IDisposable
         _klok.Nu = _klok.Nu.AddTicks(1);
         planner.Tik();
         Assert.Equal(2, werker.Verzoeken.Count);
-        Assert.Equal("/media/b.mkv", werker.Laatste().Bron);
+        Assert.Equal(("kwaliteit", "/media/b.mkv", "2"), (werker.Verzoeken[^1]["taak"]!.GetValue<string>(), werker.Verzoeken[^1]["bron"]!.GetValue<string>(), werker.Verzoeken[^1]["niveau"]!.GetValue<string>()));
     }
 
     [Theory]

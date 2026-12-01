@@ -146,9 +146,9 @@ public sealed class QualityController : ControllerBase
         }
 
         lezer.Klaar();
-        if (niveau is "2" or "3")
+        if (niveau is "3")
         {
-            throw Fouten.NietBeschikbaar("quality.level_" + niveau);
+            throw Fouten.NietBeschikbaar("quality.level_" + niveau); // niveau 3 (GPU-steekproef) komt later; niveau 2 sinds S-G3-12
         }
 
         var item = _diensten.GetRequiredService<IKwaliteitBron>().Item(id) ?? throw Fouten.NietGevonden();

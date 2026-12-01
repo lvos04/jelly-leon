@@ -1,0 +1,99 @@
+{
+ "sleutel": "f4d0afc2a4a5fee6cfa44302ce536168592d2e15d39ec1220849be38e59a51c9",
+ "versie": 1,
+ "niveau": "2",
+ "vingerafdruk": {
+  "grootte": 69607563,
+  "sha256": "fb75860a536198ae09c3cc54cd51be565dd261991edc8c8e8f855c8cccd6c5c0",
+  "gelezen": 8388608
+ },
+ "probe": {
+  "exitcode": 0,
+  "regels": [],
+  "duur_s": 62.083,
+  "sporen": [
+   {
+    "index": 0,
+    "soort": "video",
+    "codec": "h264",
+    "taal": "eng"
+   },
+   {
+    "index": 1,
+    "soort": "audio",
+    "codec": "ac3",
+    "taal": "eng",
+    "kanalen": 6,
+    "indeling": "5.1(side)"
+   },
+   {
+    "index": 2,
+    "soort": "subtitle",
+    "codec": "subrip",
+    "taal": "dut"
+   }
+  ],
+  "start_s": 0.0
+ },
+ "staart": {
+  "exitcode": 0,
+  "laatste_s": {
+   "0": 62.042,
+   "1": 61.968
+  },
+  "regels": []
+ },
+ "vensters": [],
+ "volledig": {
+  "van_s": 0.0,
+  "tot_s": 62.083,
+  "laatste": true,
+  "exitcode": 0,
+  "fouten": [
+   {
+    "t_s": 14.0,
+    "regel": "[h264 @ 0x58ed02fef4c0] [error] left block unavailable for requested intra4x4 mode -1"
+   },
+   {
+    "t_s": 14.0,
+    "regel": "[h264 @ 0x58ed02fef4c0] [error] error while decoding MB 0 28, bytestream 86789"
+   }
+  ],
+  "fouten_totaal": 2,
+  "stilte_hard": [],
+  "stilte_zacht": [],
+  "kanalen": [
+   -15.355,
+   -14.056,
+   -3.787,
+   null,
+   -21.892,
+   -20.555
+  ],
+  "luid": [],
+  "zwart": [
+   [
+    28.542,
+    32.583
+   ]
+  ],
+  "bevroren": [
+   [
+    29.542,
+    32.458
+   ]
+  ],
+  "lokalisatie": {
+   "video_s": 32.917,
+   "audio_s": 32.912,
+   "regel_prefix": "[h264 @ 0x55e52cea8500]"
+  }
+ },
+ "gelezen_bytes": {
+  "vingerafdruk": 8388608,
+  "ffprobe": 24239779,
+  "ffmpeg": 116104102,
+  "totaal": 148732489
+ },
+ "duur_s": 10.254
+}

@@ -49,6 +49,7 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
     private (double Cpu, double Tijd)? _vorigeMeting;
     private JsonObject? _meting;
     private string? _afbraak;
+    private BatchTaak? _onderbroken;
     private string? _laatsteAfbraak;
     private string? _laatsteFout;
     private int _afgebroken;
@@ -360,13 +361,34 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
             return;
         }
 
+        BatchTaak? breek;
         lock (_slot)
         {
             _pauzeGevraagdOp = nu;
             _stil = true;
+
+            // Een brok van de volledige controle (niveau 2) wacht niet gepauzeerd tot 10 min later: na het pauzesein wordt het
+            // afgebroken (geen achterblijvend ffmpeg-proces) en later vanaf hetzelfde checkpoint opnieuw gedaan (S-G3-12).
+            breek = _lopend is { } l && PlannerRegels.KwaliteitNiveau(l.JobType) == "2" && _onderbroken is null ? l : null;
+            _onderbroken ??= breek;
         }
 
-        _ = StuurAsync(true);
+        _ = breek is null ? StuurAsync(true) : PauzeerEnBreekAfAsync();
+    }
+
+    private async Task PauzeerEnBreekAfAsync()
+    {
+        await StuurAsync(true).ConfigureAwait(false);
+        try
+        {
+            await _werker.BreekAfAsync(CancellationToken.None).ConfigureAwait(false);
+        }
+#pragma warning disable CA1031 // Een werker die niet antwoordt mag het afspelen nooit raken; de taak telt dan als afgebroken.
+        catch (Exception fout)
+#pragma warning restore CA1031
+        {
+            _log.LogWarning("Jelly Leon planner: afbreken van de volledige controle mislukt ({Soort}).", fout.GetType().Name);
+        }
     }
 
     private bool MagBeheerderDoor()
@@ -459,10 +481,12 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
         try
         {
             var verzoek = PlannerRegels.IsTekstTaak(taak.JobType) ? new JsonObject { ["taak"] = taak.JobType, ["bron"] = taak.Bron }
+                : PlannerRegels.KwaliteitNiveau(taak.JobType) is string niveau
+                    ? niveau == "2"
+                        ? new JsonObject { ["taak"] = "kwaliteit", ["bron"] = taak.Bron, ["niveau"] = niveau, ["van_s"] = taak.Van ?? 0 }
+                        : new JsonObject { ["taak"] = "kwaliteit", ["bron"] = taak.Bron, ["niveau"] = niveau }
                 : taak.Van is double van
                 ? new JsonObject { ["taak"] = "beeldpas", ["bron"] = taak.Bron, ["van_s"] = van, ["fase"] = PlannerRegels.BeeldFase(taak.JobType) }
-                : PlannerRegels.KwaliteitNiveau(taak.JobType) is string niveau
-                    ? new JsonObject { ["taak"] = "kwaliteit", ["bron"] = taak.Bron, ["niveau"] = niveau }
                     : new JsonObject { ["taak"] = "bestandspas", ["bron"] = taak.Bron, ["afnemer"] = taak.Afnemer };
             antwoord = await _werker.VoerUitAsync(verzoek, CancellationToken.None).ConfigureAwait(false);
         }
@@ -475,15 +499,25 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
 
         var nu = _klok.GetUtcNow();
         string? afbraak;
+        bool onderbroken;
         lock (_slot)
         {
             afbraak = _afbraak;
+            onderbroken = ReferenceEquals(_onderbroken, taak);
+            _onderbroken = null;
             _lopend = null;
             _lopendSinds = null;
             _vorigeMeting = null;
         }
 
         var code = antwoord?["fout"]?.GetValue<string>();
+        if (onderbroken)
+        {
+            // Door een kijksessie afgebroken brok van de volledige controle: hetzelfde brok later opnieuw (het checkpoint staat in de module).
+            _rij.Voeg(taak.Module, taak.JobType, taak.Prioriteit, taak.Bron, taak.Van);
+            return;
+        }
+
         if (afbraak is not null)
         {
             // Door de planner zelf gestopt: geen leesfout van het bestand, en niet opnieuw (dezelfde taak zou weer te groot zijn).

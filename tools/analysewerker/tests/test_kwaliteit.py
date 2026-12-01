@@ -23,7 +23,12 @@ if os.path.basename(sys.argv[0]) == "ffprobe":
     sys.stdout.write(k["uit"])
     sys.stderr.write(k.get("fout", "").replace("{bron}", bron))
     sys.exit(k.get("exit", 0))
-v = gedrag["vensters"].get(args[args.index("-ss") + 1], {})
+if "-debug_ts" in args:
+    v = gedrag.get("lok", {}).get(args[args.index("-ss") + 1], {})
+elif "-copyts" in args:
+    v = gedrag.get("volledig", {}).get(args[args.index("-ss") + 1], {})
+else:
+    v = gedrag["vensters"].get(args[args.index("-ss") + 1], {})
 sys.stderr.write(v.get("fout", "").replace("{bron}", bron))
 sys.exit(v.get("exit", 0))
 '''
@@ -159,7 +164,104 @@ def test_socket_levert_het_resultaat_en_weigert_vreemde_vormen(omgeving):
     bron = omgeving()
     taken = bewaking.Taken()
     assert "klaar" in bewaking.antwoord({"taak": "kwaliteit", "bron": bron, "niveau": "1"}, taken)
-    for verzoek in ({"taak": "kwaliteit", "bron": bron, "niveau": "2"}, {"taak": "kwaliteit", "bron": bron, "niveau": "1", "uit": "/x"},
+    for verzoek in ({"taak": "kwaliteit", "bron": bron, "niveau": "3"}, {"taak": "kwaliteit", "bron": bron, "niveau": "1", "uit": "/x"},
                     {"taak": "kwaliteit", "bron": "film.mkv", "niveau": "1"}, {"taak": "kwaliteit", "bron": "/etc/passwd", "niveau": "1"},
                     {"taak": "kwaliteit", "bron": bron}):
+        assert bewaking.antwoord(verzoek, taken) == {"fout": "validation_error"}
+
+
+# Niveau 2 (S-G3-12, B03-052): volledige decode per brok van 10 min, ruwe feiten uit de logregels.
+BROK = (
+    "[info] frame=   10 fps=0.0 q=-0.0 size=N/A time=00:00:12.50 bitrate=N/A speed=12x\r"
+    "[h264 @ 0x55aa] [error] error while decoding MB 0 28, bytestream 86789 in {bron}\n"
+    "[vist#0:0/h264 @ 0x1] [dec:h264 @ 0x2] [warning] corrupt decoded frame\n"
+    "[silencedetect@hard @ 0x3] [info] silence_start: 24.884979\n"
+    "[silencedetect@zacht @ 0x4] [info] silence_start: 24.88\n"
+    "[silencedetect@hard @ 0x3] [info] silence_end: 32.880854 | silence_duration: 7.99\n"
+    "[silencedetect@zacht @ 0x4] [info] silence_end: 32.96 | silence_duration: 8.08\n"
+    "[ametadata@secp @ 0x5] [info] frame:40   pts:1   pts_time:40.243\n"
+    "[ametadata@secp @ 0x5] [info] lavfi.astats.Overall.Peak_level=0.000000\n"
+    "[ametadata@secp @ 0x5] [info] lavfi.astats.Overall.RMS_level=-15.5\n"
+    "[ametadata@secp @ 0x5] [info] frame:41   pts:2   pts_time:41.243\n"
+    "[ametadata@secp @ 0x5] [info] lavfi.astats.Overall.Peak_level=-12.0\n"
+    "[ametadata@secp @ 0x5] [info] lavfi.astats.Overall.RMS_level=-30.0\n"
+    "[blackdetect@zwart @ 0x6] [info] black_start:28.542 black_end:32.583 black_duration:4.041\n"
+    "[freezedetect@stil @ 0x7] [info] lavfi.freezedetect.freeze_start: 29.5\n"
+    "[freezedetect@stil @ 0x7] [info] lavfi.freezedetect.freeze_duration: 3\n"
+    "[freezedetect@stil @ 0x7] [info] lavfi.freezedetect.freeze_end: 32.5\n"
+    "[astats@kanalen @ 0x8] [info] Channel: 1\n[astats@kanalen @ 0x8] [info] Peak level dB: -3.5\n"
+    "[astats@kanalen @ 0x8] [info] Channel: 2\n[astats@kanalen @ 0x8] [info] Peak level dB: -inf\n"
+)
+LOK = ("[vist#0:0/h264 @ 0x1] [info] demuxer -> ist_index:0:0 type:video pkt_pts:1 pkt_pts_time:32.917 pkt_dts:1 pkt_dts_time:32.8\n"
+       "[aist#0:1/aac @ 0x1] [info] demuxer -> ist_index:0:1 type:audio pkt_pts:NOPTS pkt_pts_time:NOPTS pkt_dts:1 pkt_dts_time:32.9\n"
+       "[h264 @ 0x55aa] [error] error while decoding MB 0 28\n"
+       "[vist#0:0/h264 @ 0x1] [info] demuxer -> ist_index:0:0 type:video pkt_pts:1 pkt_pts_time:40.0 pkt_dts:1 pkt_dts_time:40.0\n")
+
+
+def pas2(bron, van=None):
+    return kwaliteit.voer_uit(bewaking.Taken(), {"bron": bron, "niveau": "2", **({"van_s": van} if van is not None else {})})
+
+
+def test_niveau_2_levert_de_ruwe_feiten_van_een_brok_en_lokaliseert_de_eerste_fout(omgeving):
+    bron = omgeving(volledig={"0.000": {"fout": BROK}}, lok={"10.500": {"fout": ""}, "29.500": {"fout": LOK}})
+    uit = pas2(bron)
+    v = uit["volledig"]
+    assert (v["van_s"], v["tot_s"], v["laatste"], v["fouten_totaal"]) == (0.0, 100.0, True, 1)
+    assert v["fouten"] == [{"t_s": 12.5, "regel": "[h264 @ 0x55aa] [error] error while decoding MB 0 28, bytestream 86789 in <media>"}]
+    assert v["stilte_hard"] == [[24.885, 32.881]] and v["stilte_zacht"] == [[24.88, 32.96]]
+    assert v["luid"] == [[40.243, 0.0, -15.5]] and v["kanalen"] == [-3.5, None]
+    assert v["zwart"] == [[28.542, 32.583]] and v["bevroren"] == [[29.5, 32.5]]
+    # eerste venster (12,5 - 2 s) zonder fout, het tweede vindt hem: laatste pakket per soort vóór de foutregel
+    assert v["lokalisatie"] == {"video_s": 32.917, "audio_s": 32.9, "regel_prefix": "[h264 @ 0x55aa]"}
+    assert uit["staart"]["laatste_s"] == {"0": 99.9, "1": 100.0} and uit["vensters"] == []
+    soorten = [a for a in aanroepen(bron) if a[0] == "ffmpeg"]
+    assert ["-debug_ts" in a for a in soorten] == [False, True, True]
+
+
+def test_niveau_2_plant_brokken_van_10_minuten_en_leest_de_staart_alleen_in_het_laatste(omgeving):
+    probe = json.loads(PROBE)
+    probe["format"].update(duration="1000.000", start_time="1.400000")
+    probe["streams"][1].update(channels=6, channel_layout="5.1(side)")
+    bron = omgeving(probe={"uit": json.dumps(probe)})
+    eerste = pas2(bron)
+    assert (eerste["volledig"]["tot_s"], eerste["volledig"]["laatste"], eerste["staart"]) == (600.0, False, None)
+    assert eerste["probe"]["start_s"] == 1.4 and eerste["probe"]["sporen"][1]["indeling"] == "5.1(side)"
+    tweede = pas2(bron, 600.0)
+    assert (tweede["volledig"]["van_s"], tweede["volledig"]["tot_s"], tweede["volledig"]["laatste"]) == (600.0, 1001.4, True)
+    assert tweede["staart"] is not None and tweede["volledig"]["lokalisatie"] is None
+    assert not any("-debug_ts" in a for a in aanroepen(bron))
+    assert "volledig" not in pas(bron, "1")
+
+
+def test_niveau_2_zonder_audio_heeft_geen_audiofilters(omgeving):
+    probe = json.loads(PROBE)
+    probe["streams"] = probe["streams"][:1]
+    bron = omgeving(probe={"uit": json.dumps(probe)})
+    pas2(bron)
+    brok = next(a for a in aanroepen(bron) if "-copyts" in a)
+    graaf = brok[brok.index("-filter_complex") + 1]
+    assert "blackdetect" in graaf and "silencedetect" not in graaf and "[s1]" not in brok
+
+
+def test_niveau_2_opdrachten_lezen_alleen():
+    for opdracht in (opdrachten.bouw_kwaliteit_volledig("/media/a.mkv", 600, True, True),
+                     opdrachten.bouw_kwaliteit_lokaliseer("/media/a.mkv", 5)):
+        assert opdracht[-3:] == ["-f", "null", "-"] and "-y" not in opdracht and not any("hwaccel" in a for a in opdracht)
+        assert "-copyts" in opdracht and opdracht[opdracht.index("-i") + 1] == "/media/a.mkv"
+    assert "-filter_complex" not in opdrachten.bouw_kwaliteit_volledig("/media/a.mkv", 0, False, False)
+    for fout in (lambda: opdrachten.bouw_kwaliteit_volledig("a.mkv", 0, True, True), lambda: opdrachten.bouw_kwaliteit_lokaliseer("a.mkv", 0),
+                 lambda: opdrachten.bouw_kwaliteit_volledig("/a.mkv", -1, True, True)):
+        with pytest.raises(ValueError, match="geweigerd"):
+            fout()
+
+
+def test_socket_accepteert_van_s_alleen_bij_niveau_2(omgeving):
+    bron = omgeving()
+    taken = bewaking.Taken()
+    assert "klaar" in bewaking.antwoord({"taak": "kwaliteit", "bron": bron, "niveau": "2"}, taken)
+    assert "klaar" in bewaking.antwoord({"taak": "kwaliteit", "bron": bron, "niveau": "2", "van_s": 0}, taken)
+    k = {"taak": "kwaliteit", "bron": bron}
+    for verzoek in ({**k, "niveau": "1", "van_s": 0}, {**k, "niveau": "2", "van_s": True},
+                    {**k, "niveau": "2", "van_s": -1}, {**k, "niveau": "2", "van_s": "0"},
+                    {"taak": "kwaliteit", "bron": bron, "niveau": "2", "tot_s": 0}):
         assert bewaking.antwoord(verzoek, taken) == {"fout": "validation_error"}

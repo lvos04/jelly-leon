@@ -211,7 +211,8 @@ public sealed class KwaliteitControleTests : IDisposable
         Assert.Equal((409, "scan_already_queued"), (dubbel.Status, dubbel.Reden));
         Assert.Equal(422, (await Scan(item, "{\"level\":\"7\"}")).Status);
         Assert.Equal(422, (await Scan(item, "{\"level\":\"1\",\"reason\":\"altijd\"}")).Status);
-        Assert.Equal(501, (await Scan(item, "{\"level\":\"2\"}")).Status);
+        Assert.Equal(202, (await Scan(item, "{\"level\":\"2\"}")).Status); // S-G3-12: niveau 2 op verzoek
+        Assert.Equal((409, "scan_already_queued"), ((await Scan(item, "{\"level\":\"2\"}")).Status, (await Scan(item, "{\"level\":\"2\"}")).Reden));
         Assert.Equal(501, (await Scan(item, "{\"level\":\"3\"}")).Status);
         var onbekend = new KwaliteitItem(Guid.NewGuid(), _bib, "/x", []);
         Assert.Equal(404, (await Scan(onbekend)).Status);
@@ -251,6 +252,7 @@ public sealed class KwaliteitControleTests : IDisposable
     {
         var dienst = _h.Dienst<QualityDienst>();
         var item = Maak();
+        File.SetLastWriteTimeUtc(item.Pad, _h.Klok.Nu.UtcDateTime.AddDays(-3)); // geen nieuw bestand: geen niveau 2 (BG-23)
 
         _bron.Meld(item.Id, KwaliteitGebeurtenis.Toegevoegd);
         _bron.Meld(item.Id, KwaliteitGebeurtenis.Toegevoegd);
@@ -319,6 +321,128 @@ public sealed class KwaliteitControleTests : IDisposable
         Assert.Contains(await Bevindingen(item), b => (string)b!["status"]! == "vervallen");
         var taak = Neem();
         Assert.Equal((QualityModule.SampleJob, QualityDienst.PrioriteitVervangen), (taak.JobType, taak.Prioriteit));
+        taak = Neem(); // S-G3-12: een door MediaGuard vervangen bestand krijgt ook de volledige controle (geen vrijgavecontrole bekend)
+        Assert.Equal((QualityModule.FullJob, QualityDienst.PrioriteitVervangen, 0.0), (taak.JobType, taak.Prioriteit, taak.Van));
+    }
+
+    [Fact]
+    public void MediaGuardVrijgave_TeltAlleenNaDeLaatsteWijziging()
+    {
+        var item = Maak();
+        var mtime = new DateTimeOffset(2026, 11, 11, 9, 0, 0, TimeSpan.Zero);
+        File.SetLastWriteTimeUtc(item.Pad, mtime.UtcDateTime);
+
+        Assert.True(QualityDienst.NaLaatsteWijziging(mtime.AddMinutes(1), item.Pad)); // niveau 2 vervalt: MediaGuard decodeerde al volledig
+        Assert.False(QualityDienst.NaLaatsteWijziging(mtime.AddMinutes(-1), item.Pad)); // bestand daarna nog gewijzigd
+        Assert.False(QualityDienst.NaLaatsteWijziging(null, item.Pad)); // geen doorstane vrijgave bekend
+        Assert.False(QualityDienst.NaLaatsteWijziging(mtime.AddMinutes(1), item.Pad + ".weg"));
+    }
+
+    // ---- Niveau 2 (S-G3-12, B03-052) ----
+    private void KlaarV2(BatchTaak taak, string fixture, Action<JsonObject>? pas = null)
+    {
+        var f = Voor(taak, fixture);
+        pas?.Invoke(f);
+        _h.Dienst<BatchWachtrij>().MeldAfgerond(taak, f, null);
+    }
+
+    private static void EersteBrok(JsonObject f)
+    {
+        f["volledig"]!["laatste"] = false;
+        f["volledig"]!["tot_s"] = 600.0;
+        f["staart"] = null;
+    }
+
+    [Fact]
+    public async Task Q7Niveau2_DecodeertVolledig_EnDeGelokaliseerdeFoutIsGeverifieerd()
+    {
+        var item = Maak();
+        Assert.Equal(202, (await Scan(item, "{\"level\":\"2\"}")).Status);
+        var taak = Neem();
+        Assert.Equal((QualityModule.FullJob, 0.0), (taak.JobType, taak.Van));
+
+        KlaarV2(taak, "v2-beschadigd-midden");
+
+        var vondst = Assert.Single(await Bevindingen(item), b => (string)b!["type"]! == "decode_error")!;
+        Assert.Equal(("hoog", "geverifieerd", "2", "quality.full"), ((string)vondst["severity"]!, (string)vondst["status"]!, (string)vondst["coverage_level"]!, (string)vondst["detector"]!["name"]!));
+        Assert.True(vondst["ranges"]![0]!["localized"]!.GetValue<bool>());
+        var dekking = (await _h.Roep("quality.item", pad: new() { ["itemId"] = item.Id.ToString("N") })).Json!["coverage"]!;
+        Assert.Equal((true, "volledig"), (dekking["level2"]!.GetValue<bool>(), (string)dekking["label"]!));
+        Assert.Equal(0, _h.Dienst<BatchWachtrij>().Aantal); // geen tweede run voor niveau 2: de lokalisatie reproduceerde de fout al
+    }
+
+    [Fact]
+    public async Task Niveau2_InBrokkenVanTienMinuten_MetCheckpoint_EnNaEenHerstartVerderVanafHetCheckpoint()
+    {
+        var item = Maak();
+        await Scan(item, "{\"level\":\"2\"}");
+        KlaarV2(Neem(), "v2-beschadigd-midden", EersteBrok);
+
+        var cp = _h.Dienst<QualityModule>().Checkpoint(item.Id, item.Pad);
+        Assert.Equal((600.0, 1), (cp!.Value.Van, cp.Value.Brokken.Count));
+        Assert.Empty(await Bevindingen(item)); // pas na het laatste brok
+
+        // "Herstart": de rij is leeg, de eerste tik plant vanaf het checkpoint.
+        Assert.Equal(600.0, Neem().Van);
+        _h.Dienst<QualityDienst>().Verwerk();
+        var tweede = Neem();
+        Assert.Equal((QualityModule.FullJob, 600.0), (tweede.JobType, tweede.Van));
+
+        KlaarV2(tweede, "v2-referentie"); // zelfde vingerafdruk: de beschadiging zit buiten de gelezen kop en staart
+        Assert.Null(_h.Dienst<QualityModule>().Checkpoint(item.Id, item.Pad));
+        Assert.Contains(await Bevindingen(item), b => (string)b!["type"]! == "decode_error"); // uit het eerste brok
+    }
+
+    [Fact]
+    public async Task Niveau2_BestandVeranderdTussenTweeBrokken_BegintOpnieuw()
+    {
+        var item = Maak();
+        await Scan(item, "{\"level\":\"2\"}");
+        KlaarV2(Neem(), "v2-beschadigd-midden", EersteBrok);
+
+        KlaarV2(Neem(), "v2-referentie", f => f["vingerafdruk"]!["sha256"] = new string('0', 64)); // het bestand is tussendoor veranderd
+
+        Assert.Null(_h.Dienst<QualityModule>().Checkpoint(item.Id, item.Pad));
+        var opnieuw = Neem();
+        Assert.Equal((QualityModule.FullJob, 0.0), (opnieuw.JobType, opnieuw.Van));
+        Assert.Empty(await Bevindingen(item));
+    }
+
+    [Fact]
+    public async Task Niveau2_MislukteWerker_GeeftNietTeControleren_EnWistHetCheckpoint()
+    {
+        var item = Maak();
+        await Scan(item, "{\"level\":\"2\"}");
+        KlaarV2(Neem(), "v2-beschadigd-midden", EersteBrok);
+
+        _h.Dienst<BatchWachtrij>().MeldAfgerond(Neem(), null, "media_decode_failed");
+
+        Assert.Null(_h.Dienst<QualityModule>().Checkpoint(item.Id, item.Pad));
+        Assert.Contains(await Bevindingen(item), b => (string)b!["type"]! == "not_checkable");
+        Assert.Equal(0, _h.Dienst<BatchWachtrij>().Aantal);
+    }
+
+    [Fact]
+    public void TriggerToegevoegd_NieuwBestand_KrijgtOokNiveau2_OudBestandNiet()
+    {
+        var dienst = _h.Dienst<QualityDienst>();
+        var nieuw = Maak("nieuw.mkv");
+        File.SetLastWriteTimeUtc(nieuw.Pad, _h.Klok.Nu.UtcDateTime.AddHours(-23));
+        var oud = Maak("oud.mkv");
+        File.SetLastWriteTimeUtc(oud.Pad, _h.Klok.Nu.UtcDateTime.AddHours(-25));
+        var gewijzigd = Maak("gewijzigd.mkv");
+        File.SetLastWriteTimeUtc(gewijzigd.Pad, _h.Klok.Nu.UtcDateTime.AddHours(-1));
+
+        _bron.Meld(nieuw.Id, KwaliteitGebeurtenis.Toegevoegd);
+        _bron.Meld(oud.Id, KwaliteitGebeurtenis.Toegevoegd);
+        _bron.Meld(gewijzigd.Id, KwaliteitGebeurtenis.Gewijzigd);
+        dienst.Verwerk();
+
+        var rij = _h.Dienst<BatchWachtrij>();
+        Assert.True(rij.Bevat(QualityModule.FullJob, nieuw.Pad));
+        Assert.False(rij.Bevat(QualityModule.FullJob, oud.Pad));
+        Assert.False(rij.Bevat(QualityModule.FullJob, gewijzigd.Pad)); // alleen ItemAdded (en MediaGuard en Q7), geen bibliotheekbrede pas (BG-23)
+        Assert.True(rij.Bevat(QualityModule.SampleJob, oud.Pad));
     }
 
     [Fact]

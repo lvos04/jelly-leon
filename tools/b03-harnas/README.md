@@ -16,6 +16,7 @@ Gereedschap voor de **ontwikkelmachine en CI** (nooit op de NAS, nooit in de Jel
 | legacy-client | `python -m b03h legacy --uit …` | wat 12.x doet met X-Emby-Token, api_key, … |
 | desktop-spike | `python -m b03h desktop [--stap bouw\|draai\|alles]` | jellyfin-desktop 2.0.0 (bron uit jelly-leon-clients, alleen-lezen) onder Xvfb, ruwe CDP (`desktop/cdp.mjs`); Geblokkeerd zonder geslaagde spike |
 | rapport | `python -m b03h rapport <baseline.json>` | baselinebewijs als Markdown-tabel |
+| recall Quality (B03-052, JLT-30/31) | `python -m b03h qc-recall feiten …` en `… qc-recall tel …` | de echte werker in de image over T-QC, N-QC-rommelig en de schone N-QC-bestanden; oordelen met de Detectie van de plugin; recall per klasse met n en Wilson-ondergrens. Zie "Recall Quality" hieronder |
 | spikes F5-S2 (c), (f) | `python -m b03h spike-f5s2 --uit …json` | `dynamic-range` via CDP en het stilte-orakel (AnalyserNode) op een wegwerp-stockserver; besluit in ADR-0039 |
 
 Voorbereiden (eenmalig, niets committen):
@@ -164,3 +165,24 @@ De verwachte stockuitkomst is nul segmenten. Alleen een geldige meting levert ee
 `playwright/pluginpagina.mjs` opent de pluginpagina in Chromium, Firefox of WebKit en meldt toestand, kaarten en
 verzoeken naar `/media/v1/`. Aangestuurd door `tools/jelly-leon/e2e/metadatapagina_proef.py`:
 `python tools/jelly-leon/e2e/metadatapagina_proef.py --image <runtime-image> --plugin-map <map met plugin> --werkmap <map> --rapport <json>`.
+
+## Recall Quality (S-G3-12)
+
+Drie stappen; de set is de geregenereerde T-QC (`corpus maak --recept f4-tqc`, bevroren manifest). Zwaar: via `stackslot`.
+
+```bash
+S=<map met de testset f4-tqc-v1-vol-…>; R=<uitvoermap buiten de repo>
+# 1. feiten: de werker (jl_werker.kwaliteit, niveau 1,5 en alle brokken van niveau 2) in de jelly-leon-image, zonder netwerk,
+#    media alleen-lezen; schrijft per bestand een JSON in $R/feiten en de sha256 van de set voor en na (meta.json). Hervatbaar.
+.lokaal/stackslot nice -n 10 env PYTHONPATH=tools/b03-harnas python -m b03h qc-recall feiten \
+  --set "$S" --corpus .lokaal/media-corpus --uit "$R" --image jelly-leon:<tag>
+# 2. oordelen: de plugin-Detectie (xUnit KwaliteitRecallTests) zet de feiten om in bevindingen per niveau.
+JL_QC_FEITEN=$R/feiten JL_QC_OORDELEN=$R/oordelen.json dotnet test plugins/JellyLeon.Plugins.sln -c Release \
+  --filter "FullyQualifiedName~KwaliteitRecallTests"
+# 3. tellen: recall per klasse (n, k, Wilson-95%-ondergrens, gate), tijdcode binnen 1 s en de negatieve sets.
+PYTHONPATH=tools/b03-harnas python -m b03h qc-recall tel --set "$S" --oordelen "$R/oordelen.json" --uit "$R/recall.json"
+```
+
+Gates: per codecklasse ondergrens ≥ 0,80 bij n ≥ 30, audioklassen ≥ 0,70 bij n ≥ 20, anders smoke-gate. Een treffer voor
+`decode_error` is een bevinding `decode_error` of `container_error` met ernst hoog (`via_container_error` telt de tweede soort
+apart); tijden in de grondwaarheid zijn containertijden en worden met `start_s` van het bestand verschoven.

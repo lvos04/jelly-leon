@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
@@ -91,6 +92,8 @@ internal sealed class MediaGuardClient : IDisposable
     private bool _rolViewer;
     private JsonObject? _server;
     private long? _laatsteEvent;
+    private const int MaxOnthouden = 1000;
+    private readonly ConcurrentDictionary<string, long> _transacties = new(StringComparer.Ordinal);
     private DateTimeOffset _wachtTot = DateTimeOffset.MinValue;
     private volatile MgOndertitels? _ondertitels;
 
@@ -395,12 +398,52 @@ internal sealed class MediaGuardClient : IDisposable
                 gedaan++;
                 if (Tekst(txn["final_path"]) is string pad)
                 {
-                    Vervangen?.Invoke(BestandSleutel(pad));
+                    var sleutel = BestandSleutel(pad);
+                    if (_transacties.Count >= MaxOnthouden)
+                    {
+                        _transacties.Clear(); // shortcut: grof begrensd geheugen; een vergeten transactie betekent hooguit een volledige controle extra
+                    }
+
+                    _transacties[sleutel] = e.Txn!.Value;
+                    Vervangen?.Invoke(sleutel);
                 }
             }
         }
 
         _laatsteEvent = Math.Max(tot, _laatsteEvent ?? tot);
+    }
+
+    /// <summary>
+    /// Het moment van een doorstane vrijgavecontrole van MediaGuard voor het vervangen bestand met deze sleutel, of null: alleen als
+    /// de status <c>passed</c> is én de controles <c>volledige-decode</c> en <c>ongewijzigd-sinds-activatie</c> beide doorstaan zijn.
+    /// Leest alleen de witte-lijstroute <see cref="MediaGuardWitteLijst.QuarantaineLijst"/>; elk onbruikbaar antwoord geeft null.
+    /// </summary>
+    public async Task<DateTimeOffset?> VrijgaveAsync(string sleutel, CancellationToken annulering)
+    {
+        if (!_transacties.TryGetValue(sleutel, out var txn))
+        {
+            return null;
+        }
+
+        try
+        {
+            var rij = ((await LeesAsync(MediaGuardWitteLijst.QuarantaineLijst, annulering).ConfigureAwait(false))?["items"] as JsonArray)?
+                .FirstOrDefault(i => Lang(i?["transaction_id"]) == txn)?["release_check"];
+            var controles = (rij?["checks"] as JsonArray)?.Where(c => WaarOnwaar(c?["passed"]) == true).Select(c => Tekst(c?["name"])).ToHashSet(StringComparer.Ordinal);
+            return Tekst(rij?["status"]) == "passed" && controles is not null && controles.Contains("volledige-decode") && controles.Contains("ongewijzigd-sinds-activatie")
+                && DateTimeOffset.TryParse(Tekst(rij?["checked_at"]), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var moment)
+                ? moment : null;
+        }
+        catch (OperationCanceledException) when (annulering.IsCancellationRequested)
+        {
+            throw;
+        }
+#pragma warning disable CA1031 // Geen antwoord van MediaGuard is "niet vrijgegeven": dan volgt gewoon de volledige controle.
+        catch (Exception)
+#pragma warning restore CA1031
+        {
+            return null;
+        }
     }
 
     private static long? Lang(JsonNode? node) =>

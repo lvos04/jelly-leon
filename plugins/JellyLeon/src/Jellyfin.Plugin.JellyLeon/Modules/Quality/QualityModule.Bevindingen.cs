@@ -26,7 +26,8 @@ internal sealed partial class QualityModule
     public IReadOnlyList<Bevinding> BewaarUitkomst(Guid item, Guid bibliotheek, string pad, long grootte, long mtime, string? vingerafdruk, string niveau, IReadOnlyList<Bevinding> gevonden, DateTimeOffset nu)
     {
         var tijd = nu.ToUnixTimeSeconds();
-        var gedekt = _niveauVolgorde.TakeWhile(n => n != niveau).Append(niveau).Where(n => n != "0" || niveau == "0").ToArray();
+        // Niveau 2 dekt alleen zichzelf: de structuur- en steekproefbevindingen van niveau 1 en 1,5 blijven van hun eigen runs.
+        var gedekt = niveau == "2" ? ["2"] : _niveauVolgorde.TakeWhile(n => n != niveau).Append(niveau).Where(n => n != "0" || niveau == "0").ToArray();
         var itemTekst = item.ToString("N");
         return Db.Transactioneel(v =>
         {
@@ -112,9 +113,33 @@ internal sealed partial class QualityModule
         Db.Transactioneel(v =>
         {
             JlDatabase.Voer(v, "UPDATE qc_findings SET status = 'vervallen', bijgewerkt = $nu WHERE item_id = $i AND status IN ('open', 'geverifieerd', 'heropend')", ("$nu", nu.ToUnixTimeSeconds()), ("$i", itemTekst));
+            JlDatabase.Voer(v, "DELETE FROM qc_checkpoint WHERE item_id = $i", ("$i", itemTekst));
             return JlDatabase.Voer(v, "DELETE FROM qc_file WHERE item_id = $i", ("$i", itemTekst));
         });
     }
+
+    /// <summary>
+    /// Het checkpoint van een lopende volledige controle (niveau 2): het begin van het volgende brok, grootte, mtime en vingerafdruk van het
+    /// bestand en de ruwe feiten van de brokken tot nu toe (JSON-array). Alleen item-ID en padhash; nooit een pad.
+    /// </summary>
+    public void BewaarCheckpoint(Guid item, string pad, long grootte, long mtime, string vingerafdruk, double van, JsonArray brokken, DateTimeOffset nu) => Db.Met(v => JlDatabase.Voer(
+        v,
+        "INSERT OR REPLACE INTO qc_checkpoint(item_id, pad_sleutel, grootte, mtime, vingerafdruk, van, brokken, bijgewerkt) VALUES($i, $p, $g, $m, $v, $van, $b, $nu)",
+        ("$i", item.ToString("N")), ("$p", PadSleutel(pad)), ("$g", grootte), ("$m", mtime), ("$v", vingerafdruk), ("$van", van), ("$b", brokken.ToJsonString()), ("$nu", nu.ToUnixTimeSeconds())));
+
+    /// <summary>Het checkpoint van een item, of null; <paramref name="pad"/> moet bij het checkpoint horen (zelfde padhash).</summary>
+    public (long Grootte, long Mtime, string Vingerafdruk, double Van, JsonArray Brokken)? Checkpoint(Guid item, string pad) => Db.Met(v =>
+        JlDatabase.Rijen(v, "SELECT grootte, mtime, vingerafdruk, van, brokken FROM qc_checkpoint WHERE item_id = $i AND pad_sleutel = $p", ("$i", item.ToString("N")), ("$p", PadSleutel(pad)))
+            .Select(r => ((long Grootte, long Mtime, string Vingerafdruk, double Van, JsonArray Brokken)?)(Convert.ToInt64(r[0], CultureInfo.InvariantCulture), Convert.ToInt64(r[1], CultureInfo.InvariantCulture),
+                (string)r[2]!, Convert.ToDouble(r[3], CultureInfo.InvariantCulture), JsonNode.Parse((string)r[4]!)!.AsArray()))
+            .FirstOrDefault());
+
+    /// <summary>Verwijdert het checkpoint van een item (klaar, mislukt of vervallen).</summary>
+    public void WisCheckpoint(Guid item) => Db.Met(v => JlDatabase.Voer(v, "DELETE FROM qc_checkpoint WHERE item_id = $i", ("$i", item.ToString("N"))));
+
+    /// <summary>De items met een open checkpoint (na een herstart opnieuw in de rij).</summary>
+    public IReadOnlyList<Guid> Checkpoints() => Db.Met(v =>
+        (IReadOnlyList<Guid>)[.. JlDatabase.Rijen(v, "SELECT item_id FROM qc_checkpoint ORDER BY bijgewerkt").Select(r => Guid.ParseExact((string)r[0]!, "N"))]);
 
     /// <summary>Is dit pad al op dit niveau (of hoger) gecontroleerd met dezelfde grootte en mtime?</summary>
     public bool Gecontroleerd(string pad, long grootte, long mtime, string niveau) => Db.Met(v =>
@@ -176,7 +201,11 @@ internal sealed partial class QualityModule
 
     private static string PadSleutel(string pad) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(pad)));
 
-    private static string Bereiken(Bevinding b) => new JsonArray([.. b.Bereiken.Select(r => (JsonNode)new JsonObject { ["start_s"] = r.Van, ["end_s"] = r.Tot, ["localized"] = false })]).ToJsonString();
+    // Bij decode_error is alleen het eerste bereik tot op het pakket gelokaliseerd (niveau 2); bij audio alle bereiken.
+    private static string Bereiken(Bevinding b) => new JsonArray([.. b.Bereiken.Select((r, i) => (JsonNode)new JsonObject
+    {
+        ["start_s"] = r.Van, ["end_s"] = r.Tot, ["localized"] = b.Gelokaliseerd && (i == 0 || b.Type != "decode_error"),
+    })]).ToJsonString();
 
     private static JsonObject Json(object?[] r)
     {
@@ -197,7 +226,7 @@ internal sealed partial class QualityModule
             ["measurements"] = JsonNode.Parse((string)r[13]!),
             ["log_source"] = (string?)r[10],
             ["reason_code"] = (string?)r[11],
-            ["detector"] = new JsonObject { ["name"] = "quality." + ((string)r[9]! == "0" ? "inventory" : (string)r[9]! == "1" ? "structure" : "sample"), ["version"] = Detectie.Versie },
+            ["detector"] = new JsonObject { ["name"] = "quality." + ((string)r[9]! switch { "0" => "inventory", "1" => "structure", "2" => "full", _ => "sample" }), ["version"] = Detectie.Versie },
             ["verification"] = new JsonObject { ["reproduced"] = Convert.ToInt64(r[16], CultureInfo.InvariantCulture) == 1, ["runs"] = Convert.ToInt64(r[15], CultureInfo.InvariantCulture), ["last_run_at"] = JlOutbox.Iso(bijgewerkt) },
             ["file"] = new JsonObject { ["fingerprint"] = (string?)r[14] },
             ["created_at"] = JlOutbox.Iso(DateTimeOffset.FromUnixTimeSeconds(Convert.ToInt64(r[17], CultureInfo.InvariantCulture))),

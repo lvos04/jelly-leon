@@ -9154,7 +9154,7 @@
     "/media/v1/quality/items/{itemId}/scan": {
       "post": {
         "operationId": "JlQualityScan",
-        "summary": "Quality: een controle van niveau 0, 1 of 1,5 plannen (Q7; 409 scan_already_queued, 429 bij meer dan 50 per uur)",
+        "summary": "Quality: een controle van niveau 0, 1, 1,5 of 2 (volledig) plannen (Q7; 409 scan_already_queued, 429 bij meer dan 50 per uur, 501 voor niveau 3)",
         "tags": [
           "quality"
         ],
@@ -9186,7 +9186,7 @@
         },
         "responses": {
           "200": {
-            "description": "Quality: een controle van niveau 0, 1 of 1,5 plannen (Q7; 409 scan_already_queued, 429 bij meer dan 50 per uur)",
+            "description": "Quality: een controle van niveau 0, 1, 1,5 of 2 (volledig) plannen (Q7; 409 scan_already_queued, 429 bij meer dan 50 per uur, 501 voor niveau 3)",
             "content": {
               "application/json": {
                 "schema": {
