@@ -1062,9 +1062,9 @@
   {
     "id": "JLT-31",
     "status": "Bezig",
-    "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS)",
+    "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware)",
     "bewijs": "Audiofouten op T-QC, niveau 2 (S-G3-12): audio_shorter_than_video, channel_silent, silent_track en no_audio_track elk 20/20 (Wilson-ondergrens 0,839, gehaald); audio_dropout 18/20 (0,699) en audio_clipping 16/20 (0,584) niet gehaald; audio-decodeerfouten aac, ac3, eac3, flac, mp3 20/20, opus 10/20 (smoke-gate, n=20). Tests: DetectieTests (stilte, clipping, stille kanalen met LFE, audio korter dan beeld, audiodecodeerfout). Testrapport: docs/platform-v2/test-evidence/s-g3-12-quality-niveau-2.md.",
-    "blokkade": "Gate audio_dropout en audio_clipping niet gehaald; opus in mp4 verbergt fouten; drempels op T-QC zelf afgesteld; NIET GEVALIDEERD (echte NAS, echte apparaten).",
+    "blokkade": "Gate audio_dropout en audio_clipping niet gehaald; opus in mp4 verbergt fouten; drempels op T-QC zelf afgesteld; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware) (echte apparaten).",
     "opmerking": "Deel ontwikkel- en testset.",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-12-01"
