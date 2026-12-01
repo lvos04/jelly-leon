@@ -23,10 +23,21 @@ internal sealed record Titel(string Id, string Soort)
     public string[] AnimeGenres { get; init; } = ["Anime"];
     public string[] Landen { get; init; } = [];
 
-    public bool Anime => AnimeBibliotheek || Genres.Intersect(AnimeGenres, StringComparer.OrdinalIgnoreCase).Any()
-        || (Genres.Any(g => Kenmerken.Genre(g) == "animation") && Landen.Contains("Japan", StringComparer.OrdinalIgnoreCase));
+    public bool Anime => AnimeRegel.Is(AnimeBibliotheek, Genres, AnimeGenres, Landen);
 
     public string QuotumType => Anime ? "Anime" : Soort;
+}
+
+/// <summary>
+/// De enige definitie van "anime" (BOUWPLAN F2, alinea 9; eerste regel die past): de bibliotheek staat in
+/// <c>Anime.LibraryIds</c>, of een genre staat in <c>Anime.GenreNames</c>, of genre Animatie én productieland Japan
+/// (heuristiek). De aanbevelingen (B03-035) en de bibliotheeksecties van module Metadata (B03-002) gebruiken alleen deze.
+/// </summary>
+internal static class AnimeRegel
+{
+    public static bool Is(bool animeBibliotheek, IEnumerable<string> genres, IEnumerable<string>? animeGenres, IEnumerable<string> landen) =>
+        animeBibliotheek || genres.Intersect(animeGenres ?? ["Anime"], StringComparer.OrdinalIgnoreCase).Any()
+        || (genres.Any(g => Kenmerken.Genre(g) == "animation") && landen.Contains("Japan", StringComparer.OrdinalIgnoreCase));
 }
 
 // Eén actuele toestand per item. De optionele log is standaard uit.

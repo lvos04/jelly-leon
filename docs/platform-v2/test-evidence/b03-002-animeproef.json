@@ -1,0 +1,56 @@
+{
+ "schema": "jelly-leon/animeproef/1",
+ "image": "docker.io/jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771",
+ "tests": [
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar metadata naar True",
+   "geslaagd": true,
+   "detail": "{'devices': False, 'metadata': True, 'quality': False, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': False}"
+  },
+  {
+   "jlt": "B03-002",
+   "test": "sectie anime voor een kijker volgt het schema",
+   "geslaagd": true,
+   "detail": "HTTP 200, 0 schema-afwijkingen"
+  },
+  {
+   "jlt": "B03-002",
+   "test": "sectie movies voor een kijker volgt het schema",
+   "geslaagd": true,
+   "detail": "HTTP 200, 0 schema-afwijkingen"
+  },
+  {
+   "jlt": "B03-002",
+   "test": "sectie series voor een kijker volgt het schema",
+   "geslaagd": true,
+   "detail": "HTTP 200, 0 schema-afwijkingen"
+  },
+  {
+   "jlt": "B03-002",
+   "test": "film en anime met dezelfde titel: twee items, elk in de eigen sectie",
+   "geslaagd": true,
+   "detail": "{'anime': ['ba3f567d6f35b0aa1b4cd084b6cee67e'], 'movies': ['cc020836ea0167e3261bf37689c5f3df'], 'series': []}"
+  },
+  {
+   "jlt": "B03-002",
+   "test": "beheerbeeld: soort blijft, sectie volgt de anime-regel (genre Anime)",
+   "geslaagd": true,
+   "detail": "{'film': ('movie', 'movies'), 'serie': ('series', 'anime'), 'aflevering': ('episode', 'anime')}"
+  },
+  {
+   "jlt": "B03-002",
+   "test": "UserData per item exact gelijk vóór en na twee volledige bibliotheekscans met module metadata aan",
+   "geslaagd": true,
+   "detail": "5 rijen voor, 5 na"
+  },
+  {
+   "jlt": "B03-002",
+   "test": "geen item samengevoegd of gesplitst (Id, soort en naam van films, series en afleveringen)",
+   "geslaagd": true,
+   "detail": "4 items voor, 4 na"
+  }
+ ],
+ "geslaagd": true,
+ "soort": "Sim-getest (lokale wegwerpcontainer, synthetische media)"
+}

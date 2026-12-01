@@ -7621,6 +7621,121 @@
         }
       }
     },
+    "/media/v1/metadata/sections/{section}": {
+      "get": {
+        "operationId": "JlMetadataSections",
+        "summary": "Bibliotheeksectie anime, movies of series met externe ID's; alleen zichtbare items (B03-002)",
+        "tags": [
+          "metadata"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie. De groepslijst volgt de SyncPlay-rechten. Diagnose vereist lidmaatschap of beheerrecht.",
+        "parameters": [
+          {
+            "name": "section",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "De next_cursor van de vorige pagina"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "1 tot 200"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Bibliotheeksectie anime, movies of series met externe ID's; alleen zichtbare items (B03-002)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetadataSectie"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/media/v1/metadata/conflicts": {
       "get": {
         "operationId": "JlMetadataConflicts",
@@ -17739,6 +17854,7 @@
         "required": [
           "item_id",
           "kind",
+          "section",
           "external_ids",
           "episode",
           "corrections",
@@ -17756,6 +17872,17 @@
               "series",
               "episode"
             ]
+          },
+          "section": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "anime",
+              "movies",
+              "series",
+              null
+            ],
+            "description": "Bibliotheeksectie van de anime-overlay (B03-002); een aflevering volgt haar serie"
           },
           "external_ids": {
             "type": "array",
@@ -17899,6 +18026,66 @@
             "items": {
               "$ref": "#/components/schemas/MetadataConflict"
             }
+          }
+        }
+      },
+      "MetadataSectie": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "section",
+          "items",
+          "next_cursor"
+        ],
+        "properties": {
+          "section": {
+            "type": "string",
+            "enum": [
+              "anime",
+              "movies",
+              "series"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "item_id",
+                "kind",
+                "name",
+                "external_ids"
+              ],
+              "properties": {
+                "item_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "movie",
+                    "series"
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "external_ids": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "description": "Provider naar geldende ID: de correctie van de beheerder, anders die van de server"
+                }
+              }
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
           }
         }
       },

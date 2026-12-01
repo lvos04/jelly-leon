@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.Json;
@@ -39,7 +40,41 @@ public sealed partial class MetadataController(IServiceProvider diensten) : Cont
     {
         var w = Lees(itemId);
         Module.Neem(w, Nu);
-        return JlResult.Ok(Module.Beeld(w.Item, w.Soort));
+        return JlResult.Ok(Beeld(w));
+    }
+
+    /// <summary>
+    /// Eén bibliotheeksectie van de anime-overlay (B03-002): anime, movies of series, met de geldende externe ID's. Alleen
+    /// wat de aanvrager volgens de server mag zien; items worden nooit samengevoegd of gesplitst.
+    /// </summary>
+    /// <param name="section">anime, movies of series.</param>
+    /// <returns>Een pagina items en de volgende cursor.</returns>
+    [HttpGet("sections/{section}")]
+    [JlRoute("metadata.sections")]
+    public IActionResult Sectie([FromRoute] string section)
+    {
+        if (!MetadataBibliotheek.Secties.Contains(section))
+        {
+            throw Fouten.NietGevonden();
+        }
+
+        var cursor = (int)Geheel("cursor", 0, int.MaxValue, 0);
+        var limit = (int)Geheel("limit", 1, MaxLimit, 50);
+        var alle = Bron.InSectie(Context.Sessie?.GebruikerId ?? Guid.Empty, section) ?? throw Fouten.Verboden("user_required");
+        var pagina = alle.Skip(cursor).Take(limit).ToList();
+        var ids = Module.ExterneIds([.. pagina.Select(i => (i.Item, i.ExterneIds))]);
+        return JlResult.Ok(new JsonObject
+        {
+            ["section"] = section,
+            ["items"] = new JsonArray([.. pagina.Select(i => (JsonNode)new JsonObject
+            {
+                ["item_id"] = i.Item,
+                ["kind"] = i.Soort,
+                ["name"] = i.Naam,
+                ["external_ids"] = new JsonObject([.. ids[i.Item].Select(kv => KeyValuePair.Create(kv.Key, (JsonNode?)kv.Value))]),
+            })]),
+            ["next_cursor"] = alle.Count > cursor + limit ? (cursor + limit).ToString(CultureInfo.InvariantCulture) : null,
+        });
     }
 
     /// <summary>Zet of wist (value weg of null) een correctie van de beheerder.</summary>
@@ -81,7 +116,7 @@ public sealed partial class MetadataController(IServiceProvider diensten) : Cont
 
         lezer.Klaar();
         Module.Corrigeer(w.Item, veld!, waarde, w.Serie, Beheerder, reden!, Nu, id => Bron.Lees(id) is not null);
-        return JlResult.Ok(Module.Beeld(w.Item, w.Soort));
+        return JlResult.Ok(Beeld(w));
     }
 
     /// <summary>Een pagina conflicten ter beoordeling.</summary>
@@ -122,6 +157,14 @@ public sealed partial class MetadataController(IServiceProvider diensten) : Cont
 
         lezer.Klaar();
         return JlResult.Ok(Module.HandelAf(id, besluit!, Beheerder, Nu));
+    }
+
+    // Het beeld uit metadata.db plus de sectie van de anime-overlay (alleen bij het lezen berekend, nergens opgeslagen).
+    private JsonObject Beeld(Waarneming w)
+    {
+        var beeld = Module.Beeld(w.Item, w.Soort);
+        beeld["section"] = Bron.Sectie(w.Item);
+        return beeld;
     }
 
     private Waarneming Lees(string itemId) =>

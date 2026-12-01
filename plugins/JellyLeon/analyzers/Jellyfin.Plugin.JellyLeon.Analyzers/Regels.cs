@@ -751,7 +751,12 @@ internal static class Regels
         new ServerWit("MediaBrowser.Controller.Entities.BaseItem", "IndexNumber", PluginNamespace + ".Modules.Metadata.MetadataBibliotheek"),
         new ServerWit("MediaBrowser.Controller.Entities.TV.Episode", "SeriesId", PluginNamespace + ".Modules.Metadata.MetadataBibliotheek"),
         new ServerWit("MediaBrowser.Controller.Entities.TV.Series", "DisplayOrder", PluginNamespace + ".Modules.Metadata.MetadataBibliotheek"),
-        new ServerWit("MediaBrowser.Controller.Entities.InternalItemsQuery", ".ctor", PluginNamespace + ".Modules.Metadata.MetadataBibliotheek", "IncludeItemTypes", "Recursive", "StartIndex", "Limit"),
+        new ServerWit("MediaBrowser.Controller.Entities.InternalItemsQuery", ".ctor", PluginNamespace + ".Modules.Metadata.MetadataBibliotheek", "IncludeItemTypes", "Recursive", "StartIndex", "Limit", "ParentId", "OrderBy"),
+        // B03-002 (ADR-0047): de anime-overlay leest genres, productielanden en naam, en de gebruiker voor diens zicht.
+        new ServerWit("MediaBrowser.Controller.Library.IUserManager", "GetUserById", PluginNamespace + ".Modules.Metadata.MetadataBibliotheek"),
+        new ServerWit("MediaBrowser.Controller.Entities.BaseItem", "Genres", PluginNamespace + ".Modules.Metadata.MetadataBibliotheek"),
+        new ServerWit("MediaBrowser.Controller.Entities.BaseItem", "ProductionLocations", PluginNamespace + ".Modules.Metadata.MetadataBibliotheek"),
+        new ServerWit("MediaBrowser.Controller.Entities.BaseItem", "Name", PluginNamespace + ".Modules.Metadata.MetadataBibliotheek"),
         // B03-040 (F3.4.2): de ondertitelinventaris leest alleen; de enige schrijfactie is subtitles.db.
         new ServerWit("MediaBrowser.Controller.Library.IUserManager", "GetUserById", PluginNamespace + ".Modules.Subtitles.OndertitelInventaris"),
         new ServerWit("MediaBrowser.Controller.Library.ILibraryManager", "GetItemById", PluginNamespace + ".Modules.Subtitles.OndertitelInventaris"),

@@ -293,6 +293,25 @@ internal sealed class MetadataModule : ModuleBasis
         };
     });
 
+    /// <summary>De geldende externe ID's per item: de ID's van de server, overschreven door correcties van de beheerder.</summary>
+    public Dictionary<Guid, SortedDictionary<string, string>> ExterneIds(IReadOnlyList<(Guid Item, IReadOnlyDictionary<string, string> Server)> items) => Db.Met(v =>
+    {
+        var uit = new Dictionary<Guid, SortedDictionary<string, string>>();
+        foreach (var (item, server) in items)
+        {
+            var ids = new SortedDictionary<string, string>(server.Where(kv => !string.IsNullOrWhiteSpace(kv.Value))
+                .ToDictionary(kv => kv.Key, kv => kv.Value.Trim(), StringComparer.Ordinal), StringComparer.Ordinal);
+            foreach (var r in JlDatabase.Rijen(v, "SELECT veld, waarde FROM correcties WHERE item = $i AND veld LIKE 'provider:%'", ("$i", item.ToString("N"))))
+            {
+                ids[((string)r[0]!)[ProviderPrefix.Length..]] = (string)r[1]!;
+            }
+
+            uit[item] = ids;
+        }
+
+        return uit;
+    });
+
     /// <summary>Een pagina conflicten (oudste eerst); <paramref name="status"/> open of afgehandeld.</summary>
     public JsonObject Conflicten(string status, long cursor, int limit) => Db.Met(v =>
     {

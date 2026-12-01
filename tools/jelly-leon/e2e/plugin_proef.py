@@ -1179,6 +1179,136 @@ def jl4_proef(args: argparse.Namespace, openapi: bytes) -> int:
 
 
 # ----------------------------------------------------------------------------------------------- hoofdprogramma
+# ----------------------------------------------------------------------------------------------- B03-002
+ANIME_TYPEN = ("MediaBrowser.Controller.Entities.Movies.Movie", "MediaBrowser.Controller.Entities.TV.Series",
+               "MediaBrowser.Controller.Entities.TV.Episode")
+
+
+def volledige_scan(beheer: Http, timeout: float = 300.0) -> None:
+    """Volledige bibliotheekscan (POST /Library/Refresh) en wachten tot de taak RefreshLibrary opnieuw afliep."""
+    def einde() -> Any:
+        return next(((t.get("LastExecutionResult") or {}).get("EndTimeUtc") for t in beheer.doe("GET", "/ScheduledTasks")
+                     if t.get("Key") == "RefreshLibrary"), None)
+
+    vorige = einde()
+    beheer.doe("POST", "/Library/Refresh")
+    grens = time.monotonic() + timeout
+    while einde() == vorige:
+        if time.monotonic() > grens:
+            raise RuntimeError("de volledige bibliotheekscan liep niet af")
+        time.sleep(2)
+    wacht_op_taken(beheer, timeout)
+
+
+def kijk_en_items(config: Path, werk: Path, naam: str) -> tuple[list[tuple[Any, ...]], list[tuple[Any, ...]]]:
+    """UserData (alle rijen, alle kolommen) en de films, series en afleveringen uit een kopie van jellyfin.db."""
+    kopie = pl.kopieer_db(config / "data" / "jellyfin.db", werk / "db-anime" / naam / "jellyfin.db")
+    kijk = pl.lees_db(kopie)["UserData"][1]
+    verbinding = sqlite3.connect(str(kopie))
+    try:
+        items = sorted(verbinding.execute("SELECT Id, Type, Name FROM BaseItems WHERE Type IN (?, ?, ?)", ANIME_TYPEN).fetchall())
+    finally:
+        verbinding.close()
+    return kijk, items
+
+
+def anime_proef(v: Verslag, args: argparse.Namespace, werk: Path, stock: str, doc: dict[str, Any], servers: list[Server]) -> None:
+    """B03-002 op een echte server: een film en een anime-serie met dezelfde titel blijven twee items in hun eigen sectie,
+    en UserData blijft per item exact gelijk vóór en na een volledige bibliotheekscan met module metadata aan."""
+    media = werk / "media-anime"
+    film_pad = media / "films" / "Proeftitel (2026)" / "Proeftitel (2026).mkv"
+    maak_sporenfilm(stock, film_pad, werk / "ondertitels-anime")
+    film_pad.with_suffix(".nfo").write_text("<movie><title>Proeftitel</title><genre>Drama</genre></movie>", encoding="utf-8")
+    serie = media / "anime" / "Proeftitel"
+    (serie / "Season 1").mkdir(parents=True)
+    (serie / "tvshow.nfo").write_text("<tvshow><title>Proeftitel</title><genre>Anime</genre></tvshow>", encoding="utf-8")
+    for nummer in (1, 2):
+        shutil.copy2(film_pad, serie / "Season 1" / f"Proeftitel S01E0{nummer}.mkv")
+    ww = {BEHEER: v.geheim("wachtwoord:anime-beheer", uuid.uuid4().hex), KIJKER: v.geheim("wachtwoord:anime-kijker", uuid.uuid4().hex)}
+    s = Server(f"{werk.name}-anime", args.image, werk / "anime", media)
+    if args.plugin_map is not None:
+        doel = s.config / "plugins" / "JellyLeon_0.1.0.0"
+        doel.mkdir(parents=True)
+        shutil.copy2(args.plugin_map / PLUGIN_DLL, doel / PLUGIN_DLL)
+    servers.append(s)
+    s.start()
+    beheer = eerste_beheerder(s, ww[BEHEER])
+    for naam, soort, pad, typen in (("Films", "movies", "/media/films", ("Movie",)),
+                                     ("Anime", "tvshows", "/media/anime", ("Series", "Season", "Episode"))):
+        opties = {"PathInfos": [{"Path": pad}], "EnableRealtimeMonitor": False, "SaveLocalMetadata": False, "MetadataSavers": [],
+                  "EnableChapterImageExtraction": False, "EnableTrickplayImageExtraction": False,
+                  "TypeOptions": [{"Type": t, "MetadataFetchers": [], "ImageFetchers": []} for t in typen]}
+        beheer.http.doe("POST", "/Library/VirtualFolders", {"name": naam, "collectionType": soort, "refreshLibrary": "false"},
+                        body={"LibraryOptions": opties})
+    volledige_scan(beheer.http)
+    items = beheer.http.doe("GET", "/Items", {"recursive": "true", "includeItemTypes": "Movie,Series,Episode", "sortBy": "SortName"})["Items"]
+    per_soort: dict[str, list[str]] = {}
+    for item in items:
+        per_soort.setdefault(item["Type"], []).append(item["Id"])
+    if len(per_soort.get("Movie", [])) != 1 or len(per_soort.get("Series", [])) != 1 or len(per_soort.get("Episode", [])) != 2:
+        raise RuntimeError(f"de animescan vond niet 1 film, 1 serie en 2 afleveringen: { {k: len(w) for k, w in per_soort.items()} }")
+    film, anime, (ep1, ep2) = per_soort["Movie"][0], per_soort["Series"][0], per_soort["Episode"]
+    beheer.http.doe("POST", "/Users/New", body={"Name": KIJKER, "Password": ww[KIJKER]})
+    kijker = Sessie(s, KIJKER, ww[KIJKER], "Kijkertoestel-Zeldzaam-2207", "jl-proef-kijker")
+    # Kijkgegevens via de officiële API, op de film en op de anime met dezelfde titel.
+    kijker.http.doe("POST", f"/UserItems/{film}/UserData", {"userId": kijker.id}, {"Played": True, "IsFavorite": True})
+    kijker.http.doe("POST", f"/UserItems/{ep2}/UserData", {"userId": kijker.id}, {"PlaybackPositionTicks": 15000000, "Played": False})
+    beheer.http.doe("POST", f"/UserItems/{ep1}/UserData", {"userId": beheer.id}, {"Played": True, "Rating": 8})
+    plugin = Plugin(v, s, beheer, kijker, doc)
+    plugin.schakel("metadata", True)
+    wacht_op_taken(beheer.http)
+    s.stop()
+    kijk_voor, items_voor = kijk_en_items(s.config, werk, "voor")
+
+    s.start()
+    beheer = Sessie(s, BEHEER, ww[BEHEER], TOESTEL_BEHEER, "jl-proef-beheer")
+    kijker = Sessie(s, KIJKER, ww[KIJKER], "Kijkertoestel-Zeldzaam-2207", "jl-proef-kijker")
+    plugin = Plugin(v, s, beheer, kijker, doc)
+    volledige_scan(beheer.http)
+    secties: dict[str, list[str]] = {}
+    for sectie in ("anime", "movies", "series"):
+        pad = f"/media/v1/metadata/sections/{sectie}"
+        antwoord = plugin.sessie_vraag(kijker, "GET", pad)
+        plugin.schema("B03-002", f"sectie {sectie} voor een kijker volgt het schema", "GET", "/media/v1/metadata/sections/{section}",
+                      (antwoord[0], antwoord[1], b""))
+        secties[sectie] = [i["item_id"].replace("-", "") for i in antwoord[1].get("items", [])] if isinstance(antwoord[1], dict) else []
+    v.test("B03-002", "film en anime met dezelfde titel: twee items, elk in de eigen sectie",
+           film != anime and secties["anime"] == [anime] and secties["movies"] == [film] and secties["series"] == [], f"{secties}")
+    beelden = {naam: plugin.sessie_vraag(beheer, "GET", f"/media/v1/metadata/items/{i}")[1] for naam, i in
+               (("film", film), ("serie", anime), ("aflevering", ep1))}
+    soorten = {naam: (b.get("kind"), b.get("section")) if isinstance(b, dict) else None for naam, b in beelden.items()}
+    v.test("B03-002", "beheerbeeld: soort blijft, sectie volgt de anime-regel (genre Anime)", soorten ==
+           {"film": ("movie", "movies"), "serie": ("series", "anime"), "aflevering": ("episode", "anime")}, f"{soorten}")
+    volledige_scan(beheer.http)
+    s.stop()
+    kijk_na, items_na = kijk_en_items(s.config, werk, "na")
+    v.test("B03-002", "UserData per item exact gelijk vóór en na twee volledige bibliotheekscans met module metadata aan",
+           kijk_voor == kijk_na and len(kijk_voor) >= 3, f"{len(kijk_voor)} rijen voor, {len(kijk_na)} na")
+    v.test("B03-002", "geen item samengevoegd of gesplitst (Id, soort en naam van films, series en afleveringen)",
+           items_voor == items_na and len(items_voor) == 4, f"{len(items_voor)} items voor, {len(items_na)} na")
+
+
+def anime_alleen(args: argparse.Namespace, doc: dict[str, Any]) -> int:
+    """Alleen de B03-002-proef (--alleen-anime), op één wegwerpserver."""
+    werk = Path(tempfile.mkdtemp(prefix="jl-animeproef-", dir=args.werkmap))
+    v, servers = Verslag(), []
+    try:
+        anime_proef(v, args, werk, args.stock_image or args.image, doc, servers)
+    except (RuntimeError, subprocess.SubprocessError, OSError, KeyError, ValueError) as fout:
+        v.test("opzet", "de animeproef liep vast", False, f"{type(fout).__name__}: {str(fout)[:400]}")
+    finally:
+        for s in servers:
+            s.ruim_op()
+        shutil.rmtree(werk, ignore_errors=True)
+    if args.rapport:
+        args.rapport.parent.mkdir(parents=True, exist_ok=True)
+        args.rapport.write_text(json.dumps({"schema": "jelly-leon/animeproef/1", "image": args.image, "tests": v.regels,
+                                            "geslaagd": v.geslaagd, "soort": "Sim-getest (lokale wegwerpcontainer, synthetische media)"},
+                                           indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"RESULTAAT: {'GESLAAGD' if v.geslaagd else 'MISLUKT'} {len(v.regels)} controles")
+    return 0 if v.geslaagd else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Pluginproef JLT-64/65/68 (B03-017) in wegwerpcontainers.")
     parser.add_argument("--image", required=True, help="image onder test (stock 12.x met --plugin-map, of de jelly-leon-image)")
@@ -1192,6 +1322,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--rapport", type=Path)
     parser.add_argument("--alleen-hub", action="store_true", help="alleen JL4 op één lokale wegwerpserver, inclusief herstart en rotatie")
     parser.add_argument("--alleen-segmenten", action="store_true", help="JLT-56 op twee stockkopieën en één kopie met de segmentprovider")
+    parser.add_argument("--alleen-anime", action="store_true",
+                        help="B03-002: film en anime met dezelfde titel, UserData voor en na een volledige scan")
     args = parser.parse_args(argv)
     stock = args.stock_image or args.image
     if args.plugin_map is not None and not (args.plugin_map / PLUGIN_DLL).is_file():
@@ -1207,6 +1339,8 @@ def main(argv: list[str] | None = None) -> int:
         return voer_uit(args)
     if args.alleen_hub:
         return jl4_proef(args, openapi_bytes)
+    if args.alleen_anime:
+        return anime_alleen(args, json.loads(openapi_bytes))
     doc = json.loads(openapi_bytes)
     werk = Path(tempfile.mkdtemp(prefix="jl-pluginproef-", dir=args.werkmap))
     media = werk / "media"
@@ -1515,6 +1649,7 @@ def main(argv: list[str] | None = None) -> int:
             v.test("JLT-65", "plugin verwijderd: de plugindata blijft onaangeroerd staan (nooit automatisch wissen)",
                    pl.boom(d.config / "data" / "jelly-leon") == data_voor and len(data_voor) > 0, f"{len(data_voor)} bestanden")
             vergelijk_bomen(v, runs["a1"], runs["a2"], d, TERUG_RESTANTEN, "D")
+        anime_proef(v, args, werk, stock, doc, servers)
         if args.mediaguard_dll is not None:
             mediaguard = mediaguard_run(v, args, zaaier.map, werk, media, ww[BEHEER], servers)
     except (RuntimeError, subprocess.SubprocessError, OSError, KeyError, ValueError) as fout:

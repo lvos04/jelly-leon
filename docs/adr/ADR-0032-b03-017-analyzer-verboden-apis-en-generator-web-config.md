@@ -264,6 +264,8 @@ elke regel in deze tabel staat):
 | `Episode` | `SeriesId` | `Modules.Metadata.MetadataBibliotheek` | B03-006 (ADR-0044): module Metadata leest externe ID's en de afleveringsnummering, alleen lezen; de enige schrijfactie is `metadata.db`. |
 | `Series` | `DisplayOrder` | `Modules.Metadata.MetadataBibliotheek` | airdate, dvd of absolute bepaalt hoe het nummer gelezen wordt; B03-006 (ADR-0044): module Metadata leest externe ID's en de afleveringsnummering, alleen lezen; de enige schrijfactie is `metadata.db`. |
 | `InternalItemsQuery` | `new` | `Modules.Metadata.MetadataBibliotheek` | B03-006 (ADR-0044): module Metadata leest externe ID's en de afleveringsnummering, alleen lezen; de enige schrijfactie is `metadata.db`. |
+| `IUserManager` | `GetUserById` | `Modules.Metadata.MetadataBibliotheek` | B03-002 (ADR-0047): de sectielijst vraagt de server met de gebruiker, zodat diens toegang geldt; alleen lezen. |
+| `BaseItem` | `Genres`, `ProductionLocations`, `Name` | `Modules.Metadata.MetadataBibliotheek` | B03-002 (ADR-0047): de anime-regel van F2 en de naam in de sectielijst; alleen lezen. |
 | `IUserManager` | `GetUserById` | `Modules.Subtitles.OndertitelInventaris` | Vereist het bestaande account voor de itemrechten (onzichtbaar = 404). |
 | `ILibraryManager` | `GetItemById`, `GetCollectionFolders`, `GetVirtualFolders`, `GetItemList` | `Modules.Subtitles.OndertitelInventaris` | B03-040 (F3.4.2): inventaris van de ondertitelsporen, alleen lezen; de enige schrijfactie is `subtitles.db`. |
 | `IMediaSourceManager` | `GetMediaStreams` | `Modules.Subtitles.OndertitelInventaris` | B03-040 (F3.4.2): inventaris van de ondertitelsporen, alleen lezen; de enige schrijfactie is `subtitles.db`. Opent geen mediabestand. |

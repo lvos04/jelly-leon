@@ -965,10 +965,11 @@ internal static partial class OpenApiBouwer
       },
       "MetadataItem": {
         "type": "object", "additionalProperties": false,
-        "required": ["item_id", "kind", "external_ids", "episode", "corrections", "conflicts"],
+        "required": ["item_id", "kind", "section", "external_ids", "episode", "corrections", "conflicts"],
         "properties": {
           "item_id": {"type": "string", "format": "uuid"},
           "kind": {"type": "string", "enum": ["movie", "series", "episode"]},
+          "section": {"type": "string", "nullable": true, "enum": ["anime", "movies", "series", null], "description": "Bibliotheeksectie van de anime-overlay (B03-002); een aflevering volgt haar serie"},
           "external_ids": {"type": "array", "items": {"type": "object", "additionalProperties": false,
             "required": ["provider", "value", "observed", "version", "confidence", "source", "observed_at"],
             "properties": {
@@ -990,6 +991,21 @@ internal static partial class OpenApiBouwer
             "required": ["field", "value", "reason", "created_at"],
             "properties": {"field": {"type": "string"}, "value": {}, "reason": {"type": "string"}, "created_at": {"type": "string"}}}},
           "conflicts": {"type": "array", "items": {"$ref": "#/components/schemas/MetadataConflict"}}
+        }
+      },
+      "MetadataSectie": {
+        "type": "object", "additionalProperties": false,
+        "required": ["section", "items", "next_cursor"],
+        "properties": {
+          "section": {"type": "string", "enum": ["anime", "movies", "series"]},
+          "items": {"type": "array", "items": {"type": "object", "additionalProperties": false,
+            "required": ["item_id", "kind", "name", "external_ids"],
+            "properties": {
+              "item_id": {"type": "string", "format": "uuid"},
+              "kind": {"type": "string", "enum": ["movie", "series"]},
+              "name": {"type": "string", "nullable": true},
+              "external_ids": {"type": "object", "additionalProperties": {"type": "string"}, "description": "Provider naar geldende ID: de correctie van de beheerder, anders die van de server"}}}},
+          "next_cursor": {"type": "string", "nullable": true}
         }
       },
       "MetadataConflict": {
@@ -1578,7 +1594,7 @@ internal static partial class OpenApiBouwer
 
         if (route.HeeftBody || route.Id is "connector.items" or "connector.events" or "watch.groups" or "segments.item" or "segments.families" or "segments.orphans" or "segments.export"
             or "recommendations.home" or "recommendations.similar" or "recommendations.onboarding.candidates" or "recommendations.feedback.list"
-            or "devices.list" or "playback.stats" or "devices.self.advice" or "subtitles.coverage" or "metadata.conflicts")
+            or "devices.list" or "playback.stats" or "devices.self.advice" or "subtitles.coverage" or "metadata.conflicts" or "metadata.sections")
         {
             codes.Add(422);
         }
@@ -1624,6 +1640,12 @@ internal static partial class OpenApiBouwer
         if (route.Id == "subtitles.coverage")
         {
             parameters.Add(Parameter("library_id", "query", false, "string", "Beperk tot één bibliotheek-ID."));
+            parameters.Add(Parameter("cursor", "query", false, "string", "De next_cursor van de vorige pagina"));
+            parameters.Add(Parameter("limit", "query", false, "integer", "1 tot 200"));
+        }
+
+        if (route.Id == "metadata.sections")
+        {
             parameters.Add(Parameter("cursor", "query", false, "string", "De next_cursor van de vorige pagina"));
             parameters.Add(Parameter("limit", "query", false, "integer", "1 tot 200"));
         }
