@@ -17,6 +17,11 @@ namespace Jellyfin.Plugin.JellyLeon.Modules.WatchTogether;
 internal sealed class WatchTogetherModule : ModuleOverdracht, IJellyLeonModule
 {
     public const string ModuleSlug = "watch";
+
+    /// <summary>BG-11 (genomen 2026-11-27, optie 1): een nieuwe groep is standaard alleen voor het huishouden zichtbaar.</summary>
+    public const string StandaardZichtbaarheid = "huishouden";
+    public const int MaxUitnodigingenPerUur = 20;
+    private const int AuditBewaarDagen = 180;
     private const string Zout = "wt-hmac.key";
     private const int TelemetrieIntervalMs = 10_000;
     private const int TelemetrieBewaarDagen = 30;
@@ -61,6 +66,22 @@ internal sealed class WatchTogetherModule : ModuleOverdracht, IJellyLeonModule
                 buffer_events INTEGER NOT NULL, PRIMARY KEY(dag, group_id)
             );
             """,
+            // B03-022 (S-G3-17): alleen toevoegend. Uitnodigingen met de twee gebruikers-ID's (verwijderd bij UserDeleted),
+            // audit met HMAC's (bij UserDeleted ingekort tot verwijderd-<hmac8>).
+            """
+            ALTER TABLE wt_group_meta ADD COLUMN laggard_grace_s INTEGER NOT NULL DEFAULT 10;
+            CREATE TABLE wt_invite(
+                invite_id TEXT PRIMARY KEY, group_id TEXT NOT NULL, uitnodiger TEXT NOT NULL, genodigde TEXT NOT NULL,
+                status TEXT NOT NULL, aangemaakt INTEGER NOT NULL, verloopt INTEGER NOT NULL
+            );
+            CREATE INDEX wt_invite_genodigde ON wt_invite(genodigde, group_id);
+            CREATE INDEX wt_invite_uitnodiger ON wt_invite(uitnodiger, aangemaakt);
+            CREATE TABLE wt_audit(
+                id INTEGER PRIMARY KEY AUTOINCREMENT, tijd INTEGER NOT NULL, actie TEXT NOT NULL, group_id TEXT NOT NULL,
+                actor TEXT, doel TEXT, waarde TEXT
+            );
+            CREATE INDEX wt_audit_tijd ON wt_audit(tijd);
+            """,
         ]);
     }
 
@@ -75,6 +96,8 @@ internal sealed class WatchTogetherModule : ModuleOverdracht, IJellyLeonModule
             new(Slug, "wt_group_meta", "HMAC van eigenaar-ID", "Eigenaarschap van een SyncPlay-groep", "Standaard 6 uur na einde", "verwijzing naar de eigenaar wissen"),
             new(Slug, "wt_metric_agg", "HMAC van gebruikers-ID", "Aantallen en tijden van de afspeeldrift per venster van 10 s", "30 dagen, daarna daggemiddelden 180 dagen (zonder HMAC)", "rijen met de HMAC wissen"),
             new(Slug, "wt_metric_dag", "geen", "Daggemiddelden van de afspeeldrift per groep, zonder gebruiker", "180 dagen", "geen persoonsgegevens: vervalt met de termijn"),
+            new(Slug, "wt_invite", "gebruikers-ID van uitnodiger en genodigde", "Openstaande en afgehandelde uitnodigingen voor een groep", "Tot de vervaltijd + 24 uur", "rijen van en aan dat account wissen"),
+            new(Slug, "wt_audit", "HMAC van actor en doel", "Wie zichtbaarheid zette, uitnodigde, introk of een deelnemer verwijderde", "180 dagen", "HMAC inkorten tot verwijderd-<hmac8>"),
             new(Slug, "configuratie", "GuestUserIds", "Gastinstelling voor de zelftest", "Tot verwijdering van instelling of account", "account uit de gastenlijst wissen"),
         ];
 
@@ -118,26 +141,143 @@ internal sealed class WatchTogetherModule : ModuleOverdracht, IJellyLeonModule
 
     public void Noteer(Guid groep, Guid? eigenaar, DateTimeOffset nu) => _db.Met(v =>
     {
-        JlDatabase.Voer(v, "INSERT OR IGNORE INTO wt_group_meta(group_id, owner, created_at) VALUES($id,$e,$t)",
-            ("$id", groep.ToString("N")), ("$e", eigenaar is Guid id ? Pseudoniem(id) : null), ("$t", nu.ToUnixTimeSeconds()));
+        JlDatabase.Voer(v, "INSERT OR IGNORE INTO wt_group_meta(group_id, owner, created_at, visibility) VALUES($id,$e,$t,$z)",
+            ("$id", groep.ToString("N")), ("$e", eigenaar is Guid id ? Pseudoniem(id) : null), ("$t", nu.ToUnixTimeSeconds()), ("$z", StandaardZichtbaarheid));
         _gestart = true;
     });
 
     public IReadOnlyList<Guid> Actief() => !_db.Bestaat ? [] : _db.Met(v =>
         JlDatabase.Rijen(v, "SELECT group_id FROM wt_group_meta WHERE ended_at IS NULL").Select(r => Guid.Parse((string)r[0]!)).ToList());
 
-    public (string Zichtbaarheid, bool Eigenaar, string Etag) LeesMeta(Guid groep, Guid gebruiker)
+    /// <summary>De metadata van een lopende groep; zonder rij (groep van vóór het aanzetten) de standaard van BG-11.</summary>
+    public WatchMeta LeesMeta(Guid groep, Guid gebruiker) => !_db.Bestaat ? Meta(null, groep, gebruiker) : _db.Met(v => Meta(v, groep, gebruiker));
+
+    /// <summary>E3: zet zichtbaarheid en haperbeleid als If-Match past (anders 412 met de huidige ETag).</summary>
+    public WatchMeta ZetMeta(Guid groep, Guid actor, string ifMatch, string zichtbaarheid, string beleid, int wachttijd, DateTimeOffset nu) => _db.Transactioneel(v =>
     {
-        var rij = !_db.Bestaat ? null : _db.Met(v => JlDatabase.Rijen(v,
-            "SELECT visibility, laggard_policy, owner FROM wt_group_meta WHERE group_id=$id AND ended_at IS NULL",
-            ("$id", groep.ToString("N"))).SingleOrDefault());
-        var zichtbaarheid = (string?)rij?[0] ?? "open";
+        var huidig = Meta(v, groep, actor);
+        if (!string.Equals(huidig.Etag, ifMatch, StringComparison.Ordinal))
+        {
+            throw Fouten.PreconditieMislukt(huidig.Etag);
+        }
+
+        JlDatabase.Voer(v, "INSERT OR IGNORE INTO wt_group_meta(group_id, owner, created_at, visibility) VALUES($id,NULL,$t,$z)",
+            ("$id", groep.ToString("N")), ("$t", nu.ToUnixTimeSeconds()), ("$z", StandaardZichtbaarheid));
+        JlDatabase.Voer(v, "UPDATE wt_group_meta SET visibility=$z, laggard_policy=$b, laggard_grace_s=$w WHERE group_id=$id",
+            ("$z", zichtbaarheid), ("$b", beleid), ("$w", wachttijd), ("$id", groep.ToString("N")));
+        Audit(v, "visibility_set", groep, actor, null, zichtbaarheid, nu);
+        return Meta(v, groep, actor);
+    });
+
+    private WatchMeta Meta(Microsoft.Data.Sqlite.SqliteConnection? v, Guid groep, Guid gebruiker)
+    {
+        var rij = v is null ? null : JlDatabase.Rijen(v,
+            "SELECT visibility, laggard_policy, owner, laggard_grace_s FROM wt_group_meta WHERE group_id=$id AND ended_at IS NULL",
+            ("$id", groep.ToString("N"))).SingleOrDefault();
+        var zichtbaarheid = (string?)rij?[0] ?? StandaardZichtbaarheid;
         var beleid = (string?)rij?[1] ?? "wachten";
         var eigenaar = (string?)rij?[2];
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes($"{groep:N}\n{zichtbaarheid}\n{beleid}\n{eigenaar}"));
+        var wachttijd = (int)((long?)rij?[3] ?? 10);
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes($"{groep:N}\n{zichtbaarheid}\n{beleid}\n{wachttijd}\n{eigenaar}"));
         var isEigenaar = eigenaar is not null && _geheimen.Lees(Zout) is { } zout && eigenaar == Pseudoniem(gebruiker, zout);
-        return (zichtbaarheid, isEigenaar, "\"w/" + Convert.ToHexStringLower(hash) + "\"");
+        return new WatchMeta(zichtbaarheid, beleid, wachttijd, isEigenaar, "\"w/" + Convert.ToHexStringLower(hash) + "\"");
     }
+
+    /// <summary>Waar als de gebruiker voor deze groep een openstaande, niet verlopen uitnodiging heeft.</summary>
+    public bool HeeftOpenUitnodiging(Guid groep, Guid gebruiker, DateTimeOffset nu) => _db.Bestaat && _db.Met(v =>
+        JlDatabase.Getal(v, "SELECT COUNT(*) FROM wt_invite WHERE group_id=$g AND genodigde=$u AND status='open' AND verloopt > $nu",
+            ("$g", groep.ToString("N")), ("$u", gebruiker.ToString("N")), ("$nu", nu.ToUnixTimeSeconds())) > 0);
+
+    /// <summary>E4: maakt per genodigde één openstaande uitnodiging (een bestaande blijft staan, zonder tweede melding).</summary>
+    /// <returns>Per genodigde de uitnodiging en of die nieuw is.</returns>
+    public IReadOnlyList<(WatchUitnodiging Uitnodiging, bool Nieuw)> Nodig(Guid groep, Guid uitnodiger, IReadOnlyList<Guid> genodigden, int minuten, DateTimeOffset nu) => _db.Transactioneel(v =>
+    {
+        var t = nu.ToUnixTimeSeconds();
+        var bestaand = genodigden.Select(g => Lees(v, "group_id=$g AND genodigde=$u AND status='open' AND verloopt > $nu",
+            ("$g", groep.ToString("N")), ("$u", g.ToString("N")), ("$nu", t)).FirstOrDefault()).ToList();
+        var nieuw = bestaand.Count(b => b is null);
+        var recent = JlDatabase.Rijen(v, "SELECT aangemaakt FROM wt_invite WHERE uitnodiger=$u AND aangemaakt > $grens ORDER BY aangemaakt",
+            ("$u", uitnodiger.ToString("N")), ("$grens", t - 3600)).Select(r => (long)r[0]!).ToList();
+        if (nieuw > 0 && recent.Count + nieuw > MaxUitnodigingenPerUur)
+        {
+            // Na de oudste uitnodiging binnen het uur komt er weer ruimte (bij een batch groter dan de limiet een uur).
+            throw Fouten.TeVeelVerzoeken(recent.Count == 0 ? 3600 : (int)Math.Max(1, recent[0] + 3600 - t));
+        }
+
+        var uit = new List<(WatchUitnodiging, bool)>();
+        for (var i = 0; i < genodigden.Count; i++)
+        {
+            if (bestaand[i] is { } oud)
+            {
+                uit.Add((oud, false));
+                continue;
+            }
+
+            var id = Guid.NewGuid();
+            JlDatabase.Voer(v, "INSERT INTO wt_invite(invite_id, group_id, uitnodiger, genodigde, status, aangemaakt, verloopt) VALUES($i,$g,$van,$aan,'open',$t,$v)",
+                ("$i", id.ToString("N")), ("$g", groep.ToString("N")), ("$van", uitnodiger.ToString("N")), ("$aan", genodigden[i].ToString("N")),
+                ("$t", t), ("$v", t + (minuten * 60L)));
+            Audit(v, "invite_created", groep, uitnodiger, genodigden[i], null, nu);
+            uit.Add((new WatchUitnodiging(id, groep, uitnodiger, genodigden[i], "open", nu.AddMinutes(minuten)), true));
+        }
+
+        return (IReadOnlyList<(WatchUitnodiging, bool)>)uit;
+    });
+
+    /// <summary>Eén uitnodiging met de status zoals de gebruiker hem ziet (open na de vervaltijd = verlopen).</summary>
+    public WatchUitnodiging? Uitnodiging(Guid id, DateTimeOffset nu) => !_db.Bestaat ? null : _db.Met(v =>
+        Lees(v, "invite_id=$i", ("$i", id.ToString("N"))).Select(u => Actueel(u, nu)).FirstOrDefault());
+
+    /// <summary>E6: de uitnodigingen aan deze gebruiker, nieuwste eerst.</summary>
+    public IReadOnlyList<WatchUitnodiging> Uitnodigingen(Guid genodigde, DateTimeOffset nu) => !_db.Bestaat ? [] : _db.Met(v =>
+        Lees(v, "genodigde=$u ORDER BY aangemaakt DESC, invite_id", ("$u", genodigde.ToString("N"))).Select(u => Actueel(u, nu)).ToList());
+
+    /// <summary>Zet een openstaande, niet verlopen uitnodiging op een eindstatus. Geeft de status daarna.</summary>
+    public string ZetStatus(Guid id, string status, Guid actor, string? auditActie, DateTimeOffset nu) => _db.Transactioneel(v =>
+    {
+        var gewijzigd = JlDatabase.Voer(v, "UPDATE wt_invite SET status=$s WHERE invite_id=$i AND status='open' AND verloopt > $nu",
+            ("$s", status), ("$i", id.ToString("N")), ("$nu", nu.ToUnixTimeSeconds()));
+        var na = Lees(v, "invite_id=$i", ("$i", id.ToString("N"))).Single();
+        if (gewijzigd > 0 && auditActie is not null)
+        {
+            Audit(v, auditActie, na.Groep, actor, na.Genodigde, null, nu);
+        }
+
+        return Actueel(na, nu).Status;
+    });
+
+    /// <summary>Een upstream-Join door de genodigde geldt als accepteren.</summary>
+    public void Accepteer(Guid groep, Guid gebruiker, DateTimeOffset nu) => _db.Met(v => JlDatabase.Voer(v,
+        "UPDATE wt_invite SET status='geaccepteerd' WHERE group_id=$g AND genodigde=$u AND status='open' AND verloopt > $nu",
+        ("$g", groep.ToString("N")), ("$u", gebruiker.ToString("N")), ("$nu", nu.ToUnixTimeSeconds())));
+
+    /// <summary>E8: trekt openstaande uitnodigingen van de verwijderde deelnemer in en legt de verwijdering vast.</summary>
+    public void NoteerVerwijdering(Guid groep, Guid actor, Guid deelnemer, DateTimeOffset nu) => _db.Transactioneel(v =>
+    {
+        JlDatabase.Voer(v, "UPDATE wt_invite SET status='ingetrokken' WHERE group_id=$g AND genodigde=$u AND status='open'",
+            ("$g", groep.ToString("N")), ("$u", deelnemer.ToString("N")));
+        Audit(v, "participant_removed", groep, actor, deelnemer, null, nu);
+    });
+
+    /// <summary>Waar als de module deze groep als beëindigd kent.</summary>
+    public bool IsBeeindigd(Guid groep) => _db.Bestaat && _db.Met(v =>
+        JlDatabase.Getal(v, "SELECT COUNT(*) FROM wt_group_meta WHERE group_id=$g AND ended_at IS NOT NULL", ("$g", groep.ToString("N"))) > 0);
+
+    /// <summary>Het deelnemer-ID uit E8/E9: de eerste 16 tekens van de HMAC van het account (geen gebruikers-ID naar buiten).</summary>
+    public string DeelnemerId(Guid gebruiker) => Pseudoniem(gebruiker)[..16];
+
+    private static IEnumerable<WatchUitnodiging> Lees(Microsoft.Data.Sqlite.SqliteConnection v, string waar, params (string, object?)[] parameters) =>
+        JlDatabase.Rijen(v, "SELECT invite_id, group_id, uitnodiger, genodigde, status, verloopt FROM wt_invite WHERE " + waar, parameters)
+            .Select(r => new WatchUitnodiging(Guid.Parse((string)r[0]!), Guid.Parse((string)r[1]!), Guid.Parse((string)r[2]!), Guid.Parse((string)r[3]!),
+                (string)r[4]!, DateTimeOffset.FromUnixTimeSeconds((long)r[5]!)));
+
+    private static WatchUitnodiging Actueel(WatchUitnodiging u, DateTimeOffset nu) =>
+        u.Status == "open" && u.Verloopt <= nu ? u with { Status = "verlopen" } : u;
+
+    private void Audit(Microsoft.Data.Sqlite.SqliteConnection v, string actie, Guid groep, Guid actor, Guid? doel, string? waarde, DateTimeOffset nu) =>
+        JlDatabase.Voer(v, "INSERT INTO wt_audit(tijd, actie, group_id, actor, doel, waarde) VALUES($t,$a,$g,$actor,$doel,$w)",
+            ("$t", nu.ToUnixTimeSeconds()), ("$a", actie), ("$g", groep.ToString("N")), ("$actor", Pseudoniem(actor)),
+            ("$doel", doel is Guid d ? Pseudoniem(d) : null), ("$w", waarde));
 
     public void Beeindig(Guid groep, string reden, DateTimeOffset nu) => _db.Met(v =>
         JlDatabase.Voer(v, "UPDATE wt_group_meta SET ended_at=$t, detected_by=$r, event_id=$event WHERE group_id=$id AND ended_at IS NULL",
@@ -162,6 +302,8 @@ internal sealed class WatchTogetherModule : ModuleOverdracht, IJellyLeonModule
             }
 
             JlDatabase.Voer(v, "DELETE FROM wt_group_meta WHERE reported=1 AND ended_at <= $grens", ("$grens", nu.AddHours(-_instellingen.GroepBewaarUren).ToUnixTimeSeconds()));
+            JlDatabase.Voer(v, "DELETE FROM wt_invite WHERE verloopt <= $grens", ("$grens", nu.AddHours(-24).ToUnixTimeSeconds()));
+            JlDatabase.Voer(v, "DELETE FROM wt_audit WHERE tijd < $grens", ("$grens", nu.AddDays(-AuditBewaarDagen).ToUnixTimeSeconds()));
             RuimMetingenOp(v, nu);
         });
     }
@@ -233,26 +375,58 @@ internal sealed class WatchTogetherModule : ModuleOverdracht, IJellyLeonModule
     public int VerwijderGebruiker(Guid gebruiker)
     {
         _instellingen.VerwijderGast(gebruiker);
-        return !_db.Bestaat || _geheimen.Lees(Zout) is null ? 0 : _db.Transactioneel(v =>
+        if (!_db.Bestaat)
         {
+            return 0;
+        }
+
+        const string UitnodigingSql = "DELETE FROM wt_invite WHERE uitnodiger=$g OR genodigde=$g";
+        var id = gebruiker.ToString("N");
+        var zout = _geheimen.Lees(Zout);
+        return _db.Transactioneel(v =>
+        {
+            _db.OntkoppelInKopieen("wt_invite", UitnodigingSql, id);
+            var aantal = JlDatabase.Voer(v, UitnodigingSql, ("$g", id));
+            if (zout is null)
+            {
+                return aantal;
+            }
+
             const string Sql = "UPDATE wt_group_meta SET owner=NULL WHERE owner=$g";
             const string MetingSql = "DELETE FROM wt_metric_agg WHERE lid=$g";
-            var eigenaar = Pseudoniem(gebruiker);
+            // Audit blijft 180 dagen bestaan, maar zonder koppeling: de volledige HMAC wordt verwijderd-<hmac8>.
+            const string AuditSql = "UPDATE wt_audit SET actor=CASE WHEN actor=$g THEN 'verwijderd-'||substr($g,1,8) ELSE actor END, "
+                + "doel=CASE WHEN doel=$g THEN 'verwijderd-'||substr($g,1,8) ELSE doel END WHERE actor=$g OR doel=$g";
+            var eigenaar = Pseudoniem(gebruiker, zout);
             _db.OntkoppelInKopieen("wt_group_meta", Sql, eigenaar);
             _db.OntkoppelInKopieen("wt_metric_agg", MetingSql, eigenaar);
-            return JlDatabase.Voer(v, Sql, ("$g", eigenaar)) + JlDatabase.Voer(v, MetingSql, ("$g", eigenaar));
+            _db.OntkoppelInKopieen("wt_audit", AuditSql, eigenaar);
+            return aantal + JlDatabase.Voer(v, Sql, ("$g", eigenaar)) + JlDatabase.Voer(v, MetingSql, ("$g", eigenaar)) + JlDatabase.Voer(v, AuditSql, ("$g", eigenaar));
         });
     }
 
     public int TelGebruiker(Guid gebruiker) => !_db.Bestaat ? 0 : _db.Met(v =>
-        _geheimen.Lees(Zout) is null ? 0 : (int)(JlDatabase.Getal(v, "SELECT COUNT(*) FROM wt_group_meta WHERE owner=$e", ("$e", Pseudoniem(gebruiker)))
-            + JlDatabase.Getal(v, "SELECT COUNT(*) FROM wt_metric_agg WHERE lid=$e", ("$e", Pseudoniem(gebruiker)))));
+    {
+        var id = gebruiker.ToString("N");
+        var aantal = (int)JlDatabase.Getal(v, "SELECT COUNT(*) FROM wt_invite WHERE uitnodiger=$g OR genodigde=$g", ("$g", id));
+        if (_geheimen.Lees(Zout) is not { } zout)
+        {
+            return aantal;
+        }
+
+        var p = Pseudoniem(gebruiker, zout);
+        return aantal + (int)(JlDatabase.Getal(v, "SELECT COUNT(*) FROM wt_group_meta WHERE owner=$e", ("$e", p))
+            + JlDatabase.Getal(v, "SELECT COUNT(*) FROM wt_metric_agg WHERE lid=$e", ("$e", p))
+            + JlDatabase.Getal(v, "SELECT COUNT(*) FROM wt_audit WHERE actor=$e OR doel=$e", ("$e", p)));
+    });
 
     public JsonObject Wis() => _db.Met(v =>
     {
         var aantal = JlDatabase.Voer(v, "DELETE FROM wt_group_meta");
         var metingen = JlDatabase.Voer(v, "DELETE FROM wt_metric_agg");
         var dagen = JlDatabase.Voer(v, "DELETE FROM wt_metric_dag");
+        var uitnodigingen = JlDatabase.Voer(v, "DELETE FROM wt_invite");
+        var audit = JlDatabase.Voer(v, "DELETE FROM wt_audit");
         lock (_tempo)
         {
             _tempo.Clear();
@@ -261,13 +435,19 @@ internal sealed class WatchTogetherModule : ModuleOverdracht, IJellyLeonModule
         _outbox.VerwijderModule(Slug);
         _geheimen.Verwijder(Zout);
         JlDatabase.Voer(v, "PRAGMA wal_checkpoint(TRUNCATE)");
-        return new JsonObject { ["deleted"] = new JsonObject { ["wt_group_meta"] = aantal, ["wt_metric_agg"] = metingen, ["wt_metric_dag"] = dagen }, ["secret_removed"] = true };
+        return new JsonObject { ["deleted"] = new JsonObject { ["wt_group_meta"] = aantal, ["wt_metric_agg"] = metingen, ["wt_metric_dag"] = dagen, ["wt_invite"] = uitnodigingen, ["wt_audit"] = audit }, ["secret_removed"] = true };
     });
 
     private string Pseudoniem(Guid id) => Pseudoniem(id, _geheimen.LeesOfMaak(Zout, 32));
 
     private static string Pseudoniem(Guid id, byte[] zout) => Convert.ToHexStringLower(HMACSHA256.HashData(zout, id.ToByteArray()));
 }
+
+/// <summary>De Jelly Leon-metadata van een groep zoals één gebruiker hem ziet.</summary>
+internal sealed record WatchMeta(string Zichtbaarheid, string Beleid, int Wachttijd, bool Eigenaar, string Etag);
+
+/// <summary>Eén uitnodiging (E4–E7). Status: open, geaccepteerd, afgewezen, verlopen of ingetrokken.</summary>
+internal sealed record WatchUitnodiging(Guid Id, Guid Groep, Guid Uitnodiger, Guid Genodigde, string Status, DateTimeOffset Verloopt);
 
 /// <summary>Eén telemetrievenster: alleen aantallen, tijden en vaste woorden.</summary>
 internal sealed record WatchTelemetrie(Guid Groep, Guid Venster, DateTimeOffset Start, int VensterS, int Samples, int P50, int P95, int Max,

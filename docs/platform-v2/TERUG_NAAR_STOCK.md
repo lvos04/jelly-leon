@@ -71,7 +71,9 @@ mediamap en de restanten, en controleert het afspelen met stock.
 `tools/b03-harnas/toegestaan-modules.json` bevat een leeg object. Devices
 schrijft zijn afspeelsessies in de eigen opslag. Quality schrijft daar zijn
 bevindingen, onderdrukkingen en scangegevens. Voor beide modules zijn dus nul
-extra kolomuitzonderingen op de stockdatabase verantwoord. De standaarduitzonderingen
+extra kolomuitzonderingen op de stockdatabase verantwoord. Watch Together (B03-022) schrijft zichtbaarheid,
+uitnodigingen en audit ook alleen in de eigen opslag en wijzigt nooit UserPolicy; de lijst blijft daarom leeg en mag
+nooit de tabellen Users, Permissions, Preferences of AccessSchedules bevatten (bewaakt door `test_diffrun.py`). De standaarduitzonderingen
 van het vergelijkingsharnas blijven zichtbaar in het meetrapport.
 
 Bij `b03h diffrun --alle-modules` leest het harnas de modulelijst van systeem B,

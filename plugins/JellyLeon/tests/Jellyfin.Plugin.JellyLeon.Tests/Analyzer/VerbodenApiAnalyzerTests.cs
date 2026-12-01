@@ -1310,7 +1310,7 @@ public class VerbodenApiAnalyzerTests
     }
 
     [Fact]
-    public async Task WitteLijstVanDePlugin_BevatUitsluitendSegmentpublicatieEnProviderVolgorde()
+    public async Task WitteLijstVanDePlugin_BevatUitsluitendDeGeplandeUitzonderingen()
     {
         var tekst = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, Regels.UitzonderingenBestand), TestContext.Current.CancellationToken);
         var regels = tekst.Split('\n').Select(r => r.Trim()).Where(r => r.Length > 0 && r[0] != '#').ToList();
@@ -1322,7 +1322,9 @@ public class VerbodenApiAnalyzerTests
         const string klasse = " Jellyfin.Plugin.JellyLeon.Modules.Segments.SegmentPublicatie";
         Assert.Equal([manager + "CreateSegmentAsync" + klasse, manager + "DeleteSegmentAsync" + klasse,
             "JL0001 MediaBrowser.Controller.Entities.CollectionFolder.UpdateLibraryOptions " + Regels.ProviderVolgordeKlasse,
-            "JL0001 MediaBrowser.Common.Configuration.IConfigurationManager.SaveConfiguration " + Modules + ".Devices.EncodingAssistantApplier"], regels);
+            "JL0001 MediaBrowser.Common.Configuration.IConfigurationManager.SaveConfiguration " + Modules + ".Devices.EncodingAssistantApplier",
+            "JL0001 MediaBrowser.Controller.Session.ISessionManager.SendMessageCommand " + Modules + ".WatchTogether.InviteNotifier",
+            "JL0001 MediaBrowser.Controller.Session.ISessionManager.SendSyncPlayGroupUpdate " + Modules + ".WatchTogether.WatchDecorator"], regels);
     }
 
     [Fact]

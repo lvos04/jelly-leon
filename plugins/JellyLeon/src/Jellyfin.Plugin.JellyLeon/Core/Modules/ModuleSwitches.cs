@@ -24,6 +24,9 @@ internal interface IModuleSwitches
 
     void VerwijderGast(Guid gebruiker);
 
+    /// <summary>Waar als de beheerder dit account als gast aanwees; zonder leesbare configuratie geldt elk account als gast (fail-closed).</summary>
+    bool IsGast(Guid gebruiker);
+
     void VerwijderSegmentEditor(Guid gebruiker);
 
     bool IsAan(string slug);
@@ -115,6 +118,8 @@ internal sealed class PluginModuleSwitches : IModuleSwitches
             }
         }
     }
+
+    public bool IsGast(Guid gebruiker) => Config is not { } config || config.WatchTogether?.GuestUserIds?.Contains(gebruiker) == true;
 
     public bool HeeftGasten => (Config ?? throw Fouten.OpslagOnbeschikbaar()).WatchTogether?.GuestUserIds?.Length > 0;
 

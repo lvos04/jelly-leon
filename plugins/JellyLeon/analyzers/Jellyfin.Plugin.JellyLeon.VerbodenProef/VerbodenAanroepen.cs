@@ -98,6 +98,8 @@ namespace Jellyfin.Plugin.JellyLeon.Modules.Proef
             _ = await collecties.GetCollectionsFolder(true); // VERWACHT: JL0001
             _ = lijsten.GetPlaylistsFolder(); // VERWACHT: JL0001
             _ = await sessies.GetSessionByAuthenticationToken("t", "d", "e"); // VERWACHT: JL0001
+            // B03-022 (d): een systeembericht (lege controllingSessionId) mag alleen InviteNotifier sturen.
+            await sessies.SendMessageCommand(string.Empty, "s", null!, CancellationToken.None); // VERWACHT: JL0001
             _ = gebruikers.GetUserById(Guid.Empty); // VERWACHT: JL0001
             _ = apparaten.GetDevice("d"); // VERWACHT: JL0001
             _ = instellingen.GetConfiguration("k"); // VERWACHT: JL0001

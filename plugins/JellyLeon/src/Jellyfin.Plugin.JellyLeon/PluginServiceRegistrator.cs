@@ -173,8 +173,12 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
             diensten.AddSingleton<ISyncPlayManager>(sp => new WatchDecorator(
                 sp.GetRequiredKeyedService<ISyncPlayManager>(typeof(WatchDecorator)),
                 sp.GetRequiredService<MediaBrowser.Controller.Session.ISessionManager>(), sp.GetRequiredService<IModuleSwitches>(),
-                sp.GetRequiredService<Func<WatchTogetherModule>>(), sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<ILogger<WatchDecorator>>()));
+                sp.GetRequiredService<Func<WatchTogetherModule>>(), sp.GetRequiredService<WatchHuishouden>(), sp.GetRequiredService<TimeProvider>(),
+                sp.GetRequiredService<ILogger<WatchDecorator>>()));
         }
+
+        diensten.AddSingleton<WatchHuishouden>();
+        diensten.AddSingleton<InviteNotifier>();
 
         diensten.AddSingleton<Func<ISyncPlayManager?>>(sp => sp.GetService<ISyncPlayManager>);
         diensten.AddSingleton<WatchBewaking>();

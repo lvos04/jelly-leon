@@ -58,6 +58,20 @@ def test_toegestane_wijzigingslijst_per_module(tmp_path: Path):
     assert vergelijk(a, b, {"UserData": {"IsFavorite"}})["verschillen_buiten_uitzonderingen"] == 0
 
 
+def test_toegestane_lijst_sluit_userpolicy_uit(tmp_path: Path):
+    """B03-022 (JLT-09 deel): geen module, ook Watch Together niet, mag de UserPolicy in de stockdatabase wijzigen."""
+    lijst = json.loads((Path(__file__).resolve().parents[1] / "toegestaan-modules.json").read_text(encoding="utf-8"))
+    assert not {t.lower() for t in lijst} & {"users", "permissions", "preferences", "accessschedules"}
+    # Met die lijst blijft een gewijzigde gebruikersrij een verschil buiten de uitzonderingen.
+    a = _db(tmp_path / "a/jellyfin.db", laatste_activiteit="t1")
+    b = _db(tmp_path / "b/jellyfin.db", laatste_activiteit="t1")
+    con = sqlite3.connect(b)
+    con.execute("UPDATE Users SET Username = 'gewijzigd'")
+    con.commit()
+    con.close()
+    assert vergelijk(a, b, {t: set(k) for t, k in lijst.items()})["verschillen_buiten_uitzonderingen"] > 0
+
+
 def test_extra_rij_telt(tmp_path: Path):
     a = _db(tmp_path / "a/jellyfin.db", laatste_activiteit="t1")
     b = _db(tmp_path / "b/jellyfin.db", laatste_activiteit="t1", extra_item=True)

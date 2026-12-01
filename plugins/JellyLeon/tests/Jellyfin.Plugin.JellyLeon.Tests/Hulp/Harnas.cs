@@ -58,6 +58,8 @@ internal sealed class NepSchakelaars : IModuleSwitches
 
     public void VerwijderGast(Guid gebruiker) => Gasten.Remove(gebruiker);
 
+    public bool IsGast(Guid gebruiker) => Gasten.Contains(gebruiker);
+
     public void VerwijderSegmentEditor(Guid gebruiker) => Editors.Remove(gebruiker);
 
     public bool IsAan(string slug) => _stand.GetValueOrDefault(slug);

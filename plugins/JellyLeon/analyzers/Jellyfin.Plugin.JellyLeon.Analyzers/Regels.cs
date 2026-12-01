@@ -229,6 +229,12 @@ internal static class Regels
     /// <summary>De bibliotheekmap; alleen <see cref="ProviderVolgordeKlasse"/> mag er UpdateLibraryOptions op aanroepen.</summary>
     public const string CollectionFolderType = "MediaBrowser.Controller.Entities.CollectionFolder";
 
+    /// <summary>
+    /// De enige klasse die een zelfgemaakt verzoek aan ISyncPlayManager mag geven, en alleen LeaveGroup: E8 haalt een
+    /// deelnemer uit de groep (B03-022, ADR-0046). Elders geldt het ongewijzigde verzoek op dezelfde interface-ingang.
+    /// </summary>
+    public const string DeelnemerVerwijderaarKlasse = PluginNamespace + ".Modules.WatchTogether.DeelnemerVerwijderaar";
+
     /// <summary>De enige klasse buiten Segments met een JL0001-uitzondering op een item van de server (B03-033).</summary>
     public const string ProviderVolgordeKlasse = PluginNamespace + ".Modules.Recommendations.ProviderOrderService";
 
@@ -781,6 +787,25 @@ internal static class Regels
         new ServerWit("MediaBrowser.Model.SyncPlay.GroupInfoDto", "Participants", PluginNamespace + ".Modules.WatchTogether.WatchController"),
         new ServerWit("MediaBrowser.Model.SyncPlay.GroupInfoDto", "State", PluginNamespace + ".Modules.WatchTogether.WatchController"),
         new ServerWit("MediaBrowser.Controller.Library.IUserManager", "GetUsers", PluginNamespace + ".Modules.WatchTogether.WatchBewaking"),
+        new ServerWit("MediaBrowser.Model.SyncPlay.SyncPlayGroupDoesNotExistUpdate", ".ctor", PluginNamespace + ".Modules.WatchTogether.WatchDecorator"),
+        new ServerWit("MediaBrowser.Controller.SyncPlay.ISyncPlayManager", "LeaveGroup", PluginNamespace + ".Modules.WatchTogether.DeelnemerVerwijderaar"),
+        new ServerWit("MediaBrowser.Controller.SyncPlay.Requests.LeaveGroupRequest", ".ctor", PluginNamespace + ".Modules.WatchTogether.DeelnemerVerwijderaar"),
+        new ServerWit("MediaBrowser.Controller.Session.ISessionManager", "Sessions", PluginNamespace + ".Modules.WatchTogether.InviteNotifier"),
+        new ServerWit("MediaBrowser.Controller.Session.SessionInfo", "Id", PluginNamespace + ".Modules.WatchTogether.InviteNotifier"),
+        new ServerWit("MediaBrowser.Controller.Session.SessionInfo", "UserId", PluginNamespace + ".Modules.WatchTogether.InviteNotifier"),
+        new ServerWit("MediaBrowser.Model.Session.MessageCommand", ".ctor", PluginNamespace + ".Modules.WatchTogether.InviteNotifier", "Header", "Text", "TimeoutMs"),
+        new ServerWit("MediaBrowser.Controller.Library.IUserManager", "GetUserById", PluginNamespace + ".Modules.WatchTogether.WatchHuishouden"),
+        new ServerWit("MediaBrowser.Controller.Library.IUserManager", "GetUsers", PluginNamespace + ".Modules.WatchTogether.WatchHuishouden"),
+        new ServerWit("Jellyfin.Database.Implementations.Entities.User", "Id", PluginNamespace + ".Modules.WatchTogether.WatchHuishouden"),
+        new ServerWit("Jellyfin.Database.Implementations.Entities.User", "Username", PluginNamespace + ".Modules.WatchTogether.WatchHuishouden"),
+        new ServerWit("Jellyfin.Database.Implementations.Entities.User", "SyncPlayAccess", PluginNamespace + ".Modules.WatchTogether.WatchHuishouden"),
+        new ServerWit("Jellyfin.Database.Implementations.Entities.User", "RemoteClientBitrateLimit", PluginNamespace + ".Modules.WatchTogether.WatchHuishouden"),
+        new ServerWit("Jellyfin.Data.UserEntityExtensions", "HasPermission", PluginNamespace + ".Modules.WatchTogether.WatchHuishouden"),
+        new ServerWit("MediaBrowser.Common.Net.NetworkConfigurationExtensions", "GetNetworkConfiguration", PluginNamespace + ".Modules.WatchTogether.WatchHuishouden"),
+        new ServerWit("MediaBrowser.Common.Net.NetworkConfiguration", "EnableRemoteAccess", PluginNamespace + ".Modules.WatchTogether.WatchHuishouden"),
+        new ServerWit("MediaBrowser.Common.Net.NetworkConfiguration", "RemoteIPFilter", PluginNamespace + ".Modules.WatchTogether.WatchHuishouden"),
+        new ServerWit("MediaBrowser.Common.Net.NetworkConfiguration", "IsRemoteIPFilterBlacklist", PluginNamespace + ".Modules.WatchTogether.WatchHuishouden"),
+        new ServerWit("MediaBrowser.Common.Net.NetworkConfiguration", "LocalNetworkSubnets", PluginNamespace + ".Modules.WatchTogether.WatchHuishouden"),
         new ServerWit("MediaBrowser.Controller.Session.ISessionManager", "SessionEnded", PluginNamespace + ".Modules.WatchTogether.WatchBewaking"),
         new ServerWit("MediaBrowser.Controller.Session.SessionEventArgs", "SessionInfo", PluginNamespace + ".Modules.WatchTogether.WatchBewaking"),
         new ServerWit("Jellyfin.Database.Implementations.Entities.User", "Username", PluginNamespace + ".Core.Http.JellyfinSessionAuthenticator"),

@@ -12,9 +12,13 @@ using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.JellyLeon.Modules.WatchTogether;
 
-/// <summary>Delegeert alle zeven leden. Alleen na een groepsmutatie leest WT-1 de werkelijke servergroep terug.</summary>
+/// <summary>
+/// Delegeert alle zeven leden. Alleen na een groepsmutatie leest WT-1 de werkelijke servergroep terug. Met de module aan
+/// filtert WT-2 (B03-022) ListGroups, GetGroup en JoinGroup op zichtbaarheid: een niet-zichtbare groep geeft hetzelfde
+/// antwoord als een niet-bestaande (leeg, null, SyncPlayGroupDoesNotExistUpdate).
+/// </summary>
 internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager sessies, IModuleSwitches schakelaars,
-    Func<WatchTogetherModule> opslag, TimeProvider klok, ILogger<WatchDecorator> log) : ISyncPlayManager
+    Func<WatchTogetherModule> opslag, WatchHuishouden huishouden, TimeProvider klok, ILogger<WatchDecorator> log) : ISyncPlayManager
 {
     private readonly Lock _slot = new();
     private readonly Dictionary<string, (Guid Groep, Guid Gebruiker)> _leden = new(StringComparer.OrdinalIgnoreCase);
@@ -51,6 +55,14 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
 
         lock (_slot)
         {
+            // Zichtbaarheid hangt niet af van bibliotheekrechten: anders zou SyncPlayLibraryAccessDeniedUpdate het bestaan verraden.
+            if (!Zichtbaar(session, request.GroupId, inner.GetGroup(session, request.GroupId)))
+            {
+                log.LogInformation("Watch Together weigerde een join op een niet-zichtbare groep.");
+                _ = sessies.SendSyncPlayGroupUpdate(session.Id, new SyncPlayGroupDoesNotExistUpdate(Guid.Empty, string.Empty), CancellationToken.None);
+                return;
+            }
+
             inner.JoinGroup(session, request, cancellationToken);
             Bewaar(() =>
             {
@@ -61,6 +73,7 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
                     var module = opslag();
                     module.Start(klok.GetUtcNow());
                     module.Noteer(request.GroupId, null, klok.GetUtcNow());
+                    module.Accepteer(request.GroupId, session.UserId, klok.GetUtcNow());
                 }
 
                 Controleer("reconcile", session);
@@ -84,8 +97,33 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
         }
     }
 
-    public GroupInfoDto GetGroup(SessionInfo session, Guid groupId) => inner.GetGroup(session, groupId);
-    public List<GroupInfoDto> ListGroups(SessionInfo session, ListGroupsRequest request) => inner.ListGroups(session, request);
+    public GroupInfoDto GetGroup(SessionInfo session, Guid groupId)
+    {
+        var groep = inner.GetGroup(session, groupId);
+        if (groep is null || !schakelaars.IsAan(WatchTogetherModule.ModuleSlug))
+        {
+            return groep!;
+        }
+
+        lock (_slot)
+        {
+            return Zichtbaar(session, groupId, groep) ? groep : null!;
+        }
+    }
+
+    public List<GroupInfoDto> ListGroups(SessionInfo session, ListGroupsRequest request)
+    {
+        var groepen = inner.ListGroups(session, request);
+        if (!schakelaars.IsAan(WatchTogetherModule.ModuleSlug))
+        {
+            return groepen;
+        }
+
+        lock (_slot)
+        {
+            return groepen.Where(g => Zichtbaar(session, g.GroupId, g)).ToList();
+        }
+    }
     public void HandleRequest(SessionInfo session, IGroupPlaybackRequest request, CancellationToken cancellationToken) =>
         inner.HandleRequest(session, request, cancellationToken);
     public bool IsUserActive(Guid userId) => inner.IsUserActive(userId);
@@ -115,6 +153,70 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
         lock (_slot)
         {
             return _leden.Values.Contains((groep, gebruiker));
+        }
+    }
+
+    /// <summary>De bekende leden van een groep (sessie en account), alleen voor E8 en E9.</summary>
+    /// <param name="groep">Groeps-ID.</param>
+    /// <returns>Per sessie het account.</returns>
+    public IReadOnlyList<(string Sessie, Guid Gebruiker)> Leden(Guid groep)
+    {
+        lock (_slot)
+        {
+            return _leden.Where(p => p.Value.Groep == groep).Select(p => (p.Key, p.Value.Gebruiker)).ToList();
+        }
+    }
+
+    /// <summary>E8: haalt alle sessies van één account via upstream-LeaveGroup uit de groep.</summary>
+    /// <param name="groep">Groeps-ID.</param>
+    /// <param name="gebruiker">Account van de deelnemer.</param>
+    /// <returns>Het aantal verwijderde sessies.</returns>
+    public int Verwijder(Guid groep, Guid gebruiker)
+    {
+        lock (_slot)
+        {
+            var aantal = 0;
+            foreach (var id in _leden.Where(p => p.Value == (groep, gebruiker)).Select(p => p.Key).ToArray())
+            {
+                if (sessies.Sessions.FirstOrDefault(s => string.Equals(s.Id, id, StringComparison.OrdinalIgnoreCase)) is { } sessie)
+                {
+                    DeelnemerVerwijderaar.Verwijder(inner, sessie);
+                    aantal++;
+                }
+
+                _leden.Remove(id);
+            }
+
+            Bewaar(() => Controleer("reconcile", null));
+            return aantal;
+        }
+    }
+
+    // Fail-closed: zonder leesbare opslag of account ziet alleen een deelnemer de groep.
+    private bool Zichtbaar(SessionInfo sessie, Guid groep, GroupInfoDto? info)
+    {
+        if (_leden.Values.Contains((groep, sessie.UserId))
+            || info?.Participants?.Contains(sessie.UserName, StringComparer.Ordinal) == true)
+        {
+            return true;
+        }
+
+        try
+        {
+            var module = opslag();
+            var meta = module.LeesMeta(groep, sessie.UserId);
+            if (meta.Zichtbaarheid == "open" || meta.Eigenaar || module.HeeftOpenUitnodiging(groep, sessie.UserId, klok.GetUtcNow()))
+            {
+                return true;
+            }
+
+            return meta.Zichtbaarheid == "huishouden" && huishouden.Lees(sessie.UserId) is { } account
+                && (account.IsHuishouden || (account.IsBeheerder && !account.IsKind && !account.IsUitgeschakeld));
+        }
+        catch (Exception fout) when (fout is JlException or InvalidOperationException or System.IO.IOException or UnauthorizedAccessException)
+        {
+            log.LogWarning("Watch Together kon de zichtbaarheid niet lezen; de groep blijft verborgen.");
+            return false;
         }
     }
 

@@ -900,7 +900,8 @@ public sealed class VerbodenApiAnalyzer : DiagnosticAnalyzer
             var lidnaam = lid is INamedTypeSymbol ? ".ctor" : lid.Name;
             var toegelaten = _serverWit.Any(w => w.Wit.Lid == lidnaam && w.Wit.Klasse == klasse && SymbolEqualityComparer.Default.Equals(type.OriginalDefinition, w.Type));
             if (toegelaten && type.ToDisplayString() == "MediaBrowser.Controller.SyncPlay.ISyncPlayManager"
-                && lidnaam is "NewGroup" or "JoinGroup" or "LeaveGroup" or "HandleRequest")
+                && lidnaam is "NewGroup" or "JoinGroup" or "LeaveGroup" or "HandleRequest"
+                && !(klasse == Regels.DeelnemerVerwijderaarKlasse && lidnaam == "LeaveGroup"))
             {
                 // De vrijstelling geldt alleen voor het ongewijzigde verzoek op dezelfde interface-ingang.
                 toegelaten = operatie is IInvocationOperation oproep && context.ContainingSymbol is IMethodSymbol ingang

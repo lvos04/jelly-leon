@@ -108,7 +108,7 @@ internal static partial class OpenApiBouwer
         "type": "object", "additionalProperties": false,
         "required": ["items", "next_cursor"],
         "properties": {
-          "items": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["group_id", "name", "state", "visibility", "is_owner", "etag", "is_member", "invited", "participants_count", "followers_count", "sync_quality"], "properties": {"group_id": {"type": "string", "format": "uuid"}, "name": {"type": "string"}, "state": {"type": "string"}, "visibility": {"type": "string", "enum": ["open"]}, "is_owner": {"type": "boolean"}, "etag": {"type": "string"}, "is_member": {"type": "boolean"}, "invited": {"type": "boolean"}, "participants_count": {"type": "integer", "minimum": 0}, "followers_count": {"type": "integer", "minimum": 0}, "sync_quality": {"type": "object", "nullable": true}}}},
+          "items": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["group_id", "name", "state", "visibility", "is_owner", "etag", "is_member", "invited", "participants_count", "followers_count", "sync_quality"], "properties": {"group_id": {"type": "string", "format": "uuid"}, "name": {"type": "string"}, "state": {"type": "string"}, "visibility": {"type": "string", "enum": ["open", "huishouden", "prive"]}, "is_owner": {"type": "boolean"}, "etag": {"type": "string"}, "is_member": {"type": "boolean"}, "invited": {"type": "boolean"}, "participants_count": {"type": "integer", "minimum": 0}, "followers_count": {"type": "integer", "minimum": 0}, "sync_quality": {"type": "object", "nullable": true}}}},
           "next_cursor": {"type": "string", "format": "uuid", "nullable": true}
         }
       },
@@ -118,7 +118,82 @@ internal static partial class OpenApiBouwer
         "properties": {
           "group_id": {"type": "string", "format": "uuid"},
           "observed_at": {"type": "string", "format": "date-time"},
-          "participants": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["display_name", "is_self", "network", "ping_ms", "drift_ms", "state", "play_method", "lane"], "properties": {"display_name": {"type": "string"}, "is_self": {"type": "boolean"}, "network": {"type": "string"}, "ping_ms": {"type": "integer", "minimum": 0, "nullable": true}, "drift_ms": {"type": "object", "nullable": true}, "state": {"type": "string"}, "play_method": {"type": "string"}, "lane": {"type": "string"}}}}
+          "participants": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["participant_id", "display_name", "is_self", "network", "ping_ms", "drift_ms", "state", "play_method", "lane"], "properties": {"participant_id": {"type": "string", "pattern": "^[0-9a-f]{16}$", "nullable": true, "description": "Voor E8; null als Jelly Leon de sessie niet kent"}, "display_name": {"type": "string"}, "is_self": {"type": "boolean"}, "network": {"type": "string"}, "ping_ms": {"type": "integer", "minimum": 0, "nullable": true}, "drift_ms": {"type": "object", "nullable": true}, "state": {"type": "string"}, "play_method": {"type": "string"}, "lane": {"type": "string"}}}}
+        }
+      },
+      "WatchMeta": {
+        "type": "object", "additionalProperties": false,
+        "required": ["group_id", "visibility", "laggard_policy", "laggard_grace_seconds", "is_owner", "etag"],
+        "properties": {
+          "group_id": {"type": "string", "format": "uuid"},
+          "visibility": {"type": "string", "enum": ["open", "huishouden", "prive"]},
+          "laggard_policy": {"type": "string", "enum": ["wachten", "doorgaan_na_wachttijd"]},
+          "laggard_grace_seconds": {"type": "integer", "minimum": 3, "maximum": 25},
+          "is_owner": {"type": "boolean"},
+          "etag": {"type": "string"}
+        }
+      },
+      "WatchMetaVerzoek": {
+        "type": "object", "additionalProperties": false,
+        "required": ["visibility"],
+        "properties": {
+          "visibility": {"type": "string", "enum": ["open", "huishouden", "prive"], "description": "open is niet toegestaan met een kind in de groep"},
+          "laggard_policy": {"type": "string", "enum": ["wachten", "doorgaan_na_wachttijd"], "description": "doorgaan_na_wachttijd geeft 422 zolang die route uit staat; weglaten = huidige waarde"},
+          "laggard_grace_seconds": {"type": "integer", "minimum": 3, "maximum": 25, "description": "Weglaten = huidige waarde"}
+        }
+      },
+      "WatchUitnodigVerzoek": {
+        "type": "object", "additionalProperties": false,
+        "required": ["user_ids"],
+        "properties": {
+          "user_ids": {"type": "array", "minItems": 1, "maxItems": 20, "items": {"type": "string", "format": "uuid"}},
+          "expires_in_minutes": {"type": "integer", "minimum": 5, "maximum": 1440, "default": 120},
+          "notify": {"type": "boolean", "default": true}
+        }
+      },
+      "WatchUitnodigingen": {
+        "type": "object", "additionalProperties": false,
+        "required": ["invites", "skipped"],
+        "properties": {
+          "invites": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["invite_id", "group_id", "user_id", "status", "expires_at", "notified_sessions"], "properties": {"invite_id": {"type": "string", "format": "uuid"}, "group_id": {"type": "string", "format": "uuid"}, "user_id": {"type": "string", "format": "uuid"}, "status": {"type": "string", "enum": ["open"]}, "expires_at": {"type": "string", "format": "date-time"}, "notified_sessions": {"type": "integer", "minimum": 0, "description": "0 bij een al openstaande uitnodiging (hooguit één melding per uitnodiging)"}}}},
+          "skipped": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["user_id", "reason"], "properties": {"user_id": {"type": "string", "format": "uuid"}, "reason": {"type": "string", "enum": ["niet_uitnodigbaar"], "description": "Bewust één reden: geen orakel"}}}}
+        }
+      },
+      "WatchUitnodigingStatus": {
+        "type": "object", "additionalProperties": false,
+        "required": ["invite_id", "status"],
+        "properties": {
+          "invite_id": {"type": "string", "format": "uuid"},
+          "status": {"type": "string", "enum": ["afgewezen", "ingetrokken"]}
+        }
+      },
+      "WatchUitnodigingLijst": {
+        "type": "object", "additionalProperties": false,
+        "required": ["items"],
+        "properties": {
+          "items": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["invite_id", "group_id", "group_name", "from", "expires_at", "status"], "properties": {"invite_id": {"type": "string", "format": "uuid"}, "group_id": {"type": "string", "format": "uuid"}, "group_name": {"type": "string", "nullable": true, "description": "Alleen bij een openstaande uitnodiging"}, "from": {"type": "object", "additionalProperties": false, "required": ["display_name"], "properties": {"display_name": {"type": "string", "nullable": true}}}, "expires_at": {"type": "string", "format": "date-time"}, "status": {"type": "string", "enum": ["open", "geaccepteerd", "afgewezen", "verlopen", "ingetrokken"]}}}}
+        }
+      },
+      "WatchDeelnemerVerwijderd": {
+        "type": "object", "additionalProperties": false,
+        "required": ["participant_id", "status"],
+        "properties": {
+          "participant_id": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
+          "status": {"type": "string", "enum": ["verwijderd"]}
+        }
+      },
+      "WatchRechtencontrole": {
+        "type": "object", "additionalProperties": false,
+        "required": ["generated_at", "server", "selftest", "external_mode", "tailscale_acl_precondition", "decorator", "users", "mediaguard"],
+        "properties": {
+          "generated_at": {"type": "string", "format": "date-time"},
+          "server": {"type": "object", "additionalProperties": false, "required": ["enable_remote_access", "remote_ip_filter", "local_network_subnets_contains_vpn", "observed_source_ip_class"], "properties": {"enable_remote_access": {"type": "boolean", "nullable": true}, "remote_ip_filter": {"type": "string", "enum": ["leeg", "allowlist", "blocklist", "onbekend"]}, "local_network_subnets_contains_vpn": {"type": "boolean", "nullable": true}, "observed_source_ip_class": {"type": "string", "enum": ["lan", "vpn", "extern", "docker_gateway", "onbekend"]}}},
+          "selftest": {"type": "object", "additionalProperties": false, "required": ["anonymous_stream_routes", "checked_at"], "properties": {"anonymous_stream_routes": {"type": "string", "enum": ["open", "gesloten", "onbekend"]}, "checked_at": {"type": "string", "format": "date-time", "nullable": true}}},
+          "external_mode": {"type": "string", "enum": ["uit", "vpn_huishouden", "vpn_gasten"]},
+          "tailscale_acl_precondition": {"type": "object", "additionalProperties": false, "required": ["status", "confirmed_by_admin"], "properties": {"status": {"type": "string", "enum": ["niet_te_verifieren"]}, "confirmed_by_admin": {"type": "boolean"}}},
+          "decorator": {"type": "object", "additionalProperties": false, "required": ["active", "health"], "properties": {"active": {"type": "boolean"}, "health": {"type": "string", "enum": ["healthy", "degraded", "down"]}}},
+          "users": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["user_id", "display_name", "syncplay_access", "is_kid", "is_guest", "remote_access", "remote_bitrate_limit_kbps", "findings"], "properties": {"user_id": {"type": "string", "format": "uuid"}, "display_name": {"type": "string"}, "syncplay_access": {"type": "string", "enum": ["CreateAndJoinGroups", "JoinGroups", "None"]}, "is_kid": {"type": "boolean"}, "is_guest": {"type": "boolean"}, "remote_access": {"type": "boolean"}, "remote_bitrate_limit_kbps": {"type": "integer", "minimum": 1, "nullable": true}, "findings": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["code", "severity", "advies_nl"], "properties": {"code": {"type": "string", "enum": ["kid_can_create_groups", "guest_remote_without_bitrate_limit", "privacy_inactive_set_syncplay_none"]}, "severity": {"type": "string", "enum": ["info", "waarschuwing", "kritiek"]}, "advies_nl": {"type": "string"}}}}}}},
+          "mediaguard": {"type": "object", "additionalProperties": false, "required": ["status", "hold_active", "observed_at"], "properties": {"status": {"type": "string", "enum": ["gekoppeld_aan_deze_server", "ander_doel", "niet_bereikbaar", "niet_ingesteld", "onbekend"]}, "hold_active": {"type": "boolean", "nullable": true}, "observed_at": {"type": "string", "format": "date-time", "nullable": true}}}
         }
       },
       "WatchWisVerzoek": {
@@ -148,7 +223,7 @@ internal static partial class OpenApiBouwer
         "type": "object", "additionalProperties": false,
         "required": ["deleted", "secret_removed"],
         "properties": {
-          "deleted": {"type": "object", "additionalProperties": false, "required": ["wt_group_meta", "wt_metric_agg", "wt_metric_dag"], "properties": {"wt_group_meta": {"type": "integer", "minimum": 0}, "wt_metric_agg": {"type": "integer", "minimum": 0}, "wt_metric_dag": {"type": "integer", "minimum": 0}}},
+          "deleted": {"type": "object", "additionalProperties": false, "required": ["wt_group_meta", "wt_metric_agg", "wt_metric_dag", "wt_invite", "wt_audit"], "properties": {"wt_group_meta": {"type": "integer", "minimum": 0}, "wt_metric_agg": {"type": "integer", "minimum": 0}, "wt_metric_dag": {"type": "integer", "minimum": 0}, "wt_invite": {"type": "integer", "minimum": 0}, "wt_audit": {"type": "integer", "minimum": 0}}},
           "secret_removed": {"type": "boolean"}
         }
       },
@@ -1424,7 +1499,7 @@ internal static partial class OpenApiBouwer
         }
         else
         {
-            codes.Add(route.Id switch { "watch.purge" => 202, "recommendations.feedback.post" => 201, "recommendations.feedback.delete" or "watch.telemetry" => 204, "recommendations.rebuild" or "recommendations.evaluate" or "recommendations.export.create" or "playback.outcomes" or "devices.self.probe" => 202, _ => 200 });
+            codes.Add(route.Id switch { "watch.purge" or "watch.participants.remove" => 202, "recommendations.feedback.post" or "watch.invites.create" => 201, "recommendations.feedback.delete" or "watch.telemetry" => 204, "recommendations.rebuild" or "recommendations.evaluate" or "recommendations.export.create" or "playback.outcomes" or "devices.self.probe" => 202, _ => 200 });
         }
 
         if (route.Id == "transcode.plan")
@@ -1441,6 +1516,12 @@ internal static partial class OpenApiBouwer
         if (route.AntwoordSchema == "ModuleExport" || route.Id == "recommendations.rebuild")
         {
             codes.Add(409);
+        }
+
+        // B03-022: privacyroutes vragen een actieve decorator (501 capability_unavailable).
+        if (route.Id is "watch.meta.put" or "watch.invites.create" or "watch.participants.remove")
+        {
+            codes.Add(501);
         }
 
         if (route.Idempotentie == JlIdem.Verplicht)
@@ -1465,7 +1546,7 @@ internal static partial class OpenApiBouwer
             codes.Add(412);
         }
 
-        if (route.Id is "recommendations.feedback.post" or "recommendations.evaluate" or "playback.outcomes" or "devices.self.probe" or "watch.telemetry")
+        if (route.Id is "recommendations.feedback.post" or "recommendations.evaluate" or "playback.outcomes" or "devices.self.probe" or "watch.telemetry" or "watch.invites.create")
         {
             codes.Add(429);
         }

@@ -2503,6 +2503,839 @@
         }
       }
     },
+    "/media/v1/watch/groups/{groupId}/meta": {
+      "put": {
+        "operationId": "JlWatchMetaPut",
+        "summary": "Zichtbaarheid en haperbeleid van een groep (eigenaar of beheerder; E3)",
+        "tags": [
+          "watch"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie. De groepslijst volgt de SyncPlay-rechten. Diagnose vereist lidmaatschap of beheerrecht.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "De ETag van de laatste GET"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchMetaVerzoek"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Zichtbaarheid en haperbeleid van een groep (eigenaar of beheerder; E3)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchMeta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Een verzoek met dezelfde Idempotency-Key wordt nog verwerkt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "If-Match klopt niet meer; details.huidige_etag geeft de huidige ETag.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match ontbreekt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Niet beschikbaar in deze versie (capability_unavailable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/watch/groups/{groupId}/invites": {
+      "post": {
+        "operationId": "JlWatchInvitesCreate",
+        "summary": "Huishoudgebruikers uitnodigen (E4; één generieke reden niet_uitnodigbaar)",
+        "tags": [
+          "watch"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie. De groepslijst volgt de SyncPlay-rechten. Diagnose vereist lidmaatschap of beheerrecht.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchUitnodigVerzoek"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Huishoudgebruikers uitnodigen (E4; één generieke reden niet_uitnodigbaar)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchUitnodigingen"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Een verzoek met dezelfde Idempotency-Key wordt nog verwerkt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Er zijn te veel openstaande importvoorbeelden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Niet beschikbaar in deze versie (capability_unavailable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/watch/groups/{groupId}/invites/{inviteId}": {
+      "delete": {
+        "operationId": "JlWatchInvitesRevoke",
+        "summary": "Een openstaande uitnodiging intrekken (uitnodiger of eigenaar; E5)",
+        "tags": [
+          "watch"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie. De groepslijst volgt de SyncPlay-rechten. Diagnose vereist lidmaatschap of beheerrecht.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Een openstaande uitnodiging intrekken (uitnodiger of eigenaar; E5)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchUitnodigingStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Een verzoek met dezelfde Idempotency-Key wordt nog verwerkt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/watch/invites": {
+      "get": {
+        "operationId": "JlWatchInvitesList",
+        "summary": "Eigen uitnodigingen met de actuele status (E6)",
+        "tags": [
+          "watch"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie. De groepslijst volgt de SyncPlay-rechten. Diagnose vereist lidmaatschap of beheerrecht.",
+        "responses": {
+          "200": {
+            "description": "Eigen uitnodigingen met de actuele status (E6)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchUitnodigingLijst"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/watch/invites/{inviteId}/decline": {
+      "post": {
+        "operationId": "JlWatchInvitesDecline",
+        "summary": "Een uitnodiging afwijzen (genodigde; E7). Accepteren is joinen via upstream",
+        "tags": [
+          "watch"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie. De groepslijst volgt de SyncPlay-rechten. Diagnose vereist lidmaatschap of beheerrecht.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Een uitnodiging afwijzen (genodigde; E7). Accepteren is joinen via upstream",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchUitnodigingStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Een verzoek met dezelfde Idempotency-Key wordt nog verwerkt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/watch/groups/{groupId}/participants/{participantId}/remove": {
+      "post": {
+        "operationId": "JlWatchParticipantsRemove",
+        "summary": "Een deelnemer via upstream-LeaveGroup uit de groep halen (eigenaar of beheerder; E8)",
+        "tags": [
+          "watch"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie. De groepslijst volgt de SyncPlay-rechten. Diagnose vereist lidmaatschap of beheerrecht.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Een deelnemer via upstream-LeaveGroup uit de groep halen (eigenaar of beheerder; E8)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchDeelnemerVerwijderd"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Een verzoek met dezelfde Idempotency-Key wordt nog verwerkt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Niet beschikbaar in deze versie (capability_unavailable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/watch/admin/rights-check": {
+      "get": {
+        "operationId": "JlWatchRights_check",
+        "summary": "Alleen-lezen rechtencontrole (E16); wijzigt nooit UserPolicy",
+        "tags": [
+          "watch"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie van een volwassen beheerder.",
+        "responses": {
+          "200": {
+            "description": "Alleen-lezen rechtencontrole (E16); wijzigt nooit UserPolicy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchRechtencontrole"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/media/v1/watch/admin/purge": {
       "post": {
         "operationId": "JlWatchPurge",
@@ -12409,7 +13242,9 @@
                 "visibility": {
                   "type": "string",
                   "enum": [
-                    "open"
+                    "open",
+                    "huishouden",
+                    "prive"
                   ]
                 },
                 "is_owner": {
@@ -12469,6 +13304,7 @@
               "type": "object",
               "additionalProperties": false,
               "required": [
+                "participant_id",
                 "display_name",
                 "is_self",
                 "network",
@@ -12479,6 +13315,12 @@
                 "lane"
               ],
               "properties": {
+                "participant_id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{16}$",
+                  "nullable": true,
+                  "description": "Voor E8; null als Jelly Leon de sessie niet kent"
+                },
                 "display_name": {
                   "type": "string"
                 },
@@ -12506,6 +13348,536 @@
                 "lane": {
                   "type": "string"
                 }
+              }
+            }
+          }
+        }
+      },
+      "WatchMeta": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "group_id",
+          "visibility",
+          "laggard_policy",
+          "laggard_grace_seconds",
+          "is_owner",
+          "etag"
+        ],
+        "properties": {
+          "group_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "open",
+              "huishouden",
+              "prive"
+            ]
+          },
+          "laggard_policy": {
+            "type": "string",
+            "enum": [
+              "wachten",
+              "doorgaan_na_wachttijd"
+            ]
+          },
+          "laggard_grace_seconds": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 25
+          },
+          "is_owner": {
+            "type": "boolean"
+          },
+          "etag": {
+            "type": "string"
+          }
+        }
+      },
+      "WatchMetaVerzoek": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "visibility"
+        ],
+        "properties": {
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "open",
+              "huishouden",
+              "prive"
+            ],
+            "description": "open is niet toegestaan met een kind in de groep"
+          },
+          "laggard_policy": {
+            "type": "string",
+            "enum": [
+              "wachten",
+              "doorgaan_na_wachttijd"
+            ],
+            "description": "doorgaan_na_wachttijd geeft 422 zolang die route uit staat; weglaten = huidige waarde"
+          },
+          "laggard_grace_seconds": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 25,
+            "description": "Weglaten = huidige waarde"
+          }
+        }
+      },
+      "WatchUitnodigVerzoek": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "user_ids"
+        ],
+        "properties": {
+          "user_ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "expires_in_minutes": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 1440,
+            "default": 120
+          },
+          "notify": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      },
+      "WatchUitnodigingen": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "invites",
+          "skipped"
+        ],
+        "properties": {
+          "invites": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "invite_id",
+                "group_id",
+                "user_id",
+                "status",
+                "expires_at",
+                "notified_sessions"
+              ],
+              "properties": {
+                "invite_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "group_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "user_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "open"
+                  ]
+                },
+                "expires_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "notified_sessions": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "0 bij een al openstaande uitnodiging (hooguit één melding per uitnodiging)"
+                }
+              }
+            }
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "user_id",
+                "reason"
+              ],
+              "properties": {
+                "user_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "niet_uitnodigbaar"
+                  ],
+                  "description": "Bewust één reden: geen orakel"
+                }
+              }
+            }
+          }
+        }
+      },
+      "WatchUitnodigingStatus": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "invite_id",
+          "status"
+        ],
+        "properties": {
+          "invite_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "afgewezen",
+              "ingetrokken"
+            ]
+          }
+        }
+      },
+      "WatchUitnodigingLijst": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "invite_id",
+                "group_id",
+                "group_name",
+                "from",
+                "expires_at",
+                "status"
+              ],
+              "properties": {
+                "invite_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "group_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "group_name": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Alleen bij een openstaande uitnodiging"
+                },
+                "from": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "display_name"
+                  ],
+                  "properties": {
+                    "display_name": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  }
+                },
+                "expires_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "open",
+                    "geaccepteerd",
+                    "afgewezen",
+                    "verlopen",
+                    "ingetrokken"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "WatchDeelnemerVerwijderd": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "participant_id",
+          "status"
+        ],
+        "properties": {
+          "participant_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{16}$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "verwijderd"
+            ]
+          }
+        }
+      },
+      "WatchRechtencontrole": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "generated_at",
+          "server",
+          "selftest",
+          "external_mode",
+          "tailscale_acl_precondition",
+          "decorator",
+          "users",
+          "mediaguard"
+        ],
+        "properties": {
+          "generated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "server": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "enable_remote_access",
+              "remote_ip_filter",
+              "local_network_subnets_contains_vpn",
+              "observed_source_ip_class"
+            ],
+            "properties": {
+              "enable_remote_access": {
+                "type": "boolean",
+                "nullable": true
+              },
+              "remote_ip_filter": {
+                "type": "string",
+                "enum": [
+                  "leeg",
+                  "allowlist",
+                  "blocklist",
+                  "onbekend"
+                ]
+              },
+              "local_network_subnets_contains_vpn": {
+                "type": "boolean",
+                "nullable": true
+              },
+              "observed_source_ip_class": {
+                "type": "string",
+                "enum": [
+                  "lan",
+                  "vpn",
+                  "extern",
+                  "docker_gateway",
+                  "onbekend"
+                ]
+              }
+            }
+          },
+          "selftest": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "anonymous_stream_routes",
+              "checked_at"
+            ],
+            "properties": {
+              "anonymous_stream_routes": {
+                "type": "string",
+                "enum": [
+                  "open",
+                  "gesloten",
+                  "onbekend"
+                ]
+              },
+              "checked_at": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              }
+            }
+          },
+          "external_mode": {
+            "type": "string",
+            "enum": [
+              "uit",
+              "vpn_huishouden",
+              "vpn_gasten"
+            ]
+          },
+          "tailscale_acl_precondition": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "status",
+              "confirmed_by_admin"
+            ],
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "niet_te_verifieren"
+                ]
+              },
+              "confirmed_by_admin": {
+                "type": "boolean"
+              }
+            }
+          },
+          "decorator": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "active",
+              "health"
+            ],
+            "properties": {
+              "active": {
+                "type": "boolean"
+              },
+              "health": {
+                "type": "string",
+                "enum": [
+                  "healthy",
+                  "degraded",
+                  "down"
+                ]
+              }
+            }
+          },
+          "users": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "user_id",
+                "display_name",
+                "syncplay_access",
+                "is_kid",
+                "is_guest",
+                "remote_access",
+                "remote_bitrate_limit_kbps",
+                "findings"
+              ],
+              "properties": {
+                "user_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "display_name": {
+                  "type": "string"
+                },
+                "syncplay_access": {
+                  "type": "string",
+                  "enum": [
+                    "CreateAndJoinGroups",
+                    "JoinGroups",
+                    "None"
+                  ]
+                },
+                "is_kid": {
+                  "type": "boolean"
+                },
+                "is_guest": {
+                  "type": "boolean"
+                },
+                "remote_access": {
+                  "type": "boolean"
+                },
+                "remote_bitrate_limit_kbps": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "nullable": true
+                },
+                "findings": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "code",
+                      "severity",
+                      "advies_nl"
+                    ],
+                    "properties": {
+                      "code": {
+                        "type": "string",
+                        "enum": [
+                          "kid_can_create_groups",
+                          "guest_remote_without_bitrate_limit",
+                          "privacy_inactive_set_syncplay_none"
+                        ]
+                      },
+                      "severity": {
+                        "type": "string",
+                        "enum": [
+                          "info",
+                          "waarschuwing",
+                          "kritiek"
+                        ]
+                      },
+                      "advies_nl": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "mediaguard": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "status",
+              "hold_active",
+              "observed_at"
+            ],
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "gekoppeld_aan_deze_server",
+                  "ander_doel",
+                  "niet_bereikbaar",
+                  "niet_ingesteld",
+                  "onbekend"
+                ]
+              },
+              "hold_active": {
+                "type": "boolean",
+                "nullable": true
+              },
+              "observed_at": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
               }
             }
           }
@@ -12651,7 +14023,9 @@
             "required": [
               "wt_group_meta",
               "wt_metric_agg",
-              "wt_metric_dag"
+              "wt_metric_dag",
+              "wt_invite",
+              "wt_audit"
             ],
             "properties": {
               "wt_group_meta": {
@@ -12663,6 +14037,14 @@
                 "minimum": 0
               },
               "wt_metric_dag": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "wt_invite": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "wt_audit": {
                 "type": "integer",
                 "minimum": 0
               }

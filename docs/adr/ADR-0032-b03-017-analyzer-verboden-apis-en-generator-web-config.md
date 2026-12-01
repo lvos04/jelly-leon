@@ -286,6 +286,17 @@ WT-1 voegt de volgende klassegebonden leden toe. De drie groepsmutaties en het a
 | `IUserManager` | `GetUsers` | `Modules.WatchTogether.WatchBewaking` | Leest de servertoestand voor lidmaatschap, de zelftest of de gebruikersroute. |
 | `ISessionManager` | `SessionEnded` | `Modules.WatchTogether.WatchBewaking` | Leest de servertoestand voor lidmaatschap, de zelftest of de gebruikersroute. |
 | `SessionEventArgs` | `SessionInfo` | `Modules.WatchTogether.WatchBewaking` | Leest de servertoestand voor lidmaatschap, de zelftest of de gebruikersroute. |
+| `SyncPlayGroupDoesNotExistUpdate` | `new` | `Modules.WatchTogether.WatchDecorator` | B03-022 (ADR-0046): een join op een niet-zichtbare groep krijgt exact het upstream-antwoord voor een onbekende groep; het versturen staat als JL0001-uitzondering (`SendSyncPlayGroupUpdate`) in `JellyLeon.AnalyzerUitzonderingen.txt`. |
+| `ISyncPlayManager` | `LeaveGroup` | `Modules.WatchTogether.DeelnemerVerwijderaar` | B03-022 E8: de enige plek met een zelfgemaakt verzoek, en alleen voor LeaveGroup (de analyzer weigert hier JoinGroup, NewGroup en HandleRequest en elders een zelfgemaakt verzoek). |
+| `LeaveGroupRequest` | `new` | `Modules.WatchTogether.DeelnemerVerwijderaar` | B03-022 E8: het lege verzoek waarmee upstream de deelnemer uit de groep haalt en dat meldt. |
+| `ISessionManager` | `Sessions` | `Modules.WatchTogether.InviteNotifier` | B03-022: zoekt de actieve sessies van de genodigde; het systeembericht zelf (`SendMessageCommand` met lege controllingSessionId) is een JL0001-uitzondering voor alleen deze klasse. |
+| `SessionInfo` | `Id`, `UserId` | `Modules.WatchTogether.InviteNotifier` | B03-022: zoekt de actieve sessies van de genodigde. |
+| `MessageCommand` | `new` (`Header`, `Text`, `TimeoutMs`) | `Modules.WatchTogether.InviteNotifier` | B03-022: de vaste Nederlandse uitnodigingstekst, alleen bij de initialisatie. |
+| `IUserManager` | `GetUserById`, `GetUsers` | `Modules.WatchTogether.WatchHuishouden` | B03-022: alleen lezen voor zichtbaarheid, uitnodigbaarheid en de rechtencontrole (E16); de module wijzigt nooit UserPolicy. |
+| `User` | `Id`, `Username`, `SyncPlayAccess`, `RemoteClientBitrateLimit` | `Modules.WatchTogether.WatchHuishouden` | B03-022: alleen lezen voor zichtbaarheid en de rechtencontrole (E16). |
+| `UserEntityExtensions` | `HasPermission` | `Modules.WatchTogether.WatchHuishouden` | B03-022: leest beheerder, verborgen, uitgeschakeld en externe toegang; nooit `SetPermission`. |
+| `NetworkConfigurationExtensions` | `GetNetworkConfiguration` | `Modules.WatchTogether.WatchHuishouden` | B03-022 E16: leest de netwerkinstellingen van de server (alleen lezen, nooit opslaan). |
+| `NetworkConfiguration` | `EnableRemoteAccess`, `RemoteIPFilter`, `IsRemoteIPFilterBlacklist`, `LocalNetworkSubnets` | `Modules.WatchTogether.WatchHuishouden` | B03-022 E16: externe toegang, soort IP-filter en of het VPN-bereik als lokaal netwerk telt. |
 | `User` | `Username`, `SyncPlayAccess` | `Core.Http.JellyfinSessionAuthenticator` | Leest de servertoestand voor lidmaatschap, de zelftest of de gebruikersroute. |
 
 Witte lijst van uitbreidingspunten (`Regels.UitbreidingWitteLijst`):
@@ -1289,6 +1300,14 @@ bestandsnamespaces, de server-ABI die zelf schrijft, een omweg en databasetoegan
 
 **Stand golf 1: de lijst is leeg.** Kern, Devices en Quality bouwen zonder één uitzondering. Elke latere regel hoort
 bij een taak uit het plan en een eigen ADR.
+
+**B03-022 (S-G3-17, ADR-0046).** Twee regels voor Watch Together: `ISessionManager.SendMessageCommand` alleen in
+`Modules.WatchTogether.InviteNotifier` (het enige systeembericht, DisplayMessage met lege controllingSessionId) en
+`ISessionManager.SendSyncPlayGroupUpdate` alleen in `Modules.WatchTogether.WatchDecorator` (het upstream-antwoord voor een
+onbekende groep bij een join op een niet-zichtbare groep). Elk ander Send-commando, en dezelfde aanroep in elke andere
+klasse, blijft JL0001. Daarnaast mag alleen `Modules.WatchTogether.DeelnemerVerwijderaar` een zelfgemaakt
+`LeaveGroupRequest` aan `ISyncPlayManager.LeaveGroup` geven (E8); voor JoinGroup, NewGroup en HandleRequest en in elke
+andere klasse geldt de regel van het ongewijzigde verzoek op dezelfde interface-ingang.
 
 ### 3. Drie soorten bewijs
 

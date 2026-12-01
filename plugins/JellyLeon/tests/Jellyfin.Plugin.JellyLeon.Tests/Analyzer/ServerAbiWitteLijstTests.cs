@@ -603,6 +603,67 @@ public class ServerAbiWitteLijstTests
     }
 
     [Fact]
+    public async Task SysteemberichtMetLegeControllingSessionIdAlleenInInviteNotifier()
+    {
+        // B03-022 (d): een Send-commando met lege controllingSessionId buiten InviteNotifier breekt de build.
+        const string bron = """
+            using System.Threading;
+            using MediaBrowser.Controller.Session;
+            using MediaBrowser.Model.Session;
+            namespace Jellyfin.Plugin.JellyLeon.Modules.WatchTogether
+            {
+                internal sealed class InviteNotifier
+                {
+                    public void Meld(ISessionManager s) =>
+                        s.SendMessageCommand(string.Empty, "sessie", new MessageCommand { Header = "a", Text = "b", TimeoutMs = 1 }, CancellationToken.None);
+                }
+
+                internal sealed class WatchController
+                {
+                    public void Meld(ISessionManager s, MessageCommand m) =>
+                        s.SendMessageCommand(string.Empty, "sessie", m, CancellationToken.None); // JL0001
+                    public void Algemeen(ISessionManager s, GeneralCommand c) =>
+                        s.SendGeneralCommand(string.Empty, "sessie", c, CancellationToken.None); // JL0001
+                }
+            }
+            """;
+        var witteLijst = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, Analyzers.Regels.UitzonderingenBestand), TestContext.Current.CancellationToken);
+        var metLijst = await AnalyzerHarnas.AnalyseerAsync(bron, witteLijst, TestContext.Current.CancellationToken);
+        Assert.Equal(Verwacht(bron), metLijst.Select(b => (b.Regel, b.Id)).ToHashSet());
+
+        // Zonder de regel in JellyLeon.AnalyzerUitzonderingen.txt is ook InviteNotifier een bouwfout.
+        var zonderLijst = await AnalyzerHarnas.AnalyseerAsync(bron, null, TestContext.Current.CancellationToken);
+        var inNotifier = Assert.Single(Regels(bron, "new MessageCommand {"));
+        Assert.Contains(zonderLijst, b => b.Id == "JL0001" && b.Regel == inNotifier && b.Tekst.Contains("SendMessageCommand", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task AlleenDeelnemerVerwijderaarMaaktEenEigenLeaveGroupVerzoek()
+    {
+        const string bron = """
+            using System.Threading;
+            using MediaBrowser.Controller.Session;
+            using MediaBrowser.Controller.SyncPlay;
+            using MediaBrowser.Controller.SyncPlay.Requests;
+            namespace Jellyfin.Plugin.JellyLeon.Modules.WatchTogether
+            {
+                internal static class DeelnemerVerwijderaar
+                {
+                    public static void Verwijder(ISyncPlayManager inner, SessionInfo s) => inner.LeaveGroup(s, new LeaveGroupRequest(), CancellationToken.None);
+                    public static void Join(ISyncPlayManager inner, SessionInfo s, JoinGroupRequest r) => inner.JoinGroup(s, r, CancellationToken.None); // JL0001
+                }
+
+                internal sealed class WatchController
+                {
+                    public void Verwijder(ISyncPlayManager inner, SessionInfo s, LeaveGroupRequest r) => inner.LeaveGroup(s, r, CancellationToken.None); // JL0001
+                }
+            }
+            """;
+        var uitkomst = await AnalyzerHarnas.AnalyseerAsync(bron, null, TestContext.Current.CancellationToken);
+        Assert.Equal(Verwacht(bron), uitkomst.Select(b => (b.Regel, b.Id)).ToHashSet());
+    }
+
+    [Fact]
     public async Task WatchTogetherGeeftAlleenHetBinnengekomenAfspeelverzoekDoor()
     {
         const string bron = """

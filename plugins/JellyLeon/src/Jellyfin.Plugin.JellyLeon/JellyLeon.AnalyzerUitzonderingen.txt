@@ -18,3 +18,9 @@ JL0001 MediaBrowser.Controller.Entities.CollectionFolder.UpdateLibraryOptions Je
 # B03-062 (F5.4.2, ADR-0032). De enige schrijfactie van F5 buiten de eigen opslag: encoding.xml via de officiële route,
 # alleen na voorstel met preview_hash, D08-bevestiging, zonder lopende transcode en met back-up (GpuAssistent).
 JL0001 MediaBrowser.Common.Configuration.IConfigurationManager.SaveConfiguration Jellyfin.Plugin.JellyLeon.Modules.Devices.EncodingAssistantApplier
+# B03-022 (F1.4.2, ADR-0046). Het enige systeembericht (DisplayMessage met lege controllingSessionId): de melding van
+# een nieuwe uitnodiging aan de eigen sessies van de genodigde, hooguit één keer per uitnodiging.
+JL0001 MediaBrowser.Controller.Session.ISessionManager.SendMessageCommand Jellyfin.Plugin.JellyLeon.Modules.WatchTogether.InviteNotifier
+# B03-022 (ADR-0046). Een join op een niet-zichtbare groep krijgt exact het upstream-antwoord voor een onbekende groep
+# (SyncPlayGroupDoesNotExistUpdate), zodat er geen orakel ontstaat.
+JL0001 MediaBrowser.Controller.Session.ISessionManager.SendSyncPlayGroupUpdate Jellyfin.Plugin.JellyLeon.Modules.WatchTogether.WatchDecorator

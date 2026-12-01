@@ -2,6 +2,11 @@
 
 ## Onuitgebracht
 
+- S-G3-17 (B03-022) voegt zichtbaarheid per Watch Together-groep toe (`open`, `huishouden` als standaard, `prive`), als filter
+  op de upstream SyncPlay-lijst, -groep en -join; niet zichtbaar geeft hetzelfde antwoord als niet bestaand. Nieuw:
+  `PUT /media/v1/watch/groups/{groupId}/meta` (`If-Match`), uitnodigingen (`POST/DELETE .../invites`, `GET /media/v1/watch/invites`,
+  `POST .../invites/{inviteId}/decline`), deelnemer verwijderen via LeaveGroup met audit, en de alleen-lezen
+  `GET /media/v1/watch/admin/rights-check`. De module wijzigt nooit UserPolicy. Zie ADR-0046.
 - S-G3-22 (B03-074) voegt hoofdstuk- en ondertitelsignalen toe aan de segmentdetectie (cues uit de bestandspas, cacheversie 3,
   machinevertalingen nooit bewijs, alleen zwakke fusie), families van terugkerende fragmenten en de routes
   `GET /media/v1/segments/families` en `PUT /media/v1/segments/families/{familyId}` (redacteur, `If-Match`). Zie ADR-0045.

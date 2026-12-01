@@ -998,5 +998,35 @@
     "opmerking": "Alleen lezen via de viewerclient; geen schrijvende routes; kijkgeschiedenis, MediaGuard-voortgang en Emby blijven onaangeroerd. Niet uitgevoerd: tegen echte MediaGuard met viewerrol (MG-AUTH), de wachttijd vanaf searched_at (regel 4b) en een echt Hub-vervoer; alleen de nagebootste MediaGuard in de vorm van de echte antwoorden.",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-12-01"
+  },
+  {
+    "id": "B03-022",
+    "status": "Bezig",
+    "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "S-G3-17, ADR-0046. Zichtbaarheid open/huishouden/prive (standaard huishouden, BG-11) als filter in de decorator op ListGroups, GetGroup en JoinGroup; een join op een niet-zichtbare groep krijgt het upstream-antwoord voor een onbekende groep. E3 PUT meta (If-Match, Idempotency-Key), E4-E7 uitnodigingen (wt_invite, 120 min, 20 per aanroep en per uur, een reden niet_uitnodigbaar), melding alleen via InviteNotifier (JL0001, proefassembly), E8 via upstream LeaveGroup met wt_audit (HMAC, gepseudonimiseerd bij UserDeleted), E16 alleen-lezen rechtencontrole. Tests WatchPrivacyTests (rollenmatrix eigenaar, lid, genodigde, huishoudgebruiker, gast, verborgen gebruiker, kind en beheerder, 0 lekken via ListGroups/GetGroup ook bij een lege wachtrij; negatief a-e), ServerAbiWitteLijstTests, analyzer_proef.py; volledige plugin-suite 957/957 als uid 568. JLT-09 deel: toegestaan-modules.json blijft leeg en test_diffrun.py bewaakt dat er nooit een UserPolicy-tabel in staat.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): echte apparaten en echte Tailscale (JLT-06).",
+    "opmerking": "Unit-getest; stock-web en officiele apps volgen in S-G3-27 en S-G4-30. Niet uitgevoerd: de upstream-routes /SyncPlay/* live in een image (de tests gaan via de decorator die die routes bedient) en echte clients. De relatie kind-verzorger volgt in S-G3-18. De module wijzigt nooit UserPolicy; kijkgeschiedenis, MediaGuard-voortgang en Emby blijven onaangeroerd.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-01"
+  },
+  {
+    "id": "JLT-05",
+    "status": "Bezig",
+    "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "deel privacy en uitnodigingen (S-G3-17): WatchPrivacyTests met de volledige rollenmatrix en de negatieve gevallen a-e; deel kinderprofiel volgt in S-G3-18.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): echte apparaten en accounts in een groep.",
+    "opmerking": "deel: alleen privacy en uitnodigingen; kinderprofiel (S-G3-18) en clients (S-G3-27, S-G4-30) niet uitgevoerd.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-01"
+  },
+  {
+    "id": "JLT-06",
+    "status": "Geblokkeerd",
+    "validatie": "NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "geen; alleen eenheidstests van B03-022 (zie B03-022).",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): echte apparaten en echte Tailscale nodig; zie STAPPEN_P6.md",
+    "opmerking": "Niet uitgevoerd: de meting met echte apparaten en echte Tailscale.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-01"
   }
 ]

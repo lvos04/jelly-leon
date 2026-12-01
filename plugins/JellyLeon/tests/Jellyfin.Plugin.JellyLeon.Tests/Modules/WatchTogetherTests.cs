@@ -32,6 +32,7 @@ public sealed class WatchTogetherTests : IDisposable
     private readonly Mock<ISyncPlayManager> _stock = new(MockBehavior.Strict);
     private readonly Mock<ISessionManager> _sessies = new();
     private readonly Dictionary<string, GroupInfoDto> _groepen = [];
+    private readonly Dictionary<Guid, User> _accounts = [];
     private readonly Harnas _h;
     private readonly SessionInfo _lid;
     private readonly SessionInfo _kijker;
@@ -54,8 +55,11 @@ public sealed class WatchTogetherTests : IDisposable
         {
             services.AddSingleton(_sessies.Object);
             services.AddSingleton<ISyncPlayManager>(sp => new WatchDecorator(_stock.Object, _sessies.Object, sp.GetRequiredService<IModuleSwitches>(),
-                sp.GetRequiredService<WatchTogetherModule>, sp.GetRequiredService<TimeProvider>(), NullLogger<WatchDecorator>.Instance));
+                sp.GetRequiredService<WatchTogetherModule>, sp.GetRequiredService<WatchHuishouden>(), sp.GetRequiredService<TimeProvider>(),
+                NullLogger<WatchDecorator>.Instance));
         });
+        _h.Gebruikers.Setup(g => g.GetUserById(It.IsAny<Guid>())).Returns((Guid id) => _accounts.GetValueOrDefault(id));
+        _h.Gebruikers.Setup(g => g.GetUsers()).Returns(() => _accounts.Values.ToList());
         _h.Schakelaars.Zet("watch", true);
     }
 
@@ -65,7 +69,13 @@ public sealed class WatchTogetherTests : IDisposable
     private IEnumerable<string?> Redenen => _h.Dienst<Outbox>().Lees(0, 200).Events
         .Where(e => (string?)e["event_type"] == "media.watchgroup.ended").Select(e => (string?)e["payload"]!["detected_by"]);
 
-    private SessionInfo Sessie(string naam) => new(_sessies.Object, NullLogger.Instance) { Id = Guid.NewGuid().ToString("N"), UserId = Guid.NewGuid(), UserName = naam };
+    private SessionInfo Sessie(string naam)
+    {
+        // Volwassen huishoudaccount: ziet een groep met de standaardzichtbaarheid huishouden (BG-11).
+        var account = new User(naam, "proef", "proef");
+        _accounts[account.Id] = account;
+        return new(_sessies.Object, NullLogger.Instance) { Id = Guid.NewGuid().ToString("N"), UserId = account.Id, UserName = naam };
+    }
     private void MeldAan(SessionInfo s, bool beheer = false, bool recht = true) => _h.Sessies.Wie = new SessieIdentiteit(s.UserId, beheer, false, recht);
     private GroupInfoDto Nieuw() => Manager.NewGroup(_lid, new NewGroupRequest("Proefgroep"), CancellationToken.None);
     private Task<Antwoord> Diagnose(Guid id) => _h.Roep("watch.diagnostics", pad: new() { ["id"] = id.ToString() });
@@ -104,7 +114,7 @@ public sealed class WatchTogetherTests : IDisposable
         var pagina = await _h.Roep("watch.groups");
         var item = Assert.Single(pagina.Json!["items"]!.AsArray())!;
         Assert.True((bool)item["is_owner"]!);
-        Assert.Equal("open", (string?)item["visibility"]);
+        Assert.Equal("huishouden", (string?)item["visibility"]);
         var etag = (string?)item["etag"];
         Assert.False(string.IsNullOrEmpty(etag));
         Assert.Equal(etag, Module.LeesMeta(groep.GroupId, _kijker.UserId).Etag);

@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.Json.Nodes;
+using System.Threading.Tasks;
 using Jellyfin.Plugin.JellyLeon.Core.Errors;
 using Jellyfin.Plugin.JellyLeon.Core.Http;
 using Jellyfin.Plugin.JellyLeon.Core.Modules;
@@ -24,6 +26,8 @@ public sealed class WatchController(IServiceProvider services) : ControllerBase
     private ISyncPlayManager Manager => services.GetService<ISyncPlayManager>() ?? throw Fouten.AfhankelijkheidOnbeschikbaar("syncplay");
     private WatchTogetherModule Module => services.GetRequiredService<WatchTogetherModule>();
     private DateTimeOffset Nu => services.GetRequiredService<TimeProvider>().GetUtcNow();
+    private WatchHuishouden Huishouden => services.GetRequiredService<WatchHuishouden>();
+    private bool IsVolwassenBeheerder => Wie.IsBeheerder && !Wie.IsKid;
 
     /// <summary>Geeft de actuele zelftest en de werkelijk beschikbare functies.</summary>
     /// <returns>De mogelijkheden van deze moduleversie.</returns>
@@ -39,7 +43,7 @@ public sealed class WatchController(IServiceProvider services) : ControllerBase
             ["health"] = status, ["observed_at"] = Outbox.Iso(Nu),
             ["features"] = new JsonObject
             {
-                ["privacy"] = false, ["invites"] = false, ["laggard_policy"] = "uit", ["follow_mode"] = false,
+                ["privacy"] = actief, ["invites"] = actief, ["laggard_policy"] = "uit", ["follow_mode"] = false,
                 ["telemetry"] = actief, ["sync_seed"] = services.GetRequiredService<IModuleSwitches>().SyncSeedAan, ["chat"] = false, ["reactions"] = false, ["external"] = "uit",
             },
         });
@@ -81,7 +85,7 @@ public sealed class WatchController(IServiceProvider services) : ControllerBase
             {
                 ["group_id"] = groep.GroupId.ToString(), ["name"] = groep.GroupName, ["state"] = groep.State.ToString(),
                 ["visibility"] = meta.Zichtbaarheid, ["is_owner"] = meta.Eigenaar, ["etag"] = meta.Etag,
-                ["is_member"] = IsLid(groep, sessie, account), ["invited"] = false, ["participants_count"] = groep.Participants.Count,
+                ["is_member"] = IsLid(groep, sessie, account), ["invited"] = Module.HeeftOpenUitnodiging(groep.GroupId, account, Nu), ["participants_count"] = groep.Participants.Count,
                 ["followers_count"] = 0, ["sync_quality"] = null,
             });
         }
@@ -112,17 +116,283 @@ public sealed class WatchController(IServiceProvider services) : ControllerBase
         }
 
         var deelnemers = new JsonArray();
+        var leden = Manager is WatchDecorator d ? d.Leden(groepId) : [];
         foreach (var naam in groep.Participants)
         {
+            var lid = services.GetRequiredService<ISessionManager>().Sessions
+                .Where(s => string.Equals(s.UserName, naam, StringComparison.Ordinal) && leden.Any(l => l.Gebruiker == s.UserId))
+                .Select(s => (Guid?)s.UserId).FirstOrDefault();
             deelnemers.Add(new JsonObject
             {
-                ["display_name"] = naam, ["is_self"] = string.Equals(naam, sessie.UserName, StringComparison.Ordinal),
+                ["participant_id"] = lid is Guid u ? Module.DeelnemerId(u) : null, ["display_name"] = naam, ["is_self"] = string.Equals(naam, sessie.UserName, StringComparison.Ordinal),
                 ["network"] = "onbekend", ["ping_ms"] = null, ["drift_ms"] = null,
                 ["state"] = "onbekend", ["play_method"] = "onbekend", ["lane"] = "onbekend",
             });
         }
 
         return JlResult.Ok(new JsonObject { ["group_id"] = groepId.ToString(), ["observed_at"] = Outbox.Iso(Nu), ["participants"] = deelnemers });
+    }
+
+    /// <summary>E3: zichtbaarheid en haperbeleid van een groep, door de eigenaar of een volwassen beheerder.</summary>
+    /// <param name="groupId">Groeps-ID.</param>
+    /// <returns>De volledige metadata met de nieuwe ETag.</returns>
+    [HttpPut("groups/{groupId}/meta")]
+    [JlRoute("watch.meta.put")]
+    public IActionResult ZetMeta(string groupId)
+    {
+        var context = JlContext.Van(HttpContext);
+        var lezer = new BodyLezer(context.Body);
+        var zichtbaarheid = Keuze(lezer, "visibility", ["open", "huishouden", "prive"]);
+        var beleid = lezer.Node("laggard_policy", false) is null ? null : Keuze(lezer, "laggard_policy", ["wachten", "doorgaan_na_wachttijd"]);
+        var wachttijd = lezer.Geheel("laggard_grace_seconds", false, 3, 25);
+        if (beleid == "doorgaan_na_wachttijd")
+        {
+            lezer.Fout("laggard_policy", "route_uit", "Doorgaan na een wachttijd staat in deze versie uit.");
+        }
+
+        lezer.Klaar();
+        var (account, groep) = ZichtbareGroep(groupId, privacyVereist: true);
+        var huidig = Module.LeesMeta(groep.GroupId, account);
+        if (!huidig.Eigenaar && !IsVolwassenBeheerder)
+        {
+            throw Fouten.Verboden("not_group_owner");
+        }
+
+        if (zichtbaarheid == "open" && Decorator!.Leden(groep.GroupId).Any(l => Huishouden.Lees(l.Gebruiker)?.IsKind != false))
+        {
+            throw Fouten.Validatie(("visibility", "kind_in_groep", "Een groep met een kind kan niet open zijn."));
+        }
+
+        var meta = Module.ZetMeta(groep.GroupId, account, context.IfMatch!, zichtbaarheid!, beleid ?? huidig.Beleid, wachttijd ?? huidig.Wachttijd, Nu);
+        return JlResult.Ok(new JsonObject
+        {
+            ["group_id"] = groep.GroupId.ToString(), ["visibility"] = meta.Zichtbaarheid, ["laggard_policy"] = meta.Beleid,
+            ["laggard_grace_seconds"] = meta.Wachttijd, ["is_owner"] = meta.Eigenaar, ["etag"] = meta.Etag,
+        }, meta.Etag);
+    }
+
+    /// <summary>E4: nodigt bestaande, niet-verborgen huishoudgebruikers uit; elke andere ID krijgt dezelfde reden.</summary>
+    /// <param name="groupId">Groeps-ID.</param>
+    /// <returns>201 met de uitnodigingen en de overgeslagen ID's.</returns>
+    [HttpPost("groups/{groupId}/invites")]
+    [JlRoute("watch.invites.create")]
+    public async Task<IActionResult> Nodig(string groupId)
+    {
+        var lezer = new BodyLezer(JlContext.Van(HttpContext).Body);
+        var ids = new List<Guid>();
+        if (lezer.Node("user_ids", true) is { } lijst)
+        {
+            if (lijst is not JsonArray rij || rij.Count is < 1 or > MaxGenodigden)
+            {
+                lezer.Fout("user_ids", "aantal", $"Verwacht 1 tot {MaxGenodigden} gebruikers-ID's.");
+            }
+            else
+            {
+                foreach (var item in rij)
+                {
+                    if (item?.GetValueKind() == System.Text.Json.JsonValueKind.String && Guid.TryParse(item.GetValue<string>(), out var id))
+                    {
+                        ids.Add(id);
+                    }
+                    else
+                    {
+                        lezer.Fout("user_ids", "formaat", "Verwacht UUID's.");
+                        break;
+                    }
+                }
+            }
+        }
+
+        var minuten = lezer.Geheel("expires_in_minutes", false, 5, 1440) ?? 120;
+        var melden = lezer.Bool("notify", false) ?? true;
+        lezer.Klaar();
+        var uitnodiger = Wie.GebruikerId!.Value;
+        if (Wie.IsKid)
+        {
+            throw Fouten.Verboden("kid_cannot_invite");
+        }
+
+        if (services.GetRequiredService<IModuleSwitches>().IsGast(uitnodiger))
+        {
+            throw Fouten.Verboden("guest_cannot_invite");
+        }
+
+        var (account, groep) = ZichtbareGroep(groupId, privacyVereist: true);
+        if (!Module.LeesMeta(groep.GroupId, account).Eigenaar && !IsLid(groep, EigenSessie(account), account))
+        {
+            throw Fouten.NietGevonden();
+        }
+
+        var geldig = new List<Guid>();
+        var overgeslagen = new JsonArray();
+        foreach (var id in ids.Distinct())
+        {
+            // Eén reden voor elk geval (bestaat niet, verborgen, gast, kind, uitgeschakeld, geen SyncPlay, zelf): geen orakel.
+            if (id != account && Huishouden.Lees(id) is { IsHuishouden: true } genodigde && genodigde.SyncPlay != "None")
+            {
+                geldig.Add(id);
+            }
+            else
+            {
+                overgeslagen.Add(new JsonObject { ["user_id"] = id.ToString(), ["reason"] = "niet_uitnodigbaar" });
+            }
+        }
+
+        var uitnodigingen = new JsonArray();
+        var resultaat = geldig.Count == 0 ? [] : Module.Nodig(groep.GroupId, account, geldig, minuten, Nu);
+        foreach (var (u, nieuw) in resultaat)
+        {
+            var gemeld = nieuw && melden
+                ? await services.GetRequiredService<InviteNotifier>().Meld(u.Genodigde, Wie.Gebruikersnaam ?? "Iemand").ConfigureAwait(false)
+                : 0;
+            uitnodigingen.Add(new JsonObject
+            {
+                ["invite_id"] = u.Id.ToString(), ["group_id"] = u.Groep.ToString(), ["user_id"] = u.Genodigde.ToString(),
+                ["status"] = u.Status, ["expires_at"] = Outbox.Iso(u.Verloopt), ["notified_sessions"] = gemeld,
+            });
+        }
+
+        return new JlResult(201, new JsonObject { ["invites"] = uitnodigingen, ["skipped"] = overgeslagen });
+    }
+
+    /// <summary>E5: trekt een openstaande uitnodiging in (uitnodiger of eigenaar).</summary>
+    /// <param name="groupId">Groeps-ID.</param>
+    /// <param name="inviteId">Uitnodigings-ID.</param>
+    /// <returns>De nieuwe status.</returns>
+    [HttpDelete("groups/{groupId}/invites/{inviteId}")]
+    [JlRoute("watch.invites.revoke")]
+    public IActionResult TrekIn(string groupId, string inviteId)
+    {
+        var account = Wie.GebruikerId!.Value;
+        if (!Guid.TryParse(groupId, out var groep) || !Guid.TryParse(inviteId, out var id) || Module.Uitnodiging(id, Nu) is not { } u
+            || u.Groep != groep || (u.Uitnodiger != account && !Module.LeesMeta(groep, account).Eigenaar))
+        {
+            throw Fouten.NietGevonden();
+        }
+
+        return Afhandelen(u, "ingetrokken", account, "invite_revoked");
+    }
+
+    /// <summary>E6: de uitnodigingen aan de aanvrager.</summary>
+    /// <returns>Nieuwste eerst, met de actuele status.</returns>
+    [HttpGet("invites")]
+    [JlRoute("watch.invites.list")]
+    public IActionResult Uitnodigingen()
+    {
+        var account = Wie.GebruikerId!.Value;
+        var sessie = EigenSessie(account);
+        var items = new JsonArray();
+        foreach (var u in Module.Uitnodigingen(account, Nu))
+        {
+            items.Add(new JsonObject
+            {
+                ["invite_id"] = u.Id.ToString(), ["group_id"] = u.Groep.ToString(),
+                ["group_name"] = u.Status == "open" ? Manager.GetGroup(sessie, u.Groep)?.GroupName : null,
+                ["from"] = new JsonObject { ["display_name"] = Huishouden.Lees(u.Uitnodiger)?.Naam },
+                ["expires_at"] = Outbox.Iso(u.Verloopt), ["status"] = u.Status,
+            });
+        }
+
+        return JlResult.Ok(new JsonObject { ["items"] = items });
+    }
+
+    /// <summary>E7: de genodigde wijst af. Accepteren is gewoon joinen via upstream.</summary>
+    /// <param name="inviteId">Uitnodigings-ID.</param>
+    /// <returns>De nieuwe status.</returns>
+    [HttpPost("invites/{inviteId}/decline")]
+    [JlRoute("watch.invites.decline")]
+    public IActionResult WijsAf(string inviteId)
+    {
+        var account = Wie.GebruikerId!.Value;
+        if (!Guid.TryParse(inviteId, out var id) || Module.Uitnodiging(id, Nu) is not { } u || u.Genodigde != account)
+        {
+            throw Fouten.NietGevonden();
+        }
+
+        if (Module.IsBeeindigd(u.Groep))
+        {
+            throw Fouten.Conflict("group_ended");
+        }
+
+        return Afhandelen(u, "afgewezen", account, "invite_declined");
+    }
+
+    /// <summary>E8: de eigenaar of een volwassen beheerder haalt een deelnemer via upstream-LeaveGroup uit de groep.</summary>
+    /// <param name="groupId">Groeps-ID.</param>
+    /// <param name="participantId">Deelnemer-ID uit E9.</param>
+    /// <returns>202 met de status verwijderd.</returns>
+    [HttpPost("groups/{groupId}/participants/{participantId}/remove")]
+    [JlRoute("watch.participants.remove")]
+    public IActionResult VerwijderDeelnemer(string groupId, string participantId)
+    {
+        var (account, groep) = ZichtbareGroep(groupId, privacyVereist: true);
+        if (!Module.LeesMeta(groep.GroupId, account).Eigenaar && !IsVolwassenBeheerder)
+        {
+            throw Fouten.Verboden("not_group_owner");
+        }
+
+        var deelnemer = Decorator!.Leden(groep.GroupId).Select(l => l.Gebruiker).Distinct()
+            .FirstOrDefault(u => string.Equals(Module.DeelnemerId(u), participantId, StringComparison.Ordinal));
+        if (deelnemer == Guid.Empty)
+        {
+            throw Fouten.NietGevonden();
+        }
+
+        Decorator.Verwijder(groep.GroupId, deelnemer);
+        Module.NoteerVerwijdering(groep.GroupId, account, deelnemer, Nu);
+        return new JlResult(202, new JsonObject { ["participant_id"] = participantId, ["status"] = "verwijderd" });
+    }
+
+    /// <summary>E16: alleen-lezen rechtencontrole. De module wijzigt nooit UserPolicy of serverinstellingen.</summary>
+    /// <returns>Server-, decorator- en gebruikersbevindingen.</returns>
+    [HttpGet("admin/rights-check")]
+    [JlRoute("watch.rights_check")]
+    public IActionResult Rechtencontrole()
+    {
+        var (actief, status) = services.GetRequiredService<WatchBewaking>().Meet();
+        var netwerk = Huishouden.Netwerk();
+        var gebruikers = new JsonArray();
+        foreach (var a in Huishouden.Alle())
+        {
+            var bevindingen = new JsonArray();
+            if (a.IsKind && a.SyncPlay == "CreateAndJoinGroups")
+            {
+                bevindingen.Add(Bevinding("kid_can_create_groups", "waarschuwing", "Zet SyncPlay voor dit kind in het Jellyfin-dashboard op 'Alleen deelnemen' of 'Geen'."));
+            }
+
+            if (a.IsGast && a.OpAfstand && a.BitrateOpAfstand is null or 0)
+            {
+                bevindingen.Add(Bevinding("guest_remote_without_bitrate_limit", "waarschuwing", "Stel voor deze gast in het Jellyfin-dashboard een bitratelimiet voor externe verbindingen in."));
+            }
+
+            if (!actief && (a.IsKind || a.IsGast) && a.SyncPlay != "None")
+            {
+                bevindingen.Add(Bevinding("privacy_inactive_set_syncplay_none", "kritiek", "Privé-groepen werken niet. Zet in het Jellyfin-dashboard SyncPlay voor dit account op Geen."));
+            }
+
+            gebruikers.Add(new JsonObject
+            {
+                ["user_id"] = a.Id.ToString(), ["display_name"] = a.Naam, ["syncplay_access"] = a.SyncPlay, ["is_kid"] = a.IsKind,
+                ["is_guest"] = a.IsGast, ["remote_access"] = a.OpAfstand, ["remote_bitrate_limit_kbps"] = a.BitrateOpAfstand is > 0 and var b ? b / 1000 : null,
+                ["findings"] = bevindingen,
+            });
+        }
+
+        return JlResult.Ok(new JsonObject
+        {
+            ["generated_at"] = Outbox.Iso(Nu),
+            ["server"] = new JsonObject
+            {
+                ["enable_remote_access"] = netwerk?.OpAfstand, ["remote_ip_filter"] = netwerk?.Filter ?? "onbekend",
+                ["local_network_subnets_contains_vpn"] = netwerk?.VpnInLan, ["observed_source_ip_class"] = "onbekend",
+            },
+            ["selftest"] = new JsonObject { ["anonymous_stream_routes"] = "onbekend", ["checked_at"] = null },
+            ["external_mode"] = "uit",
+            ["tailscale_acl_precondition"] = new JsonObject { ["status"] = "niet_te_verifieren", ["confirmed_by_admin"] = false },
+            ["decorator"] = new JsonObject { ["active"] = actief, ["health"] = status },
+            ["users"] = gebruikers,
+            ["mediaguard"] = new JsonObject { ["status"] = "onbekend", ["hold_active"] = null, ["observed_at"] = null },
+        });
     }
 
     /// <summary>Neemt één geaggregeerd driftvenster van een groepslid aan (E10): alleen aantallen en tijden.</summary>
@@ -203,6 +473,43 @@ public sealed class WatchController(IServiceProvider services) : ControllerBase
 
     // Een drift van meer dan 10 minuten is geen meting meer maar een fout in de client.
     private const int MaxDrift = 600_000;
+    private const int MaxGenodigden = 20;
+
+    private WatchDecorator? Decorator => services.GetService<ISyncPlayManager>() as WatchDecorator;
+
+    private static JsonObject Bevinding(string code, string ernst, string advies) =>
+        new() { ["code"] = code, ["severity"] = ernst, ["advies_nl"] = advies };
+
+    // Niet zichtbaar en niet bestaand geven hetzelfde 404 (geen orakel). Privacyroutes vragen een actieve decorator (501).
+    private (Guid Account, GroupInfoDto Groep) ZichtbareGroep(string groupId, bool privacyVereist)
+    {
+        if (privacyVereist && (Decorator is null || !services.GetRequiredService<WatchBewaking>().Meet().Actief))
+        {
+            throw Fouten.NietBeschikbaar("watch_privacy");
+        }
+
+        var account = Wie.GebruikerId!.Value;
+        if (!Guid.TryParse(groupId, out var id) || Manager.GetGroup(EigenSessie(account), id) is not { } groep)
+        {
+            throw Fouten.NietGevonden();
+        }
+
+        return (account, groep);
+    }
+
+    private IActionResult Afhandelen(WatchUitnodiging u, string doel, Guid account, string auditActie)
+    {
+        var status = u.Status == "open" ? Module.ZetStatus(u.Id, doel, account, auditActie, Nu) : u.Status;
+        if (status != doel)
+        {
+            throw Fouten.Conflict(status switch
+            {
+                "verlopen" => "invite_expired", "ingetrokken" => "invite_revoked", "geaccepteerd" => "invite_accepted", _ => "invite_declined",
+            });
+        }
+
+        return JlResult.Ok(new JsonObject { ["invite_id"] = u.Id.ToString(), ["status"] = status });
+    }
 
     private static Guid? Uuid(BodyLezer lezer, string naam)
     {
