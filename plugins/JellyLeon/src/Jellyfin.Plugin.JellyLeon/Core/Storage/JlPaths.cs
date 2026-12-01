@@ -283,9 +283,16 @@ internal sealed class JlPaths
             throw new PlatformNotSupportedException("Controle van opslagrechten vereist Linux.");
         }
 
-        if (File.Exists(pad) && (File.GetUnixFileMode(pad) & (UnixFileMode.GroupWrite | UnixFileMode.OtherWrite)) != 0)
+        try
         {
-            throw new UnauthorizedAccessException("Een opslagbestand van Jelly Leon is voor groep of anderen beschrijfbaar; bewerking geweigerd.");
+            if (File.Exists(pad) && (File.GetUnixFileMode(pad) & (UnixFileMode.GroupWrite | UnixFileMode.OtherWrite)) != 0)
+            {
+                throw new UnauthorizedAccessException("Een opslagbestand van Jelly Leon is voor groep of anderen beschrijfbaar; bewerking geweigerd.");
+            }
+        }
+        catch (FileNotFoundException)
+        {
+            // Het bestand verdween tussen beide aanroepen (een gelijktijdige publicatie hernoemde het): niets te weigeren.
         }
     }
 

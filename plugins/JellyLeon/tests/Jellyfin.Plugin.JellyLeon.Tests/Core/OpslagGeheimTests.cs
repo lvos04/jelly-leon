@@ -79,4 +79,55 @@ public sealed class OpslagGeheimTests : IDisposable
 
         Assert.Equal(16, Directory.GetFiles(paden.SecretsDir).Length);
     }
+
+    [Fact]
+    public async Task TraagPublicerendeEersteStart_WachtOpHetGeheimVanDeWinnaar()
+    {
+        // Een ander proces houdt de exclusieve tijdelijke naam langer dan een seconde vast (trage fsync onder belasting).
+        var paden = _h.Dienst<JlPaths>();
+        _ = new SecretStore(paden).LeesOfMaak("aanloop", 32);
+        var pad = Path.Combine(paden.SecretsDir, "traagzout");
+        var winnaar = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
+        var opties = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, UnixCreateMode = (UnixFileMode)384 };
+        await using (var stroom = new FileStream(pad + ".tmp", opties))
+        {
+            await stroom.WriteAsync(winnaar, TestContext.Current.CancellationToken);
+        }
+
+        var lezer = Task.Run(() => new SecretStore(paden).LeesOfMaak("traagzout", 32));
+        await Task.Delay(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
+        File.Move(pad + ".tmp", pad);
+        Assert.Equal(winnaar, await lezer);
+        Assert.Equal(winnaar, await File.ReadAllBytesAsync(pad, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task BestandDatTijdensDeControleVerdwijnt_IsGeenOpslagfout()
+    {
+        // Zo ziet een verliezende eerste start de tijdelijke naam van de winnaar, die hem net publiceert (hernoemt).
+        var paden = _h.Dienst<JlPaths>();
+        _ = new SecretStore(paden).LeesOfMaak("aanloop", 32);
+        var pad = Path.Combine(paden.SecretsDir, "wissel.tmp");
+        using var stop = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(3));
+        var wisselaar = Task.Run(() =>
+        {
+            while (!stop.IsCancellationRequested)
+            {
+                File.WriteAllBytes(pad, [1]);
+                File.Delete(pad);
+            }
+        }, TestContext.Current.CancellationToken);
+        try
+        {
+            while (!stop.IsCancellationRequested)
+            {
+                paden.EisVeiligBestand(pad);
+            }
+        }
+        finally
+        {
+            await stop.CancelAsync();
+            await wisselaar;
+        }
+    }
 }

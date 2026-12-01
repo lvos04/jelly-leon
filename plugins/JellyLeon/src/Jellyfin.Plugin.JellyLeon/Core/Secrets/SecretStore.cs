@@ -120,18 +120,25 @@ internal sealed class SecretStore : IHostedService, IHealthBron
             return Opslag(() =>
             {
                 ZorgVoorMap();
-                if (_bestanden.MaakGeheimEenmalig(pad, nieuw))
+                // Een gelijktijdige eerste start (ook een ander proces) publiceert na fsync; onder belasting duurt dat soms
+                // langer dan een seconde. Wacht op haar geheim, of maak het alsnog als zij afbrak en haar naam vrijgaf.
+                var uiterlijk = Environment.TickCount64 + 10_000;
+                while (!_bestanden.MaakGeheimEenmalig(pad, nieuw))
                 {
-                    return nieuw;
+                    if (Lees(naam, Math.Max(4096, lengte)) is { } gepubliceerd)
+                    {
+                        return gepubliceerd;
+                    }
+
+                    if (Environment.TickCount64 > uiterlijk)
+                    {
+                        throw Fouten.GeheimOnbeschikbaar();
+                    }
+
+                    Thread.Sleep(10);
                 }
 
-                if (SpinWait.SpinUntil(() => File.Exists(pad), TimeSpan.FromSeconds(1))
-                    && Lees(naam, Math.Max(4096, lengte)) is { } gepubliceerd)
-                {
-                    return gepubliceerd;
-                }
-
-                throw Fouten.GeheimOnbeschikbaar();
+                return nieuw;
             });
         }
     }
