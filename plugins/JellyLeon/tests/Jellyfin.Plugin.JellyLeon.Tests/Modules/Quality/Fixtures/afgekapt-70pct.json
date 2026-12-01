@@ -1,0 +1,73 @@
+{
+ "gelezen_bytes": {
+  "ffmpeg": 136577615,
+  "ffprobe": 56827569,
+  "totaal": 201793792,
+  "vingerafdruk": 8388608
+ },
+ "niveau": "1.5",
+ "probe": {
+  "duur_s": 62.083,
+  "exitcode": 0,
+  "regels": [],
+  "sporen": [
+   {
+    "codec": "h264",
+    "index": 0,
+    "soort": "video",
+    "taal": "eng"
+   },
+   {
+    "codec": "ac3",
+    "index": 1,
+    "soort": "audio",
+    "taal": "eng"
+   },
+   {
+    "codec": "subrip",
+    "index": 2,
+    "soort": "subtitle",
+    "taal": "dut"
+   }
+  ]
+ },
+ "sleutel": "x",
+ "staart": {
+  "exitcode": 0,
+  "laatste_s": {
+   "0": 45.625,
+   "1": 45.552
+  },
+  "regels": [
+   "[matroska,webm @ 0x55f1269cd0c0] File ended prematurely"
+  ]
+ },
+ "vensters": [
+  {
+   "exitcode": 0,
+   "regels": [],
+   "van_s": 6.208
+  },
+  {
+   "exitcode": 0,
+   "regels": [],
+   "van_s": 31.041
+  },
+  {
+   "exitcode": 0,
+   "regels": [
+    "[matroska,webm @ 0x5b6b386c2fc0] [error] File ended prematurely",
+    "[matroska,webm @ 0x5b6b386c2fc0] [error] File ended prematurely",
+    "[matroska,webm @ 0x5b6b386c2fc0] [error] File ended prematurely",
+    "[matroska,webm @ 0x5b6b386c2fc0] [error] File ended prematurely"
+   ],
+   "van_s": 52.083
+  }
+ ],
+ "versie": 1,
+ "vingerafdruk": {
+  "gelezen": 8388608,
+  "grootte": 48725294,
+  "sha256": "cc44979ce3c13b7bab23a44d9676a55fe2cac0213e57eb0d523db0f50941b66a"
+ }
+}

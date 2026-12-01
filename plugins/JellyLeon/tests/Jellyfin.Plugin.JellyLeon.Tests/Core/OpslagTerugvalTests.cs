@@ -464,6 +464,7 @@ public sealed class OpslagTerugvalTests : IDisposable
                 diensten.AddSingleton(_sessies.Object);
                 diensten.AddSingleton(Mock.Of<MediaBrowser.Controller.MediaEncoding.ITranscodeManager>());
                 diensten.AddSingleton(Mock.Of<ILibraryManager>());
+                diensten.AddSingleton(Mock.Of<IMediaSourceManager>());
                 diensten.AddSingleton(Mock.Of<IUserDataManager>());
                 diensten.AddSingleton(Mock.Of<IUserManager>());
                 diensten.AddSingleton(Mock.Of<MediaBrowser.Controller.TV.ITVSeriesManager>());

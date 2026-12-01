@@ -36,6 +36,7 @@ public sealed class WatchSamenstellingProef
         diensten.AddSingleton(gebruikers.Object);
         diensten.AddSingleton(sessies.Object);
         diensten.AddSingleton(Mock.Of<ILibraryManager>());
+        diensten.AddSingleton(Mock.Of<MediaBrowser.Controller.Library.IMediaSourceManager>());
         var assembly = Assembly.LoadFrom(Path.Combine(AppContext.BaseDirectory, "Emby.Server.Implementations.dll"));
         var type = assembly.GetType("Emby.Server.Implementations.SyncPlay.SyncPlayManager", true)!;
         diensten.AddSingleton(typeof(ISyncPlayManager), type);

@@ -606,6 +606,29 @@ internal static class Regels
     /// eigen schakelaars; het pad ligt vast, zie <see cref="PluginConfigLeden"/>).
     /// </summary>
     public static readonly ImmutableArray<ServerWit> ServerAbiWitteLijst = ImmutableArray.Create(
+        // S-G3-11 (B03-051): de bibliotheeklezer van Kwaliteit; alleen lezen, de queryvelden alleen in de nieuwe query.
+        new ServerWit("MediaBrowser.Controller.Library.ILibraryManager", "GetItemById", PluginNamespace + ".Core.Media.KwaliteitBron"),
+        new ServerWit("MediaBrowser.Controller.Library.ILibraryManager", "FindByPath", PluginNamespace + ".Core.Media.KwaliteitBron"),
+        new ServerWit("MediaBrowser.Controller.Library.ILibraryManager", "GetItemList", PluginNamespace + ".Core.Media.KwaliteitBron"),
+        new ServerWit("MediaBrowser.Controller.Library.ILibraryManager", "GetVirtualFolders", PluginNamespace + ".Core.Media.KwaliteitBron"),
+        new ServerWit("MediaBrowser.Controller.Library.ILibraryManager", "GetCollectionFolders", PluginNamespace + ".Core.Media.KwaliteitBron"),
+        new ServerWit("MediaBrowser.Controller.Library.ILibraryManager", "ItemAdded", PluginNamespace + ".Core.Media.KwaliteitBron"),
+        new ServerWit("MediaBrowser.Controller.Library.ILibraryManager", "ItemRemoved", PluginNamespace + ".Core.Media.KwaliteitBron"),
+        new ServerWit("MediaBrowser.Controller.Library.ILibraryManager", "ItemUpdated", PluginNamespace + ".Core.Media.KwaliteitBron"),
+        new ServerWit("MediaBrowser.Model.Entities.VirtualFolderInfo", "ItemId", PluginNamespace + ".Core.Media.KwaliteitBron"),
+        new ServerWit("MediaBrowser.Model.Entities.VirtualFolderInfo", "Locations", PluginNamespace + ".Core.Media.KwaliteitBron"),
+        new ServerWit("MediaBrowser.Model.Entities.VirtualFolderInfo", "CollectionType", PluginNamespace + ".Core.Media.KwaliteitBron"),
+        new ServerWit("MediaBrowser.Controller.Entities.BaseItem", "Id", PluginNamespace + ".Core.Media.KwaliteitBron"),
+        new ServerWit("MediaBrowser.Controller.Entities.BaseItem", "Path", PluginNamespace + ".Core.Media.KwaliteitBron"),
+        new ServerWit("MediaBrowser.Controller.Entities.BaseItem", "IsVirtualItem", PluginNamespace + ".Core.Media.KwaliteitBron"),
+        new ServerWit("MediaBrowser.Controller.Entities.CollectionFolder", "CollectionType", PluginNamespace + ".Core.Media.KwaliteitBron"),
+        new ServerWit("MediaBrowser.Controller.Library.IMediaSourceManager", "GetMediaStreams", PluginNamespace + ".Core.Media.KwaliteitBron"),
+        new ServerWit("MediaBrowser.Controller.Library.ItemChangeEventArgs", "Item", PluginNamespace + ".Core.Media.KwaliteitBron"),
+        new ServerWit("MediaBrowser.Model.Entities.MediaStream", "IsExternal", PluginNamespace + ".Core.Media.KwaliteitBron"),
+        new ServerWit("MediaBrowser.Model.Entities.MediaStream", "Type", PluginNamespace + ".Core.Media.KwaliteitBron"),
+        new ServerWit("MediaBrowser.Model.Entities.MediaStream", "Codec", PluginNamespace + ".Core.Media.KwaliteitBron"),
+        new ServerWit("MediaBrowser.Model.Entities.MediaStream", "Language", PluginNamespace + ".Core.Media.KwaliteitBron"),
+        new ServerWit("MediaBrowser.Controller.Entities.InternalItemsQuery", ".ctor", PluginNamespace + ".Core.Media.KwaliteitBron", "ParentId", "Recursive", "MediaTypes", "StartIndex", "Limit"),
 #if JL_SIMILAR_PROEF
         // De lokale waarnemer leest alleen de synthetische selectie en de reden van een bewaargebeurtenis.
         new ServerWit("MediaBrowser.Controller.Entities.BaseItem", "Genres", PluginNamespace + ".SimilarProefRegistrator"),
@@ -935,6 +958,7 @@ internal static class Regels
         new UitbreidingWit("MediaBrowser.Controller.Library.ILocalSimilarItemsProvider`1", PluginNamespace + ".Modules.Recommendations", "MediaBrowser.Controller.Entities.Movies.Movie"),
         new UitbreidingWit("MediaBrowser.Controller.Library.ILocalSimilarItemsProvider`1", PluginNamespace + ".Modules.Recommendations", "MediaBrowser.Controller.Entities.TV.Series"),
         new UitbreidingWit("MediaBrowser.Controller.MediaSegments.IMediaSegmentProvider", PluginNamespace + ".Modules.Segments"),
+        new UitbreidingWit("MediaBrowser.Controller.Library.ILibraryPostScanTask", PluginNamespace + ".Modules.Quality"),
         new UitbreidingWit("MediaBrowser.Controller.SyncPlay.ISyncPlayManager", PluginNamespace + ".Modules.WatchTogether"),
         new UitbreidingWit("MediaBrowser.Common.Plugins.BasePlugin`1", PluginNamespace),
         new UitbreidingWit("MediaBrowser.Model.Plugins.IHasWebPages", PluginNamespace),

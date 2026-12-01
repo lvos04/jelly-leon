@@ -533,6 +533,53 @@ internal static partial class OpenApiBouwer
           "observed_at": { "type": "string", "format": "date-time" }
         }
       },
+      "QualityFinding": {
+        "type": "object", "additionalProperties": false,
+        "required": ["finding_id", "item_id", "type", "category", "severity", "status", "coverage_level", "ranges", "measurements", "log_source", "reason_code", "detector", "verification", "file", "created_at", "updated_at", "etag"],
+        "description": "Q4 (B03-051): een bevinding met ernst en status; geen paden of titels",
+        "properties": {
+          "finding_id": { "type": "string", "format": "uuid" },
+          "item_id": { "type": "string" },
+          "type": { "type": "string" },
+          "category": { "type": "string", "enum": ["video", "audio", "taal", "ondertitel", "opslag"] },
+          "severity": { "type": "string", "enum": ["hoog", "middel", "aanwijzing", "onbekend"] },
+          "status": { "type": "string", "enum": ["open", "geverifieerd", "bevestigd", "onterecht", "herstel_aangevraagd", "opgelost", "vervallen", "heropend"] },
+          "coverage_level": { "type": "string", "enum": ["0", "1", "1.5", "2", "3"] },
+          "ranges": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["start_s", "end_s", "localized"], "properties": { "start_s": { "type": "number" }, "end_s": { "type": "number" }, "localized": { "type": "boolean" } } } },
+          "measurements": { "type": "object" },
+          "log_source": { "type": "string", "nullable": true, "enum": ["demuxer", "decoder", "output", null] },
+          "reason_code": { "type": "string", "nullable": true },
+          "detector": { "type": "object", "additionalProperties": false, "required": ["name", "version"], "properties": { "name": { "type": "string" }, "version": { "type": "string" } } },
+          "verification": { "type": "object", "additionalProperties": false, "required": ["reproduced", "runs", "last_run_at"], "properties": { "reproduced": { "type": "boolean" }, "runs": { "type": "integer", "minimum": 0 }, "last_run_at": { "type": "string", "format": "date-time" } } },
+          "file": { "type": "object", "additionalProperties": false, "required": ["fingerprint"], "properties": { "fingerprint": { "type": "string", "nullable": true } } },
+          "created_at": { "type": "string", "format": "date-time" },
+          "updated_at": { "type": "string", "format": "date-time" },
+          "etag": { "type": "string" }
+        }
+      },
+      "QualityItem": {
+        "type": "object", "additionalProperties": false, "required": ["item_id", "coverage", "findings"],
+        "description": "Q2 (B03-051): dekking per niveau en bevindingen; het label van een steekproef is nooit 'volledig'",
+        "properties": {
+          "item_id": { "type": "string" },
+          "coverage": { "type": "object", "additionalProperties": false, "required": ["level0", "level1", "level1_5", "level2", "level3", "label", "last_checked_at"],
+            "properties": { "level0": { "type": "boolean" }, "level1": { "type": "boolean" }, "level1_5": { "type": "boolean" }, "level2": { "type": "boolean" }, "level3": { "type": "boolean" },
+              "label": { "type": "string" }, "last_checked_at": { "type": "string", "format": "date-time", "nullable": true } } },
+          "findings": { "type": "array", "items": { "$ref": "#/components/schemas/QualityFinding" } }
+        }
+      },
+      "QualityBevindingen": {
+        "type": "object", "additionalProperties": false, "required": ["items", "next_cursor"], "description": "Q3 (B03-051): een pagina bevindingen met cursor",
+        "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/QualityFinding" } }, "next_cursor": { "type": "string", "nullable": true } }
+      },
+      "QualityScanVerzoek": {
+        "type": "object", "additionalProperties": false, "required": ["level"], "description": "Q7: niveau 0, 1 of 1.5; 2 en 3 volgen in S-G3-12 en geven 501",
+        "properties": { "level": { "type": "string", "enum": ["0", "1", "1.5", "2", "3"] }, "reason": { "type": "string", "enum": ["handmatig", "melding"] } }
+      },
+      "QualityScanTaak": {
+        "type": "object", "additionalProperties": false, "required": ["job_id", "position", "eta_s"], "description": "Q7: de geplande taak",
+        "properties": { "job_id": { "type": "string", "format": "uuid" }, "position": { "type": "integer", "nullable": true, "minimum": 0 }, "eta_s": { "type": "integer", "nullable": true, "minimum": 0 } }
+      },
       "RecVergeten": {
         "type": "object", "additionalProperties": false, "required": ["deleted", "jellyfin_history_untouched", "copies_expire_before"], "description": "Gewiste eigen F2-rijen; Jellyfin-kijkgeschiedenis, favorieten en Likes blijven staan",
         "properties": {

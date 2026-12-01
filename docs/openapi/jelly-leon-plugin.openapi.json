@@ -8808,6 +8808,361 @@
         }
       }
     },
+    "/media/v1/quality/items/{itemId}": {
+      "get": {
+        "operationId": "JlQualityItem",
+        "summary": "Quality: dekking en bevindingen van een item (Q2; een steekproef is nooit een volledige controle)",
+        "tags": [
+          "quality"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Quality: dekking en bevindingen van een item (Q2; een steekproef is nooit een volledige controle)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QualityItem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/quality/findings": {
+      "get": {
+        "operationId": "JlQualityFindings",
+        "summary": "Quality: bevindingen met filters en cursor (Q3)",
+        "tags": [
+          "quality"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Quality: bevindingen met filters en cursor (Q3)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QualityBevindingen"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/quality/findings/{findingId}": {
+      "get": {
+        "operationId": "JlQualityFinding",
+        "summary": "Quality: één bevinding met ETag (Q4)",
+        "tags": [
+          "quality"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Quality: één bevinding met ETag (Q4)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QualityFinding"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/quality/items/{itemId}/scan": {
+      "post": {
+        "operationId": "JlQualityScan",
+        "summary": "Quality: een controle van niveau 0, 1 of 1,5 plannen (Q7; 409 scan_already_queued, 429 bij meer dan 50 per uur)",
+        "tags": [
+          "quality"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QualityScanVerzoek"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Quality: een controle van niveau 0, 1 of 1,5 plannen (Q7; 409 scan_already_queued, 429 bij meer dan 50 per uur)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QualityScanTaak"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Een verzoek met dezelfde Idempotency-Key wordt nog verwerkt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/media/v1/recommendations/status": {
       "get": {
         "operationId": "JlRecommendationsStatus",
@@ -15327,6 +15682,319 @@
           "observed_at": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "QualityFinding": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "finding_id",
+          "item_id",
+          "type",
+          "category",
+          "severity",
+          "status",
+          "coverage_level",
+          "ranges",
+          "measurements",
+          "log_source",
+          "reason_code",
+          "detector",
+          "verification",
+          "file",
+          "created_at",
+          "updated_at",
+          "etag"
+        ],
+        "description": "Q4 (B03-051): een bevinding met ernst en status; geen paden of titels",
+        "properties": {
+          "finding_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "item_id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "video",
+              "audio",
+              "taal",
+              "ondertitel",
+              "opslag"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "hoog",
+              "middel",
+              "aanwijzing",
+              "onbekend"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "geverifieerd",
+              "bevestigd",
+              "onterecht",
+              "herstel_aangevraagd",
+              "opgelost",
+              "vervallen",
+              "heropend"
+            ]
+          },
+          "coverage_level": {
+            "type": "string",
+            "enum": [
+              "0",
+              "1",
+              "1.5",
+              "2",
+              "3"
+            ]
+          },
+          "ranges": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "start_s",
+                "end_s",
+                "localized"
+              ],
+              "properties": {
+                "start_s": {
+                  "type": "number"
+                },
+                "end_s": {
+                  "type": "number"
+                },
+                "localized": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "measurements": {
+            "type": "object"
+          },
+          "log_source": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "demuxer",
+              "decoder",
+              "output",
+              null
+            ]
+          },
+          "reason_code": {
+            "type": "string",
+            "nullable": true
+          },
+          "detector": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "version"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            }
+          },
+          "verification": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "reproduced",
+              "runs",
+              "last_run_at"
+            ],
+            "properties": {
+              "reproduced": {
+                "type": "boolean"
+              },
+              "runs": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "last_run_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          },
+          "file": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "fingerprint"
+            ],
+            "properties": {
+              "fingerprint": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "etag": {
+            "type": "string"
+          }
+        }
+      },
+      "QualityItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item_id",
+          "coverage",
+          "findings"
+        ],
+        "description": "Q2 (B03-051): dekking per niveau en bevindingen; het label van een steekproef is nooit 'volledig'",
+        "properties": {
+          "item_id": {
+            "type": "string"
+          },
+          "coverage": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "level0",
+              "level1",
+              "level1_5",
+              "level2",
+              "level3",
+              "label",
+              "last_checked_at"
+            ],
+            "properties": {
+              "level0": {
+                "type": "boolean"
+              },
+              "level1": {
+                "type": "boolean"
+              },
+              "level1_5": {
+                "type": "boolean"
+              },
+              "level2": {
+                "type": "boolean"
+              },
+              "level3": {
+                "type": "boolean"
+              },
+              "label": {
+                "type": "string"
+              },
+              "last_checked_at": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              }
+            }
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QualityFinding"
+            }
+          }
+        }
+      },
+      "QualityBevindingen": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "description": "Q3 (B03-051): een pagina bevindingen met cursor",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QualityFinding"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "QualityScanVerzoek": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "level"
+        ],
+        "description": "Q7: niveau 0, 1 of 1.5; 2 en 3 volgen in S-G3-12 en geven 501",
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "0",
+              "1",
+              "1.5",
+              "2",
+              "3"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "handmatig",
+              "melding"
+            ]
+          }
+        }
+      },
+      "QualityScanTaak": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "job_id",
+          "position",
+          "eta_s"
+        ],
+        "description": "Q7: de geplande taak",
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "position": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "eta_s": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
           }
         }
       },

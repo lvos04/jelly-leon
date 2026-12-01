@@ -1,0 +1,208 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json.Nodes;
+using Jellyfin.Plugin.JellyLeon.Core.Storage;
+using JlOutbox = Jellyfin.Plugin.JellyLeon.Core.Outbox.Outbox;
+
+namespace Jellyfin.Plugin.JellyLeon.Modules.Quality;
+
+/// <summary>Bevindingen met ernst en status, en de dekking per bestand (B03-051, BOUWPLAN F4.5.2 en F4.5.3).</summary>
+internal sealed partial class QualityModule
+{
+    public const int AanvraagLimiet = 50;
+
+    private const string Kolommen = "id, finding_id, item_id, bibliotheek, sleutel, type, categorie, ernst, status, niveau, log_bron, reden, bereiken, metingen, vingerafdruk, runs, gereproduceerd, gemaakt, bijgewerkt";
+
+    private static readonly string[] _niveauVolgorde = ["0", "1", "1.5", "2", "3"];
+
+    /// <summary>
+    /// Bewaart de uitkomst van een run voor één item: nieuwe bevindingen erbij, bekende bijwerken, en een open bevinding van een
+    /// niveau dat deze run controleerde maar niet meer terugkwam wordt <c>vervallen</c>. Geeft de bevindingen die nog verificatie vragen.
+    /// </summary>
+    public IReadOnlyList<Bevinding> BewaarUitkomst(Guid item, Guid bibliotheek, string pad, long grootte, long mtime, string? vingerafdruk, string niveau, IReadOnlyList<Bevinding> gevonden, DateTimeOffset nu)
+    {
+        var tijd = nu.ToUnixTimeSeconds();
+        var gedekt = _niveauVolgorde.TakeWhile(n => n != niveau).Append(niveau).Where(n => n != "0" || niveau == "0").ToArray();
+        var itemTekst = item.ToString("N");
+        return Db.Transactioneel(v =>
+        {
+            var nieuw = new List<Bevinding>();
+            foreach (var b in gevonden)
+            {
+                var bestaand = JlDatabase.Rijen(v, "SELECT status FROM qc_findings WHERE item_id = $i AND sleutel = $s", ("$i", itemTekst), ("$s", b.Sleutel));
+                if (bestaand.Count == 0)
+                {
+                    JlDatabase.Voer(
+                        v,
+                        "INSERT INTO qc_findings(finding_id, item_id, bibliotheek, sleutel, type, categorie, ernst, status, niveau, log_bron, reden, bereiken, metingen, vingerafdruk, runs, gereproduceerd, gemaakt, bijgewerkt)"
+                        + " VALUES($f, $i, $b, $s, $t, $c, $e, 'open', $n, $l, $r, $br, $m, $v, 1, 0, $nu, $nu)",
+                        ("$f", Guid.NewGuid().ToString()), ("$i", itemTekst), ("$b", bibliotheek.ToString("N")), ("$s", b.Sleutel), ("$t", b.Type), ("$c", b.Categorie), ("$e", b.Ernst),
+                        ("$n", b.Niveau), ("$l", b.LogBron), ("$r", b.Reden), ("$br", Bereiken(b)), ("$m", b.Metingen.ToJsonString()), ("$v", vingerafdruk), ("$nu", tijd));
+                    if (b.VraagtVerificatie)
+                    {
+                        nieuw.Add(b);
+                    }
+                }
+                else
+                {
+                    var status = (string)bestaand[0][0]! is "vervallen" or "opgelost" ? "heropend" : (string)bestaand[0][0]!;
+                    JlDatabase.Voer(
+                        v,
+                        "UPDATE qc_findings SET status = $st, bereiken = $br, metingen = $m, vingerafdruk = $v, log_bron = $l, bijgewerkt = $nu WHERE item_id = $i AND sleutel = $s",
+                        ("$st", status), ("$br", Bereiken(b)), ("$m", b.Metingen.ToJsonString()), ("$v", vingerafdruk), ("$l", b.LogBron), ("$nu", tijd), ("$i", itemTekst), ("$s", b.Sleutel));
+                }
+            }
+
+            var gezien = gevonden.Select(b => b.Sleutel).ToHashSet(StringComparer.Ordinal);
+            foreach (var rij in JlDatabase.Rijen(v, "SELECT sleutel, niveau FROM qc_findings WHERE item_id = $i AND status IN ('open', 'geverifieerd', 'heropend')", ("$i", itemTekst)))
+            {
+                if (!gezien.Contains((string)rij[0]!) && gedekt.Contains((string)rij[1]!))
+                {
+                    JlDatabase.Voer(v, "UPDATE qc_findings SET status = 'vervallen', bijgewerkt = $nu WHERE item_id = $i AND sleutel = $s", ("$nu", tijd), ("$i", itemTekst), ("$s", (string)rij[0]!));
+                }
+            }
+
+            // Veranderde het bestand (grootte of mtime) sinds de vorige run, dan geldt het oude niveau niet meer.
+            var oud = JlDatabase.Rijen(v, "SELECT niveaus FROM qc_file WHERE item_id = $i AND grootte = $g AND mtime = $m", ("$i", itemTekst), ("$g", grootte), ("$m", mtime));
+            var niveaus = (oud.Count == 0 ? Array.Empty<string>() : ((string)oud[0][0]!).Split(',', StringSplitOptions.RemoveEmptyEntries)).Append(niveau).Distinct(StringComparer.Ordinal)
+                .OrderBy(n => Array.IndexOf(_niveauVolgorde, n)).ToArray();
+            JlDatabase.Voer(
+                v,
+                "INSERT OR REPLACE INTO qc_file(item_id, pad_sleutel, grootte, mtime, vingerafdruk, niveaus, laatst) VALUES($i, $p, $g, $m, $v, $n, $nu)",
+                ("$i", itemTekst), ("$p", PadSleutel(pad)), ("$g", grootte), ("$m", mtime), ("$v", vingerafdruk), ("$n", string.Join(',', niveaus)), ("$nu", tijd));
+            return (IReadOnlyList<Bevinding>)nieuw;
+        });
+    }
+
+    /// <summary>Een mislukte of onbepaalbare pas: alleen de bevinding "niet te controleren" erbij, de rest blijft staan.</summary>
+    public void BewaarOnbekend(Guid item, Guid bibliotheek, Bevinding onbekend, DateTimeOffset nu) => Db.Met(v => JlDatabase.Voer(
+        v,
+        "INSERT INTO qc_findings(finding_id, item_id, bibliotheek, sleutel, type, categorie, ernst, status, niveau, log_bron, reden, bereiken, metingen, vingerafdruk, runs, gereproduceerd, gemaakt, bijgewerkt)"
+        + " VALUES($f, $i, $b, $s, $t, $c, 'onbekend', 'open', $n, NULL, $r, '[]', '{}', NULL, 1, 0, $nu, $nu)"
+        + " ON CONFLICT(item_id, sleutel) DO UPDATE SET bijgewerkt = $nu, status = CASE WHEN status IN ('vervallen', 'opgelost') THEN 'heropend' ELSE status END",
+        ("$f", Guid.NewGuid().ToString()), ("$i", item.ToString("N")), ("$b", bibliotheek.ToString("N")), ("$s", onbekend.Sleutel), ("$t", onbekend.Type), ("$c", onbekend.Categorie),
+        ("$n", onbekend.Niveau), ("$r", onbekend.Reden), ("$nu", nu.ToUnixTimeSeconds())));
+
+    /// <summary>De uitkomst van de tweede run: teruggekomen is <c>geverifieerd</c>, anders een aanwijzing met reden <c>not_reproducible</c>.</summary>
+    public void Verifieer(Guid item, Bevinding eerste, bool teruggekomen, DateTimeOffset nu)
+    {
+        var itemTekst = item.ToString("N");
+        var tijd = nu.ToUnixTimeSeconds();
+        Db.Transactioneel(v =>
+        {
+            if (teruggekomen)
+            {
+                return JlDatabase.Voer(v, "UPDATE qc_findings SET status = CASE WHEN status = 'open' THEN 'geverifieerd' ELSE status END, runs = 2, gereproduceerd = 1, bijgewerkt = $nu WHERE item_id = $i AND sleutel = $s", ("$nu", tijd), ("$i", itemTekst), ("$s", eerste.Sleutel));
+            }
+
+            var nieuweSleutel = eerste.Type + ":not_reproducible";
+            JlDatabase.Voer(v, "DELETE FROM qc_findings WHERE item_id = $i AND sleutel = $n", ("$i", itemTekst), ("$n", nieuweSleutel));
+            return JlDatabase.Voer(v, "UPDATE qc_findings SET ernst = 'aanwijzing', reden = 'not_reproducible', sleutel = $n, runs = 2, gereproduceerd = 0, bijgewerkt = $nu WHERE item_id = $i AND sleutel = $s", ("$n", nieuweSleutel), ("$nu", tijd), ("$i", itemTekst), ("$s", eerste.Sleutel));
+        });
+    }
+
+    /// <summary>Het bestand is weg of vervangen: alle open bevindingen vervallen en de dekking is leeg.</summary>
+    public void Vervallen(Guid item, DateTimeOffset nu)
+    {
+        var itemTekst = item.ToString("N");
+        Db.Transactioneel(v =>
+        {
+            JlDatabase.Voer(v, "UPDATE qc_findings SET status = 'vervallen', bijgewerkt = $nu WHERE item_id = $i AND status IN ('open', 'geverifieerd', 'heropend')", ("$nu", nu.ToUnixTimeSeconds()), ("$i", itemTekst));
+            return JlDatabase.Voer(v, "DELETE FROM qc_file WHERE item_id = $i", ("$i", itemTekst));
+        });
+    }
+
+    /// <summary>Is dit pad al op dit niveau (of hoger) gecontroleerd met dezelfde grootte en mtime?</summary>
+    public bool Gecontroleerd(string pad, long grootte, long mtime, string niveau) => Db.Met(v =>
+        JlDatabase.Rijen(v, "SELECT niveaus FROM qc_file WHERE pad_sleutel = $p AND grootte = $g AND mtime = $m", ("$p", PadSleutel(pad)), ("$g", grootte), ("$m", mtime))
+            .Any(r => ((string)r[0]!).Split(',').Any(n => Array.IndexOf(_niveauVolgorde, n) >= Array.IndexOf(_niveauVolgorde, niveau))));
+
+    /// <summary>De dekking van één item: welke niveaus gelopen hebben, wanneer, en het label (nooit "volledig" voor een steekproef).</summary>
+    public JsonObject Dekking(Guid item) => Db.Met(v =>
+    {
+        var rij = JlDatabase.Rijen(v, "SELECT niveaus, laatst FROM qc_file WHERE item_id = $i", ("$i", item.ToString("N"))).FirstOrDefault();
+        var niveaus = rij is null ? Array.Empty<string>() : ((string)rij[0]!).Split(',', StringSplitOptions.RemoveEmptyEntries);
+        return new JsonObject
+        {
+            ["level0"] = niveaus.Contains("0"),
+            ["level1"] = niveaus.Contains("1"),
+            ["level1_5"] = niveaus.Contains("1.5"),
+            ["level2"] = niveaus.Contains("2"),
+            ["level3"] = niveaus.Contains("3"),
+            ["label"] = Detectie.Label(niveaus),
+            ["last_checked_at"] = rij is null ? null : JlOutbox.Iso(DateTimeOffset.FromUnixTimeSeconds(Convert.ToInt64(rij[1], CultureInfo.InvariantCulture))),
+        };
+    });
+
+    /// <summary>Alle bevindingen van één item, oudste eerst.</summary>
+    public JsonArray BevindingenVan(Guid item) => Db.Met(v =>
+        new JsonArray([.. JlDatabase.Rijen(v, $"SELECT {Kolommen} FROM qc_findings WHERE item_id = $i ORDER BY id", ("$i", item.ToString("N"))).Select(r => (JsonNode)Json(r))]));
+
+    /// <summary>Eén bevinding, of null.</summary>
+    public JsonObject? VindBevinding(Guid finding) => Db.Met(v =>
+        JlDatabase.Rijen(v, $"SELECT {Kolommen} FROM qc_findings WHERE finding_id = $f", ("$f", finding.ToString())).Select(Json).FirstOrDefault());
+
+    /// <summary>Een pagina bevindingen (<paramref name="na"/> is het laatste ID van de vorige pagina); null-filters tellen niet.</summary>
+    public (JsonArray Items, string? Volgende) Lijst(string? ernst, string? type, string? status, string? categorie, Guid? bibliotheek, long na, int limiet) => Db.Met(v =>
+    {
+        var rijen = JlDatabase.Rijen(
+            v,
+            $"SELECT {Kolommen} FROM qc_findings WHERE id > $na AND ($e IS NULL OR ernst = $e) AND ($t IS NULL OR type = $t) AND ($s IS NULL OR status = $s)"
+            + " AND ($c IS NULL OR categorie = $c) AND ($b IS NULL OR bibliotheek = $b) ORDER BY id LIMIT $l",
+            ("$na", na), ("$e", ernst), ("$t", type), ("$s", status), ("$c", categorie), ("$b", bibliotheek?.ToString("N")), ("$l", limiet + 1));
+        var pagina = rijen.Take(limiet).ToList();
+        return (new JsonArray([.. pagina.Select(r => (JsonNode)Json(r))]), rijen.Count > limiet ? Convert.ToInt64(pagina[^1][0], CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture) : null);
+    });
+
+    /// <summary>Telt een handmatige aanvraag; gooit niet: de aanroeper beslist met <see cref="AanvragenSinds"/>.</summary>
+    public void NieuweAanvraag(DateTimeOffset nu) => Db.Met(v =>
+    {
+        JlDatabase.Voer(v, "DELETE FROM qc_aanvragen WHERE gemaakt < $g", ("$g", nu.ToUnixTimeSeconds() - 86400));
+        JlDatabase.Voer(v, "INSERT INTO qc_aanvragen(gemaakt) VALUES($nu)", ("$nu", nu.ToUnixTimeSeconds()));
+    });
+
+    /// <summary>Het aantal handmatige aanvragen in het laatste uur en het moment van de oudste.</summary>
+    public (long Aantal, DateTimeOffset? Oudste) AanvragenSinds(DateTimeOffset nu) => Db.Met<(long Aantal, DateTimeOffset? Oudste)>(v =>
+    {
+        var grens = nu.ToUnixTimeSeconds() - 3600;
+        var oudste = JlDatabase.Scalar(v, "SELECT MIN(gemaakt) FROM qc_aanvragen WHERE gemaakt > $g", ("$g", grens));
+        return (JlDatabase.Getal(v, "SELECT COUNT(*) FROM qc_aanvragen WHERE gemaakt > $g", ("$g", grens)),
+            oudste is null ? null : DateTimeOffset.FromUnixTimeSeconds(Convert.ToInt64(oudste, CultureInfo.InvariantCulture)));
+    });
+
+    private static string PadSleutel(string pad) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(pad)));
+
+    private static string Bereiken(Bevinding b) => new JsonArray([.. b.Bereiken.Select(r => (JsonNode)new JsonObject { ["start_s"] = r.Van, ["end_s"] = r.Tot, ["localized"] = false })]).ToJsonString();
+
+    private static JsonObject Json(object?[] r)
+    {
+        var bijgewerkt = DateTimeOffset.FromUnixTimeSeconds(Convert.ToInt64(r[18], CultureInfo.InvariantCulture));
+        var id = (string)r[1]!;
+        var ernst = (string)r[7]!;
+        var status = (string)r[8]!;
+        return new JsonObject
+        {
+            ["finding_id"] = id,
+            ["item_id"] = (string)r[2]!,
+            ["type"] = (string)r[5]!,
+            ["category"] = (string)r[6]!,
+            ["severity"] = ernst,
+            ["status"] = status,
+            ["coverage_level"] = (string)r[9]!,
+            ["ranges"] = JsonNode.Parse((string)r[12]!),
+            ["measurements"] = JsonNode.Parse((string)r[13]!),
+            ["log_source"] = (string?)r[10],
+            ["reason_code"] = (string?)r[11],
+            ["detector"] = new JsonObject { ["name"] = "quality." + ((string)r[9]! == "0" ? "inventory" : (string)r[9]! == "1" ? "structure" : "sample"), ["version"] = Detectie.Versie },
+            ["verification"] = new JsonObject { ["reproduced"] = Convert.ToInt64(r[16], CultureInfo.InvariantCulture) == 1, ["runs"] = Convert.ToInt64(r[15], CultureInfo.InvariantCulture), ["last_run_at"] = JlOutbox.Iso(bijgewerkt) },
+            ["file"] = new JsonObject { ["fingerprint"] = (string?)r[14] },
+            ["created_at"] = JlOutbox.Iso(DateTimeOffset.FromUnixTimeSeconds(Convert.ToInt64(r[17], CultureInfo.InvariantCulture))),
+            ["updated_at"] = JlOutbox.Iso(bijgewerkt),
+            ["etag"] = "\"" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{id}|{ernst}|{status}|{bijgewerkt.ToUnixTimeSeconds()}")))[..16] + "\"",
+        };
+    }
+}

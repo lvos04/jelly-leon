@@ -1,0 +1,26 @@
+{
+ "gelezen_bytes": {
+  "ffprobe": 229253,
+  "totaal": 8617861,
+  "vingerafdruk": 8388608
+ },
+ "niveau": "1.5",
+ "probe": {
+  "duur_s": null,
+  "exitcode": 1,
+  "regels": [
+   "[mov,mp4,m4a,3gp,3g2,mj2 @ 0x5e4f84cd22c0] moov atom not found",
+   "<media>: Invalid data found when processing input"
+  ],
+  "sporen": []
+ },
+ "sleutel": "x",
+ "staart": null,
+ "vensters": [],
+ "versie": 1,
+ "vingerafdruk": {
+  "gelezen": 8388608,
+  "grootte": 13146932,
+  "sha256": "bbce6484dbe2fa71c77f9361e6969cfdddc35dae7c1e5f257ab19eb5c4bac30e"
+ }
+}

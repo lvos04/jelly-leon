@@ -1,0 +1,53 @@
+{
+ "gelezen_bytes": {
+  "ffmpeg": 48906174,
+  "ffprobe": 22629620,
+  "totaal": 79924402,
+  "vingerafdruk": 8388608
+ },
+ "niveau": "1.5",
+ "probe": {
+  "duur_s": 62.083,
+  "exitcode": 0,
+  "regels": [],
+  "sporen": [
+   {
+    "codec": "h264",
+    "index": 0,
+    "soort": "video",
+    "taal": "eng"
+   }
+  ]
+ },
+ "sleutel": "x",
+ "staart": {
+  "exitcode": 0,
+  "laatste_s": {
+   "0": 62.042
+  },
+  "regels": []
+ },
+ "vensters": [
+  {
+   "exitcode": 0,
+   "regels": [],
+   "van_s": 6.208
+  },
+  {
+   "exitcode": 0,
+   "regels": [],
+   "van_s": 31.041
+  },
+  {
+   "exitcode": 0,
+   "regels": [],
+   "van_s": 52.083
+  }
+ ],
+ "versie": 1,
+ "vingerafdruk": {
+  "gelezen": 8388608,
+  "grootte": 64662567,
+  "sha256": "145b95144880b7f7698f7896efd1183417a6c02b8846eba152b57c721b05e3fd"
+ }
+}

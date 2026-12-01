@@ -21,10 +21,13 @@ namespace Jellyfin.Plugin.JellyLeon.Modules.Quality;
 /// elke migratie in <see cref="JlDatabase"/>); een schrijfbare mediamount geeft <c>down</c>, een mislukte migratie
 /// <c>degraded</c>, en in beide gevallen levert de module geen enkele scan.
 /// </summary>
-internal sealed class QualityModule : ModuleBasis, IBatchBron, ITaakKosten
+internal sealed partial class QualityModule : ModuleBasis, IBatchBron, ITaakKosten
 {
     public const string ModuleSlug = "quality";
     public const string ScanJob = "quality.scan";
+    public const string StructureJob = "quality.structure";
+    public const string SampleJob = "quality.sample";
+    public const string VerifyJob = "quality.verify";
     private static readonly string[] _migraties =
     [
         "CREATE TABLE findings(id INTEGER PRIMARY KEY AUTOINCREMENT, item TEXT NOT NULL, code TEXT NOT NULL, ernst TEXT NOT NULL, gemaakt INTEGER NOT NULL, UNIQUE(item, code));"
@@ -34,6 +37,17 @@ internal sealed class QualityModule : ModuleBasis, IBatchBron, ITaakKosten
         // Versie 3 (B03-050): de versietabel. Elke latere migratie voegt hier haar eigen rij toe; nooit terug.
         "CREATE TABLE qc_schema(versie INTEGER PRIMARY KEY, toegepast INTEGER NOT NULL);"
         + "INSERT INTO qc_schema(versie, toegepast) VALUES(1, 0), (2, 0), (3, CAST(strftime('%s', 'now') AS INTEGER));",
+
+        // Versie 4 (B03-051): bevindingen met ernst en status, de dekking per bestand en het aantal handmatige aanvragen (limiet 50 per uur).
+        // Alleen het item-ID en de hash van het pad; nooit een pad of een titel. Dedupe op (item, type plus reden).
+        "CREATE TABLE qc_findings(id INTEGER PRIMARY KEY AUTOINCREMENT, finding_id TEXT NOT NULL UNIQUE, item_id TEXT NOT NULL, bibliotheek TEXT NOT NULL,"
+        + " sleutel TEXT NOT NULL, type TEXT NOT NULL, categorie TEXT NOT NULL, ernst TEXT NOT NULL, status TEXT NOT NULL, niveau TEXT NOT NULL, log_bron TEXT, reden TEXT,"
+        + " bereiken TEXT NOT NULL, metingen TEXT NOT NULL, vingerafdruk TEXT, runs INTEGER NOT NULL, gereproduceerd INTEGER NOT NULL, gemaakt INTEGER NOT NULL, bijgewerkt INTEGER NOT NULL,"
+        + " UNIQUE(item_id, sleutel));"
+        + "CREATE INDEX qc_findings_item ON qc_findings(item_id);"
+        + "CREATE TABLE qc_file(item_id TEXT PRIMARY KEY, pad_sleutel TEXT NOT NULL, grootte INTEGER NOT NULL, mtime INTEGER NOT NULL, vingerafdruk TEXT, niveaus TEXT NOT NULL, laatst INTEGER NOT NULL);"
+        + "CREATE TABLE qc_aanvragen(id INTEGER PRIMARY KEY AUTOINCREMENT, gemaakt INTEGER NOT NULL);"
+        + "INSERT INTO qc_schema(versie, toegepast) VALUES(4, CAST(strftime('%s', 'now') AS INTEGER));",
     ];
 
     private static readonly string[] _ernst = ["info", "waarschuwing", "fout"];
@@ -50,12 +64,18 @@ internal sealed class QualityModule : ModuleBasis, IBatchBron, ITaakKosten
                 new("findings", "id", "item", "code", "ernst", "gemaakt"),
                 new("suppressions", "item", "code", "gebruiker", "gemaakt"),
                 new("scans", "id", "klaar", "bestanden", "bevindingen"),
+                new("qc_findings", "id", "finding_id", "item_id", "bibliotheek", "sleutel", "type", "categorie", "ernst", "status", "niveau", "log_bron", "reden", "bereiken", "metingen", "vingerafdruk", "runs", "gereproduceerd", "gemaakt", "bijgewerkt"),
+                new("qc_file", "item_id", "pad_sleutel", "grootte", "mtime", "vingerafdruk", "niveaus", "laatst"),
+                new("qc_aanvragen", "id", "gemaakt"),
             ])
     {
         _geheimen = geheimen;
         _outbox = outbox;
         _media = media;
     }
+
+    /// <summary>Gets de bibliotheekbron voor niveau 0 en de triggers (B03-051); zonder haar (alleen een test) blijft het prototype over.</summary>
+    internal IKwaliteitBron? Bibliotheek { get; init; }
 
     /// <summary>Gets de mountcontrole per mediamap (alleen de mountvlag, nooit een schrijfpoging); alleen een test vervangt haar.</summary>
     internal Func<string, MountCheck.Uitkomst> Mount { get; init; } = MountCheck.BeoordeelBibliotheek;
@@ -102,11 +122,40 @@ internal sealed class QualityModule : ModuleBasis, IBatchBron, ITaakKosten
     /// hooguit <see cref="BatchWachtrij.Max"/>. Een onleesbare map wordt overgeslagen; de diepte is begrensd (een lus via
     /// een koppeling eindigt) en de werker toetst elk pad nog eens op de mediamap. De module zelf start niets.
     /// </summary>
-    public IEnumerable<BatchVraag> BatchTaken(IReadOnlyList<string> mediamappen) =>
-        Toestand(mediamappen).State != "healthy" ? [] : mediamappen.SelectMany(map => Bestanden(map, 0))
-            .Where(pad => _video.Contains(Path.GetExtension(pad)))
-            .Take(BatchWachtrij.Max)
-            .Select(pad => new BatchVraag(ScanJob, 0, pad));
+    public IEnumerable<BatchVraag> BatchTaken(IReadOnlyList<string> mediamappen)
+    {
+        if (Toestand(mediamappen).State != "healthy")
+        {
+            return [];
+        }
+
+        // BG-24: met de bibliotheekbron alleen de mappen van bibliotheken die gescand mogen worden (geen home video's, foto's of gemengde inhoud).
+        var mappen = Bibliotheek is { } bron ? mediamappen.Where(m => bron.ToegestaneMappen().Any(t => Onder(m, t))).ToList() : mediamappen.ToList();
+        var bestanden = mappen.SelectMany(map => Bestanden(map, 0)).Where(pad => _video.Contains(Path.GetExtension(pad))).Take(BatchWachtrij.Max);
+        return bestanden.SelectMany(pad => Taken(pad)).Take(BatchWachtrij.Max);
+    }
+
+    /// <summary>
+    /// De taken van één bestand: het prototype <see cref="ScanJob"/> en, met de bibliotheekbron, de steekproef (niveau 1,5, BG-23) zolang het
+    /// bestand er nog niet met dezelfde grootte en mtime op gecontroleerd is.
+    /// </summary>
+    private IEnumerable<BatchVraag> Taken(string pad)
+    {
+        yield return new BatchVraag(ScanJob, 0, pad);
+        if (Bibliotheek is null)
+        {
+            yield break;
+        }
+
+        var info = new FileInfo(pad);
+        if (!info.Exists || !Gecontroleerd(pad, info.Length, new DateTimeOffset(info.LastWriteTimeUtc).ToUnixTimeSeconds(), "1.5"))
+        {
+            yield return new BatchVraag(SampleJob, Kosten.First(k => k.JobType == SampleJob).Prioriteit, pad);
+        }
+    }
+
+    private static bool Onder(string pad, string map) =>
+        pad == map || pad.StartsWith(map.TrimEnd('/') + "/", StringComparison.Ordinal) || map.StartsWith(pad.TrimEnd('/') + "/", StringComparison.Ordinal);
 
     internal static IEnumerable<string> Bestanden(string map, int diepte)
     {

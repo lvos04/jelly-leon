@@ -461,7 +461,9 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
             var verzoek = PlannerRegels.IsTekstTaak(taak.JobType) ? new JsonObject { ["taak"] = taak.JobType, ["bron"] = taak.Bron }
                 : taak.Van is double van
                 ? new JsonObject { ["taak"] = "beeldpas", ["bron"] = taak.Bron, ["van_s"] = van, ["fase"] = PlannerRegels.BeeldFase(taak.JobType) }
-                : new JsonObject { ["taak"] = "bestandspas", ["bron"] = taak.Bron, ["afnemer"] = taak.Afnemer };
+                : PlannerRegels.KwaliteitNiveau(taak.JobType) is string niveau
+                    ? new JsonObject { ["taak"] = "kwaliteit", ["bron"] = taak.Bron, ["niveau"] = niveau }
+                    : new JsonObject { ["taak"] = "bestandspas", ["bron"] = taak.Bron, ["afnemer"] = taak.Afnemer };
             antwoord = await _werker.VoerUitAsync(verzoek, CancellationToken.None).ConfigureAwait(false);
         }
 #pragma warning disable CA1031 // Een mislukte taak telt als mislukt; de planner en de server lopen door.
@@ -518,6 +520,7 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
                     _log.LogWarning("Jelly Leon planner: uitkomst van {JobType} niet bewaard ({Soort}).", taak.JobType, fout.GetType().Name);
                 }
             }
+            _rij.MeldAfgerond(taak, klaar, null);
 
             // De staartfase is klaar: de vensterfase van hetzelfde bestand volgt (S-G4-17).
             if (taak.JobType == BatchTaak.StaartJob)
@@ -532,6 +535,11 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
         {
             _mislukt++;
             _laatsteFout = FoutWoord(antwoord is null ? null : code);
+        }
+
+        if (code is not null)
+        {
+            _rij.MeldAfgerond(taak, null, code);
         }
 
         // Alleen een leesfout van het bestand telt voor de onderbreker, niet een decodeerfout of een werker die niet antwoordt.

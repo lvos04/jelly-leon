@@ -1,0 +1,361 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json.Nodes;
+using System.Threading;
+using System.Threading.Tasks;
+using Jellyfin.Plugin.JellyLeon.Core.Storage;
+using Jellyfin.Plugin.JellyLeon.Core.Http;
+using Jellyfin.Plugin.JellyLeon.Core.Media;
+using Jellyfin.Plugin.JellyLeon.Core.Modules;
+using Jellyfin.Plugin.JellyLeon.Core.Planner;
+using Jellyfin.Plugin.JellyLeon.Modules.Quality;
+using Jellyfin.Plugin.JellyLeon.Tests.Hulp;
+using MediaBrowser.Controller.Library;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace Jellyfin.Plugin.JellyLeon.Tests.Modules.Quality;
+
+/// <summary>
+/// S-G3-11 (B03-051): triggers, planning, verwerking van de werkeruitkomst en de routes Q2, Q3, Q4 en Q7 van Quality, met een
+/// nagebouwde bibliotheekbron en opgenomen werkeruitvoer. Geen proces, geen mediabestand wordt geopend.
+/// </summary>
+public sealed class KwaliteitControleTests : IDisposable
+{
+    private readonly Harnas _h;
+    private readonly NepBron _bron = new();
+    private readonly string _map;
+    private readonly Guid _bib = Guid.NewGuid();
+
+    public KwaliteitControleTests()
+    {
+        _h = new Harnas(extraDiensten: d => d.AddSingleton<IKwaliteitBron>(_bron));
+        _map = Directory.CreateDirectory(Path.Combine(_h.Map, "media", "films")).FullName;
+        _h.Media.Mappen.Add(_map);
+        _h.Schakelaars.Zet(QualityModule.ModuleSlug, true);
+        _bron.Mappen.Add(_map);
+        _h.Dienst<CoreDatabase>().Db.Met(v => JlDatabase.Getal(v, "SELECT 1"));
+        // Zoals de host: de dienst volgt de bibliotheek en de uitkomsten van de planner.
+        _h.Dienst<QualityDienst>().StartAsync(CancellationToken.None).GetAwaiter().GetResult();
+    }
+
+    public void Dispose() => _h.Dispose();
+
+    private static JsonObject Fixture(string naam) =>
+        JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Quality-Fixtures", naam + ".json")))!.AsObject();
+
+    // De werker meldt de echte grootte van het bestand; de opgenomen uitvoer komt van een ander (groter) bestand.
+    private static JsonObject Voor(BatchTaak taak, string naam)
+    {
+        var f = Fixture(naam);
+        f["vingerafdruk"]!["grootte"] = new FileInfo(taak.Bron).Length;
+        return f;
+    }
+
+    private KwaliteitItem Maak(string naam = "film.mkv", params KwaliteitSpoor[] sporen)
+    {
+        var pad = Path.Combine(_map, naam);
+        File.WriteAllBytes(pad, [1, 2, 3, 4]);
+        var item = new KwaliteitItem(Guid.NewGuid(), _bib, pad, sporen.Length > 0 ? sporen : [new("video", "h264", "eng"), new("audio", "ac3", "eng")]);
+        _bron.Items.Add(item);
+        return item;
+    }
+
+    private Task<Antwoord> Scan(KwaliteitItem item, string? body = "{\"level\":\"1.5\",\"reason\":\"handmatig\"}") =>
+        _h.Roep("quality.scan", body, ["Idempotency-Key: " + Guid.NewGuid()], new() { ["itemId"] = item.Id.ToString("N") });
+
+    private BatchTaak Neem()
+    {
+        Assert.True(_h.Dienst<BatchWachtrij>().ProbeerNeem(out var taak));
+        return taak!;
+    }
+
+    private void Klaar(BatchTaak taak, string fixture) => _h.Dienst<BatchWachtrij>().MeldAfgerond(taak, Voor(taak, fixture), null);
+
+    private async Task<JsonArray> Bevindingen(KwaliteitItem item)
+    {
+        var q2 = await _h.Roep("quality.item", pad: new() { ["itemId"] = item.Id.ToString("N") });
+        Assert.Equal(200, q2.Status);
+        Assert.Empty(SchemaControle.Afwijkingen(OpenApiBouwer.Bouw(), "QualityItem", q2.Json));
+        return q2.Json!["findings"]!.AsArray();
+    }
+
+    [Fact]
+    public async Task Q7_PlantEenSteekproef_EnDeUitkomstStaatInQ2Q3Q4()
+    {
+        var item = Maak();
+
+        var antwoord = await Scan(item);
+        Assert.Equal(202, antwoord.Status);
+        Assert.Empty(SchemaControle.Afwijkingen(OpenApiBouwer.Bouw(), "QualityScanTaak", antwoord.Json));
+        var taak = Neem();
+        Assert.Equal((QualityModule.SampleJob, item.Pad), (taak.JobType, taak.Bron));
+        Klaar(taak, "afgekapt-70pct");
+
+        var lijst = await Bevindingen(item);
+        var vondst = Assert.Single(lijst, b => (string)b!["type"]! == "truncated")!;
+        Assert.Equal(("hoog", "open"), ((string)vondst["severity"]!, (string)vondst["status"]!));
+        var q3 = await _h.Roep("quality.findings", query: "severity=hoog&type=truncated");
+        Assert.Empty(SchemaControle.Afwijkingen(OpenApiBouwer.Bouw(), "QualityBevindingen", q3.Json));
+        Assert.Single(q3.Json!["items"]!.AsArray());
+        var q4 = await _h.Roep("quality.finding", pad: new() { ["findingId"] = (string)vondst["finding_id"]! });
+        Assert.Equal(200, q4.Status);
+        Assert.Empty(SchemaControle.Afwijkingen(OpenApiBouwer.Bouw(), "QualityFinding", q4.Json));
+        Assert.True(q4.Kop.ContainsKey("ETag"));
+        Assert.Equal(404, (await _h.Roep("quality.finding", pad: new() { ["findingId"] = Guid.NewGuid().ToString() })).Status);
+    }
+
+    [Fact]
+    public async Task HogeBevinding_VraagtEenTweedeRun_EnWordtGeverifieerd()
+    {
+        var item = Maak();
+        await Scan(item);
+        Klaar(Neem(), "afgekapt-70pct");
+
+        var verificatie = Neem();
+        Assert.Equal(QualityModule.VerifyJob, verificatie.JobType);
+        Klaar(verificatie, "afgekapt-70pct");
+
+        var vondst = Assert.Single(await Bevindingen(item), b => (string)b!["type"]! == "truncated")!;
+        Assert.Equal("geverifieerd", (string)vondst["status"]!);
+        Assert.Equal((true, 2L), (vondst["verification"]!["reproduced"]!.GetValue<bool>(), vondst["verification"]!["runs"]!.GetValue<long>()));
+    }
+
+    [Fact]
+    public async Task NietReproduceerbareBevinding_WordtEenAanwijzingMetReden()
+    {
+        var item = Maak();
+        await Scan(item);
+        Klaar(Neem(), "afgekapt-70pct");
+
+        var tweede = Neem();
+        var f = Voor(tweede, "referentie");
+        f["vingerafdruk"]!["sha256"] = Fixture("afgekapt-70pct")["vingerafdruk"]!["sha256"]!.DeepClone();
+        _h.Dienst<BatchWachtrij>().MeldAfgerond(tweede, f, null);
+
+        var vondst = Assert.Single(await Bevindingen(item), b => (string)b!["severity"]! == "aanwijzing")!;
+        Assert.Equal(("truncated", "not_reproducible"), ((string)vondst["type"]!, (string)vondst["reason_code"]!));
+        Assert.False(vondst["verification"]!["reproduced"]!.GetValue<bool>());
+    }
+
+    [Fact]
+    public async Task GezondBestand_GeeftGeenHoogOfMiddel_EnGeenVerificatie()
+    {
+        var item = Maak();
+        await Scan(item);
+        Klaar(Neem(), "referentie");
+
+        Assert.DoesNotContain(await Bevindingen(item), b => (string)b!["severity"]! is "hoog" or "middel");
+        Assert.False(_h.Dienst<BatchWachtrij>().ProbeerNeem(out _));
+    }
+
+    [Fact]
+    public async Task BestandVerdwijntTijdensDeControle_GeeftOnbekend_ZonderCrash()
+    {
+        var item = Maak();
+        await Scan(item);
+        var taak = Neem();
+        File.Delete(item.Pad);
+
+        _h.Dienst<BatchWachtrij>().MeldAfgerond(taak, null, "not_found");
+
+        var vondst = Assert.Single(await Bevindingen(item))!;
+        Assert.Equal(("onbekend", "file_vanished", "not_checkable"), ((string)vondst["severity"]!, (string)vondst["reason_code"]!, (string)vondst["type"]!));
+        var q2 = await _h.Roep("quality.item", pad: new() { ["itemId"] = item.Id.ToString("N") });
+        Assert.False(q2.Json!["coverage"]!["level1_5"]!.GetValue<bool>());
+    }
+
+    [Fact]
+    public async Task EenSteekproef_KrijgtNooitHetLabelVolledig()
+    {
+        var item = Maak();
+        await Scan(item);
+        Klaar(Neem(), "referentie");
+
+        var q2 = await _h.Roep("quality.item", pad: new() { ["itemId"] = item.Id.ToString("N") });
+
+        var label = (string)q2.Json!["coverage"]!["label"]!;
+        Assert.Equal("steekproef, geen volledige controle", label);
+        Assert.DoesNotContain("volledig gecontroleerd", q2.Json.ToJsonString(), StringComparison.OrdinalIgnoreCase);
+        Assert.False(q2.Json["coverage"]!["level2"]!.GetValue<bool>());
+    }
+
+    [Fact]
+    public async Task Q7_AlsGewoneGebruiker_Geeft403_EnPlantNiets()
+    {
+        var item = Maak();
+        _h.Sessies.Wie = new SessieIdentiteit(Guid.NewGuid(), false, false);
+
+        foreach (var route in new[] { "quality.item", "quality.findings", "quality.finding", "quality.scan" })
+        {
+            var antwoord = route == "quality.scan"
+                ? await Scan(item)
+                : await _h.Roep(route, pad: new() { ["itemId"] = item.Id.ToString("N"), ["findingId"] = Guid.NewGuid().ToString() });
+            Assert.Equal(403, antwoord.Status);
+        }
+
+        Assert.Equal(0, _h.Dienst<BatchWachtrij>().Aantal);
+    }
+
+    [Fact]
+    public async Task Q7_FoutpadenKrijgenHunCodes()
+    {
+        var item = Maak();
+
+        Assert.Equal(202, (await Scan(item)).Status);
+        var dubbel = await Scan(item);
+        Assert.Equal((409, "scan_already_queued"), (dubbel.Status, dubbel.Reden));
+        Assert.Equal(422, (await Scan(item, "{\"level\":\"7\"}")).Status);
+        Assert.Equal(422, (await Scan(item, "{\"level\":\"1\",\"reason\":\"altijd\"}")).Status);
+        Assert.Equal(501, (await Scan(item, "{\"level\":\"2\"}")).Status);
+        Assert.Equal(501, (await Scan(item, "{\"level\":\"3\"}")).Status);
+        var onbekend = new KwaliteitItem(Guid.NewGuid(), _bib, "/x", []);
+        Assert.Equal(404, (await Scan(onbekend)).Status);
+        Assert.Equal(404, (await _h.Roep("quality.item", pad: new() { ["itemId"] = onbekend.Id.ToString("N") })).Status);
+    }
+
+    [Fact]
+    public async Task Q7_Na50AanvragenInEenUur_Geeft429()
+    {
+        for (var i = 0; i < QualityModule.AanvraagLimiet; i++)
+        {
+            Assert.Equal(202, (await Scan(Maak("f" + i + ".mkv"))).Status);
+        }
+
+        var teveel = await Scan(Maak("extra.mkv"));
+        Assert.Equal(429, teveel.Status);
+        Assert.True(teveel.Kop.ContainsKey("Retry-After"));
+        _h.Klok.Nu = _h.Klok.Nu.AddHours(1).AddSeconds(1);
+        Assert.Equal(202, (await Scan(_bron.Items[^1])).Status);
+    }
+
+    [Fact]
+    public async Task Q7_Niveau0LooptDirectEnVindtOntbrekendeAudio()
+    {
+        var item = Maak("stom.mkv", new KwaliteitSpoor("video", "h264", "eng"));
+
+        var antwoord = await Scan(item, "{\"level\":\"0\"}");
+
+        Assert.Equal(202, antwoord.Status);
+        var vondst = Assert.Single(await Bevindingen(item))!;
+        Assert.Equal(("no_audio_track", "hoog"), ((string)vondst["type"]!, (string)vondst["severity"]!));
+        Assert.Equal(0, _h.Dienst<BatchWachtrij>().Aantal);
+    }
+
+    [Fact]
+    public async Task TriggerToegevoegd_PlantNiveau0EnEenSteekproef_GebundeldPerTik()
+    {
+        var dienst = _h.Dienst<QualityDienst>();
+        var item = Maak();
+
+        _bron.Meld(item.Id, KwaliteitGebeurtenis.Toegevoegd);
+        _bron.Meld(item.Id, KwaliteitGebeurtenis.Toegevoegd);
+        dienst.Verwerk();
+
+        Assert.Equal(1, _h.Dienst<BatchWachtrij>().Aantal);
+        Assert.Equal(QualityModule.SampleJob, Neem().JobType);
+        Assert.True((await _h.Roep("quality.item", pad: new() { ["itemId"] = item.Id.ToString("N") })).Json!["coverage"]!["level0"]!.GetValue<bool>());
+        await dienst.StopAsync(CancellationToken.None);
+        Assert.Equal(0, _bron.Abonnees);
+    }
+
+    [Fact]
+    public async Task TriggerGewijzigd_PlantAlleenAlsHetBestandNogNietGecontroleerdIs()
+    {
+        var dienst = _h.Dienst<QualityDienst>();
+        var item = Maak();
+        await Scan(item);
+        Klaar(Neem(), "referentie");
+
+        _bron.Meld(item.Id, KwaliteitGebeurtenis.Gewijzigd);
+        dienst.Verwerk();
+        Assert.Equal(0, _h.Dienst<BatchWachtrij>().Aantal);
+
+        File.WriteAllBytes(item.Pad, [1, 2, 3, 4, 5, 6]);
+        _bron.Meld(item.Id, KwaliteitGebeurtenis.Gewijzigd);
+        dienst.Verwerk();
+        Assert.Equal(1, _h.Dienst<BatchWachtrij>().Aantal);
+    }
+
+    [Fact]
+    public async Task TriggerVerwijderd_LaatBevindingenVervallen()
+    {
+        var dienst = _h.Dienst<QualityDienst>();
+        var item = Maak();
+        await Scan(item);
+        Klaar(Neem(), "afgekapt-70pct");
+
+        _bron.Meld(item.Id, KwaliteitGebeurtenis.Verwijderd);
+
+        Assert.All(await Bevindingen(item), b => Assert.Equal("vervallen", (string)b!["status"]!));
+    }
+
+    [Fact]
+    public async Task NaDeBibliotheekscan_KrijgtElkItemNiveau0_EnWordtDeRijGevuld()
+    {
+        var item = Maak();
+        var taak = _h.Diensten.GetServices<MediaBrowser.Controller.Library.ILibraryPostScanTask>().OfType<KwaliteitNaScan>().Single();
+
+        await taak.Run(new Progress<double>(), CancellationToken.None);
+
+        Assert.True((await _h.Roep("quality.item", pad: new() { ["itemId"] = item.Id.ToString("N") })).Json!["coverage"]!["level0"]!.GetValue<bool>());
+    }
+
+    [Fact]
+    public async Task MediaGuardVervanging_LaatOudeBevindingenVervallen_EnPlantMetPrioriteit()
+    {
+        var dienst = _h.Dienst<QualityDienst>();
+        var item = Maak();
+        await Scan(item);
+        Klaar(Neem(), "afgekapt-70pct");
+        _h.Dienst<BatchWachtrij>().ProbeerNeem(out _);
+
+        dienst.VerwerkVervangen(Jellyfin.Plugin.JellyLeon.Core.MediaGuard.MediaGuardClient.BestandSleutel(item.Pad));
+
+        Assert.Contains(await Bevindingen(item), b => (string)b!["status"]! == "vervallen");
+        var taak = Neem();
+        Assert.Equal((QualityModule.SampleJob, QualityDienst.PrioriteitVervangen), (taak.JobType, taak.Prioriteit));
+    }
+
+    [Fact]
+    public async Task ModuleUit_PlantGeenTriggers()
+    {
+        var dienst = _h.Dienst<QualityDienst>();
+        _h.Schakelaars.Zet(QualityModule.ModuleSlug, false);
+        var item = Maak();
+
+        _bron.Meld(item.Id, KwaliteitGebeurtenis.Toegevoegd);
+        dienst.Verwerk();
+
+        Assert.Equal(0, _h.Dienst<BatchWachtrij>().Aantal);
+    }
+
+    private sealed class NepBron : IKwaliteitBron
+    {
+        private readonly List<Action<Guid, KwaliteitGebeurtenis>> _abonnees = [];
+
+        public List<KwaliteitItem> Items { get; } = [];
+
+        public List<string> Mappen { get; } = [];
+
+        public int Abonnees => _abonnees.Count;
+
+        public void Meld(Guid id, KwaliteitGebeurtenis wat) => _abonnees.ToList().ForEach(a => a(id, wat));
+
+        KwaliteitItem? IKwaliteitBron.Item(Guid id) => Items.FirstOrDefault(i => i.Id == id);
+
+        public KwaliteitItem? ItemVanPad(string pad) => Items.FirstOrDefault(i => i.Pad == pad);
+
+        public IReadOnlyList<string> ToegestaneMappen() => Mappen;
+
+        public bool Toegestaan(Guid bibliotheek) => Items.Any(i => i.Bibliotheek == bibliotheek);
+
+        IEnumerable<KwaliteitItem> IKwaliteitBron.Items() => Items.ToList();
+
+        public void Volg(Action<Guid, KwaliteitGebeurtenis> signaal) => _abonnees.Add(signaal);
+
+        public void LaatLos(Action<Guid, KwaliteitGebeurtenis> signaal) => _abonnees.Remove(signaal);
+    }
+}

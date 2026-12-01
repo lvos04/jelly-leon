@@ -1,0 +1,95 @@
+{
+ "gelezen_bytes": {
+  "ffmpeg": 20393297,
+  "ffprobe": 3989891,
+  "totaal": 32771796,
+  "vingerafdruk": 8388608
+ },
+ "niveau": "1.5",
+ "probe": {
+  "duur_s": 20.082,
+  "exitcode": 0,
+  "regels": [],
+  "sporen": [
+   {
+    "codec": "h264",
+    "index": 0,
+    "soort": "video",
+    "taal": "eng"
+   },
+   {
+    "codec": "ac3",
+    "index": 1,
+    "soort": "audio",
+    "taal": "eng"
+   },
+   {
+    "codec": "bin_data",
+    "index": 2,
+    "soort": "data",
+    "taal": "eng"
+   }
+  ]
+ },
+ "sleutel": "x",
+ "staart": {
+  "exitcode": 0,
+  "laatste_s": {
+   "0": 10.333,
+   "1": 10.224
+  },
+  "regels": [
+   "[h264 @ 0x5729e6215e40] Invalid NAL unit size (28759 > 470).",
+   "[h264 @ 0x5729e6215e40] missing picture in access unit with size 474",
+   "[mov,mp4,m4a,3gp,3g2,mj2 @ 0x5729e6094140] stream 1, offset 0xc909b5: partial file",
+   "[mov,mp4,m4a,3gp,3g2,mj2 @ 0x5729e6094140] stream 1, offset 0xc913b5: partial file"
+  ]
+ },
+ "vensters": [
+  {
+   "exitcode": 0,
+   "regels": [
+    "[h264 @ 0x608b4919fe80] [error] Invalid NAL unit size (28759 > 470).",
+    "[h264 @ 0x608b4919fe80] [error] missing picture in access unit with size 474",
+    "[mov,mp4,m4a,3gp,3g2,mj2 @ 0x608b4901dfc0] [error] stream 1, offset 0xc909b5: partial file",
+    "[mov,mp4,m4a,3gp,3g2,mj2 @ 0x608b4901dfc0] [error] stream 1, offset 0xc913b5: partial file",
+    "[h264 @ 0x608b490a7300] [error] Invalid NAL unit size (28759 > 470).",
+    "[h264 @ 0x608b490a7300] [error] Error splitting the input into NAL units.",
+    "[vist#0:0/h264 @ 0x608b49034ac0] [dec:h264 @ 0x608b490a71c0] [error] Error submitting packet to decoder: Invalid data found when processing input"
+   ],
+   "van_s": 2.008
+  },
+  {
+   "exitcode": 0,
+   "regels": [
+    "[h264 @ 0x5d10992c2e80] [error] Invalid NAL unit size (28759 > 470).",
+    "[h264 @ 0x5d10992c2e80] [error] missing picture in access unit with size 474",
+    "[mov,mp4,m4a,3gp,3g2,mj2 @ 0x5d1099140fc0] [error] stream 1, offset 0xc909b5: partial file",
+    "[mov,mp4,m4a,3gp,3g2,mj2 @ 0x5d1099140fc0] [error] stream 1, offset 0xc913b5: partial file",
+    "[h264 @ 0x5d10991ca300] [error] Invalid NAL unit size (28759 > 470).",
+    "[h264 @ 0x5d10991ca300] [error] Error splitting the input into NAL units.",
+    "[vist#0:0/h264 @ 0x5d1099157ac0] [dec:h264 @ 0x5d10991ca1c0] [error] Error submitting packet to decoder: Invalid data found when processing input"
+   ],
+   "van_s": 10.041
+  },
+  {
+   "exitcode": 0,
+   "regels": [
+    "[h264 @ 0x5999c8859e80] [error] Invalid NAL unit size (28759 > 470).",
+    "[h264 @ 0x5999c8859e80] [error] missing picture in access unit with size 474",
+    "[mov,mp4,m4a,3gp,3g2,mj2 @ 0x5999c86d7fc0] [error] stream 1, offset 0xc909b5: partial file",
+    "[mov,mp4,m4a,3gp,3g2,mj2 @ 0x5999c86d7fc0] [error] stream 1, offset 0xc913b5: partial file",
+    "[h264 @ 0x5999c8761300] [error] Invalid NAL unit size (28759 > 470).",
+    "[h264 @ 0x5999c8761300] [error] Error splitting the input into NAL units.",
+    "[vist#0:0/h264 @ 0x5999c86eeac0] [dec:h264 @ 0x5999c87611c0] [error] Error submitting packet to decoder: Invalid data found when processing input"
+   ],
+   "van_s": 10.082
+  }
+ ],
+ "versie": 1,
+ "vingerafdruk": {
+  "gelezen": 8388608,
+  "grootte": 13146932,
+  "sha256": "5c57112fc99db6c6114314d0e6f0dc52e007d42aa5c292188f1137b77c85cb4b"
+ }
+}

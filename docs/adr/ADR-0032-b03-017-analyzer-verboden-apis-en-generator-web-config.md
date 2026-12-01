@@ -249,6 +249,14 @@ elke regel in deze tabel staat):
 | `InternalItemsQuery` | `new` | `Modules.Segments.SegmentBibliotheek` | F6-S1, ADR-0037. |
 | `IChapterRepository` | `GetChapters` | `Modules.Segments.SegmentBibliotheek` | F6-S1, ADR-0037. |
 | `ChapterInfo` | `StartPositionTicks`, `Name` | `Modules.Segments.SegmentBibliotheek` | F6-S1, ADR-0037. |
+| `ILibraryManager` | `GetItemById`, `FindByPath`, `GetItemList`, `GetVirtualFolders`, `GetCollectionFolders`, `ItemAdded`, `ItemRemoved`, `ItemUpdated` | `Core.Media.KwaliteitBron` | S-G3-11 (B03-051): de bibliotheeklezer van Kwaliteit; alleen lezen, achter `IKwaliteitBron`. |
+| `BaseItem` | `Id`, `Path`, `IsVirtualItem` | `Core.Media.KwaliteitBron` | S-G3-11: het mediapad en de sleutel van een item. |
+| `VirtualFolderInfo` | `ItemId`, `Locations`, `CollectionType` | `Core.Media.KwaliteitBron` | S-G3-11: alleen movies, tvshows, musicvideos en boxsets worden gecontroleerd (BG-24). |
+| `CollectionFolder` | `CollectionType` | `Core.Media.KwaliteitBron` | S-G3-11: bibliotheektype van het item. |
+| `IMediaSourceManager` | `GetMediaStreams` | `Core.Media.KwaliteitBron` | S-G3-11: de sporen voor niveau 0 zonder het bestand te openen. |
+| `MediaStream` | `IsExternal`, `Type`, `Codec`, `Language` | `Core.Media.KwaliteitBron` | S-G3-11: niveau 0, alleen lezen. |
+| `ItemChangeEventArgs` | `Item` | `Core.Media.KwaliteitBron` | S-G3-11: de triggers ItemAdded, ItemUpdated en ItemRemoved. |
+| `InternalItemsQuery` | `new` (met `ParentId`, `Recursive`, `MediaTypes`, `StartIndex`, `Limit`) | `Core.Media.KwaliteitBron` | S-G3-11: de itemlijst per bibliotheek in pagina's. |
 | `ILibraryManager` | `ItemAdded`, `ItemUpdated` | `Modules.Metadata.MetadataBibliotheek` | de vertraagde scan krijgt een signaal na toevoegen of verversen; B03-006 (ADR-0044): module Metadata leest externe ID's en de afleveringsnummering, alleen lezen; de enige schrijfactie is `metadata.db`. |
 | `ILibraryManager` | `GetItemById`, `GetItemList` | `Modules.Metadata.MetadataBibliotheek` | B03-006 (ADR-0044): module Metadata leest externe ID's en de afleveringsnummering, alleen lezen; de enige schrijfactie is `metadata.db`. |
 | `ItemChangeEventArgs` | `Item` | `Modules.Metadata.MetadataBibliotheek` | alleen de item-ID van het signaal; B03-006 (ADR-0044): module Metadata leest externe ID's en de afleveringsnummering, alleen lezen; de enige schrijfactie is `metadata.db`. |
@@ -312,6 +320,7 @@ Witte lijst van uitbreidingspunten (`Regels.UitbreidingWitteLijst`):
 
 | `ILocalSimilarItemsProvider<T>` | `Jellyfin.Plugin.JellyLeon.Modules.Recommendations` | Lokale aanbevelingen voor `Movie` en `Series`. |
 | `IMediaSegmentProvider` | `Jellyfin.Plugin.JellyLeon.Modules.Segments` | De extractietaak leest de vrijgegeven set (ADR-0037). |
+| `ILibraryPostScanTask` | `Jellyfin.Plugin.JellyLeon.Modules.Quality` | S-G3-11: na de bibliotheekscan plant Kwaliteit de niveaus 1 en 1,5 in als plannertaken; de taak leest alleen. |
 
 Microsoft-typen zijn geen server-ABI en vallen niet onder deze regel: `IHostedService` (`DevicesListener`, `MediaGuardPoller`,
 `BatchPlanner`); zie "Grenzen". `IStartupFilter` (de spike van ADR-0033) en de andere uitbreidingspunten van de HTTP-laag vallen

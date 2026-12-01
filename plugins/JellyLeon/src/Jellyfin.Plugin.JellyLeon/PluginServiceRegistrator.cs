@@ -10,6 +10,7 @@ using Jellyfin.Plugin.JellyLeon.Core.Http;
 using Jellyfin.Plugin.JellyLeon.Core.Hub;
 using Jellyfin.Plugin.JellyLeon.Core.Idempotency;
 using Jellyfin.Plugin.JellyLeon.Core.Kenmerken;
+using Jellyfin.Plugin.JellyLeon.Core.Media;
 using Jellyfin.Plugin.JellyLeon.Core.MediaGuard;
 using Jellyfin.Plugin.JellyLeon.Core.Modules;
 using Jellyfin.Plugin.JellyLeon.Core.Outbox;
@@ -72,8 +73,16 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
         // F5-S3 (B03-062): de GPU-assistent; de servervelden (configuratie, XML, paden) komen pas bij het eerste verzoek.
         serviceCollection.AddSingleton<EncodingAssistantApplier>();
         serviceCollection.AddSingleton<GpuAssistent>();
-        serviceCollection.AddSingleton<QualityModule>();
+        serviceCollection.AddSingleton<IKwaliteitBron, KwaliteitBron>();
+        serviceCollection.AddSingleton(sp => new QualityModule(
+            sp.GetRequiredService<JlPaths>(), sp.GetRequiredService<SecretStore>(), sp.GetRequiredService<Outbox>(), sp.GetRequiredService<IMediaMappen>())
+        {
+            Bibliotheek = sp.GetRequiredService<IKwaliteitBron>(),
+        });
         serviceCollection.AddSingleton<IJellyLeonModule>(sp => sp.GetRequiredService<QualityModule>());
+        serviceCollection.AddSingleton<QualityDienst>();
+        serviceCollection.AddHostedService<OpslagDienst<QualityDienst>>();
+        serviceCollection.AddSingleton<ILibraryPostScanTask, KwaliteitNaScan>();
         serviceCollection.AddSingleton<RecommendationsModule>();
         serviceCollection.AddSingleton<IJellyLeonModule>(sp => sp.GetRequiredService<RecommendationsModule>());
         serviceCollection.AddSingleton<ProviderOrderService>();

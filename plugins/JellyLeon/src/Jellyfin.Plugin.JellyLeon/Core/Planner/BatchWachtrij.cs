@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json.Nodes;
 using Jellyfin.Plugin.JellyLeon.Core.Kenmerken;
 using Jellyfin.Plugin.JellyLeon.Core.Modules;
 
@@ -82,6 +83,12 @@ internal sealed class BatchWachtrij : IBestandspasAanvragen
         }
     }
 
+    /// <summary>
+    /// Een taak is klaar of mislukt (S-G3-11): het resultaat van de werker (<c>klaar</c>) of de foutcode. Alleen voor taken die een
+    /// module zelf verwerkt (de kwaliteitspas); een ontvanger die faalt laat de planner nooit vallen.
+    /// </summary>
+    public event Action<BatchTaak, JsonObject?, string?>? Afgerond;
+
     /// <summary>Gets de actieve modules.</summary>
     public IReadOnlyList<IJellyLeonModule> Modules => _modules.Actief.ToList();
 
@@ -117,6 +124,40 @@ internal sealed class BatchWachtrij : IBestandspasAanvragen
             _rij.Add(new BatchTaak(++_volgende, module, jobType, prioriteit, bron, afnemer, van));
             return true;
         }
+    }
+
+    /// <summary>Staat dit jobtype voor dit bestand al in de rij?</summary>
+    public bool Bevat(string jobType, string bron)
+    {
+        lock (_slot)
+        {
+            return _gevraagd.Contains((jobType, bron));
+        }
+    }
+
+    /// <summary>Het ID en de plaats (1 = eerstvolgende) van een wachtende taak, of null.</summary>
+    public (long Id, int Positie)? Zoek(string jobType, string bron)
+    {
+        lock (_slot)
+        {
+            var volgorde = _rij.OrderByDescending(t => t.Prioriteit).ThenBy(t => t.Id).ToList();
+            var plek = volgorde.FindIndex(t => t.JobType == jobType && t.Bron == bron);
+            return plek < 0 ? null : (volgorde[plek].Id, plek + 1);
+        }
+    }
+
+    /// <summary>Meldt de uitkomst van een taak aan de module; een fout van de ontvanger stopt de planner niet.</summary>
+    internal void MeldAfgerond(BatchTaak taak, JsonObject? klaar, string? fout)
+    {
+#pragma warning disable CA1031 // De planner mag nooit stoppen door een ontvanger.
+        try
+        {
+            Afgerond?.Invoke(taak, klaar, fout);
+        }
+        catch (Exception)
+        {
+        }
+#pragma warning restore CA1031
     }
 
     /// <summary>

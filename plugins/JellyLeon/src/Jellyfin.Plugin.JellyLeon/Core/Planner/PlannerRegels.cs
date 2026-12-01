@@ -180,6 +180,17 @@ internal static class PlannerRegels
     /// <summary>Een jobtype dat zelf een tekstbestand leest (werkertaak met hetzelfde woord, geen bestandspas): <c>subtitle.inventory</c> (B03-041).</summary>
     public static bool IsTekstTaak(string jobType) => jobType == "subtitle.inventory";
 
+    /// <summary>
+    /// Het niveau van de kwaliteitspas (werkertaak <c>kwaliteit</c>) van een jobtype, of null: <c>quality.structure</c> is niveau 1,
+    /// <c>quality.sample</c> en de verificatierun <c>quality.verify</c> zijn niveau 1,5 (S-G3-11).
+    /// </summary>
+    public static string? KwaliteitNiveau(string jobType) => jobType switch
+    {
+        "quality.structure" => "1",
+        "quality.sample" or "quality.verify" => "1.5",
+        _ => null,
+    };
+
     /// <summary>De beeldpasfase van een jobtype voor de werker (<c>staart</c> of <c>vensters</c>), of null.</summary>
     public static string? BeeldFase(string jobType) => jobType switch
     {

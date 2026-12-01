@@ -95,13 +95,13 @@ public sealed class ModuleGegevensbeheerTests : IDisposable
 
         var (export, sha256) = await Exporteer(slug);
         Assert.DoesNotContain(_gebruiker.ToString("N"), export.ToJsonString(), StringComparison.Ordinal);
-        var tabellen = slug == "devices" ? new[] { "instellingen", "playback_sessions" } : ["instellingen", "findings", "suppressions", "scans"];
+        var tabellen = slug == "devices" ? new[] { "instellingen", "playback_sessions" } : ["instellingen", "findings", "suppressions", "scans", "qc_findings", "qc_file", "qc_aanvragen"];
         Assert.Equal(tabellen, export["tables"]!.AsObject().Select(t => t.Key));
         Assert.Equal(1, (int)export["counts"]!["instellingen"]!);
         var personen = export["tables"]![slug == "devices" ? "playback_sessions" : "suppressions"]!.AsArray();
         Assert.All(personen, rij => Assert.Matches("^[0-9a-f]{32}$", rij!["gebruiker"]!.GetValue<string>()));
         Assert.Equal(slug == "devices" ? 2 : 1, personen.Count);
-        foreach (var tabel in tabellen)
+        foreach (var tabel in tabellen.Where(t => !t.StartsWith("qc_", StringComparison.Ordinal)))
         {
             Assert.True((long)export["counts"]![tabel]! > 0);
             Assert.Equal((long)export["counts"]![tabel]!, export["tables"]![tabel]!.AsArray().Count);
@@ -124,7 +124,7 @@ public sealed class ModuleGegevensbeheerTests : IDisposable
         Assert.True(JsonNode.DeepEquals(export["counts"], gewist.Json["counts"]));
         using (var v = Open(paden.ModuleDb(slug)))
         {
-            foreach (var tabel in tabellen)
+            foreach (var tabel in tabellen.Where(t => !t.StartsWith("qc_", StringComparison.Ordinal)))
             {
                 Assert.Equal(0, JlDatabase.Getal(v, "SELECT COUNT(*) FROM " + tabel));
             }
