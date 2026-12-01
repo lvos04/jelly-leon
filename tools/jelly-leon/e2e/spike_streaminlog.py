@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Spike streamroutes zonder inlog (S-G3-09, B03-010, ADR-0041): raakt een MVC-filter uit de plugin de anonieme routes?
+"""Spike streamroutes zonder inlog (S-G3-09, B03-010, ADR-0042): raakt een MVC-filter uit de plugin de anonieme routes?
 
 Drie wegwerpservers krijgen elk een eigen datamap met dezelfde kleine, hier gemaakte bibliotheek (een film met een
 ingebedde en een externe ondertitel, en een muziekbestand):

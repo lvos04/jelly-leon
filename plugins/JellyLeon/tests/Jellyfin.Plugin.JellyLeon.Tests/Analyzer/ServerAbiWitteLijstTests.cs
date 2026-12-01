@@ -677,7 +677,7 @@ public class ServerAbiWitteLijstTests
     }
 
     /// <summary>
-    /// Spike streamroutes zonder inlog (S-G3-09, ADR-0041): de bron van de proefbouw SpikeStreamInlog (een globaal
+    /// Spike streamroutes zonder inlog (S-G3-09, ADR-0042): de bron van de proefbouw SpikeStreamInlog (een globaal
     /// MVC-autorisatiefilter) geeft in de gewone bouw precies de JL0001-meldingen die erin gemarkeerd staan. De proefbouw
     /// zet de analyzers uit; Regels.cs krijgt geen uitzondering, dus het filter kan niet ongemerkt in de gewone bouw komen.
     /// </summary>

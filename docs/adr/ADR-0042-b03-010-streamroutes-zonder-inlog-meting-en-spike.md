@@ -1,0 +1,153 @@
+# ADR-0042 — B03-010: streamroutes zonder inlog, meting per client, spike en keuze pluginfilter
+
+- **Status:** Aanvaard (2026-12-01, S-G3-09). Werkt ADR-0009 uit voor de streamroutes; volgt het proefbouwpatroon van
+  ADR-0039. De bouw van het filter volgt in S-G3-10.
+- **Werkpakket:** B03-010 (golf 3-deel: meting en keuze), JLT-63 (meetdeel).
+- **Bewijs:** `tools/jelly-leon/e2e/spike_streaminlog.py` met de proefbouw `tools/jelly-leon/bouw_spike_streaminlog.sh`
+  (`tools/jelly-leon/e2e/spike_streaminlog_fixture/`), `tools/jelly-leon/tests/test_spike_streaminlog.py`,
+  `ServerAbiWitteLijstTests.GewoneBouwWeigertDeSpikeStreamInlogProef`, de loggende proxy `tools/b03-harnas/b03h/logproxy.py`
+  (`clientmatrix --logproxy`, `tools/b03-harnas/tests/test_logproxy.py`) en de rapporten
+  `docs/platform-v2/test-evidence/s-g3-09-spike-streaminlog-stock.json`, `s-g3-09-spike-streaminlog-jelly-leon.json` en
+  `s-g3-09-clientmatrix-logproxy.json`. Sim-getest; NIET GEVALIDEERD (echte NAS, echte apparaten).
+
+## Context
+
+ADR-0009 legde vast dat `GET /Audio/{id}/stream` en de videoroute zonder token media leveren, en stelde een wijziging uit
+tot er per client gemeten was. Item-ID's zijn niet geheim. Fail-closed (BOUWPLAN F1.4.5) vraagt dat een route zonder
+geldige aanmelding niets levert. De vraag van deze stap: welke routes zijn open, welke clients vragen ze zonder
+aanmelding op, en kan een filter uit de plugin ze sluiten zonder upstream-wijziging.
+
+## Bronvaststelling (Jellyfin 12.4 in deze fork)
+
+Een scan van `Jellyfin.Api/Controllers` op acties zonder `[Authorize]` op klasse of methode (of met `[AllowAnonymous]`)
+geeft deze GET/HEAD-routes die inhoud leveren:
+
+| Groep | Routes | In het filter van B03-010 |
+|---|---|---|
+| Videostream | `VideosController.GetVideoStream` (GET en HEAD `/Videos/{id}/stream`), `GetVideoStreamByContainer` (`/Videos/{id}/stream.{container}`) | ja (UG-GEM-15) |
+| Audiostream | `AudioController.GetAudioStream` (GET en HEAD `/Audio/{id}/stream`), `GetAudioStreamByContainer` | ja (UG-GEM-2) |
+| Ondertitel | `SubtitleController.GetSubtitle` (`/Videos/{id}/{ms}/Subtitles/{i}/Stream.{fmt}`), `GetSubtitleWithTicks` (`…/{i}/{ticks}/Stream.{fmt}`) | ja (UG-GEM-16) |
+| Afbeeldingen | `ImageController`: Items, Artists, Genres, MusicGenres, Persons, Studios, Users/{id}/Images, UserImage, Branding/Splashscreen | nee |
+| Overige inhoud | `VideoAttachmentsController` (bijlagen), `HlsSegmentController` (oude HLS-segmenten), `LiveTvController` LiveRecordings/{id}/stream en LiveStreamFiles | nee |
+| Openbaar zonder inhoud | Branding, `System/Info/Public`, `System/Ping`, QuickConnect, `Users/Public`, pluginafbeelding, ConfigurationPage | nee |
+
+Met aanmelding (niet open): `DynamicHlsController` (klasse `[Authorize]`), `subtitles.m3u8`, Trickplay, UniversalAudio.
+
+Het filter van B03-010 raakt alleen de drie groepen uit het werkpakket (zes acties). Afbeeldingen, bijlagen, oude
+HLS-segmenten en LiveTv blijven zoals upstream; dat is een bewuste grens van deze stap, geen besluit dat ze open
+mogen blijven (vervolgpunt). Het filter zet niets open: het kan alleen weigeren.
+
+## Meting per client (loggende proxy)
+
+`python -m b03h clientmatrix --onderdelen web,legacy,telefoon,tv --logproxy` zet per client een TCP-proxy op 127.0.0.1
+tussen client en server. Per verzoek blijft alleen methode, pad, routeklasse, de namen van de queryparameters en de
+aanmeldvorm over (kop met token, `?ApiKey=`, `?api_key=` of geen); tokens en waarden komen niet in het rapport. Gemeten
+tegen de Jelly Leon-image (`jelly-leon:lokaal-2efe3214f`, plugin met de gewone bouw, filter niet aanwezig).
+
+Testitem `hero.mp4` (zonder ondertitel; geen audio-item). Getallen zijn verzoeken per aanmeldvorm. "Overig" zijn de
+webbestanden, de API en de websocket; webbestanden worden zonder aanmelding opgevraagd zoals upstream.
+
+| Client (rol) | Speelt af (zonder filter) | Doelroutes en aanmelding | Zonder geldige aanmelding op een doelroute |
+|---|---|---|---|
+| Jelly Leon-webclient in Chromium (headless, Playwright) | ja, Sim-getest | `video_stream` 2× `?ApiKey=` | geen |
+| idem in Firefox | ja, Sim-getest | `video_stream` 3× `?ApiKey=` | geen |
+| idem in WebKit (Linux) | ja, Sim-getest | `video_stream` 3× `?ApiKey=` | geen |
+| officiële jellyfin-android 2.7.3, telefoonemulator API 35 (webweergave plus native speler) | ja, Sim-getest binnen 4 GiB | `video_stream` 3× kop met token | geen |
+| officiële jellyfin-androidtv 0.19.10, tv-emulator API 34 | niet gemeten: in twee pogingen en een losse diagnose bleef adb op `device unauthorized` (opstartgrens 600 s) | – | NIET GEVALIDEERD: tv niet in de emulator te meten |
+| nagebootste derden-client (legacy-koppen, harnas) | statische stream speelt | `video_stream` 4× kop, 1× `?ApiKey=`, 1× `?api_key=`, 1× zonder | `GET video_stream` (bewuste proefvormen van het harnas, geen echte app) |
+
+Per client telden 1 tot 2 verbindingen als ondoorzichtig: de websocket na `Upgrade` (daarna geen HTTP meer op die
+verbinding). Geen enkele echte client vroeg `audio_stream` of `ondertitel_stream` op; die routes zijn in deze matrix niet
+door een client gebruikt (wel door de spike gemeten).
+
+## Spike
+
+De proefbouw `SpikeStreamInlog` voegt één bronbestand toe (`SpikeStreamInlogRegistrator.cs`) en zet voor die bouw de
+analyzers uit; de gewone Release-DLL en de image bevatten het niet. Met de omgevingsvariabele
+`JELLYLEON_SPIKE_STREAMINLOG=1` registreert de `IPluginServiceRegistrator` een globaal `IAsyncAuthorizationFilter`
+(`Configure<MvcOptions>(o => o.Filters.Add<StreamInlogFilter>())`). Het filter herkent de zes acties op volledige
+controllernaam plus methodenaam, en beoordeelt dan het standaardbeleid van de server
+(`IAuthorizationPolicyProvider.GetDefaultPolicyAsync()` met `IPolicyEvaluator`), dezelfde uitkomst als een kale
+`[Authorize]`: uitdaging geeft 401, verbieden 403, een onbekende uitkomst wordt geweigerd (fail-closed). Elke weigering
+geeft één logregel `JL-SPIKE-STREAMINLOG geweigerd actie=… uitkomst=…` zonder token of pad.
+
+Drie wegwerpservers per image (stock `jellyfin/jellyfin:12.4` op digest zonder plugin, proef-DLL met schakelaar uit,
+proef-DLL met schakelaar aan), met een eigen kleine mkv (ingebedde srt plus externe `.nl.srt`) en mp3. Per systeem acht
+doelverzoeken en drie controleroutes in zes aanmeldvormen: geldig (kop `Authorization: MediaBrowser Token=…`, `?ApiKey=`)
+en ongeldig (anoniem, clientkop zonder token, ongeldig token, `?api_key=`).
+
+| Uitspraak | stock 12.4 | Jelly Leon-image |
+|---|---|---|
+| stock: alle doelroutes antwoorden zonder geldige aanmelding (200/206), ook met `?api_key=` | ja | ja |
+| schakelaar uit: status en bytes gelijk aan stock | ja | ja |
+| schakelaar aan: 401 op elke doelroute in elke ongeldige vorm (32 logregels) | ja | ja |
+| schakelaar aan, geldige aanmelding: status en bytes gelijk aan stock | ja | ja |
+| controleroutes (afbeelding, `System/Info/Public`, `/Users/Me`) gelijk aan stock | ja | ja |
+| uitkomst | 13/13 IN ORDE | 13/13 IN ORDE |
+
+Het filter raakt de routes dus werkelijk, in beide images, zonder upstream-wijziging. De afbeeldingscontrole geeft op
+alle drie 404 (het proefitem heeft geen afbeelding): dat toont dat het filter de route niet raakt, niet dat er een
+afbeelding geleverd wordt.
+
+De gewone bouw weigert de proef: de analyzer geeft op `SpikeStreamInlogRegistrator.cs` elf keer JL0001: één keer de
+instelling van de host (`Configure<MvcOptions>`; R-HARDE-EIS-19, `HostOptieWitteLijst` leeg) en tien keer de HTTP-laag
+(`MvcOptions.Filters`, de filterinterface, `ControllerActionDescriptor`, `IAuthorizationPolicyProvider`, `IPolicyEvaluator`
+en `PolicyAuthorizationResult`; witte lijst van de HTTP-laag, ADR-0032). `Regels.cs` is niet gewijzigd.
+
+## Besluit
+
+1. **Route: pluginfilter.** S-G3-10 bouwt het filter in de gewone plugin, achter een instelling die standaard uit staat.
+   Reden: het sluit de routes aantoonbaar in stock en in de image; de schakelaar uit is bytegelijk aan stock (terug naar
+   stock blijft één plugin weghalen); geen patch op upstream-bestanden en geen merge-last bij upstream-sync.
+2. **Grens van de uitzondering.** De analyzer krijgt in S-G3-10 alleen uitzonderingen per klasse, zoals ADR-0039 voor
+   C4a voorziet: op `HostOptieWitteLijst` uitsluitend `Configure<MvcOptions>` in de registrator met
+   `Filters.Add<…StreamInlogFilter>()`, en op de witte lijst van de HTTP-laag uitsluitend de filterklasse met het lezen
+   van de actienaam en de aanroepen van `IAuthorizationPolicyProvider.GetDefaultPolicyAsync` en `IPolicyEvaluator`.
+   Geen schrijven aan `AuthorizationOptions`, geen nieuw beleid, geen andere acties. R-VEILIG beoordeelt die
+   uitzonderingen; tests eisen dat de lijsten verder ongewijzigd blijven.
+3. **Alleen weigeren.** Het filter beslist alleen voor de zes acties en geeft daar 401/403 of laat de actie lopen. Het
+   zet geen route open en wijzigt geen antwoord. Een fout in het filter weigert (fail-closed).
+4. **Core-patch blijft het alternatief** als de uitzondering in R-VEILIG niet doorkomt: `[Authorize]` op de zes acties in
+   drie controllers (geregistreerd in `PATCHES.md`, met kans op een upstream-PR). Die geeft dezelfde 401-semantiek, maar
+   is niet uit te zetten zonder eigen beleid en raakt upstream-bestanden.
+5. **Stopregel niet geraakt.** Elke gemeten stock-client (de webclient in drie browsers en de officiële Android-app)
+   vraagt de doelroutes alleen met een geldige aanmelding op; beide routes (filter en core-patch) laten ze dus afspelen.
+   Een gebruikersbesluit is niet nodig. De tv-app is niet gemeten; S-G3-10 mag de instelling pas aanzetten als ook zij
+   met het filter aan afspeelt (stopregel van S-G3-10).
+
+## Per client: blijft afspelen of breekt (filter aan, verwachting uit de meting)
+
+| Client | Met filter aan (pluginfilter of core-patch, zelfde semantiek) |
+|---|---|
+| Jelly Leon-webclient (Chromium, Firefox, WebKit) | blijft afspelen: elke doelroute met `?ApiKey=` |
+| officiële Android-app (telefoon) | blijft afspelen: elke doelroute met kop en token |
+| officiële Android TV-app | onbekend: NIET GEVALIDEERD (tv niet in de emulator te meten); S-G3-10 meet haar vóór de instelling aan mag (ook `client_compat.py hervatproef --soort tv`) |
+| derden-client met `?api_key=` of zonder aanmelding | breekt op de doelroutes (401); met kop of `?ApiKey=` blijft hij afspelen |
+| cast-ontvanger, DLNA, externe speler | onbekend: NIET GEVALIDEERD (hardware) |
+
+## Grenzen
+
+- Alleen emulators en headless browsers op de ontwikkelmachine; echte tv's, telefoons, cast-ontvangers en DLNA-spelers
+  zijn NIET GEVALIDEERD (hardware). Een cast-ontvanger (Chromecast) of DLNA-speler laadt de stream-URL zelf; welke
+  aanmelding die URL draagt, is niet gemeten.
+- De verwachting "blijft afspelen" volgt uit de proxymeting (geen enkele doelroute zonder geldige aanmelding) plus de
+  spike (geldige aanmelding is bytegelijk aan stock). Het afspelen met het filter aan wordt pas in S-G3-10 gemeten.
+- Derden-apps met `?api_key=` (kleine letters) op een doelroute breken met het filter aan; 12.4 weigert die vorm al op
+  alle API-routes (UG-GEM-1, BG-01), dus zulke apps werken nu al niet buiten de statische stream.
+- Afbeeldingen, bijlagen, oude HLS-segmenten en LiveTv-streams blijven zonder inlog bereikbaar (upstream); mitigatie blijft
+  LAN/VPN (ADR-0009).
+
+## Gevolgen
+
+- S-G3-10: filter in de gewone plugin met de uitzondering uit punt 2, instelling standaard uit, zelftest als dienst, en de
+  clientmatrix met het filter aan als voorwaarde om de instelling aan te mogen zetten.
+- UPSTREAM_GEDRAG: UG-GEM-2, UG-GEM-15 en UG-GEM-16 zijn de ankers; een upstream-wijziging van de actienamen laat de
+  ankercheck falen, zodat het filter niet stil van zijn doel loskomt.
+- EVIDENCE B03-010 blijft Bezig.
+
+## Alternatieven
+
+- **Core-patch** (punt 4): verworpen als eerste keus om upstream-wijziging en vaste aan-stand te vermijden.
+- **Middleware of `IStartupFilter`**: raakt elk verzoek vóór de routing en moet paden zelf ontleden (hoofdletters,
+  basis-URL); het MVC-filter werkt op de gekozen actie en is smaller.
+- **Niets doen (alleen LAN/VPN)**: laat F1.4.5 open voor iedereen op het netwerk.

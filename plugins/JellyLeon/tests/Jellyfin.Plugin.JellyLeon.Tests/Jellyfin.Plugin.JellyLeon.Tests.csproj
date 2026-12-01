@@ -49,7 +49,7 @@
     <None Include="../../analyzers/Jellyfin.Plugin.JellyLeon.VerbodenProef/VerbodenAanroepen.cs" Link="VerbodenAanroepen.cs.txt" CopyToOutputDirectory="PreserveNewest" />
     <!-- Spike F5-S2 (ADR-0039): de gewone analyzer moet de bron van de proefbouw SpikeF5S2 weigeren. -->
     <None Include="../../../../tools/jelly-leon/e2e/spike_f5s2_fixture/SpikeF5S2Registrator.cs" Link="SpikeF5S2Registrator.cs.txt" CopyToOutputDirectory="PreserveNewest" />
-    <!-- Spike streamroutes zonder inlog (S-G3-09, ADR-0041): de gewone analyzer moet de bron van die proefbouw weigeren. -->
+    <!-- Spike streamroutes zonder inlog (S-G3-09, ADR-0042): de gewone analyzer moet de bron van die proefbouw weigeren. -->
     <None Include="../../../../tools/jelly-leon/e2e/spike_streaminlog_fixture/SpikeStreamInlogRegistrator.cs" Link="SpikeStreamInlogRegistrator.cs.txt" CopyToOutputDirectory="PreserveNewest" />
     <!-- De beoordeelde ledenlijst van de bewaakte servertypen (wacht bij een upstream-sync, ADR-0032). -->
     <None Include="Analyzer/BewaakteLeden.txt" Link="BewaakteLeden.txt" CopyToOutputDirectory="PreserveNewest" />

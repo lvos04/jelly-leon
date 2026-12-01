@@ -164,3 +164,21 @@ Op P6 zijn de drie browserrollen tweemaal beproefd, telkens één poging per rol
 Bij de twee tv-profielen meet het harnas Chromium met een andere user-agent. De legacy-rij toetst zeven aanmeldvormen op drie routes. S-P6-33 mat het MediaGuard-tv-profiel op stock Jellyfin (A7, 4/4). De stockreferentierun stopte bij B7. Daardoor ontbreekt de A7-meting op de eindimage. Zie het contractrapport in media-guard-ultimate, revisie `9ec60573ba0b`.
 
 NIET GEVALIDEERD (hardware) voor echte tv’s, telefoons, tablets en streamingboxen (N-P6-09). NIET GEVALIDEERD (Mac/Xcode) voor Swiftfin en Safari. Desktop, SyncPlay, skipknoppen en downloaden hebben geen nieuwe eindimagemeting in deze rooktest. [Meetbestand van S-P6-31](test-evidence/s-p6-31-compatibiliteit.json)
+
+## 6. Streamroutes zonder inlog: proxymeting per client (S-G3-09, B03-010, JLT-63 meetdeel)
+
+Meting van 1 december 2026 tegen de lokale Jelly Leon-image `jelly-leon:lokaal-2efe3214f` (image-ID `sha256:bb9b6ff62532…`)
+met `PYTHONPATH=tools/b03-harnas python -m b03h clientmatrix --onderdelen web,legacy,telefoon,tv --logproxy`. Een loggende
+proxy op 127.0.0.1 legt per verzoek alleen methode, pad, routeklasse en aanmeldvorm vast, geen tokens of waarden.
+
+| Client | Afspelen | Doelroutes (video, audio, ondertitel) zonder geldige aanmelding |
+|---|---|---|
+| Jelly Leon-webclient in Chromium, Firefox en WebKit (headless) | speelt (Sim-getest) | geen; videostream alleen met `?ApiKey=` |
+| officiële jellyfin-android 2.7.3, telefoonemulator API 35 | speelt binnen 4 GiB (Sim-getest) | geen; videostream alleen met kop en token |
+| officiële jellyfin-androidtv 0.19.10, tv-emulator API 34 | NIET GEVALIDEERD: tv niet in de emulator te meten | – |
+| nagebootste derden-client (legacy-koppen) | statische stream speelt | ja, de bewuste proefvormen `?api_key=` en zonder aanmelding |
+
+Met het spike-filter aan geeft de server 401 op deze routes zonder geldige aanmelding; met kop of `?ApiKey=` blijft het
+antwoord bytegelijk aan stock. Besluit en verwachting per client: [ADR-0042](../adr/ADR-0042-b03-010-streamroutes-zonder-inlog-meting-en-spike.md).
+Meetbestand: [s-g3-09-clientmatrix-logproxy.json](test-evidence/s-g3-09-clientmatrix-logproxy.json). NIET GEVALIDEERD
+(hardware): echte apparaten, cast-ontvangers en DLNA-spelers.

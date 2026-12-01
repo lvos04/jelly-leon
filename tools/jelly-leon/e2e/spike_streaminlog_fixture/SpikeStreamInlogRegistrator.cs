@@ -15,7 +15,7 @@ using Microsoft.Extensions.Logging;
 namespace Jellyfin.Plugin.JellyLeon;
 
 /// <summary>
-/// Spike streamroutes zonder inlog (S-G3-09, B03-010, ADR-0041). Alleen in de proefbouw SpikeStreamInlog
+/// Spike streamroutes zonder inlog (S-G3-09, B03-010, ADR-0042). Alleen in de proefbouw SpikeStreamInlog
 /// (tools/jelly-leon/bouw_spike_streaminlog.sh) en daar nog achter een schakelaar met precies de waarde "1". De gewone
 /// analyzer weigert de regels die met "in de gewone bouw" gemarkeerd zijn.
 /// </summary>

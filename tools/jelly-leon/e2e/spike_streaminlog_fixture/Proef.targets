@@ -1,5 +1,5 @@
 <Project>
-  <!-- Spike streamroutes zonder inlog (S-G3-09, B03-010, ADR-0041). Alleen de expliciete proefbouw SpikeStreamInlog krijgt
+  <!-- Spike streamroutes zonder inlog (S-G3-09, B03-010, ADR-0042). Alleen de expliciete proefbouw SpikeStreamInlog krijgt
        deze bron. De analyzers staan in deze proefbouw uit; de gewone analyzer moet de bron weigeren
        (ServerAbiWitteLijstTests.GewoneBouwWeigertDeSpikeStreamInlogProef). De gewone Release-bouw en de image blijven
        ongewijzigd; Regels.cs krijgt geen uitzondering. -->
