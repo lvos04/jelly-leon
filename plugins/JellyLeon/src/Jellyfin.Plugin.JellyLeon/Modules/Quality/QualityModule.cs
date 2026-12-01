@@ -21,7 +21,7 @@ namespace Jellyfin.Plugin.JellyLeon.Modules.Quality;
 /// elke migratie in <see cref="JlDatabase"/>); een schrijfbare mediamount geeft <c>down</c>, een mislukte migratie
 /// <c>degraded</c>, en in beide gevallen levert de module geen enkele scan.
 /// </summary>
-internal sealed class QualityModule : ModuleBasis, IBatchBron
+internal sealed class QualityModule : ModuleBasis, IBatchBron, ITaakKosten
 {
     public const string ModuleSlug = "quality";
     public const string ScanJob = "quality.scan";
@@ -66,7 +66,29 @@ internal sealed class QualityModule : ModuleBasis, IBatchBron
 
     public override IReadOnlyList<string> EventTypes { get; } = ["media.quality_scan.completed"];
 
-    public override IReadOnlyList<string> JobTypes { get; } = [ScanJob];
+    /// <summary>Het prototype-jobtype <see cref="ScanJob"/> eerst (de kenmerkendienst vraagt het eerste zware jobtype van de afnemer F4), dan de jobtypes van B03-053.</summary>
+    public override IReadOnlyList<string> JobTypes => [ScanJob, .. Kosten.Select(k => k.JobType)];
+
+    private const long MiB = 1024 * 1024;
+
+    /// <summary>
+    /// De kostenschatting per jobtype en codecklasse (B03-053, BOUWPLAN F4.3.4 en F4.3.5), een bovengrens: de CPU-seconden per
+    /// gedecodeerde mediaseconde komen uit de ontwikkelmachinetabel van F4.3.5 (alleen decode plus signalen, naar boven afgerond,
+    /// 4K uit de 4-CPU-run), het geheugen is de geheugenklasse (1080p tot 200 MiB, 4K tot 768 MiB). Prioriteit: hoger gaat
+    /// eerder; goedkope niveaus (0, 1, 1,5) vóór niveau 2, en de readback na een MediaGuard-actie vooraan. De prioriteit van het
+    /// item zelf (nieuw, melding, Next Up, rest) geeft de aanvrager bij <see cref="BatchWachtrij.Voeg"/> mee.
+    /// shortcut: gemeten in QC-2 en het meetslot van S-G3-12 (JLT-36 meting NIET GEMETEN); vervang de waarden dan door de meting.
+    /// </summary>
+    public IReadOnlyList<TaakKosten> Kosten { get; } =
+    [
+        new("quality.inventory", 1, 2, [new("h264_1080p", 64 * MiB, 0), new("hevc10_4k", 64 * MiB, 0)]),
+        new("quality.structure", 1, 2, [new("h264_1080p", 64 * MiB, 0.001), new("hevc10_4k", 64 * MiB, 0.001)]),
+        new("quality.sample", 2, 2, [new("h264_1080p", 200 * MiB, 0.26), new("hevc10_4k", 768 * MiB, 2.3)]),
+        new("quality.full_pass", 2, 0, [new("h264_1080p", 200 * MiB, 0.26), new("hevc10_4k", 768 * MiB, 4.0)]),
+        new("quality.dialogue_contrast", 1, 0, [new("h264_1080p", 64 * MiB, 0.001), new("hevc10_4k", 64 * MiB, 0.001)]),
+        new("quality.verify", 1, 1, [new("h264_1080p", 200 * MiB, 0.15), new("hevc10_4k", 768 * MiB, 2.5)]),
+        new("quality.readback", 2, 3, [new("h264_1080p", 200 * MiB, 0.26), new("hevc10_4k", 768 * MiB, 4.0)]),
+    ];
 
     public override IReadOnlyList<PersoonsgegevenRegel> Persoonsgegevens { get; } =
     [

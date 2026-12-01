@@ -918,5 +918,25 @@
     "opmerking": "Sim- en unitdeel in B03-040.",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-12-01"
+  },
+  {
+    "id": "B03-053",
+    "status": "Bezig",
+    "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "S-G3-02, ADR-0043: de zeven jobtypes quality.inventory, quality.structure, quality.sample, quality.full_pass, quality.dialogue_contrast, quality.verify en quality.readback bij de ene planner via ITaakKosten, met kostenklasse (inventory geen, dialogue_contrast licht, de rest zwaar) en schatting per codecklasse binnen de grenzen (2 threads, 200 MiB 1080p, 768 MiB 4K); geen eigen planner of werker. Tests Quality_… in PlannerTests: zeven jobtypes en kosten, volgorde van voorrang, pauze binnen 5 s na PlaybackStart en hervatten pas na 10 minuten rust (nepklok), 0 nieuwe zware taken bij bezette MediaGuard-CPU-lane, bij noodstop en bij onbekende MediaGuard. Testrapport: docs/platform-v2/test-evidence/s-g3-02-quality-jobtypes.md.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): niet op de echte NAS of met de echte MediaGuard gedraaid. Acceptatie met alle modules aan en 4 streams, de meting van scan-stop en fps-verlies en het geval alleen GPU-lane bezet zijn niet gedaan (zie opmerking).",
+    "opmerking": "Deel regels en registratie. Niet gebouwd: scan op de CPU bij alleen een bezette GPU-lane (blijft stil volgens G6c, ADR-0018; besluit regisseur nodig), onderbreker massawezen, dagbudget in wandminuten, achterstandsschatting per codecklasse in de UI. Kostencijfers zijn een bovengrens, NIET GEMETEN tot S-G3-12.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-01"
+  },
+  {
+    "id": "JLT-36",
+    "status": "Bezig",
+    "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "Regels getest (S-G3-02): stop binnen 5 s na PlaybackStart, hervatten na 10 minuten rust, volgorde van voorrang, en negatief 0 nieuwe zware taken bij een bezette MediaGuard-CPU-lane, bij noodstop en bij onbekende MediaGuard; allemaal met de nepklok en een nagebootste MediaGuard-status voor de jobtypes quality.*. Testrapport: docs/platform-v2/test-evidence/s-g3-02-quality-jobtypes.md.",
+    "blokkade": "NIET GEMETEN: de meting met exclusief meetslot (scan stopt binnen 5 s, transcode-fps binnen 5 %, load vastgelegd, 3 runs) volgt in S-G3-12; NIET GEVALIDEERD (echte NAS).",
+    "opmerking": "regels getest; meting met exclusief meetslot volgt in S-G3-12",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-01"
   }
 ]

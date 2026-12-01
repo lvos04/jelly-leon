@@ -790,7 +790,7 @@ public sealed class PlannerTests : IDisposable
         // De taaktypen van F6 met hun schatting per codecklasse, binnen de grenzen, en wat ze tegenhoudt.
         var status = planner.Status();
         Assert.Empty(SchemaControle.Afwijkingen(OpenApiBouwer.Bouw(), "Planner", JsonNode.Parse(status.ToJsonString())));
-        var taken = status["taaktypen"]!.AsArray().Select(t => t!.AsObject()).ToList();
+        var taken = status["taaktypen"]!.AsArray().Select(t => t!.AsObject()).Where(t => t["module"]!.GetValue<string>() == "segments").ToList();
         Assert.Equal(["segments.audio", BatchTaak.StaartJob, BatchTaak.BeeldJob, "segments.align", "segments.classify"], taken.Select(t => t["jobtype"]!.GetValue<string>()));
         Assert.All(taken, t => Assert.Equal(("segments", "mg_auth_missing", "schatting", -1), (t["module"]!.GetValue<string>(), t["tegengehouden"]!.GetValue<string>(), t["soort"]!.GetValue<string>(), t["prioriteit"]!.GetValue<int>())));
         Assert.All(_h.Dienst<SegmentsModule>().Kosten, k => Assert.Null(PlannerRegels.KostenAfwijking(k)));
@@ -1137,6 +1137,153 @@ public sealed class PlannerTests : IDisposable
         Assert.Equal("01:00-02:00", status["grenzen"]!["venster"]!.GetValue<string>());
         Assert.False(status["nachtvenster"]!.GetValue<bool>());
         Assert.Equal(["buiten_venster"], status["redenen"]!.AsArray().Select(r => r!.GetValue<string>()));
+    }
+
+    private static readonly string[] _qualityZwaar = ["quality.structure", "quality.sample", "quality.full_pass", "quality.verify", "quality.readback"];
+
+    private IReadOnlyList<TaakKosten> QualityKosten() => ((ITaakKosten)_h.Dienst<QualityModule>()).Kosten;
+
+    /// <summary>S-G3-02 (B03-053): de zeven jobtypes met een kostenklasse en een schatting per codec en resolutie, binnen de grenzen.</summary>
+    [Fact]
+    public void Quality_ZevenJobtypesBijDePlanner_MetKostenPerCodecEnResolutie()
+    {
+        var module = _h.Dienst<QualityModule>();
+        string[] zeven = ["quality.inventory", "quality.structure", "quality.sample", "quality.full_pass", "quality.dialogue_contrast", "quality.verify", "quality.readback"];
+        Assert.Equal(zeven.Order(StringComparer.Ordinal), QualityKosten().Select(k => k.JobType).Order(StringComparer.Ordinal));
+        Assert.Equal([QualityModule.ScanJob, .. zeven], module.JobTypes); // quality.scan blijft; de eerste zware blijft quality.scan voor VraagAan
+
+        Assert.All(QualityKosten(), k =>
+        {
+            Assert.Null(PlannerRegels.KostenAfwijking(k));
+            Assert.Equal(["h264_1080p", "hevc10_4k"], k.PerCodec.Select(c => c.Codecklasse));
+            Assert.True(k.PerCodec[1].GeheugenBytes >= k.PerCodec[0].GeheugenBytes && k.PerCodec[1].CpuSPerMediaS >= k.PerCodec[0].CpuSPerMediaS);
+        });
+        Assert.Equal(Kostenklasse.Geen, PlannerRegels.Kosten("quality.inventory"));
+        Assert.Equal(Kostenklasse.CpuLicht, PlannerRegels.Kosten("quality.dialogue_contrast"));
+        Assert.All(_qualityZwaar, j => Assert.Equal(Kostenklasse.Zwaar, PlannerRegels.Kosten(j)));
+
+        // Een bijna-zwaar jobtype met een schatting boven de grens wordt geweigerd (negatief).
+        var teGroot = new TaakKosten("quality.sample", 2, 0, [new("hevc10_4k", PlannerRegels.Max4kBytes + 1, 1.0)]);
+        Assert.Equal("geheugen", PlannerRegels.KostenAfwijking(teGroot));
+
+        // De wachtrij neemt de zware jobtypes aan; inventory (kost niets) en dialogue_contrast (licht, in het serverproces) niet.
+        var rij = new BatchWachtrij(_h.Dienst<ModuleRegistry>());
+        _h.Schakelaars.Zet("quality", true);
+        Assert.All(_qualityZwaar, j => Assert.True(rij.Voeg("quality", j, 0, "/media/" + j + ".mkv")));
+        Assert.False(rij.Voeg("quality", "quality.inventory", 0, "/media/a.mkv"));
+        Assert.False(rij.Voeg("quality", "quality.dialogue_contrast", 0, "/media/a.mkv"));
+
+        // Ze staan in de taaktypen van de planner (schema Planner), zonder iets wat ze tegenhoudt.
+        var werker = new RijWerker();
+        using var planner = Vrij(werker, new BatchWachtrij(_h.Dienst<ModuleRegistry>()));
+        var status = planner.Status();
+        Assert.Empty(SchemaControle.Afwijkingen(_openapi, "Planner", JsonNode.Parse(status.ToJsonString())));
+        var taken = status["taaktypen"]!.AsArray().Select(t => t!.AsObject()).Where(t => t["module"]!.GetValue<string>() == "quality").ToList();
+        Assert.Equal(7, taken.Count);
+        Assert.All(taken, t => Assert.Null(t["tegengehouden"]));
+    }
+
+    [Fact]
+    public void Quality_VolgordeVanVoorrang_GoedkopeNiveausEerstEnReadbackVoorop()
+    {
+        var kosten = QualityKosten().ToDictionary(k => k.JobType);
+        Assert.True(kosten["quality.structure"].Prioriteit > kosten["quality.full_pass"].Prioriteit);
+        Assert.True(kosten["quality.sample"].Prioriteit > kosten["quality.full_pass"].Prioriteit);
+        var rij = new BatchWachtrij(_h.Dienst<ModuleRegistry>());
+        _h.Schakelaars.Zet("quality", true);
+        foreach (var job in new[] { "quality.full_pass", "quality.verify", "quality.sample", "quality.structure", "quality.readback" })
+        {
+            Assert.True(rij.Voeg("quality", job, kosten[job].Prioriteit, "/media/" + job + ".mkv"));
+        }
+
+        var volgorde = new List<string>();
+        while (rij.ProbeerNeem(out var taak))
+        {
+            volgorde.Add(taak!.JobType);
+        }
+
+        // Gelijke prioriteit: de oudste eerst (sample vóór structure).
+        Assert.Equal(["quality.readback", "quality.sample", "quality.structure", "quality.verify", "quality.full_pass"], volgorde);
+    }
+
+    [Fact]
+    public void Quality_PauzeBinnenVijfSecondenNaPlaybackStart_EnHervatPasNaTienMinutenRust()
+    {
+        var werker = new RijWerker();
+        var sessies = new NepSessieBron();
+        var rij = new BatchWachtrij(_h.Dienst<ModuleRegistry>());
+        using var planner = Vrij(werker, rij, sessies: sessies);
+        Assert.True(rij.Voeg("quality", "quality.structure", 2, "/media/a.mkv"));
+        Assert.True(rij.Voeg("quality", "quality.full_pass", 0, "/media/b.mkv"));
+        planner.Tik();
+        Assert.Single(werker.Verzoeken);
+
+        // PlaybackStart: het pauzesein gaat in dezelfde tik van de klok uit (grens 5 s), voor de hele procesgroep via de werker.
+        var pauzes = werker.Pauzeer;
+        sessies.Start();
+        Assert.Equal(pauzes + 1, werker.Pauzeer);
+        var status = planner.Status();
+        var start = DateTimeOffset.Parse(status["laatste_sessiestart"]!.GetValue<string>(), System.Globalization.CultureInfo.InvariantCulture);
+        var pauze = DateTimeOffset.Parse(status["pauze_gevraagd_op"]!.GetValue<string>(), System.Globalization.CultureInfo.InvariantCulture);
+        Assert.InRange((pauze - start).TotalSeconds, 0, PlannerRegels.PauzeBinnenSeconden);
+
+        werker.Rond(new JsonObject { ["klaar"] = new JsonObject { ["duur_s"] = 1.0 } });
+        sessies.Beeld = new SessieBeeld(1, 0);
+        planner.Tik();
+        Assert.Single(werker.Verzoeken); // zolang er gekeken wordt start er niets
+        Assert.Contains("actieve_sessie", planner.Status()["redenen"]!.AsArray().Select(r => r!.GetValue<string>()));
+
+        sessies.Beeld = new SessieBeeld(0, 0);
+        sessies.Stop();
+        _klok.Nu = _klok.Nu.AddMinutes(PlannerRegels.HervatNaMinuten).AddTicks(-1);
+        planner.Tik();
+        Assert.Single(werker.Verzoeken); // net geen 10 minuten rust
+        Assert.Contains("wacht_na_kijken", planner.Status()["redenen"]!.AsArray().Select(r => r!.GetValue<string>()));
+
+        _klok.Nu = _klok.Nu.AddTicks(1);
+        planner.Tik();
+        Assert.Equal(2, werker.Verzoeken.Count);
+        Assert.Equal("/media/b.mkv", werker.Laatste().Bron);
+    }
+
+    [Theory]
+    [InlineData("cpu_baan")]
+    [InlineData("noodstop")]
+    [InlineData("mediaguard_onbekend")]
+    public void Quality_MediaGuardBezetNoodstopOfOnbekend_GeenEnkeleNieuweZwareTaak(string geval)
+    {
+        var werker = new RijWerker();
+        var rij = new BatchWachtrij(_h.Dienst<ModuleRegistry>());
+        var mg = _h.Dienst<MediaGuardClient>();
+        using var planner = Vrij(werker, rij); // op de NAS
+        foreach (var job in _qualityZwaar)
+        {
+            Assert.True(rij.Voeg("quality", job, 0, "/media/" + job + ".mkv"));
+        }
+
+        var (beeld, reden) = geval switch
+        {
+            "cpu_baan" => (VrijBeeld() with { Lanes = [new MgLane("cpu", 1, 2, false)] }, "mediaguard_cpu_bezig"),
+            "noodstop" => (VrijBeeld() with { Noodstop = true }, "mediaguard_noodstop"),
+            _ => (MgBeeld.Zonder(MgStatus.Onbekend, "geen_route_via_hub", _klok.Nu), "mediaguard_onbekend"),
+        };
+        mg.ZetBeeld(beeld);
+        planner.Tik();
+        Assert.Empty(werker.Verzoeken);
+        Assert.Equal(_qualityZwaar.Length, rij.Aantal);
+        Assert.All(_qualityZwaar, j => Assert.Equal(reden, planner.Reden(j)));
+        Assert.Contains(reden, planner.Status()["redenen"]!.AsArray().Select(r => r!.GetValue<string>()));
+        var fout = Assert.Throws<JlException>(() => planner.NuAnalyseren());
+        Assert.Equal((409, reden), (fout.Status, fout.Details!["reason"]!.GetValue<string>()));
+        Assert.Empty(werker.Verzoeken);
+
+        // Noodstop: ook het lichte jobtype staat stil; een bezette CPU-baan of onbekende MediaGuard houdt alleen zwaar werk tegen waar de beslisser dat bepaalt.
+        Assert.Equal(geval != "noodstop" && geval != "mediaguard_onbekend", planner.Mag("quality.dialogue_contrast"));
+
+        // Tegenproef: met een vrije MediaGuard start de eerste taak wel.
+        mg.ZetBeeld(VrijBeeld());
+        planner.Tik();
+        Assert.Single(werker.Verzoeken);
     }
 
     private static JsonObject Meting(double cpu, double tijd, long rss, int nice, string ionice, int affiniteit) => new()

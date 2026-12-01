@@ -2,6 +2,10 @@
 
 ## Onuitgebracht
 
+- S-G3-02 (B03-053) meldt de zeven jobtypes `quality.inventory`, `quality.structure`, `quality.sample`,
+  `quality.full_pass`, `quality.dialogue_contrast`, `quality.verify` en `quality.readback` aan bij de ene planner, met
+  kostenklasse en een schatting per codec en resolutie. `GET /media/v1/planner` toont ze onder `taaktypen`. Geen eigen
+  planner, venster of werker; Quality bij een bezette GPU-lane blijft stil (G6c). Zie ADR-0043.
 - S-G3-04 voegt de telemetrieroute `POST /media/v1/watch/telemetry` (E10) toe voor Watch Together, met idempotentie op
   `window_id`, een grens van één melding per 10 s per gebruiker en een bewaartermijn van 30 dagen (daarna
   daggemiddelden 180 dagen). `GET /media/v1/watch/capabilities` meldt `telemetry` en het nieuwe `sync_seed`
