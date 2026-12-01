@@ -1,7 +1,7 @@
 """Rooktest van de clientmatrix (B03-016 deel b; B03 2.0 §10.14).
 
 Acceptatie: elke client start en speelt hero.mp4 af in een rooktest, of staat met reden op Geblokkeerd (desktop zonder
-geslaagde spike) of NIET GEVALIDEERD (Swiftfin, echte apparaten); emulatorruns onder gradle.lock zonder
+spike in orde) of NIET GEVALIDEERD (Swiftfin, echte apparaten); emulatorruns onder gradle.lock zonder
 geheugenoverschrijding.
 
     python -m b03h clientmatrix [--onderdelen web,ua,webdir,legacy,telefoon,tablet,tv,tv36] [--uit …json] [--logproxy]
@@ -287,9 +287,9 @@ def android_rooktest(server: StockServer, soort: str, uitmap: Path, poort: int |
     resultaat["afspelen"] = laatste["afspelen"]
     oom_4 = resultaat["pogingen"][0].get("geheugen", {}).get("oom_kill")
     if laatste["ok"] and not oom_4:
-        resultaat["status"] = "Sim-getest (rooktest geslaagd binnen 4 GiB)"
+        resultaat["status"] = "Sim-getest (rooktest speelt af binnen 4 GiB)"
     elif laatste["ok"]:
-        resultaat["status"] = "Sim-getest (rooktest geslaagd met 5 GiB; binnen 4 GiB OOM-kill)"
+        resultaat["status"] = "Sim-getest (rooktest speelt af met 5 GiB; binnen 4 GiB OOM-kill)"
     else:
         resultaat["status"] = "Sim-mislukt"
     return resultaat
@@ -353,7 +353,7 @@ def main(argv: list[str] | None = None) -> int:
                     with _via(server, a.logproxy, f"web-{b}", proxymetingen) as poort:
                         r = _web(server, b, f"web-{b}", scherm=uitmap, poort=poort)
                     clients.append({"id": f"web-{b}", "client": r["browser"] + " (Playwright 1.63, headless)", "rol": webrol,
-                                    **r, "status": webstatus(r["orakel_ok"], "Sim-getest (rooktest geslaagd)"),
+                                    **r, "status": webstatus(r["orakel_ok"], "Sim-getest (rooktest speelt af)"),
                                     "opmerking": "WebKit op Linux is geen Safari" if b == "webkit" else ""})
                     log(f"web {b}: {clients[-1]['status']}")
             if "ua" in delen:
@@ -416,7 +416,7 @@ def main(argv: list[str] | None = None) -> int:
                 clients.append({"id": "webdir", "client": r["browser"] + (" tegen de Jelly Leon-server met de stock-web uit de stock-image"
                                                           if jelly_leon else " tegen een server met --webdir (stock-web uit de stock-image)"),
                                 "rol": "stock-web uit de stock-image" + (" (tegen Jelly Leon)" if jelly_leon else " via --webdir"), **r,
-                                "status": webstatus(r["orakel_ok"], "Sim-getest (rooktest geslaagd)"),
+                                "status": webstatus(r["orakel_ok"], "Sim-getest (rooktest speelt af)"),
                                 "opmerking": "stock-web tegen de Jelly Leon-server (JLT-63)" if jelly_leon else
                                 "mechanisme voor 'stock-web tegen de Jelly Leon-server' (JLT-05/09); hier tegen stock"})
             finally:

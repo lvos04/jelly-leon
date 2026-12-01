@@ -65,12 +65,12 @@ CONTROLEROUTES: list[tuple[str, str, str, dict[str, str], dict[str, str]]] = [
     ("gebruiker_me", "GET", "/Users/Me", {}, {}),
 ]
 GELDIG = ("kop", "apikey")
-ONGELDIG = ("anoniem", "kop_zonder_token", "ongeldig_token", "api_key_legacy")
+ONGELDIG = ("anoniem", "kop_zonder_token", "ongeldig_token", "api_key_legacy", "x_emby_token_legacy")
 VORMEN = GELDIG + ONGELDIG
 
 
 def aanmelding(vorm: str, token: str) -> tuple[dict[str, str], dict[str, str]]:
-    """Koppen en query voor één aanmeldvorm. ``api_key`` (kleine letters) is legacy en staat in 12.4 uit (UG-GEM-1)."""
+    """Koppen en query voor één aanmeldvorm. ``api_key`` (kleine letters) en ``X-Emby-Token`` zijn legacy en staan in 12.4 uit (UG-GEM-1)."""
     return {
         "anoniem": ({}, {}),
         "kop": ({"Authorization": CLIENT + f', Token="{token}"'}, {}),
@@ -78,6 +78,7 @@ def aanmelding(vorm: str, token: str) -> tuple[dict[str, str], dict[str, str]]:
         "kop_zonder_token": ({"Authorization": CLIENT}, {}),
         "ongeldig_token": ({"Authorization": CLIENT + ', Token="' + "0" * 32 + '"'}, {}),
         "api_key_legacy": ({}, {"api_key": token}),
+        "x_emby_token_legacy": ({"X-Emby-Token": token}, {}),
     }[vorm]
 
 

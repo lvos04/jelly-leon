@@ -34,17 +34,32 @@ def test_aanmelding_per_vorm_zonder_tokenwaarde_in_het_logboek() -> None:
     gevallen = {
         f'Authorization: MediaBrowser Client="c", Token="{TOKEN}"': "kop",
         'Authorization: MediaBrowser Client="c", Device="d"': "geen",  # clientkop zonder token
-        f"X-Emby-Token: {TOKEN}": "kop",
-        f'X-Emby-Authorization: MediaBrowser Token="{TOKEN}"': "kop",
+        f"X-Emby-Token: {TOKEN}": "kop_legacy",  # 12.4: 401 op beschermde routes (UG-GEM-1)
+        f"X-MediaBrowser-Token: {TOKEN}": "kop_legacy",
+        f'X-Emby-Authorization: MediaBrowser Token="{TOKEN}"': "kop_legacy",
     }
     for kop, verwacht in gevallen.items():
         regel = lp.ontleed_kop(_kop("GET /Videos/x/stream HTTP/1.1", kop)[:-4])
         assert regel is not None and lp.aanmelding(regel) == verwacht, kop
         assert TOKEN not in json.dumps(regel)
-    for query, verwacht in ((f"ApiKey={TOKEN}", "apikey_url"), (f"api_key={TOKEN}", "api_key_url_legacy"), ("static=true", "geen")):
+    for query, verwacht in ((f"ApiKey={TOKEN}", "apikey_url"), (f"apikey={TOKEN}", "apikey_url"), (f"APIKEY={TOKEN}", "apikey_url"),
+                            (f"api_key={TOKEN}", "api_key_url_legacy"), (f"API_KEY={TOKEN}", "api_key_url_legacy"),
+                            ("static=true", "geen")):
         regel = lp.ontleed_kop(_kop(f"GET /Videos/x/stream?{query} HTTP/1.1")[:-4])
         assert regel is not None and lp.aanmelding(regel) == verwacht, query
         assert TOKEN not in json.dumps(regel)
+
+
+def test_oude_koppen_tellen_niet_als_geldige_aanmelding_op_een_doelroute() -> None:
+    regels = [lp.ontleed_kop(_kop("GET /Videos/x/stream HTTP/1.1", k)[:-4]) for k in (
+        f"X-Emby-Token: {TOKEN}", f"X-MediaBrowser-Token: {TOKEN}", f'X-Emby-Authorization: MediaBrowser Token="{TOKEN}"',
+        f'Authorization: MediaBrowser Client="c", Token="{TOKEN}"')]
+    s = lp.samenvatting([r for r in regels if r])
+    assert s["per_klasse"]["video_stream"] == {"kop": 1, "kop_legacy": 3}
+    assert s["doelroutes_zonder_geldige_aanmelding"] == ["GET video_stream"]
+    # De moderne kop gaat voor een oude kop in hetzelfde verzoek.
+    beide = lp.ontleed_kop(_kop("GET /Audio/x/stream HTTP/1.1", f"X-Emby-Token: {TOKEN}", f'Authorization: MediaBrowser Token="{TOKEN}"')[:-4])
+    assert beide is not None and lp.aanmelding(beide) == "kop"
 
 
 def test_lezer_volgt_keepalive_met_body_en_stopt_bij_upgrade() -> None:

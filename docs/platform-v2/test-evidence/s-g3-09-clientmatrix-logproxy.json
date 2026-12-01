@@ -1,13 +1,161 @@
 {
  "schema": "jelly-leon/b03-016-clientmatrix/1",
- "begin": "2026-12-01T04:50:14Z",
- "eind": "2026-12-01T05:01:56Z",
+ "begin": "2026-12-01T08:54:26Z",
+ "eind": "2026-12-01T08:56:56Z",
  "server": "jelly-leon:lokaal-2efe3214f",
  "image_id": "sha256:bb9b6ff625324d333b3354ba773e33df18fd72ad339f20b8be284865feaf8133",
  "alle_modules": false,
  "actieve_modules": {},
  "testitem": "bron/blender/hero/hero.mp4 (CC BY 4.0)",
  "clients": [
+  {
+   "client": "Android-tv-emulator",
+   "status": "Sim-mislukt",
+   "fout": "RuntimeError",
+   "id": "tv",
+   "logproxy": {
+    "verzoeken": 0,
+    "ondoorzichtige_verbindingen": 0,
+    "per_klasse": {},
+    "doelroutes_gezien": 0,
+    "doelroutes_zonder_geldige_aanmelding": []
+   }
+  },
+  {
+   "id": "web-chromium",
+   "client": "chromium 153.0.8010.12 (Playwright 1.63, headless)",
+   "rol": "Jelly Leon-webclient (ingebouwd in de jelly-leon-image)",
+   "browser": "chromium 153.0.8010.12",
+   "aantal_pogingen": 1,
+   "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.8010.12 Safari/537.36",
+   "besluit": "DirectPlay",
+   "orakel_ok": true,
+   "eerste_frame_ms": 505,
+   "tijd_tot_2s_ms": 2530,
+   "audio_gedecodeerd": true,
+   "laatste_stand": {
+    "ct": 2.016,
+    "w": 2048,
+    "rs": 4,
+    "err": null,
+    "p": false,
+    "ab": 37618,
+    "ma": null,
+    "t": 2529.5999999046326,
+    "fout": false
+   },
+   "orakel_reden": null,
+   "fout": null,
+   "profiel_directplay": null,
+   "status": "Sim-getest (rooktest speelt af)",
+   "opmerking": "",
+   "logproxy": {
+    "verzoeken": 177,
+    "ondoorzichtige_verbindingen": 2,
+    "per_klasse": {
+     "overig": {
+      "apikey_url": 2,
+      "geen": 138,
+      "kop": 35
+     },
+     "video_stream": {
+      "apikey_url": 2
+     }
+    },
+    "doelroutes_gezien": 2,
+    "doelroutes_zonder_geldige_aanmelding": []
+   }
+  },
+  {
+   "id": "web-firefox",
+   "client": "firefox 155.0 (Playwright 1.63, headless)",
+   "rol": "Jelly Leon-webclient (ingebouwd in de jelly-leon-image)",
+   "browser": "firefox 155.0",
+   "aantal_pogingen": 1,
+   "ua": "Mozilla/5.0 (X11; Linux x86_64; rv:155.0) Gecko/20100101 Firefox/155.0",
+   "besluit": "DirectPlay",
+   "orakel_ok": true,
+   "eerste_frame_ms": 448,
+   "tijd_tot_2s_ms": 2610,
+   "audio_gedecodeerd": true,
+   "laatste_stand": {
+    "ct": 2.122666,
+    "w": 2048,
+    "rs": 4,
+    "err": null,
+    "p": false,
+    "ab": null,
+    "ma": true,
+    "t": 2610,
+    "fout": false
+   },
+   "orakel_reden": null,
+   "fout": null,
+   "profiel_directplay": null,
+   "status": "Sim-getest (rooktest speelt af)",
+   "opmerking": "",
+   "logproxy": {
+    "verzoeken": 192,
+    "ondoorzichtige_verbindingen": 2,
+    "per_klasse": {
+     "overig": {
+      "apikey_url": 2,
+      "geen": 151,
+      "kop": 36
+     },
+     "video_stream": {
+      "apikey_url": 3
+     }
+    },
+    "doelroutes_gezien": 3,
+    "doelroutes_zonder_geldige_aanmelding": []
+   }
+  },
+  {
+   "id": "web-webkit",
+   "client": "webkit 26.6 (Playwright 1.63, headless)",
+   "rol": "Jelly Leon-webclient (ingebouwd in de jelly-leon-image)",
+   "browser": "webkit 26.6",
+   "aantal_pogingen": 1,
+   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6 Safari/605.1.15",
+   "besluit": "DirectPlay",
+   "orakel_ok": true,
+   "eerste_frame_ms": 818,
+   "tijd_tot_2s_ms": 2878,
+   "audio_gedecodeerd": null,
+   "laatste_stand": {
+    "ct": 2.052984,
+    "w": 2048,
+    "rs": 4,
+    "err": null,
+    "p": false,
+    "ab": null,
+    "ma": null,
+    "t": 2878,
+    "fout": false
+   },
+   "orakel_reden": null,
+   "fout": null,
+   "profiel_directplay": null,
+   "status": "Sim-getest (rooktest speelt af)",
+   "opmerking": "WebKit op Linux is geen Safari",
+   "logproxy": {
+    "verzoeken": 277,
+    "ondoorzichtige_verbindingen": 2,
+    "per_klasse": {
+     "overig": {
+      "apikey_url": 2,
+      "geen": 238,
+      "kop": 34
+     },
+     "video_stream": {
+      "apikey_url": 3
+     }
+    },
+    "doelroutes_gezien": 3,
+    "doelroutes_zonder_geldige_aanmelding": []
+   }
+  },
   {
    "id": "legacy",
    "aantal_pogingen": 1,
@@ -61,13 +209,15 @@
       "api_key_url_legacy": 2,
       "apikey_url": 2,
       "geen": 2,
-      "kop": 8
+      "kop": 2,
+      "kop_legacy": 6
      },
      "video_stream": {
       "api_key_url_legacy": 1,
       "apikey_url": 1,
       "geen": 1,
-      "kop": 4
+      "kop": 1,
+      "kop_legacy": 3
      }
     },
     "doelroutes_gezien": 7,
@@ -86,7 +236,7 @@
    "pogingen": [
     {
      "geheugenlimiet_gib": 4,
-     "boot_s": 27.1,
+     "boot_s": 26.9,
      "installatie": "Performing Streamed Install\nSuccess",
      "stappen": [
       "serveradres ingevuld",
@@ -97,18 +247,19 @@
       "sessie_client": "Jellyfin for Android",
       "apparaat": "sdk_gphone64_x86_64",
       "app_versie": "2.7.3",
-      "tijd_tot_2s_opgelopen_s": 4.1,
+      "tijd_tot_2s_opgelopen_s": 5.1,
       "posities_s": [
-       0.15,
-       1.15,
-       2.15
+       0.01,
+       1.01,
+       2.01,
+       3.01
       ],
       "positie_vooraf_s": 0.0,
       "afspeelmethode": "DirectPlay"
      },
      "geheugen": {
       "limiet_bytes": 4294967296,
-      "piek_bytes": 4295483392,
+      "piek_bytes": 4295991296,
       "oom": 0,
       "oom_kill": 0
      },
@@ -121,19 +272,20 @@
     "sessie_client": "Jellyfin for Android",
     "apparaat": "sdk_gphone64_x86_64",
     "app_versie": "2.7.3",
-    "tijd_tot_2s_opgelopen_s": 4.1,
+    "tijd_tot_2s_opgelopen_s": 5.1,
     "posities_s": [
-     0.15,
-     1.15,
-     2.15
+     0.01,
+     1.01,
+     2.01,
+     3.01
     ],
     "positie_vooraf_s": 0.0,
     "afspeelmethode": "DirectPlay"
    },
-   "status": "Sim-getest (rooktest geslaagd binnen 4 GiB)",
+   "status": "Sim-getest (rooktest speelt af binnen 4 GiB)",
    "id": "telefoon",
    "logproxy": {
-    "verzoeken": 168,
+    "verzoeken": 169,
     "ondoorzichtige_verbindingen": 1,
     "per_klasse": {
      "afbeelding": {
@@ -142,161 +294,13 @@
      "overig": {
       "apikey_url": 1,
       "geen": 125,
-      "kop": 38
+      "kop": 39
      },
      "video_stream": {
       "kop": 3
      }
     },
     "doelroutes_gezien": 3,
-    "doelroutes_zonder_geldige_aanmelding": []
-   }
-  },
-  {
-   "id": "web-chromium",
-   "client": "chromium 153.0.8010.12 (Playwright 1.63, headless)",
-   "rol": "Jelly Leon-webclient (ingebouwd in de jelly-leon-image)",
-   "browser": "chromium 153.0.8010.12",
-   "aantal_pogingen": 1,
-   "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.8010.12 Safari/537.36",
-   "besluit": "DirectPlay",
-   "orakel_ok": true,
-   "eerste_frame_ms": 590,
-   "tijd_tot_2s_ms": 2691,
-   "audio_gedecodeerd": true,
-   "laatste_stand": {
-    "ct": 2.101333,
-    "w": 2048,
-    "rs": 4,
-    "err": null,
-    "p": false,
-    "ab": 39001,
-    "ma": null,
-    "t": 2690.5999999046326,
-    "fout": false
-   },
-   "orakel_reden": null,
-   "fout": null,
-   "profiel_directplay": null,
-   "status": "Sim-getest (rooktest geslaagd)",
-   "opmerking": "",
-   "logproxy": {
-    "verzoeken": 177,
-    "ondoorzichtige_verbindingen": 2,
-    "per_klasse": {
-     "overig": {
-      "apikey_url": 2,
-      "geen": 138,
-      "kop": 35
-     },
-     "video_stream": {
-      "apikey_url": 2
-     }
-    },
-    "doelroutes_gezien": 2,
-    "doelroutes_zonder_geldige_aanmelding": []
-   }
-  },
-  {
-   "id": "web-firefox",
-   "client": "firefox 155.0 (Playwright 1.63, headless)",
-   "rol": "Jelly Leon-webclient (ingebouwd in de jelly-leon-image)",
-   "browser": "firefox 155.0",
-   "aantal_pogingen": 1,
-   "ua": "Mozilla/5.0 (X11; Linux x86_64; rv:155.0) Gecko/20100101 Firefox/155.0",
-   "besluit": "DirectPlay",
-   "orakel_ok": true,
-   "eerste_frame_ms": 386,
-   "tijd_tot_2s_ms": 2494,
-   "audio_gedecodeerd": true,
-   "laatste_stand": {
-    "ct": 2.058666,
-    "w": 2048,
-    "rs": 4,
-    "err": null,
-    "p": false,
-    "ab": null,
-    "ma": true,
-    "t": 2494,
-    "fout": false
-   },
-   "orakel_reden": null,
-   "fout": null,
-   "profiel_directplay": null,
-   "status": "Sim-getest (rooktest geslaagd)",
-   "opmerking": "",
-   "logproxy": {
-    "verzoeken": 193,
-    "ondoorzichtige_verbindingen": 2,
-    "per_klasse": {
-     "overig": {
-      "apikey_url": 2,
-      "geen": 150,
-      "kop": 38
-     },
-     "video_stream": {
-      "apikey_url": 3
-     }
-    },
-    "doelroutes_gezien": 3,
-    "doelroutes_zonder_geldige_aanmelding": []
-   }
-  },
-  {
-   "id": "web-webkit",
-   "client": "webkit 26.6 (Playwright 1.63, headless)",
-   "rol": "Jelly Leon-webclient (ingebouwd in de jelly-leon-image)",
-   "browser": "webkit 26.6",
-   "aantal_pogingen": 1,
-   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6 Safari/605.1.15",
-   "besluit": "DirectPlay",
-   "orakel_ok": true,
-   "eerste_frame_ms": 842,
-   "tijd_tot_2s_ms": 2900,
-   "audio_gedecodeerd": null,
-   "laatste_stand": {
-    "ct": 2.052231,
-    "w": 2048,
-    "rs": 4,
-    "err": null,
-    "p": false,
-    "ab": null,
-    "ma": null,
-    "t": 2900,
-    "fout": false
-   },
-   "orakel_reden": null,
-   "fout": null,
-   "profiel_directplay": null,
-   "status": "Sim-getest (rooktest geslaagd)",
-   "opmerking": "WebKit op Linux is geen Safari",
-   "logproxy": {
-    "verzoeken": 285,
-    "ondoorzichtige_verbindingen": 2,
-    "per_klasse": {
-     "overig": {
-      "apikey_url": 2,
-      "geen": 243,
-      "kop": 37
-     },
-     "video_stream": {
-      "apikey_url": 3
-     }
-    },
-    "doelroutes_gezien": 3,
-    "doelroutes_zonder_geldige_aanmelding": []
-   }
-  },
-  {
-   "client": "Android-tv-emulator",
-   "status": "Sim-mislukt",
-   "fout": "RuntimeError",
-   "id": "tv",
-   "logproxy": {
-    "verzoeken": 0,
-    "ondoorzichtige_verbindingen": 0,
-    "per_klasse": {},
-    "doelroutes_gezien": 0,
     "doelroutes_zonder_geldige_aanmelding": []
    }
   }
@@ -324,6 +328,10 @@
   {
    "begin": "2026-12-01T04:36:50Z",
    "eind": "2026-12-01T04:49:52Z"
+  },
+  {
+   "begin": "2026-12-01T04:50:14Z",
+   "eind": "2026-12-01T05:01:56Z"
   }
  ]
 }

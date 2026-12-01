@@ -41,7 +41,9 @@ mogen blijven (vervolgpunt). Het filter zet niets open: het kan alleen weigeren.
 
 `python -m b03h clientmatrix --onderdelen web,legacy,telefoon,tv --logproxy` zet per client een TCP-proxy op 127.0.0.1
 tussen client en server. Per verzoek blijft alleen methode, pad, routeklasse, de namen van de queryparameters en de
-aanmeldvorm over (kop met token, `?ApiKey=`, `?api_key=` of geen); tokens en waarden komen niet in het rapport. Gemeten
+aanmeldvorm over; tokens en waarden komen niet in het rapport. Geldig in 12.4 zijn alleen `kop` (`Authorization: MediaBrowser
+… Token=…`) en `?ApiKey=` (hoofdletterongevoelig); ongeldig zijn `kop_legacy` (`X-Emby-Token`, `X-MediaBrowser-Token`,
+`X-Emby-Authorization`), `?api_key=` en geen aanmelding (UG-GEM-1). Gemeten
 tegen de Jelly Leon-image (`jelly-leon:lokaal-2efe3214f`, plugin met de gewone bouw, filter niet aanwezig).
 
 Testitem `hero.mp4` (zonder ondertitel; geen audio-item). Getallen zijn verzoeken per aanmeldvorm. "Overig" zijn de
@@ -54,7 +56,7 @@ webbestanden, de API en de websocket; webbestanden worden zonder aanmelding opge
 | idem in WebKit (Linux) | ja, Sim-getest | `video_stream` 3× `?ApiKey=` | geen |
 | officiële jellyfin-android 2.7.3, telefoonemulator API 35 (webweergave plus native speler) | ja, Sim-getest binnen 4 GiB | `video_stream` 3× kop met token | geen |
 | officiële jellyfin-androidtv 0.19.10, tv-emulator API 34 | niet gemeten: in twee pogingen en een losse diagnose bleef adb op `device unauthorized` (opstartgrens 600 s) | – | NIET GEVALIDEERD: tv niet in de emulator te meten |
-| nagebootste derden-client (legacy-koppen, harnas) | statische stream speelt | `video_stream` 4× kop, 1× `?ApiKey=`, 1× `?api_key=`, 1× zonder | `GET video_stream` (bewuste proefvormen van het harnas, geen echte app) |
+| nagebootste derden-client (legacy-koppen, harnas) | statische stream speelt | `video_stream` 1× kop, 1× `?ApiKey=` (geldig); 3× oude kop, 1× `?api_key=`, 1× zonder (ongeldig) | `GET video_stream` in 5 vormen (bewuste proefvormen van het harnas, geen echte app) |
 
 Per client telden 1 tot 2 verbindingen als ondoorzichtig: de websocket na `Upgrade` (daarna geen HTTP meer op die
 verbinding). Geen enkele echte client vroeg `audio_stream` of `ondertitel_stream` op; die routes zijn in deze matrix niet
@@ -73,14 +75,14 @@ geeft één logregel `JL-SPIKE-STREAMINLOG geweigerd actie=… uitkomst=…` zon
 
 Drie wegwerpservers per image (stock `jellyfin/jellyfin:12.4` op digest zonder plugin, proef-DLL met schakelaar uit,
 proef-DLL met schakelaar aan), met een eigen kleine mkv (ingebedde srt plus externe `.nl.srt`) en mp3. Per systeem acht
-doelverzoeken en drie controleroutes in zes aanmeldvormen: geldig (kop `Authorization: MediaBrowser Token=…`, `?ApiKey=`)
-en ongeldig (anoniem, clientkop zonder token, ongeldig token, `?api_key=`).
+doelverzoeken en drie controleroutes in zeven aanmeldvormen: geldig (kop `Authorization: MediaBrowser Token=…`, `?ApiKey=`)
+en ongeldig (anoniem, clientkop zonder token, ongeldig token, `?api_key=`, `X-Emby-Token` met geldig token).
 
 | Uitspraak | stock 12.4 | Jelly Leon-image |
 |---|---|---|
 | stock: alle doelroutes antwoorden zonder geldige aanmelding (200/206), ook met `?api_key=` | ja | ja |
 | schakelaar uit: status en bytes gelijk aan stock | ja | ja |
-| schakelaar aan: 401 op elke doelroute in elke ongeldige vorm (32 logregels) | ja | ja |
+| schakelaar aan: 401 op elke doelroute in elke ongeldige vorm (40 logregels) | ja | ja |
 | schakelaar aan, geldige aanmelding: status en bytes gelijk aan stock | ja | ja |
 | controleroutes (afbeelding, `System/Info/Public`, `/Users/Me`) gelijk aan stock | ja | ja |
 | uitkomst | 13/13 IN ORDE | 13/13 IN ORDE |
@@ -122,7 +124,7 @@ en `PolicyAuthorizationResult`; witte lijst van de HTTP-laag, ADR-0032). `Regels
 | Jelly Leon-webclient (Chromium, Firefox, WebKit) | blijft afspelen: elke doelroute met `?ApiKey=` |
 | officiële Android-app (telefoon) | blijft afspelen: elke doelroute met kop en token |
 | officiële Android TV-app | onbekend: NIET GEVALIDEERD (tv niet in de emulator te meten); S-G3-10 meet haar vóór de instelling aan mag (ook `client_compat.py hervatproef --soort tv`) |
-| derden-client met `?api_key=` of zonder aanmelding | breekt op de doelroutes (401); met kop of `?ApiKey=` blijft hij afspelen |
+| derden-client met een oude kop (`X-Emby-Token`, `X-MediaBrowser-Token`, `X-Emby-Authorization`), `?api_key=` of zonder aanmelding | breekt op de doelroutes (401); alleen met `Authorization: MediaBrowser … Token=` of `?ApiKey=` blijft hij afspelen |
 | cast-ontvanger, DLNA, externe speler | onbekend: NIET GEVALIDEERD (hardware) |
 
 ## Grenzen
@@ -132,8 +134,9 @@ en `PolicyAuthorizationResult`; witte lijst van de HTTP-laag, ADR-0032). `Regels
   aanmelding die URL draagt, is niet gemeten.
 - De verwachting "blijft afspelen" volgt uit de proxymeting (geen enkele doelroute zonder geldige aanmelding) plus de
   spike (geldige aanmelding is bytegelijk aan stock). Het afspelen met het filter aan wordt pas in S-G3-10 gemeten.
-- Derden-apps met `?api_key=` (kleine letters) op een doelroute breken met het filter aan; 12.4 weigert die vorm al op
-  alle API-routes (UG-GEM-1, BG-01), dus zulke apps werken nu al niet buiten de statische stream.
+- Derden-apps met `?api_key=` of een oude kop (`X-Emby-Token`, `X-MediaBrowser-Token`, `X-Emby-Authorization`) op een
+  doelroute breken met het filter aan; 12.4 weigert die vormen al op alle API-routes (UG-GEM-1, BG-01), dus zulke apps
+  werken nu al niet buiten de statische stream.
 - Afbeeldingen, bijlagen, oude HLS-segmenten en LiveTv-streams blijven zonder inlog bereikbaar (upstream); mitigatie blijft
   LAN/VPN (ADR-0009).
 
@@ -141,8 +144,11 @@ en `PolicyAuthorizationResult`; witte lijst van de HTTP-laag, ADR-0032). `Regels
 
 - S-G3-10: filter in de gewone plugin met de uitzondering uit punt 2, instelling standaard uit, zelftest als dienst, en de
   clientmatrix met het filter aan als voorwaarde om de instelling aan te mogen zetten.
-- UPSTREAM_GEDRAG: UG-GEM-2, UG-GEM-15 en UG-GEM-16 zijn de ankers; een upstream-wijziging van de actienamen laat de
-  ankercheck falen, zodat het filter niet stil van zijn doel loskomt.
+- UPSTREAM_GEDRAG: UG-GEM-15 en UG-GEM-16 verankeren `GetVideoStream` en `GetSubtitle`; een upstream-hernoeming van die
+  twee laat de ankercheck falen. UG-GEM-2 controleert alleen de klasse `AudioController`, niet de actienamen; ook
+  `GetVideoStreamByContainer`, `GetAudioStream`, `GetAudioStreamByContainer` en `GetSubtitleWithTicks` zijn nog niet per
+  actie verankerd. S-G3-10 verankert alle zes acties (anker per actie, of een starttest die faalt als het filter een
+  actienaam niet vindt), zodat het filter niet stil van zijn doel loskomt.
 - EVIDENCE B03-010 blijft Bezig.
 
 ## Alternatieven

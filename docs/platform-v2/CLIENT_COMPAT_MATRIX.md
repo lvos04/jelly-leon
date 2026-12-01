@@ -169,16 +169,18 @@ NIET GEVALIDEERD (hardware) voor echte tv’s, telefoons, tablets en streamingbo
 
 Meting van 1 december 2026 tegen de lokale Jelly Leon-image `jelly-leon:lokaal-2efe3214f` (image-ID `sha256:bb9b6ff62532…`)
 met `PYTHONPATH=tools/b03-harnas python -m b03h clientmatrix --onderdelen web,legacy,telefoon,tv --logproxy`. Een loggende
-proxy op 127.0.0.1 legt per verzoek alleen methode, pad, routeklasse en aanmeldvorm vast, geen tokens of waarden.
+proxy op 127.0.0.1 legt per verzoek alleen methode, pad, routeklasse en aanmeldvorm vast, geen tokens of waarden. Geldig
+in 12.4 zijn alleen `Authorization: MediaBrowser … Token=` en `?ApiKey=`.
 
 | Client | Afspelen | Doelroutes (video, audio, ondertitel) zonder geldige aanmelding |
 |---|---|---|
 | Jelly Leon-webclient in Chromium, Firefox en WebKit (headless) | speelt (Sim-getest) | geen; videostream alleen met `?ApiKey=` |
 | officiële jellyfin-android 2.7.3, telefoonemulator API 35 | speelt binnen 4 GiB (Sim-getest) | geen; videostream alleen met kop en token |
 | officiële jellyfin-androidtv 0.19.10, tv-emulator API 34 | NIET GEVALIDEERD: tv niet in de emulator te meten | – |
-| nagebootste derden-client (legacy-koppen) | statische stream speelt | ja, de bewuste proefvormen `?api_key=` en zonder aanmelding |
+| nagebootste derden-client (legacy-koppen) | statische stream speelt | ja, de 5 bewuste proefvormen `X-Emby-Token`, `X-MediaBrowser-Token`, `X-Emby-Authorization`, `?api_key=` en zonder aanmelding |
 
-Met het spike-filter aan geeft de server 401 op deze routes zonder geldige aanmelding; met kop of `?ApiKey=` blijft het
+Met het spike-filter aan geeft de server 401 op deze routes zonder geldige aanmelding (ook met een oude kop); met
+`Authorization: MediaBrowser … Token=` of `?ApiKey=` blijft het
 antwoord bytegelijk aan stock. Besluit en verwachting per client: [ADR-0042](../adr/ADR-0042-b03-010-streamroutes-zonder-inlog-meting-en-spike.md).
 Meetbestand: [s-g3-09-clientmatrix-logproxy.json](test-evidence/s-g3-09-clientmatrix-logproxy.json). NIET GEVALIDEERD
 (hardware): echte apparaten, cast-ontvangers en DLNA-spelers.

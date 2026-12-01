@@ -1,7 +1,7 @@
 {
  "schema": "jelly-leon/s-g3-09-spike-streaminlog/1",
- "begin": "2026-12-01T05:20:39Z",
- "eind": "2026-12-01T05:21:34Z",
+ "begin": "2026-12-01T08:55:49Z",
+ "eind": "2026-12-01T08:56:47Z",
  "image": "jelly-leon:lokaal-2efe3214f",
  "stock_image": "docker.io/jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771",
  "image_ids": {
@@ -80,7 +80,8 @@
    "anoniem",
    "kop_zonder_token",
    "ongeldig_token",
-   "api_key_legacy"
+   "api_key_legacy",
+   "x_emby_token_legacy"
   ]
  },
  "systemen": {
@@ -95,7 +96,7 @@
      "status": 206,
      "lengte": 65536,
      "www_authenticate": null,
-     "sha256": "be5b8ddd6c391279"
+     "sha256": "81815fc1ea88fea8"
     },
     {
      "route": "video_stream",
@@ -103,7 +104,7 @@
      "status": 206,
      "lengte": 65536,
      "www_authenticate": null,
-     "sha256": "be5b8ddd6c391279"
+     "sha256": "81815fc1ea88fea8"
     },
     {
      "route": "video_stream",
@@ -111,7 +112,7 @@
      "status": 206,
      "lengte": 65536,
      "www_authenticate": null,
-     "sha256": "be5b8ddd6c391279"
+     "sha256": "81815fc1ea88fea8"
     },
     {
      "route": "video_stream",
@@ -119,7 +120,7 @@
      "status": 206,
      "lengte": 65536,
      "www_authenticate": null,
-     "sha256": "be5b8ddd6c391279"
+     "sha256": "81815fc1ea88fea8"
     },
     {
      "route": "video_stream",
@@ -127,7 +128,7 @@
      "status": 206,
      "lengte": 65536,
      "www_authenticate": null,
-     "sha256": "be5b8ddd6c391279"
+     "sha256": "81815fc1ea88fea8"
     },
     {
      "route": "video_stream",
@@ -135,7 +136,15 @@
      "status": 206,
      "lengte": 65536,
      "www_authenticate": null,
-     "sha256": "be5b8ddd6c391279"
+     "sha256": "81815fc1ea88fea8"
+    },
+    {
+     "route": "video_stream",
+     "vorm": "x_emby_token_legacy",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "81815fc1ea88fea8"
     },
     {
      "route": "video_stream_head",
@@ -186,12 +195,20 @@
      "sha256": "e3b0c44298fc1c14"
     },
     {
+     "route": "video_stream_head",
+     "vorm": "x_emby_token_legacy",
+     "status": 200,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": "e3b0c44298fc1c14"
+    },
+    {
      "route": "video_stream_container",
      "vorm": "kop",
      "status": 206,
      "lengte": 65536,
      "www_authenticate": null,
-     "sha256": "be5b8ddd6c391279"
+     "sha256": "81815fc1ea88fea8"
     },
     {
      "route": "video_stream_container",
@@ -199,7 +216,7 @@
      "status": 206,
      "lengte": 65536,
      "www_authenticate": null,
-     "sha256": "be5b8ddd6c391279"
+     "sha256": "81815fc1ea88fea8"
     },
     {
      "route": "video_stream_container",
@@ -207,7 +224,7 @@
      "status": 206,
      "lengte": 65536,
      "www_authenticate": null,
-     "sha256": "be5b8ddd6c391279"
+     "sha256": "81815fc1ea88fea8"
     },
     {
      "route": "video_stream_container",
@@ -215,7 +232,7 @@
      "status": 206,
      "lengte": 65536,
      "www_authenticate": null,
-     "sha256": "be5b8ddd6c391279"
+     "sha256": "81815fc1ea88fea8"
     },
     {
      "route": "video_stream_container",
@@ -223,7 +240,7 @@
      "status": 206,
      "lengte": 65536,
      "www_authenticate": null,
-     "sha256": "be5b8ddd6c391279"
+     "sha256": "81815fc1ea88fea8"
     },
     {
      "route": "video_stream_container",
@@ -231,7 +248,15 @@
      "status": 206,
      "lengte": 65536,
      "www_authenticate": null,
-     "sha256": "be5b8ddd6c391279"
+     "sha256": "81815fc1ea88fea8"
+    },
+    {
+     "route": "video_stream_container",
+     "vorm": "x_emby_token_legacy",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "81815fc1ea88fea8"
     },
     {
      "route": "audio_stream",
@@ -276,6 +301,14 @@
     {
      "route": "audio_stream",
      "vorm": "api_key_legacy",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "180d33adf84e8d91"
+    },
+    {
+     "route": "audio_stream",
+     "vorm": "x_emby_token_legacy",
      "status": 206,
      "lengte": 65536,
      "www_authenticate": null,
@@ -330,6 +363,14 @@
      "sha256": "f0ecfd000ba77a18"
     },
     {
+     "route": "audio_stream_container",
+     "vorm": "x_emby_token_legacy",
+     "status": 200,
+     "lengte": 97031,
+     "www_authenticate": null,
+     "sha256": "f0ecfd000ba77a18"
+    },
+    {
      "route": "ondertitel_extern",
      "vorm": "kop",
      "status": 200,
@@ -378,6 +419,14 @@
      "sha256": "db8064f02467fbd7"
     },
     {
+     "route": "ondertitel_extern",
+     "vorm": "x_emby_token_legacy",
+     "status": 200,
+     "lengte": 98,
+     "www_authenticate": null,
+     "sha256": "db8064f02467fbd7"
+    },
+    {
      "route": "ondertitel_ingebed",
      "vorm": "kop",
      "status": 200,
@@ -426,6 +475,14 @@
      "sha256": "0bffb2a151ead758"
     },
     {
+     "route": "ondertitel_ingebed",
+     "vorm": "x_emby_token_legacy",
+     "status": 200,
+     "lengte": 99,
+     "www_authenticate": null,
+     "sha256": "0bffb2a151ead758"
+    },
+    {
      "route": "ondertitel_ticks",
      "vorm": "kop",
      "status": 200,
@@ -474,6 +531,14 @@
      "sha256": "8bbfdb6e55ff2b67"
     },
     {
+     "route": "ondertitel_ticks",
+     "vorm": "x_emby_token_legacy",
+     "status": 200,
+     "lengte": 101,
+     "www_authenticate": null,
+     "sha256": "8bbfdb6e55ff2b67"
+    },
+    {
      "route": "afbeelding",
      "vorm": "kop",
      "status": 404,
@@ -522,12 +587,20 @@
      "sha256": null
     },
     {
+     "route": "afbeelding",
+     "vorm": "x_emby_token_legacy",
+     "status": 404,
+     "lengte": 57,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
      "route": "publiek",
      "vorm": "kop",
      "status": 200,
      "lengte": 211,
      "www_authenticate": null,
-     "sha256": "1333d1686f972474"
+     "sha256": "b30078f5322bb735"
     },
     {
      "route": "publiek",
@@ -535,7 +608,7 @@
      "status": 200,
      "lengte": 211,
      "www_authenticate": null,
-     "sha256": "1333d1686f972474"
+     "sha256": "b30078f5322bb735"
     },
     {
      "route": "publiek",
@@ -543,7 +616,7 @@
      "status": 200,
      "lengte": 211,
      "www_authenticate": null,
-     "sha256": "1333d1686f972474"
+     "sha256": "b30078f5322bb735"
     },
     {
      "route": "publiek",
@@ -551,7 +624,7 @@
      "status": 200,
      "lengte": 211,
      "www_authenticate": null,
-     "sha256": "1333d1686f972474"
+     "sha256": "b30078f5322bb735"
     },
     {
      "route": "publiek",
@@ -559,7 +632,7 @@
      "status": 200,
      "lengte": 211,
      "www_authenticate": null,
-     "sha256": "1333d1686f972474"
+     "sha256": "b30078f5322bb735"
     },
     {
      "route": "publiek",
@@ -567,23 +640,31 @@
      "status": 200,
      "lengte": 211,
      "www_authenticate": null,
-     "sha256": "1333d1686f972474"
+     "sha256": "b30078f5322bb735"
+    },
+    {
+     "route": "publiek",
+     "vorm": "x_emby_token_legacy",
+     "status": 200,
+     "lengte": 211,
+     "www_authenticate": null,
+     "sha256": "b30078f5322bb735"
     },
     {
      "route": "gebruiker_me",
      "vorm": "kop",
      "status": 200,
-     "lengte": 2050,
+     "lengte": 2048,
      "www_authenticate": null,
-     "sha256": "8fabc026cd8c06c3"
+     "sha256": "e4eb91d8b76a4196"
     },
     {
      "route": "gebruiker_me",
      "vorm": "apikey",
      "status": 200,
-     "lengte": 2050,
+     "lengte": 2048,
      "www_authenticate": null,
-     "sha256": "8fabc026cd8c06c3"
+     "sha256": "e4eb91d8b76a4196"
     },
     {
      "route": "gebruiker_me",
@@ -612,6 +693,14 @@
     {
      "route": "gebruiker_me",
      "vorm": "api_key_legacy",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "gebruiker_me",
+     "vorm": "x_emby_token_legacy",
      "status": 401,
      "lengte": 0,
      "www_authenticate": null,
@@ -635,7 +724,7 @@
      "status": 206,
      "lengte": 65536,
      "www_authenticate": null,
-     "sha256": "be5b8ddd6c391279"
+     "sha256": "81815fc1ea88fea8"
     },
     {
      "route": "video_stream",
@@ -643,7 +732,7 @@
      "status": 206,
      "lengte": 65536,
      "www_authenticate": null,
-     "sha256": "be5b8ddd6c391279"
+     "sha256": "81815fc1ea88fea8"
     },
     {
      "route": "video_stream",
@@ -651,7 +740,7 @@
      "status": 206,
      "lengte": 65536,
      "www_authenticate": null,
-     "sha256": "be5b8ddd6c391279"
+     "sha256": "81815fc1ea88fea8"
     },
     {
      "route": "video_stream",
@@ -659,7 +748,7 @@
      "status": 206,
      "lengte": 65536,
      "www_authenticate": null,
-     "sha256": "be5b8ddd6c391279"
+     "sha256": "81815fc1ea88fea8"
     },
     {
      "route": "video_stream",
@@ -667,7 +756,7 @@
      "status": 206,
      "lengte": 65536,
      "www_authenticate": null,
-     "sha256": "be5b8ddd6c391279"
+     "sha256": "81815fc1ea88fea8"
     },
     {
      "route": "video_stream",
@@ -675,7 +764,15 @@
      "status": 206,
      "lengte": 65536,
      "www_authenticate": null,
-     "sha256": "be5b8ddd6c391279"
+     "sha256": "81815fc1ea88fea8"
+    },
+    {
+     "route": "video_stream",
+     "vorm": "x_emby_token_legacy",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "81815fc1ea88fea8"
     },
     {
      "route": "video_stream_head",
@@ -726,12 +823,20 @@
      "sha256": "e3b0c44298fc1c14"
     },
     {
+     "route": "video_stream_head",
+     "vorm": "x_emby_token_legacy",
+     "status": 200,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": "e3b0c44298fc1c14"
+    },
+    {
      "route": "video_stream_container",
      "vorm": "kop",
      "status": 206,
      "lengte": 65536,
      "www_authenticate": null,
-     "sha256": "be5b8ddd6c391279"
+     "sha256": "81815fc1ea88fea8"
     },
     {
      "route": "video_stream_container",
@@ -739,7 +844,7 @@
      "status": 206,
      "lengte": 65536,
      "www_authenticate": null,
-     "sha256": "be5b8ddd6c391279"
+     "sha256": "81815fc1ea88fea8"
     },
     {
      "route": "video_stream_container",
@@ -747,7 +852,7 @@
      "status": 206,
      "lengte": 65536,
      "www_authenticate": null,
-     "sha256": "be5b8ddd6c391279"
+     "sha256": "81815fc1ea88fea8"
     },
     {
      "route": "video_stream_container",
@@ -755,7 +860,7 @@
      "status": 206,
      "lengte": 65536,
      "www_authenticate": null,
-     "sha256": "be5b8ddd6c391279"
+     "sha256": "81815fc1ea88fea8"
     },
     {
      "route": "video_stream_container",
@@ -763,7 +868,7 @@
      "status": 206,
      "lengte": 65536,
      "www_authenticate": null,
-     "sha256": "be5b8ddd6c391279"
+     "sha256": "81815fc1ea88fea8"
     },
     {
      "route": "video_stream_container",
@@ -771,7 +876,15 @@
      "status": 206,
      "lengte": 65536,
      "www_authenticate": null,
-     "sha256": "be5b8ddd6c391279"
+     "sha256": "81815fc1ea88fea8"
+    },
+    {
+     "route": "video_stream_container",
+     "vorm": "x_emby_token_legacy",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "81815fc1ea88fea8"
     },
     {
      "route": "audio_stream",
@@ -816,6 +929,14 @@
     {
      "route": "audio_stream",
      "vorm": "api_key_legacy",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "180d33adf84e8d91"
+    },
+    {
+     "route": "audio_stream",
+     "vorm": "x_emby_token_legacy",
      "status": 206,
      "lengte": 65536,
      "www_authenticate": null,
@@ -870,6 +991,14 @@
      "sha256": "f0ecfd000ba77a18"
     },
     {
+     "route": "audio_stream_container",
+     "vorm": "x_emby_token_legacy",
+     "status": 200,
+     "lengte": 97031,
+     "www_authenticate": null,
+     "sha256": "f0ecfd000ba77a18"
+    },
+    {
      "route": "ondertitel_extern",
      "vorm": "kop",
      "status": 200,
@@ -918,6 +1047,14 @@
      "sha256": "db8064f02467fbd7"
     },
     {
+     "route": "ondertitel_extern",
+     "vorm": "x_emby_token_legacy",
+     "status": 200,
+     "lengte": 98,
+     "www_authenticate": null,
+     "sha256": "db8064f02467fbd7"
+    },
+    {
      "route": "ondertitel_ingebed",
      "vorm": "kop",
      "status": 200,
@@ -966,6 +1103,14 @@
      "sha256": "0bffb2a151ead758"
     },
     {
+     "route": "ondertitel_ingebed",
+     "vorm": "x_emby_token_legacy",
+     "status": 200,
+     "lengte": 99,
+     "www_authenticate": null,
+     "sha256": "0bffb2a151ead758"
+    },
+    {
      "route": "ondertitel_ticks",
      "vorm": "kop",
      "status": 200,
@@ -1014,6 +1159,14 @@
      "sha256": "8bbfdb6e55ff2b67"
     },
     {
+     "route": "ondertitel_ticks",
+     "vorm": "x_emby_token_legacy",
+     "status": 200,
+     "lengte": 101,
+     "www_authenticate": null,
+     "sha256": "8bbfdb6e55ff2b67"
+    },
+    {
      "route": "afbeelding",
      "vorm": "kop",
      "status": 404,
@@ -1062,12 +1215,20 @@
      "sha256": null
     },
     {
+     "route": "afbeelding",
+     "vorm": "x_emby_token_legacy",
+     "status": 404,
+     "lengte": 57,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
      "route": "publiek",
      "vorm": "kop",
      "status": 200,
      "lengte": 211,
      "www_authenticate": null,
-     "sha256": "62615bdc2641e790"
+     "sha256": "4e4143055a425c5e"
     },
     {
      "route": "publiek",
@@ -1075,7 +1236,7 @@
      "status": 200,
      "lengte": 211,
      "www_authenticate": null,
-     "sha256": "62615bdc2641e790"
+     "sha256": "4e4143055a425c5e"
     },
     {
      "route": "publiek",
@@ -1083,7 +1244,7 @@
      "status": 200,
      "lengte": 211,
      "www_authenticate": null,
-     "sha256": "62615bdc2641e790"
+     "sha256": "4e4143055a425c5e"
     },
     {
      "route": "publiek",
@@ -1091,7 +1252,7 @@
      "status": 200,
      "lengte": 211,
      "www_authenticate": null,
-     "sha256": "62615bdc2641e790"
+     "sha256": "4e4143055a425c5e"
     },
     {
      "route": "publiek",
@@ -1099,7 +1260,7 @@
      "status": 200,
      "lengte": 211,
      "www_authenticate": null,
-     "sha256": "62615bdc2641e790"
+     "sha256": "4e4143055a425c5e"
     },
     {
      "route": "publiek",
@@ -1107,7 +1268,15 @@
      "status": 200,
      "lengte": 211,
      "www_authenticate": null,
-     "sha256": "62615bdc2641e790"
+     "sha256": "4e4143055a425c5e"
+    },
+    {
+     "route": "publiek",
+     "vorm": "x_emby_token_legacy",
+     "status": 200,
+     "lengte": 211,
+     "www_authenticate": null,
+     "sha256": "4e4143055a425c5e"
     },
     {
      "route": "gebruiker_me",
@@ -1115,7 +1284,7 @@
      "status": 200,
      "lengte": 2050,
      "www_authenticate": null,
-     "sha256": "ef8d65a1c4d5df82"
+     "sha256": "b6a85ed9b36427f6"
     },
     {
      "route": "gebruiker_me",
@@ -1123,7 +1292,7 @@
      "status": 200,
      "lengte": 2050,
      "www_authenticate": null,
-     "sha256": "ef8d65a1c4d5df82"
+     "sha256": "b6a85ed9b36427f6"
     },
     {
      "route": "gebruiker_me",
@@ -1152,6 +1321,14 @@
     {
      "route": "gebruiker_me",
      "vorm": "api_key_legacy",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "gebruiker_me",
+     "vorm": "x_emby_token_legacy",
      "status": 401,
      "lengte": 0,
      "www_authenticate": null,
@@ -1166,7 +1343,7 @@
      "status": "Active"
     }
    ],
-   "logregels": 32,
+   "logregels": 40,
    "foutregels": [],
    "antwoorden": [
     {
@@ -1175,7 +1352,7 @@
      "status": 206,
      "lengte": 65536,
      "www_authenticate": null,
-     "sha256": "be5b8ddd6c391279"
+     "sha256": "81815fc1ea88fea8"
     },
     {
      "route": "video_stream",
@@ -1183,7 +1360,7 @@
      "status": 206,
      "lengte": 65536,
      "www_authenticate": null,
-     "sha256": "be5b8ddd6c391279"
+     "sha256": "81815fc1ea88fea8"
     },
     {
      "route": "video_stream",
@@ -1212,6 +1389,14 @@
     {
      "route": "video_stream",
      "vorm": "api_key_legacy",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "video_stream",
+     "vorm": "x_emby_token_legacy",
      "status": 401,
      "lengte": 0,
      "www_authenticate": null,
@@ -1266,12 +1451,20 @@
      "sha256": null
     },
     {
+     "route": "video_stream_head",
+     "vorm": "x_emby_token_legacy",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
      "route": "video_stream_container",
      "vorm": "kop",
      "status": 206,
      "lengte": 65536,
      "www_authenticate": null,
-     "sha256": "be5b8ddd6c391279"
+     "sha256": "81815fc1ea88fea8"
     },
     {
      "route": "video_stream_container",
@@ -1279,7 +1472,7 @@
      "status": 206,
      "lengte": 65536,
      "www_authenticate": null,
-     "sha256": "be5b8ddd6c391279"
+     "sha256": "81815fc1ea88fea8"
     },
     {
      "route": "video_stream_container",
@@ -1308,6 +1501,14 @@
     {
      "route": "video_stream_container",
      "vorm": "api_key_legacy",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "video_stream_container",
+     "vorm": "x_emby_token_legacy",
      "status": 401,
      "lengte": 0,
      "www_authenticate": null,
@@ -1362,6 +1563,14 @@
      "sha256": null
     },
     {
+     "route": "audio_stream",
+     "vorm": "x_emby_token_legacy",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
      "route": "audio_stream_container",
      "vorm": "kop",
      "status": 200,
@@ -1404,6 +1613,14 @@
     {
      "route": "audio_stream_container",
      "vorm": "api_key_legacy",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "audio_stream_container",
+     "vorm": "x_emby_token_legacy",
      "status": 401,
      "lengte": 0,
      "www_authenticate": null,
@@ -1458,6 +1675,14 @@
      "sha256": null
     },
     {
+     "route": "ondertitel_extern",
+     "vorm": "x_emby_token_legacy",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
      "route": "ondertitel_ingebed",
      "vorm": "kop",
      "status": 200,
@@ -1500,6 +1725,14 @@
     {
      "route": "ondertitel_ingebed",
      "vorm": "api_key_legacy",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "ondertitel_ingebed",
+     "vorm": "x_emby_token_legacy",
      "status": 401,
      "lengte": 0,
      "www_authenticate": null,
@@ -1554,6 +1787,14 @@
      "sha256": null
     },
     {
+     "route": "ondertitel_ticks",
+     "vorm": "x_emby_token_legacy",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
      "route": "afbeelding",
      "vorm": "kop",
      "status": 404,
@@ -1602,12 +1843,20 @@
      "sha256": null
     },
     {
+     "route": "afbeelding",
+     "vorm": "x_emby_token_legacy",
+     "status": 404,
+     "lengte": 57,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
      "route": "publiek",
      "vorm": "kop",
      "status": 200,
      "lengte": 211,
      "www_authenticate": null,
-     "sha256": "c7cf93d8ba63a952"
+     "sha256": "154fa0fdd35c510d"
     },
     {
      "route": "publiek",
@@ -1615,7 +1864,7 @@
      "status": 200,
      "lengte": 211,
      "www_authenticate": null,
-     "sha256": "c7cf93d8ba63a952"
+     "sha256": "154fa0fdd35c510d"
     },
     {
      "route": "publiek",
@@ -1623,7 +1872,7 @@
      "status": 200,
      "lengte": 211,
      "www_authenticate": null,
-     "sha256": "c7cf93d8ba63a952"
+     "sha256": "154fa0fdd35c510d"
     },
     {
      "route": "publiek",
@@ -1631,7 +1880,7 @@
      "status": 200,
      "lengte": 211,
      "www_authenticate": null,
-     "sha256": "c7cf93d8ba63a952"
+     "sha256": "154fa0fdd35c510d"
     },
     {
      "route": "publiek",
@@ -1639,7 +1888,7 @@
      "status": 200,
      "lengte": 211,
      "www_authenticate": null,
-     "sha256": "c7cf93d8ba63a952"
+     "sha256": "154fa0fdd35c510d"
     },
     {
      "route": "publiek",
@@ -1647,7 +1896,15 @@
      "status": 200,
      "lengte": 211,
      "www_authenticate": null,
-     "sha256": "c7cf93d8ba63a952"
+     "sha256": "154fa0fdd35c510d"
+    },
+    {
+     "route": "publiek",
+     "vorm": "x_emby_token_legacy",
+     "status": 200,
+     "lengte": 211,
+     "www_authenticate": null,
+     "sha256": "154fa0fdd35c510d"
     },
     {
      "route": "gebruiker_me",
@@ -1655,7 +1912,7 @@
      "status": 200,
      "lengte": 2050,
      "www_authenticate": null,
-     "sha256": "d953449e2d3ada84"
+     "sha256": "5bb6056d6b7ec5c5"
     },
     {
      "route": "gebruiker_me",
@@ -1663,7 +1920,7 @@
      "status": 200,
      "lengte": 2050,
      "www_authenticate": null,
-     "sha256": "d953449e2d3ada84"
+     "sha256": "5bb6056d6b7ec5c5"
     },
     {
      "route": "gebruiker_me",
@@ -1692,6 +1949,14 @@
     {
      "route": "gebruiker_me",
      "vorm": "api_key_legacy",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "gebruiker_me",
+     "vorm": "x_emby_token_legacy",
      "status": 401,
      "lengte": 0,
      "www_authenticate": null,
@@ -1744,7 +2009,7 @@
   {
    "naam": "aan: het filter logde elke weigering",
    "in_orde": true,
-   "detail": "32 regels, verwacht 32"
+   "detail": "40 regels, verwacht 40"
   },
   {
    "naam": "stock en uit: geen filterlogregel",

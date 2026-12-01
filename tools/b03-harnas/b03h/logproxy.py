@@ -29,8 +29,10 @@ KLASSEN: list[tuple[str, re.Pattern[str]]] = [
                               r"|userimage$|branding/splashscreen$)", re.I)),
 ]
 DOELKLASSEN = ("video_stream", "audio_stream", "ondertitel_stream")
-TOKENKOPPEN = ("x-emby-token", "x-mediabrowser-token")
-AUTHKOPPEN = ("authorization", "x-emby-authorization")
+GELDIG = ("kop", "apikey_url")
+# 12.4 aanvaardt alleen `Authorization: MediaBrowser … Token=…`; X-Emby-Token, X-MediaBrowser-Token en
+# X-Emby-Authorization geven 401 op beschermde routes (UG-GEM-1, BG-01) en tellen hier als legacy.
+LEGACY_KOPPEN = ("x-emby-token", "x-mediabrowser-token", "x-emby-authorization")
 TOKEN_IN_KOP = re.compile(r'(^|[\s,])token\s*=\s*"?[^",\s]', re.I)
 
 
@@ -55,11 +57,12 @@ def ontleed_kop(kop: bytes) -> dict[str, Any] | None:
     url = urlsplit(delen[1])
     pad = unquote(url.path)
     namen = sorted({k for k, _ in parse_qsl(url.query, keep_blank_values=True)})
-    kop_token = any(koppen.get(k) for k in TOKENKOPPEN) or any(TOKEN_IN_KOP.search(koppen.get(k, "")) for k in AUTHKOPPEN)
-    sleutel = [n for n in namen if n.lower() == "api_key"]
+    kop_token = bool(TOKEN_IN_KOP.search(koppen.get("authorization", "")))
+    kop_legacy = any(koppen.get(k) for k in LEGACY_KOPPEN)
+    apikey = any(n.lower() == "apikey" for n in namen)  # ASP.NET leest queryparameters hoofdletterongevoelig
     return {"methode": delen[0], "pad": pad, "klasse": klasse(pad), "query": namen,
-            "kop_token": bool(kop_token), "apikey_url": "ApiKey" in namen,
-            "api_key_url": bool(sleutel) and "ApiKey" not in namen,
+            "kop_token": kop_token, "kop_legacy": kop_legacy, "apikey_url": apikey,
+            "api_key_url": any(n.lower() == "api_key" for n in namen),
             "upgrade": "upgrade" in koppen.get("connection", "").lower(),
             "chunked": "chunked" in koppen.get("transfer-encoding", "").lower(),
             "lengte": int(koppen.get("content-length", "0") or 0)}
@@ -102,11 +105,14 @@ class Lezer:
 
 
 def aanmelding(v: dict[str, Any]) -> str:
-    """Hoe het verzoek zich aanmeldt. ``api_key`` (kleine letters) weigert 12.4 op beschermde routes (UG-GEM-1)."""
+    """Hoe het verzoek zich aanmeldt. Alleen ``kop`` en ``apikey_url`` zijn in 12.4 geldig; ``api_key`` en de oude koppen
+    weigert 12.4 op beschermde routes (UG-GEM-1)."""
     if v["kop_token"]:
         return "kop"
     if v["apikey_url"]:
         return "apikey_url"
+    if v["kop_legacy"]:
+        return "kop_legacy"
     if v["api_key_url"]:
         return "api_key_url_legacy"
     return "geen"
@@ -118,7 +124,7 @@ def samenvatting(verzoeken: list[dict[str, Any]], ondoorzichtig: int = 0) -> dic
     for v in verzoeken:
         per.setdefault(v["klasse"], Counter())[aanmelding(v)] += 1
     zonder = sorted({f"{v['methode']} {v['klasse']}" for v in verzoeken
-                     if v["klasse"] in DOELKLASSEN and aanmelding(v) in ("geen", "api_key_url_legacy")})
+                     if v["klasse"] in DOELKLASSEN and aanmelding(v) not in GELDIG})
     return {"verzoeken": len(verzoeken), "ondoorzichtige_verbindingen": ondoorzichtig,
             "per_klasse": {k: dict(sorted(c.items())) for k, c in sorted(per.items())},
             "doelroutes_gezien": sum(per.get(k, Counter()).total() for k in DOELKLASSEN),

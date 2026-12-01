@@ -78,3 +78,5 @@ def test_aanmelding_zet_nooit_een_token_bij_ongeldige_vormen() -> None:
         assert "geheim" not in repr((koppen, query))
     assert spike.aanmelding("api_key_legacy", "geheim") == ({}, {"api_key": "geheim"})
     assert spike.aanmelding("apikey", "t") == ({}, {"ApiKey": "t"})
+    assert spike.aanmelding("x_emby_token_legacy", "t") == ({"X-Emby-Token": "t"}, {})
+    assert "x_emby_token_legacy" in spike.ONGELDIG
