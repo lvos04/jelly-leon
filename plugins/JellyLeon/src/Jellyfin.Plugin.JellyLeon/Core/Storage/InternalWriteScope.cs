@@ -28,12 +28,28 @@ internal sealed class InternalWriteScope
         MaakMap(Path.GetDirectoryName(Path.GetFullPath(pad))!);
         // Eén exclusieve naam ordent eerste starts, ook vanuit verschillende processen.
         var tijdelijk = overschrijven ? pad + "." + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16)) + ".tmp" : pad + ".tmp";
-        var aangemaakt = false;
+        FileStream? stroom;
         try
         {
-            using (var stroom = OpenNieuw(tijdelijk))
+            stroom = OpenNieuw(tijdelijk);
+        }
+        catch (IOException) when (!overschrijven)
+        {
+            // Bezet door een levende eerste start, al gepubliceerd of net weer vrij: de aanroeper leest of probeert opnieuw.
+            // Een verweesde tijdelijke naam (eigenaar gestorven) wordt overgenomen.
+            stroom = File.Exists(pad) ? null : NeemVerweesdOver(tijdelijk);
+            if (stroom is null)
             {
-                aangemaakt = true;
+                return false;
+            }
+        }
+
+        // De lock (FileShare.None) blijft vast tot na publiceren of verwijderen: alleen de houder haalt de tijdelijke naam weg.
+        using (stroom)
+        {
+            var gepubliceerd = false;
+            try
+            {
                 _paden.EisGeopendBestand(stroom, tijdelijk);
                 if (!overschrijven && File.Exists(pad))
                 {
@@ -51,23 +67,57 @@ internal sealed class InternalWriteScope
 
                 stroom.Flush(true);
                 _paden.EisGeopendBestand(stroom, tijdelijk);
+                Publiceer(tijdelijk, pad, overschrijven);
+                gepubliceerd = true;
+                return true;
+            }
+            finally
+            {
+                if (!gepubliceerd)
+                {
+                    Verwijder(tijdelijk);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Neemt een achtergebleven tijdelijke naam van een eerste start over als niemand haar meer vasthoudt. .NET neemt bij
+    /// <see cref="FileShare.None"/> op Unix een flock; die vervalt pas als de eigenaar sluit of sterft. Null: bezet of weg.
+    /// Alleen een gewoon bestand van de procesgebruiker, modus 0600, in de besloten geheimenmap.
+    /// </summary>
+    private FileStream? NeemVerweesdOver(string tijdelijk)
+    {
+        EisBeslotenMap(Path.GetDirectoryName(tijdelijk)!);
+        _paden.EisVeiligBestand(tijdelijk);
+        FileStream stroom;
+        try
+        {
+            stroom = new FileStream(tijdelijk, FileMode.Open, FileAccess.Write, FileShare.None);
+        }
+        catch (IOException)
+        {
+            return null;
+        }
+
+        try
+        {
+            _paden.EisGeopendBestand(stroom, tijdelijk);
+            const UnixFileMode EigenBestand = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+            if (!OperatingSystem.IsLinux() || File.GetUnixFileMode(stroom.SafeFileHandle) != EigenBestand)
+            {
+                throw new UnauthorizedAccessException("Een achtergebleven tijdelijk geheim vereist bestandsmodus 0600.");
             }
 
-            Publiceer(tijdelijk, pad, overschrijven);
-            aangemaakt = false;
-            return true;
+            // Eigendomsproef op de open handle, zoals bij het lezen van een geheim.
+            File.SetUnixFileMode(stroom.SafeFileHandle, EigenBestand);
+            stroom.SetLength(0);
+            return stroom;
         }
-        catch (IOException) when (!overschrijven && !aangemaakt && (File.Exists(tijdelijk) || File.Exists(pad)))
+        catch
         {
-            return false;
-        }
-        finally
-        {
-            // Een botsing bij CreateNew is van iemand anders: dat bestand nooit verwijderen.
-            if (aangemaakt)
-            {
-                Verwijder(tijdelijk);
-            }
+            stroom.Dispose();
+            throw;
         }
     }
 

@@ -21,6 +21,9 @@ namespace Jellyfin.Plugin.JellyLeon.Core.Secrets;
 /// </summary>
 internal sealed class SecretStore : IHostedService, IHealthBron
 {
+    // EWOULDBLOCK: een andere open handle houdt de flock die .NET bij FileShare.None neemt.
+    private const int Vergrendeld = 11;
+
     private readonly string _map;
     private readonly InternalWriteScope _bestanden;
     private readonly object _slot = new();
@@ -107,39 +110,46 @@ internal sealed class SecretStore : IHostedService, IHealthBron
     /// <summary>Leest een gegenereerd geheim of maakt het één keer aan; een bestaand bestand wordt nooit overschreven.</summary>
     public byte[] LeesOfMaak(string naam, int lengte)
     {
-        lock (_slot)
+        var pad = Pad(naam);
+        var nieuw = RandomNumberGenerator.GetBytes(lengte);
+        // Een gelijktijdige eerste start (ook een ander proces) publiceert na fsync; onder belasting duurt dat soms langer
+        // dan een seconde. Wacht op haar geheim, of maak het alsnog als zij afbrak. Het slot alleen per poging, zodat de
+        // health-check en andere aanroepen niet achter het wachten aansluiten.
+        var uiterlijk = Environment.TickCount64 + 10_000;
+        while (true)
         {
-            var bestaand = Lees(naam, Math.Max(4096, lengte));
-            if (bestaand is not null)
+            lock (_slot)
             {
-                return bestaand;
+                var geheim = Opslag(() =>
+                {
+                    try
+                    {
+                        if (_bestanden.LeesGeheim(pad, Math.Max(4096, lengte)) is { } bestaand)
+                        {
+                            return bestaand;
+                        }
+                    }
+                    catch (IOException fout) when (fout.HResult == Vergrendeld)
+                    {
+                        // Net gepubliceerd: de winnaar houdt zijn lock tot hij zijn handle sluit.
+                        return null;
+                    }
+
+                    ZorgVoorMap();
+                    return _bestanden.MaakGeheimEenmalig(pad, nieuw) ? nieuw : null;
+                });
+                if (geheim is not null)
+                {
+                    return geheim;
+                }
             }
 
-            var pad = Pad(naam);
-            var nieuw = RandomNumberGenerator.GetBytes(lengte);
-            return Opslag(() =>
+            if (Environment.TickCount64 > uiterlijk)
             {
-                ZorgVoorMap();
-                // Een gelijktijdige eerste start (ook een ander proces) publiceert na fsync; onder belasting duurt dat soms
-                // langer dan een seconde. Wacht op haar geheim, of maak het alsnog als zij afbrak en haar naam vrijgaf.
-                var uiterlijk = Environment.TickCount64 + 10_000;
-                while (!_bestanden.MaakGeheimEenmalig(pad, nieuw))
-                {
-                    if (Lees(naam, Math.Max(4096, lengte)) is { } gepubliceerd)
-                    {
-                        return gepubliceerd;
-                    }
+                throw Fouten.GeheimOnbeschikbaar();
+            }
 
-                    if (Environment.TickCount64 > uiterlijk)
-                    {
-                        throw Fouten.GeheimOnbeschikbaar();
-                    }
-
-                    Thread.Sleep(10);
-                }
-
-                return nieuw;
-            });
+            Thread.Sleep(10);
         }
     }
 

@@ -88,17 +88,80 @@ public sealed class OpslagGeheimTests : IDisposable
         _ = new SecretStore(paden).LeesOfMaak("aanloop", 32);
         var pad = Path.Combine(paden.SecretsDir, "traagzout");
         var winnaar = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
-        var opties = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, UnixCreateMode = (UnixFileMode)384 };
-        await using (var stroom = new FileStream(pad + ".tmp", opties))
+        Task<byte[]> lezer;
+        await using (var stroom = new FileStream(pad + ".tmp", TijdelijkeOpties))
         {
+            // De winnaar houdt zijn tijdelijke naam open (FileShare.None) tot na het publiceren.
             await stroom.WriteAsync(winnaar, TestContext.Current.CancellationToken);
+            lezer = Task.Run(() => new SecretStore(paden).LeesOfMaak("traagzout", 32));
+            await Task.Delay(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
+            File.Move(pad + ".tmp", pad);
         }
 
-        var lezer = Task.Run(() => new SecretStore(paden).LeesOfMaak("traagzout", 32));
-        await Task.Delay(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
-        File.Move(pad + ".tmp", pad);
         Assert.Equal(winnaar, await lezer);
         Assert.Equal(winnaar, await File.ReadAllBytesAsync(pad, TestContext.Current.CancellationToken));
+    }
+
+    private static FileStreamOptions TijdelijkeOpties => new()
+    {
+        Mode = FileMode.CreateNew,
+        Access = FileAccess.Write,
+        Share = FileShare.None,
+        UnixCreateMode = (UnixFileMode)384,
+    };
+
+    [Fact]
+    public async Task AchtergeblevenTmpNaCrash_WordtOvergenomenZonderWachten()
+    {
+        // Een eerste start die stierf tussen het aanmaken van de tijdelijke naam en het publiceren (OOM, container stop).
+        var paden = _h.Dienst<JlPaths>();
+        var opslag = new SecretStore(paden);
+        _ = opslag.LeesOfMaak("aanloop", 32);
+        var pad = Path.Combine(paden.SecretsDir, "opaque-id.salt");
+        await using (var stroom = new FileStream(pad + ".tmp", TijdelijkeOpties))
+        {
+            await stroom.WriteAsync(new byte[7], TestContext.Current.CancellationToken);
+        }
+
+        var klok = System.Diagnostics.Stopwatch.StartNew();
+        await opslag.StartAsync(TestContext.Current.CancellationToken);
+        Assert.True(klok.Elapsed < TimeSpan.FromSeconds(2), $"StartAsync duurde {klok.Elapsed.TotalSeconds:F1} s");
+        var bewaard = await File.ReadAllBytesAsync(pad, TestContext.Current.CancellationToken);
+        Assert.Equal(32, bewaard.Length);
+        Assert.False(File.Exists(pad + ".tmp"));
+        Assert.Equal((UnixFileMode)384, File.GetUnixFileMode(pad));
+        Assert.Equal(bewaard, opslag.LeesOfMaak("opaque-id.salt", 32));
+        Assert.Equal("healthy", (string?)Assert.Single(opslag.Checks(_h.Klok.Nu))["status"]);
+    }
+
+    [Fact]
+    public async Task AfgebrokenWinnaar_VerliezerMaaktHetGeheimEnHealthCheckWachtNiet()
+    {
+        var paden = _h.Dienst<JlPaths>();
+        var opslag = new SecretStore(paden);
+        await opslag.StartAsync(TestContext.Current.CancellationToken);
+        var pad = Path.Combine(paden.SecretsDir, "afgebrokenzout");
+        Task<byte[]> lezer;
+        await using (var stroom = new FileStream(pad + ".tmp", TijdelijkeOpties))
+        {
+            // Een levende winnaar: de verliezer neemt niets over en wacht.
+            lezer = Task.Run(() => opslag.LeesOfMaak("afgebrokenzout", 32));
+            await Task.Delay(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
+            Assert.False(lezer.IsCompleted);
+            Assert.True(File.Exists(pad + ".tmp"));
+            var klok = System.Diagnostics.Stopwatch.StartNew();
+            // De status zelf is hier "degraded": de controle kan de vastgehouden tijdelijke naam niet openen (bestaand gedrag).
+            _ = Assert.Single(opslag.Checks(_h.Klok.Nu));
+            Assert.True(klok.Elapsed < TimeSpan.FromSeconds(1), $"Checks wachtte {klok.Elapsed.TotalSeconds:F1} s");
+
+            // De winnaar breekt af en ruimt zijn tijdelijke naam op, zoals SchrijfAtomisch bij een fout.
+            File.Delete(pad + ".tmp");
+        }
+
+        var sleutel = await lezer;
+        Assert.Equal(32, sleutel.Length);
+        Assert.Equal(sleutel, await File.ReadAllBytesAsync(pad, TestContext.Current.CancellationToken));
+        Assert.False(File.Exists(pad + ".tmp"));
     }
 
     [Fact]
