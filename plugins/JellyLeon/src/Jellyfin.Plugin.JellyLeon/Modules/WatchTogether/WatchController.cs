@@ -151,7 +151,7 @@ public sealed class WatchController(IServiceProvider services) : ControllerBase
         var speler = Keuze(lezer, "player", ["htmlvideoplayer", "htmlaudioplayer", "mpv", "onbekend"]);
         var zaad = Keuze(lezer, "settings_seed", ["wt-1", "user", "none"]);
         DateTimeOffset start = default;
-        if (startTekst is not null && (!DateTimeOffset.TryParse(startTekst, CultureInfo.InvariantCulture, DateTimeStyles.None, out start)
+        if (startTekst is not null && (!DateTimeOffset.TryParseExact(startTekst, IsoMetOffset, CultureInfo.InvariantCulture, DateTimeStyles.None, out start)
             || (start - Nu).Duration() > TimeSpan.FromDays(1)))
         {
             lezer.Fout("window_started_at", "bereik", "Verwacht een ISO-8601-tijd binnen een dag van nu.");
@@ -176,11 +176,14 @@ public sealed class WatchController(IServiceProvider services) : ControllerBase
             throw Fouten.NietGevonden();
         }
 
-        Module.MeldTelemetrie(account, Wie.ApparaatId ?? string.Empty,
+        Module.MeldTelemetrie(account,
             new WatchTelemetrie(groep.Value, venster!.Value, start, vensterS!.Value, samples!.Value, p50!.Value, p95!.Value, max!.Value,
                 snelheid!.Value, sprong!.Value, buffer!.Value, speler!, zaad!), Nu);
         return new JlResult(204, (string?)null);
     }
+
+    // OpenAPI date-time (RFC 3339): offset of Z is verplicht.
+    private static readonly string[] IsoMetOffset = ["yyyy-MM-dd'T'HH:mm:ss'Z'", "yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'", "yyyy-MM-dd'T'HH:mm:sszzz", "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFzzz"];
 
     /// <summary>Wist alle groepsmetadata, module-events en het WT-geheim vóór verwijderen.</summary>
     /// <returns>Het aantal gewiste rijen.</returns>

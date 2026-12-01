@@ -345,25 +345,28 @@ public sealed class WatchTogetherTests : IDisposable
     }
 
     [Fact]
-    public async Task TweedeMeldingBinnenTienSecondenGeeftRateLimitedOpDeEigenIdentiteit()
+    public async Task TweedeMeldingBinnenTienSecondenGeeftRateLimitedPerGebruikerOngeachtDeviceId()
     {
         var groep = Nieuw();
         MeldAan(_lid);
         Assert.Equal(204, (await Telemetrie(groep.GroupId)).Status);
         _h.Klok.Nu = _h.Klok.Nu.AddSeconds(9);
         var venster = Venster();
-        var geweigerd = await _h.Roep("watch.telemetry", TelemetrieBody(groep.GroupId, venster), ["Idempotency-Key: " + venster, "X-Forwarded-For: 203.0.113.9", "X-Device-Id: ander"]);
+        var geweigerd = await Telemetrie(groep.GroupId, venster);
         Assert.Equal(429, geweigerd.Status);
         Assert.Equal("rate_limited", geweigerd.Code);
         Assert.Equal("1", geweigerd.Kop["Retry-After"]);
         Assert.Equal(1, Metingen());
-        // Een tweede apparaat van dezelfde gebruiker is een eigen sessie; een header verandert de teller niet.
+        // V-049: dezelfde gebruiker met een ander DeviceId (de client kiest die zelf) omzeilt de grens niet.
         _h.Sessies.Wie = new SessieIdentiteit(_lid.UserId, false, false, true, ApparaatId: "tweede-apparaat");
-        Assert.Equal(204, (await Telemetrie(groep.GroupId)).Status);
-        MeldAan(_lid);
+        Assert.Equal(429, (await Telemetrie(groep.GroupId)).Status);
+        Assert.Equal(1, Metingen());
+        // Een 429 wordt niet onder de sleutel bewaard: na het interval slaagt hetzelfde window_id.
         _h.Klok.Nu = _h.Klok.Nu.AddSeconds(1);
-        Assert.Equal(204, (await Telemetrie(groep.GroupId)).Status);
-        Assert.Equal(3, Metingen());
+        var later = await Telemetrie(groep.GroupId, venster);
+        Assert.Equal(204, later.Status);
+        Assert.False(later.Kop.ContainsKey("Idempotent-Replay"));
+        Assert.Equal(2, Metingen());
     }
 
     [Fact]
@@ -425,6 +428,8 @@ public sealed class WatchTogetherTests : IDisposable
             (w => TelemetrieBody(groep.GroupId, w, p95: 5), false),
             (w => TelemetrieBody(groep.GroupId, w, start: "2026-10-01T00:00:00Z"), false),
             (w => TelemetrieBody(groep.GroupId, w), true),
+            (w => TelemetrieBody(groep.GroupId, w, start: "2026-11-11T09:59:50"), false),
+            (w => TelemetrieBody(groep.GroupId, w, start: "11/11/2026 09:59:50 +00:00"), false),
         };
         foreach (var (body, eigenSleutel) in gevallen)
         {

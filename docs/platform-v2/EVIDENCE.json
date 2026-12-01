@@ -845,7 +845,7 @@
     "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware)",
     "bewijs": "Serverdeel: B03-021_WATCH_TOGETHER.md (sectie Telemetrie en zaaien) en WatchTogetherTests (route watch.telemetry, E9-schema, capabilities, bewaartermijn, UserDeleted en purge).",
     "blokkade": "Webdeel: S-G3-24 (webplugin, meting JLT-01 en JLT-02). NIET GEVALIDEERD (echte NAS) en NIET GEVALIDEERD (hardware): echte clients en apparaten.",
-    "opmerking": "Serverdeel; webdeel in S-G3-24. Route E10 met idempotentie op window_id, 429 bij meer dan één melding per 10 s per gebruiker en apparaat, 404 voor een niet-lid, 413 boven 1 MiB. De instelling SyncSeed.Enabled en het veld sync_seed in E1 zijn aanwezig; de waarden voor het zaaien volgen na de meting in S-G3-24. De diagnose-route E9 (WT-1) toont drift_ms en ping_ms nog als null.",
+    "opmerking": "Serverdeel; webdeel in S-G3-24. Route E10 met idempotentie op window_id, 429 bij meer dan één melding per 10 s per gebruiker, 404 voor een niet-lid, 413 boven 1 MiB. De instelling SyncSeed.Enabled en het veld sync_seed in E1 zijn aanwezig; de waarden voor het zaaien volgen na de meting in S-G3-24. De diagnose-route E9 (WT-1) toont drift_ms en ping_ms nog als null.",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-12-01"
   },

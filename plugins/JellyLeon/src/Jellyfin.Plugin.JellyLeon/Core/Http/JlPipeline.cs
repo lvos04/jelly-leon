@@ -179,7 +179,7 @@ internal sealed class JlPipeline
         }
 
         var opslag = context.ModuleIdempotentie ?? _diensten.GetRequiredService<IdempotencyStore>();
-        if (antwoord is null || antwoord.Status >= 500)
+        if (antwoord is null || antwoord.Status is >= 500 or 429) // een afgewezen (te snel) verzoek mag onder dezelfde sleutel later slagen
         {
             opslag.Annuleer(context.IdemScope, context.IdemSleutel);
         }

@@ -26,6 +26,7 @@ internal sealed class WatchTogetherModule : ModuleOverdracht, IJellyLeonModule
     private readonly SecretStore _geheimen;
     private readonly Outbox _outbox;
     private readonly Dictionary<string, long> _tempo = new(StringComparer.Ordinal);
+    private long _tempoOpruim;
     private bool _gestart;
 
     public WatchTogetherModule(JlPaths paden, SecretStore geheimen, Outbox outbox, IModuleSwitches instellingen)
@@ -165,11 +166,11 @@ internal sealed class WatchTogetherModule : ModuleOverdracht, IJellyLeonModule
         });
     }
 
-    /// <summary>E10: bewaart één venster en dwingt hooguit één per 10 s per gebruiker en apparaat af (nooit op een header van de aanvrager).</summary>
-    public void MeldTelemetrie(Guid gebruiker, string apparaat, WatchTelemetrie t, DateTimeOffset nu)
+    /// <summary>E10: bewaart één venster en dwingt hooguit één per 10 s per gebruiker af (de sleutel is de HMAC van het account; geen DeviceId of header, V-049).</summary>
+    public void MeldTelemetrie(Guid gebruiker, WatchTelemetrie t, DateTimeOffset nu)
     {
         var lid = Pseudoniem(gebruiker);
-        var sleutel = lid + "\n" + apparaat;
+        var sleutel = lid;
         var ms = nu.ToUnixTimeMilliseconds();
         lock (_tempo)
         {
@@ -178,9 +179,15 @@ internal sealed class WatchTogetherModule : ModuleOverdracht, IJellyLeonModule
                 throw Fouten.TeVeelVerzoeken((int)Math.Ceiling((TelemetrieIntervalMs - (ms - vorige)) / 1000.0));
             }
 
-            foreach (var oud in _tempo.Count > 10_000 ? _tempo.Where(p => ms - p.Value >= TelemetrieIntervalMs).Select(p => p.Key).ToArray() : [])
+            // Verlopen sleutels hooguit eens per interval opruimen, zodat de teller niet groeit en een verzoek niet O(n) kost.
+            if (ms - _tempoOpruim >= TelemetrieIntervalMs)
             {
-                _tempo.Remove(oud);
+                foreach (var oud in _tempo.Where(p => ms - p.Value >= TelemetrieIntervalMs).Select(p => p.Key).ToArray())
+                {
+                    _tempo.Remove(oud);
+                }
+
+                _tempoOpruim = ms;
             }
 
             _tempo[sleutel] = ms;
