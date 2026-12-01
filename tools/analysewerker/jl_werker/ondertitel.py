@@ -24,6 +24,7 @@ TIJD = re.compile(r"(\d{1,2}):(\d{1,2}):(\d{1,2})[,.:](\d{1,3})\s*-->\s*(\d{1,2}
 TAG = re.compile(r"<\s*(/?)\s*([A-Za-z][A-Za-z0-9]*)\b[^<>]*>")
 FONT_KLEUR = re.compile(r"""color\s*=\s*["']?(#[0-9A-Fa-f]{3,8}|[A-Za-z]{3,20})""")
 ASS_BLOK = re.compile(r"\{[^{}]*\}")
+MAX_REGEL = 2000  # per regel vóór pysubs2 (WebVTT/ASS); langer is geen ondertitelregel
 MAX_CUE_TEKENS = 20_000  # langer is geen ondertitel; begrenst het werk per cue (ReDoS-grens naast de lineaire patronen)
 
 
@@ -142,27 +143,34 @@ def lees_srt(tekst: str) -> tuple[list[Cue], bool]:
     return cues, misvormd
 
 
-def lees_overig(tekst: str) -> list[Cue]:
-    """ASS, SSA en WebVTT via pysubs2; gebeurtenissen zonder tekst blijven als lege cue staan (dat is een bevinding)."""
+def lees_overig(tekst: str) -> tuple[list[Cue], bool]:
+    """ASS, SSA en WebVTT via pysubs2; gebeurtenissen zonder tekst blijven als lege cue staan (dat is een bevinding).
+
+    Elke regel wordt vóór pysubs2 op MAX_REGEL tekens gekapt: pysubs2 heeft eigen kwadratische tag-patronen (ReDoS).
+    Geeft (cues, afgekapt).
+    """
     import pysubs2
 
+    regels = tekst.split("\n")
+    afgekapt = any(len(r) > MAX_REGEL for r in regels)
     try:
-        bestand = pysubs2.SSAFile.from_string(tekst)
+        bestand = pysubs2.SSAFile.from_string("\n".join(r[:MAX_REGEL] for r in regels))
     except (pysubs2.exceptions.Pysubs2Error, ValueError):
-        return []
-    return [Cue(e.start, e.end, e.text.replace("\\N", "\n").replace("\\n", "\n")) for e in bestand.events if not e.is_comment]
+        return [], afgekapt
+    return [Cue(e.start, e.end, e.text.replace("\\N", "\n").replace("\\n", "\n")) for e in bestand.events if not e.is_comment], afgekapt
 
 
 def lees(data: bytes) -> tuple[list[Cue], dict]:
     tekst, codering = decodeer(data)
     kop = tekst.lstrip("﻿ \t\r\n")[:200]
     if kop.startswith("WEBVTT") or kop.startswith("[Script Info]"):
-        cues, misvormd = lees_overig(tekst), False
+        (cues, afgekapt), misvormd = lees_overig(tekst), False
         formaat = "vtt" if kop.startswith("WEBVTT") else "ass"
     else:
         cues, misvormd = lees_srt(tekst)
+        afgekapt = any(len(c.tekst) > MAX_CUE_TEKENS for c in cues)
         formaat = "srt"
-    return cues, {"formaat": formaat, "codering": codering, "misvormd": misvormd}
+    return cues, {"formaat": formaat, "codering": codering, "misvormd": misvormd, "afgekapt": afgekapt}
 
 
 def schoon(tekst: str) -> tuple[str, int]:
@@ -290,7 +298,7 @@ def _samenvatting(v: list[dict]) -> dict:
 def inventaris(pad: str) -> dict:
     cues, info = lees(lees_bytes(pad))
     v = vensters(cues)
-    return {"cues": len(cues), **info, "vensters": v, **_samenvatting(v)}
+    return {"cues": len(cues), **{k: w for k, w in info.items() if k != "afgekapt"}, "vensters": v, **_samenvatting(v)}
 
 
 def qc(pad: str, opties: dict) -> dict:
