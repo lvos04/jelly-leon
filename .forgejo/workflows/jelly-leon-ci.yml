@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - 'hotfix-*'
       - 'ccr-**'
       - 'sync/**'
       - 'release/**'
@@ -15,9 +16,11 @@ on:
 permissions:
   contents: read
 
+# Geen padfilters: de forkregels toetsen elk upstreambestand (patchregister) en alle .md/docs (UG-register, contracten).
 concurrency:
-  group: jelly-leon-ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  # Een handmatige run (afvinkroute) wordt nooit door een push geannuleerd.
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/') && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/hotfix-') }}
 
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
@@ -160,8 +163,79 @@ jobs:
           if-no-files-found: ignore
           path: ${{ runner.temp }}/manifest-rapport.json
 
+  tools-snel:
+    name: Overnametool en harnas (lint, unit, licentieguard; push zonder volledige set)
+    # Precies het omgekeerde van de zware jobs: hun snelle stappen (zelfde commando's) blijven zo op ccr-** draaien.
+    if: github.event_name == 'push' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/hotfix-') && !startsWith(github.ref, 'refs/tags/') && !startsWith(github.ref, 'refs/heads/sync/') && !startsWith(github.ref, 'refs/heads/release/')
+    runs-on: ${{ vars.CI_DOCKER_RUNNER || 'linux-x64' }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: bron
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: bron
+          fetch-depth: 0
+
+      - name: Python 3.12
+        uses: https://data.forgejo.org/actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+
+      - name: Werkmappen buiten de checkout (sloten, servers, mini-corpus, testsets)
+        run: |
+          {
+            echo "B03_LOCK_DIR=$RUNNER_TEMP/sloten"
+            echo "B03_WERK=$RUNNER_TEMP/b03-werk"
+            echo "B03_CORPUS=$RUNNER_TEMP/b03-corpus"
+            echo "B03_UITVOER=$RUNNER_TEMP/b03-testsets"
+          } >> "$GITHUB_ENV"
+
+      - name: Testafhankelijkheden en ffmpeg voor de recepttests
+        run: |
+          python -m pip install --disable-pip-version-check -r tools/jelly-leon/requirements-dev.txt
+          apt=(apt-get)
+          if (( EUID != 0 )); then apt=(sudo -n apt-get); fi
+          "${apt[@]}" update -qq
+          "${apt[@]}" install -y -qq --no-install-recommends ffmpeg
+          mkdir -p "$B03_LOCK_DIR" "$B03_WERK" "$B03_CORPUS" "$B03_UITVOER"
+
+      - name: Lint overnametool (ruff)
+        run: ruff check --config tools/emby-overname/ruff.toml tools/emby-overname
+
+      - name: Unit- en simulatortests overnametool (geen netwerk, geen Docker)
+        run: python -m pytest -q tools/emby-overname/tests
+
+      - name: Lint harnas (ruff)
+        run: ruff check --config tools/b03-harnas/ruff.toml tools/b03-harnas
+
+      - name: Unit-, recept- en guardtests harnas (incl. negatieve test met beperkte testdata)
+        env:
+          PYTHONPATH: tools/b03-harnas
+        run: python -m pytest -q tools/b03-harnas/tests
+
+      - name: CI-guard testdatalicenties (hele boom)
+        env:
+          PYTHONPATH: tools/b03-harnas
+        run: python -m b03h guard --git .
+
+      - name: CI-guard testdatalicenties (gepushte commits)
+        if: github.event.before != '' && github.event.before != '0000000000000000000000000000000000000000'
+        env:
+          PYTHONPATH: tools/b03-harnas
+          VOOR: ${{ github.event.before }}
+        run: |
+          if git cat-file -e "$VOOR^{commit}" 2>/dev/null; then
+            python -m b03h guard --bereik . "$VOOR..$GITHUB_SHA"
+          else
+            echo "vorige commit niet beschikbaar (force-push of nieuwe branch); alleen de boom gecontroleerd"
+          fi
+
   server:
     name: Upstream-solution bouwen en testen
+    # Zwaar: alleen bij PR, handmatig, tags en push naar main/hotfix-*/sync/**/release/**; niet op ccr-**.
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/hotfix-') || startsWith(github.ref, 'refs/tags/') || startsWith(github.ref, 'refs/heads/sync/') || startsWith(github.ref, 'refs/heads/release/')
     needs: forkregels
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -318,6 +392,8 @@ jobs:
 
   image:
     name: Alles-in-één image bouwen (echte jelly-leon-web-build) en levenscyclus testen
+    # Zwaar: alleen bij PR, handmatig, tags en push naar main/hotfix-*/sync/**/release/**; niet op ccr-**.
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/hotfix-') || startsWith(github.ref, 'refs/tags/') || startsWith(github.ref, 'refs/heads/sync/') || startsWith(github.ref, 'refs/heads/release/')
     needs: [forkregels, contract, manifest, webbron]
     runs-on: ${{ vars.CI_DOCKER_RUNNER || 'linux-x64' }}
     timeout-minutes: 60
@@ -507,6 +583,8 @@ jobs:
 
   stock-client-e2e:
     name: Stock-client-smoketest (simulator, geen echte apparaten)
+    # Zwaar: alleen bij PR, handmatig, tags en push naar main/hotfix-*/sync/**/release/**; niet op ccr-**.
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/hotfix-') || startsWith(github.ref, 'refs/tags/') || startsWith(github.ref, 'refs/heads/sync/') || startsWith(github.ref, 'refs/heads/release/')
     needs: [server, plugins]
     runs-on: ${{ vars.CI_DOCKER_RUNNER || 'linux-x64' }}
     timeout-minutes: 30
@@ -656,6 +734,8 @@ jobs:
   # zelfgemaakte synthetische media (het mediacorpus blijft lokaal, BG-37). Alles is Sim; de echte NAS is JLT-74.
   emby-overname:
     name: Overname uit Emby (B03-015; echte Emby + stock Jellyfin 12.4, JLT-70…73)
+    # Zwaar: alleen bij PR, handmatig, tags en push naar main/hotfix-*/sync/**/release/**; niet op ccr-**.
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/hotfix-') || startsWith(github.ref, 'refs/tags/') || startsWith(github.ref, 'refs/heads/sync/') || startsWith(github.ref, 'refs/heads/release/')
     needs: forkregels
     runs-on: ${{ vars.CI_DOCKER_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 75
@@ -733,6 +813,8 @@ jobs:
   # tegen stock jellyfin/jellyfin:12.4 op digest. Het echte corpus en de Android-emulators blijven lokaal (BG-37, KVM).
   b03-harnas:
     name: B03-016-harnas (corpus, CI-guard, clientmatrix, controle-run)
+    # Zwaar: alleen bij PR, handmatig, tags en push naar main/hotfix-*/sync/**/release/**; niet op ccr-**.
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/hotfix-') || startsWith(github.ref, 'refs/tags/') || startsWith(github.ref, 'refs/heads/sync/') || startsWith(github.ref, 'refs/heads/release/')
     needs: forkregels
     runs-on: ${{ vars.CI_DOCKER_RUNNER || 'linux-x64' }}
     timeout-minutes: 75

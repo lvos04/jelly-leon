@@ -3,12 +3,17 @@ on:
   push:
     branches:
       - master
+      # Niet meer op ccr: daar leverde dit alleen een artefact op, niets gepubliceerd. Handmatig blijft mogelijk.
       - main
-      - ccr-c133d7a0-kuz1cv
     tags:
       - 'v*'
 
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  # Een handmatige run (afvinkroute) wordt nooit door een push geannuleerd.
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/') && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/hotfix-') }}
 
 permissions:
   contents: read

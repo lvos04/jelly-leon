@@ -54,3 +54,18 @@ Via `.lokaal/stackslot nice -n 10 <cmd>`. Forktools, ruff en gerichte plugin-tes
 - `VERSION` kan voor liggen op de laatste tag (hotfixbranch zonder tag); zie de skill `v1-hotfix-release`.
 - Een volledige upstream-testrun is erg zwaar; draai gericht en meld wat niet gedraaid is.
 - Alles alleen met simulators en CI-containers gevalideerd; geen echte NAS, Emby of accounts.
+
+## CI-belasting (2026-11-30)
+
+- Op een push naar `ccr-**` (en andere taakbranches) draait alleen de snelle set: forkregels, contract, manifest,
+  webbron, plugins, `tools-snel` (overnametool en harnas: lint, unit, licentieguard), `ci-tests`, `ci-format` (ci-format en ci-compat niet bij
+  alleen .md- of docs-wijzigingen).
+- De zware jobs (server, image met levenscyclus/upgradeproef, stock-client-smoketest, Emby-overname-proef,
+  B03-harnas) draaien bij een PR, een push naar `main`, `hotfix-*`, `sync/**` of `release/**`, tags en handmatig.
+- **Afvinkroute:** definitief afvinken op ccr vereist een groene `workflow_dispatch`-run met de volledige set, of de
+  groene PR. Een groene push-run op `ccr-**` alleen is niet genoeg. Start met
+  `.lokaal/forgejo/ci.sh start jelly-leon ccr-c133d7a0-kuz1cv jelly-leon-ci.yml` en wacht daarna met
+  `VOLLEDIG=1 .lokaal/forgejo/ci.sh wacht jelly-leon <getoonde tip-sha>`. Een handmatige run wordt niet door een
+  latere push geannuleerd. Er is hier geen release.yml op Forgejo; dispatch nooit een releaseworkflow.
+- `[skip ci]` alleen in commits zonder code- of configwijziging. `jelly-leon-ci.yml` heeft bewust geen padfilters:
+  de forkregels toetsen ook `.md` en `docs/` (patchregister, UG-register, contracten).
