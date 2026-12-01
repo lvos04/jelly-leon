@@ -900,12 +900,22 @@
     "bijgewerkt": "2026-12-01"
   },
   {
+    "id": "B03-041",
+    "status": "Bezig",
+    "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "S-G3-05: taaktypen subtitle.inventory en subtitle.qc in de analysewerker (jl_werker/ondertitel.py, aangesloten in bewaking.py), coulant inlezen (ook misvormde SRT) zonder het origineel te wijzigen; taal per venster van 10 cues met py3langid; zachte leesregels (42 tekens, 2 regels, leessnelheid, duur, gat) en harde blokkades (structuur, taal per venster onder 90 % NL, tags tot i/b/u/font). pysubs2, srt, chardet, charset-normalizer en py3langid staan met hashes in requirements.lock (pip --no-deps), met licentie-inventaris en NOTICE; geen auditok-extra, ctranslate2, sentencepiece of torch erbij. Tests: tools/analysewerker/tests 158 groen met JL_CORPUS (sintel_nl.srt 26 cues byte-gelijk, NL-referenties 100 % NL in de vensters, injectietekst als platte tekst, regelafbreking max 2 regels van 42 of te_lang zonder tekstverlies). In de gebouwde image jelly-leon:s-g3-05 (alleen-lezen, zonder netwerk, uid 568) draait imageproef.sh met de ondertitelproef: 26 cues, 3 vensters, taal nl, licenties en inspuitproef in orde, exit 0; python3 -m b03h guard --image jelly-leon:s-g3-05 in orde, exit 0. Gevonden en hersteld in de image-proef: py3langid pakte het model uit in een tijdelijk bestand en faalde zonder /tmp; het model wordt nu in het geheugen geladen. Imagegroei: 32381216 bytes (30,88 MiB) boven de basis serverbasis van dezelfde bouw (865545400 bytes), grens 192 MiB.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): niet op de echte bibliotheek of NAS gemeten.",
+    "opmerking": "subtitle.qc heeft nog geen afnemer in de plugin (S-G3-13 en S-G3-11); ingebedde tekstsporen worden nog niet geëxtraheerd; pip check meldt ffsubsync zonder auditok (bewust niet in de image, --no-deps). Review en CI van S-G3-05 lopen nog.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-01"
+  },
+  {
     "id": "B03-040",
     "status": "Bezig",
     "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
-    "bewijs": "S-G3-03: module Subtitles (eigen schakelaar, eigen subtitles.db) met inventaris van de ondertitelsporen via ILibraryManager en IMediaSourceManager (alleen lezen): tekst/beeld, taaltag, vlaggen forced/sdh/default/commentary, herkomst ingebed/extern_media/jelly_leon_machine/jelly_leon_sync, track_key volgens plan §10.12 (StreamKey). NL-status per item (menselijk_aanwezig, machine_gepubliceerd, wacht_op_mediaguard, in_wachtrij, niet_mogelijk) en de routes GET /media/v1/subtitles/items/{itemId} en GET /media/v1/subtitles/coverage. Health-check subtitles.media_readonly zonder schrijfpoging; analyzer JL0001/JL0002 zonder uitzondering voor Modules.Subtitles, de server-ABI-witte lijst noemt alleen lezende leden (ADR-0032). Tests: SubtitlesTests (filter FullyQualifiedName~Subtitles, 11 groen): track_key stabiel bij extern spoor erbij en weer weg terwijl de Jellyfin-indexen verschuiven, Sintel met ingebed NL = menselijk_aanwezig, item zonder NL = in_wachtrij of wacht_op_mediaguard, zonder bibliotheekrecht 404, na een volledige inventaris 0 nieuwe of gewijzigde bestanden buiten de eigen datamap (niet-lege voorlijst), module uit = 404, ongeldige parameters 422.",
+    "bewijs": "S-G3-03: module Subtitles (eigen schakelaar, eigen subtitles.db) met inventaris van de ondertitelsporen via ILibraryManager en IMediaSourceManager (alleen lezen): tekst/beeld, taaltag, vlaggen forced/sdh/default/commentary, herkomst ingebed/extern_media/jelly_leon_machine/jelly_leon_sync, track_key volgens plan §10.12 (StreamKey). NL-status per item (menselijk_aanwezig, machine_gepubliceerd, wacht_op_mediaguard, in_wachtrij, niet_mogelijk) en de routes GET /media/v1/subtitles/items/{itemId} en GET /media/v1/subtitles/coverage. Health-check subtitles.media_readonly zonder schrijfpoging; analyzer JL0001/JL0002 zonder uitzondering voor Modules.Subtitles, de server-ABI-witte lijst noemt alleen lezende leden (ADR-0032). Tests: SubtitlesTests (filter FullyQualifiedName~Subtitles, 11 groen): track_key stabiel bij extern spoor erbij en weer weg terwijl de Jellyfin-indexen verschuiven, Sintel met ingebed NL = menselijk_aanwezig, item zonder NL = in_wachtrij of wacht_op_mediaguard, zonder bibliotheekrecht 404, na een volledige inventaris 0 nieuwe of gewijzigde bestanden buiten de eigen datamap (niet-lege voorlijst), module uit = 404, ongeldige parameters 422. S-G3-05: taal uit tekst aanwezig: subtitle.inventory wordt via de planner (dispatch subtitle.inventory) en de module Subtitles aangeroepen; verkeerd getagde NL-tekst wordt als NL herkend (tabel tekst_taal, NL-status gebruikt de taal uit de tekst) en als signaal voor F4 bewaard; C#-tests TekstTaalTests, planner-dispatchtest, Beslisregels- en Privacytest, plugin-suite als uid 568: 951 groen.",
     "blokkade": "NIET GEVALIDEERD (echte NAS): echte bibliotheek nodig.",
-    "opmerking": "Taal uit tekst volgt in S-G3-05.",
+    "opmerking": "Taal uit tekst geleverd in S-G3-05 (Unit-getest; image-proef in B03-041); herkenning op de echte bibliotheek niet gemeten.",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-12-01"
   },
@@ -913,9 +923,9 @@
     "id": "JLT-20",
     "status": "Bezig",
     "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
-    "bewijs": "Baselinedeel: stock-voormeting golf 0 staat in test-evidence/b03-016-baseline-voormeting-12.4.json (metriek F3-a-ondertitels-nld-zoeken, ondertitels_nld 0). De dekkingsroute GET /media/v1/subtitles/coverage telt per bibliotheek nl_menselijk, nl_machine, wacht_op_mg, in_wachtrij, beeldondertitel en geen_bron (SubtitlesTests).",
+    "bewijs": "Baselinedeel: stock-voormeting golf 0 staat in test-evidence/b03-016-baseline-voormeting-12.4.json (metriek F3-a-ondertitels-nld-zoeken, ondertitels_nld 0). De dekkingsroute GET /media/v1/subtitles/coverage telt per bibliotheek nl_menselijk, nl_machine, wacht_op_mg, in_wachtrij, beeldondertitel en geen_bron (SubtitlesTests). Deel taalherkenning (S-G3-05): taalvensters van 10 cues geven 100 % NL op de NL-referenties van het corpus (sintel_nl, TOS-nl, Pioneer One NL) in tools/analysewerker/tests; in de image draait de ondertitelproef groen (taal nl, 26 cues, 3 vensters). Imagegroei 32381216 bytes (30,88 MiB) boven de basis serverbasis van dezelfde bouw (865545400 bytes), grens 192 MiB.",
     "blokkade": "NIET GEVALIDEERD (echte NAS): meting op de echte bibliotheek nodig.",
-    "opmerking": "Baselinedeel.",
+    "opmerking": "Baselinedeel en deel taalherkenning; de meting op de echte bibliotheek ontbreekt.",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-12-01"
   },

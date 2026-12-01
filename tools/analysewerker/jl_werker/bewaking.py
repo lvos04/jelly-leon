@@ -20,7 +20,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import beeldpas, bestandspas, gpumeting, opdrachten
+from . import beeldpas, bestandspas, gpumeting, ondertitel, opdrachten
 
 MAX_BERICHT = 1024 * 1024
 KOP = struct.Struct(">I")
@@ -291,6 +291,17 @@ def antwoord(verzoek: object, taken: Taken) -> dict:
         ):
             # F6 stap 4 (S-G2-44): alleen de staart vanaf van_s en kleine vensters; ook hier geen uitvoerveld.
             return taken.bestandspas(verzoek, beeldpas)
+        case {"taak": "subtitle.inventory" | "subtitle.qc" as taak, "bron": str(bron), **rest} if (
+            bron.startswith("/") and "\0" not in bron and invoer_toegestaan(bron) and ondertitel.tekstbestand(bron)
+            and (taak == "subtitle.qc" or not rest) and ondertitel.geldige_opties(rest)
+        ):
+            # B03-041: alleen lezen en rekenen in de dienst zelf; geen tool, geen uitvoerbestand, alleen aantallen en codes terug.
+            if taken.gepauzeerd:
+                return {"fout": "worker_unavailable"}
+            try:
+                return {"klaar": ondertitel.voer_uit(taak, verzoek)}
+            except ondertitel.OndertitelFout as fout:
+                return {"fout": fout.code, **({"reden": fout.reden} if fout.reden else {})}
         case {"taak": "gpumeting", "node": str(), "werkklasse": str(), "streams": int()} if len(verzoek) == 4:
             # S-G2-32 (B03-062): vaste meetvorm met synthetische bron op één render-node; geen pad, geen uitvoerbestand.
             try:

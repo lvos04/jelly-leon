@@ -51,9 +51,10 @@ internal static class Beslisregels
 
     public static Beslissing Beslis(BeslisInvoer invoer, DateTimeOffset nu)
     {
-        // Regel 2: een menselijke NL telt altijd, ook op gebruikersverzoek, en er wordt niets gedaan.
+        // Regel 2: een menselijke NL telt altijd, ook op gebruikersverzoek, en er wordt niets gedaan. Ook een verkeerd getagd spoor waarvan
+        // de tekst (subtitle.inventory, B03-041) voor minstens 90 % Nederlands is.
         var menselijk = invoer.Sporen.Where(s => s.Herkomst is "ingebed" or "extern_media").ToList();
-        if (menselijk.Any(s => s.Soort == "text" && OndertitelInventaris.IsNl(s.Taal)))
+        if (menselijk.Any(s => s.Soort == "text" && (OndertitelInventaris.IsNl(s.Taal) || s.TaalUitTekst?.IsNl == true)))
         {
             return Klaar("menselijk_aanwezig", "Er is een Nederlandse ondertitel.");
         }
@@ -108,7 +109,7 @@ internal static class Beslisregels
             return Klaar("niet_mogelijk", voorzet + (menselijk.Count > 0 ? "Geen Nederlandse ondertitel; alleen beeldondertitels." : "Geen Nederlandse ondertitel en geen bron."));
         }
 
-        // Regel 6: geen actieve sessie. Regel 7 (de planner) en de taalparen volgen met de werkertaken (S-G3-05); vertalen is in P4 uit.
+        // Regel 6: geen actieve sessie. Regel 7 (de planner) en de taalparen volgen bij de vertaalpijplijn; vertalen is in P4 uit.
         return invoer.ActieveSessie
             ? new Beslissing("in_wachtrij", voorzet + "Geen Nederlandse ondertitel; er wordt gekeken, dit item wacht tot het kijken klaar is.", null, zochtOp, false)
             : new Beslissing("in_wachtrij", voorzet + "Geen Nederlandse ondertitel; er is een tekstbron en de menselijke route had haar kans (" + waarom + ").", null, zochtOp, true);

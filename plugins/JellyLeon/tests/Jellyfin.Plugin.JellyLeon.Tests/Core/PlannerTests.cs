@@ -17,6 +17,7 @@ using Jellyfin.Plugin.JellyLeon.Core.Planner;
 using Jellyfin.Plugin.JellyLeon.Core.Werker;
 using Jellyfin.Plugin.JellyLeon.Modules.Quality;
 using Jellyfin.Plugin.JellyLeon.Modules.Segments;
+using Jellyfin.Plugin.JellyLeon.Modules.Subtitles;
 using Jellyfin.Plugin.JellyLeon.Tests.Hulp;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Session;
@@ -721,6 +722,33 @@ public sealed class PlannerTests : IDisposable
         Assert.Equal(2, werker.Verzoeken.Count);
         Assert.Equal(1, werker.MeesteTegelijk);
         Assert.Equal(("bestandspas", "/media/b.mkv", "F6"), werker.Laatste());
+    }
+
+    [Fact]
+    public void BatchPlanner_TekstTaakStuurtAlleenTaakEnBron_EnGeeftHetResultaatAanDeModule()
+    {
+        var schakelaars = new NepSchakelaars();
+        schakelaars.Zet("subtitles", true);
+        var module = _h.Dienst<SubtitlesModule>();
+        var rij = new BatchWachtrij(new ModuleRegistry([module], schakelaars));
+        var pad = Path.Combine(_h.Map, "film.srt");
+        File.WriteAllText(pad, "1\n00:00:01,000 --> 00:00:02,000\nHallo\n");
+        var werker = new RijWerker();
+        using var planner = Vrij(werker, rij, opDeNas: false);
+        rij.Voeg("subtitles", SubtitlesModule.InventarisJob, 0, pad);
+        for (var i = 0; i < 3; i++)
+        {
+            planner.Tik();
+        }
+
+        var verzoek = Assert.Single(werker.Verzoeken);
+        Assert.Equal(["taak", "bron"], verzoek.Select(k => k.Key));
+        Assert.Equal((SubtitlesModule.InventarisJob, pad), (verzoek["taak"]!.GetValue<string>(), verzoek["bron"]!.GetValue<string>()));
+
+        werker.Rond(new JsonObject { ["klaar"] = new JsonObject { ["cues"] = 1, ["taal"] = "nl", ["zekerheid"] = 0.97, ["nl_aandeel"] = 1.0 } });
+        planner.Tik();
+        planner.Tik();
+        Assert.DoesNotContain(pad, module.BatchTaken([_h.Map]).Select(t => t.Bron));
     }
 
     [Fact]

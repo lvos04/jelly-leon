@@ -177,6 +177,9 @@ internal static class PlannerRegels
     /// </summary>
     public static readonly bool MgAuthKlaar = false;
 
+    /// <summary>Een jobtype dat zelf een tekstbestand leest (werkertaak met hetzelfde woord, geen bestandspas): <c>subtitle.inventory</c> (B03-041).</summary>
+    public static bool IsTekstTaak(string jobType) => jobType == "subtitle.inventory";
+
     /// <summary>De beeldpasfase van een jobtype voor de werker (<c>staart</c> of <c>vensters</c>), of null.</summary>
     public static string? BeeldFase(string jobType) => jobType switch
     {

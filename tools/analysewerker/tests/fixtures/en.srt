@@ -1,0 +1,104 @@
+1
+00:01:04,000 --> 00:01:07,000
+This is a short test subtitle written entirely by hand.
+
+2
+00:01:08,000 --> 00:01:11,000
+The old man walked slowly along the path to the village.
+
+3
+00:01:12,000 --> 00:01:15,000
+I received a letter from my sister yesterday morning.
+
+4
+00:01:16,000 --> 00:01:19,000
+Would you please close the door behind you?
+
+5
+00:01:20,000 --> 00:01:23,000
+It has been raining since the morning and the streets are wet.
+
+6
+00:01:24,000 --> 00:01:27,000
+We have to get up early tomorrow to catch the train.
+
+7
+00:01:28,000 --> 00:01:31,000
+He said that he had finally sold the house.
+
+8
+00:01:32,000 --> 00:01:35,000
+Maybe we can go and have dinner together tonight.
+
+9
+00:01:36,000 --> 00:01:39,000
+The children are playing outside in the garden by the fence.
+
+10
+00:01:40,000 --> 00:01:43,000
+She looked out of the window and saw a bird on the roof.
+
+11
+00:01:44,000 --> 00:01:47,000
+Nobody knew where the key to the cellar was kept.
+
+12
+00:01:48,000 --> 00:01:51,000
+It is a pity that you did not call earlier.
+
+13
+00:01:52,000 --> 00:01:55,000
+My father has worked at the same factory for thirty years.
+
+14
+00:01:56,000 --> 00:01:59,000
+Can you tell me what time the concert starts?
+
+15
+00:02:00,000 --> 00:02:03,000
+There is a big tree in the middle of the square.
+
+16
+00:02:04,000 --> 00:02:07,000
+I think we have lost our way somewhere.
+
+17
+00:02:08,000 --> 00:02:11,000
+The shop closes at six o'clock, so we need to hurry.
+
+18
+00:02:12,000 --> 00:02:15,000
+She spent the whole weekend working on the book.
+
+19
+00:02:16,000 --> 00:02:19,000
+That is exactly what I was trying to tell you yesterday.
+
+20
+00:02:20,000 --> 00:02:23,000
+The water in the river was very high this spring.
+
+21
+00:02:24,000 --> 00:02:27,000
+He took his coat and walked away without saying a word.
+
+22
+00:02:28,000 --> 00:02:31,000
+We took a lovely walk along the coast this afternoon.
+
+23
+00:02:32,000 --> 00:02:35,000
+May I have a cup of coffee and a piece of apple pie?
+
+24
+00:02:36,000 --> 00:02:39,000
+The doctor said that I need plenty of rest this week.
+
+25
+00:02:40,000 --> 00:02:43,000
+Sometimes I wonder why everything takes so long.
+
+26
+00:02:44,000 --> 00:02:47,000
+Luckily the bus arrived at the stop right on time.
+

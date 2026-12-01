@@ -1,0 +1,120 @@
+1
+00:01:04,000 --> 00:01:07,000
+Dit is een proefondertitel die helemaal zelf bedacht is.
+
+2
+00:01:08,000 --> 00:01:11,000
+De oude man liep langzaam over het pad naar het dorp.
+
+3
+00:01:12,000 --> 00:01:15,000
+Ik heb gisteren een brief gekregen van mijn zus.
+
+4
+00:01:16,000 --> 00:01:19,000
+Wil je alsjeblieft de deur achter je dichtdoen?
+
+5
+00:01:20,000 --> 00:01:23,000
+Het regent al sinds de ochtend en de straten zijn nat.
+
+6
+00:01:24,000 --> 00:01:27,000
+We moeten morgen vroeg opstaan om de trein te halen.
+
+7
+00:01:28,000 --> 00:01:31,000
+Hij vertelde dat hij het huis eindelijk had verkocht.
+
+8
+00:01:32,000 --> 00:01:35,000
+Misschien kunnen we vanavond samen iets gaan eten.
+
+9
+00:01:36,000 --> 00:01:39,000
+De kinderen spelen buiten in de tuin bij het hek.
+
+10
+00:01:40,000 --> 00:01:43,000
+Ze keek uit het raam en zag een vogel op het dak.
+
+11
+00:01:44,000 --> 00:01:47,000
+This is a short test subtitle written entirely by hand.
+
+12
+00:01:48,000 --> 00:01:51,000
+The old man walked slowly along the path to the village.
+
+13
+00:01:52,000 --> 00:01:55,000
+I received a letter from my sister yesterday morning.
+
+14
+00:01:56,000 --> 00:01:59,000
+Would you please close the door behind you?
+
+15
+00:02:00,000 --> 00:02:03,000
+It has been raining since the morning and the streets are wet.
+
+16
+00:02:04,000 --> 00:02:07,000
+We have to get up early tomorrow to catch the train.
+
+17
+00:02:08,000 --> 00:02:11,000
+He said that he had finally sold the house.
+
+18
+00:02:12,000 --> 00:02:15,000
+Maybe we can go and have dinner together tonight.
+
+19
+00:02:16,000 --> 00:02:19,000
+The children are playing outside in the garden by the fence.
+
+20
+00:02:20,000 --> 00:02:23,000
+She looked out of the window and saw a bird on the roof.
+
+21
+00:02:24,000 --> 00:02:27,000
+Niemand wist waar de sleutel van de kelder lag.
+
+22
+00:02:28,000 --> 00:02:31,000
+Het is jammer dat je niet eerder hebt gebeld.
+
+23
+00:02:32,000 --> 00:02:35,000
+Mijn vader werkt al dertig jaar op dezelfde fabriek.
+
+24
+00:02:36,000 --> 00:02:39,000
+Kun je me vertellen hoe laat het concert begint?
+
+25
+00:02:40,000 --> 00:02:43,000
+Er staat een grote boom midden op het plein.
+
+26
+00:02:44,000 --> 00:02:47,000
+Ik denk dat we de weg kwijt zijn geraakt.
+
+27
+00:02:48,000 --> 00:02:51,000
+De winkel sluit om zes uur, dus we moeten opschieten.
+
+28
+00:02:52,000 --> 00:02:55,000
+Zij heeft het hele weekend aan het boek gewerkt.
+
+29
+00:02:56,000 --> 00:02:59,000
+Dat is precies wat ik je gisteren probeerde te zeggen.
+
+30
+00:03:00,000 --> 00:03:03,000
+Het water in de rivier stond erg hoog dit voorjaar.
+

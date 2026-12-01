@@ -143,7 +143,7 @@ internal sealed class OndertitelInventaris(
 
     private (IReadOnlyList<Spoor> Sporen, Beslissing Besluit) Inventariseer(Video video, Guid bib, IReadOnlyList<string> mappen, IReadOnlySet<Guid> kijkt, DateTimeOffset nu)
     {
-        var sporen = Sporen(bronnen.GetMediaStreams(new MediaStreamQuery { ItemId = video.Id, Type = MediaStreamType.Subtitle }), mappen);
+        var sporen = module.MetTekstTaal(Sporen(bronnen.GetMediaStreams(new MediaStreamQuery { ItemId = video.Id, Type = MediaStreamType.Subtitle }), mappen));
         var ids = video.ProviderIds.SelectMany(p => new[] { p.Value, p.Key + ":" + p.Value }).ToList();
         var sinds = new DateTimeOffset(DateTime.SpecifyKind(video.DateCreated, DateTimeKind.Utc));
         var besluit = Beslisregels.Beslis(new BeslisInvoer(sporen, mediaGuard.Ondertitels, ids, sinds, kijkt.Contains(video.Id)), nu);
@@ -190,7 +190,7 @@ internal sealed class OndertitelInventaris(
         _ => mediaGuard.HeeftVervoer ? "onbekend" : "niet_gekoppeld",
     };
 
-    private static string ExternSleutel(string? pad)
+    internal static string ExternSleutel(string? pad)
     {
         if (string.IsNullOrEmpty(pad))
         {

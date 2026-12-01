@@ -10,6 +10,9 @@ mkdir -p "$rapportmap"
 docker run "${dockeropties[@]}" --entrypoint "$map/python/bin/python3" "$image" -IB -m jl_werker.rookproef "$@"
 # De overnametool (ADR-0036) start als de app-gebruiker op een alleen-lezen image.
 docker run "${dockeropties[@]}" --entrypoint "$map/python/bin/python3" "$image" -IB -m emby_overname --help > /dev/null
+# De ondertiteltoolkit (B03-041) leest alleen-lezen fixtures onder /media: de taken schrijven niets.
+docker run "${dockeropties[@]}" -v "$PWD/tools/analysewerker/tests/fixtures:/media/proef:ro" --entrypoint "$map/python/bin/python3" "$image" \
+    -IB -m jl_werker.ondertitelproef /media/proef
 bestanden=(werker.cdx.json)
 if [[ $# == 0 ]]; then bestanden+=(image.cdx.json licenties.tsv); fi
 for naam in "${bestanden[@]}"; do

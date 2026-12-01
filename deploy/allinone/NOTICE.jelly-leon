@@ -30,7 +30,7 @@ Analysewerker (B03-018, apart CPython-proces)
     LAPACK (BSD-3-Clause-Open-MPI) en de GCC-runtime (GPL-3.0-or-later WITH GCC-exception-3.1).
     De bronnen en auteurs van deze onderdelen staan in numpy-*.dist-info/licenses/LICENSE.txt.
   - faust-cchardet: MPL-1.1 OR GPL-2.0-or-later OR LGPL-2.1-or-later. tqdm: MPL-2.0 AND MIT.
-    chardet: 0BSD. Pygments: BSD-2-Clause. typing-extensions: PSF-2.0.
+    chardet: 0BSD. py3langid (taalherkenning, met het meegeleverde model): BSD-3-Clause. Pygments: BSD-2-Clause. typing-extensions: PSF-2.0.
   - Exacte pakketversies, distributiehashes en verwijzingen naar de bronarchieven: /opt/jelly-leon/werker.cdx.json.
     De bronarchieven zijn ook per pakket en versie verkrijgbaar via https://pypi.org.
     De meegeleverde licentieteksten blijven bij de pakketten in /opt/jelly-leon/python/lib/python3.12/site-packages/.

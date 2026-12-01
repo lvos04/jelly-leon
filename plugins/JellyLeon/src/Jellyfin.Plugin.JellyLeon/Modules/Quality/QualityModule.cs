@@ -108,7 +108,7 @@ internal sealed class QualityModule : ModuleBasis, IBatchBron, ITaakKosten
             .Take(BatchWachtrij.Max)
             .Select(pad => new BatchVraag(ScanJob, 0, pad));
 
-    private static IEnumerable<string> Bestanden(string map, int diepte)
+    internal static IEnumerable<string> Bestanden(string map, int diepte)
     {
         List<string> bestanden, mappen;
         try

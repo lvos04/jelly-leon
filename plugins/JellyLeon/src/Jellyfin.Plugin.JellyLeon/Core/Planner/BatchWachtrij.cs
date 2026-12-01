@@ -43,6 +43,13 @@ internal interface IBatchBron
     IEnumerable<BatchVraag> BatchTaken(IReadOnlyList<string> mediamappen);
 }
 
+/// <summary>Een module die het antwoord van haar eigen werkertaak overneemt (alleen taken die geen bestandspas zijn, bijvoorbeeld <c>subtitle.inventory</c>).</summary>
+internal interface IBatchUitkomst
+{
+    /// <summary>Neemt het <c>klaar</c>-antwoord van de werker over; gooit nooit voor een ongeldig antwoord (dat valt weg).</summary>
+    void NeemOp(BatchTaak taak, System.Text.Json.Nodes.JsonObject klaar, DateTimeOffset nu);
+}
+
 /// <summary>
 /// De ene wachtrij voor het zware werk van alle modules (B03-018 deel c, S-G1-36). Alleen een zwaar jobtype van een actieve
 /// module dat een bestandspas vraagt, elk bestand per jobtype één keer en hooguit <see cref="Max"/> taken; alleen in het
@@ -121,7 +128,7 @@ internal sealed class BatchWachtrij : IBestandspasAanvragen
         var eigenaar = _modules.Actief
             .SelectMany(m => m.JobTypes.Select(j => (Module: m, JobType: j)))
             .FirstOrDefault(p => PlannerRegels.Afnemer(p.JobType) == afnemer && PlannerRegels.Kosten(p.JobType) == Kostenklasse.Zwaar
-                && PlannerRegels.BeeldFase(p.JobType) is null);
+                && PlannerRegels.BeeldFase(p.JobType) is null && !PlannerRegels.IsTekstTaak(p.JobType));
         return eigenaar.JobType is not null && Voeg(eigenaar.Module.Slug, eigenaar.JobType, Prioriteit(eigenaar.Module, eigenaar.JobType), mediapad);
     }
 

@@ -1,12 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
 using Jellyfin.Plugin.JellyLeon.Core.Connector;
 using Jellyfin.Plugin.JellyLeon.Core.Media;
 using Jellyfin.Plugin.JellyLeon.Core.MediaGuard;
 using Jellyfin.Plugin.JellyLeon.Core.Modules;
+using Jellyfin.Plugin.JellyLeon.Core.Planner;
+using Jellyfin.Plugin.JellyLeon.Modules.Quality;
 using Jellyfin.Plugin.JellyLeon.Core.Secrets;
 using Jellyfin.Plugin.JellyLeon.Core.Storage;
 
@@ -18,9 +21,15 @@ namespace Jellyfin.Plugin.JellyLeon.Modules.Subtitles;
 /// mediabestand, geen bibliotheek, geen kijkgeschiedenis (F3.4.2; de analyzer JL0001 en JL0002 kent voor deze namespace
 /// geen uitzondering).
 /// </summary>
-internal sealed class SubtitlesModule : ModuleBasis
+internal sealed class SubtitlesModule : ModuleBasis, ITaakKosten, IBatchBron, IBatchUitkomst
 {
     public const string ModuleSlug = "subtitles";
+
+    /// <summary>De werkertaak die de taal uit de tekst van een extern ondertitelbestand meet (B03-041).</summary>
+    public const string InventarisJob = "subtitle.inventory";
+
+    private const long MiB = 1024 * 1024;
+    private static readonly string[] _tekstBestanden = [".srt", ".ass", ".ssa", ".vtt"];
     private const string Schema = """
         CREATE TABLE items(item TEXT PRIMARY KEY, bibliotheek TEXT NOT NULL, status TEXT NOT NULL, gemeten INTEGER NOT NULL);
         CREATE INDEX items_bibliotheek ON items(bibliotheek);
@@ -28,8 +37,15 @@ internal sealed class SubtitlesModule : ModuleBasis
             vlaggen TEXT NOT NULL, herkomst TEXT NOT NULL, PRIMARY KEY(item, track_key));
         """;
 
+    // B03-041: de taal uit de tekst per extern spoor (de track_key bevat pad, grootte en mtime), en het signaal voor F4 per spoor.
+    private const string TekstTaalSchema = """
+        CREATE TABLE tekst_taal(track_key TEXT PRIMARY KEY, taal TEXT NOT NULL, zekerheid REAL NOT NULL, nl_aandeel REAL NOT NULL,
+            cues INTEGER NOT NULL, gemeten INTEGER NOT NULL);
+        ALTER TABLE sporen ADD COLUMN signaal TEXT NOT NULL DEFAULT '';
+        """;
+
     public SubtitlesModule(JlPaths paden, SecretStore geheimen)
-        : base(paden, ModuleSlug, 90, [Schema], geheimen, [])
+        : base(paden, ModuleSlug, 90, [Schema, TekstTaalSchema], geheimen, [])
     {
     }
 
@@ -39,12 +55,15 @@ internal sealed class SubtitlesModule : ModuleBasis
 
     public override IReadOnlyList<string> EventTypes => [];
 
-    public override IReadOnlyList<string> JobTypes => [];
+    public override IReadOnlyList<string> JobTypes => [InventarisJob];
+
+    /// <summary>Gets de kostenschatting van <see cref="InventarisJob"/>: leest een tekstbestand, geen decode; het taalmodel is het geheugen.</summary>
+    public IReadOnlyList<TaakKosten> Kosten { get; } = [new(InventarisJob, 1, 1, [new("tekst", 128 * MiB, 0)])];
 
     // Het register noemt elke module; deze tabellen bevatten geen account en geen sessie.
     public override IReadOnlyList<PersoonsgegevenRegel> Persoonsgegevens { get; } =
     [
-        new(ModuleSlug, "items en sporen", "geen: alleen item-ID's, ondertitelsporen en NL-status", "NL-dekking per item tonen",
+        new(ModuleSlug, "items en sporen", "geen: alleen item-ID's, ondertitelsporen, NL-status en de taal uit de tekst", "NL-dekking per item tonen",
             "tot het item bij een volledige inventaris niet meer gezien wordt", "niets te wissen: geen account"),
     ];
 
@@ -72,8 +91,9 @@ internal sealed class SubtitlesModule : ModuleBasis
             ("$i", id), ("$b", bibliotheek.ToString("N")), ("$s", status), ("$t", nu.ToUnixTimeSeconds()));
         foreach (var spoor in sporen.DistinctBy(s => s.TrackKey, StringComparer.Ordinal))
         {
-            JlDatabase.Voer(v, "INSERT INTO sporen(item, track_key, soort, taal, vlaggen, herkomst) VALUES($i, $k, $s, $t, $v, $h)",
-                ("$i", id), ("$k", spoor.TrackKey), ("$s", spoor.Soort), ("$t", spoor.Taal), ("$v", string.Join(',', spoor.Vlaggen)), ("$h", spoor.Herkomst));
+            JlDatabase.Voer(v, "INSERT INTO sporen(item, track_key, soort, taal, vlaggen, herkomst, signaal) VALUES($i, $k, $s, $t, $v, $h, $g)",
+                ("$i", id), ("$k", spoor.TrackKey), ("$s", spoor.Soort), ("$t", spoor.Taal), ("$v", string.Join(',', spoor.Vlaggen)), ("$h", spoor.Herkomst),
+                ("$g", spoor.Signaal));
         }
     });
 
@@ -90,6 +110,47 @@ internal sealed class SubtitlesModule : ModuleBasis
     public IReadOnlyList<string> TrackKeys(Guid item) => Db.Met(v => JlDatabase.Rijen(
         v, "SELECT track_key FROM sporen WHERE item = $i ORDER BY track_key", ("$i", item.ToString("N")))
         .Select(r => (string)r[0]!).ToList());
+
+    /// <summary>
+    /// De tekstbestanden naast de media (srt, ass, ssa, vtt) die nog geen taalmeting hebben; één <c>subtitle.inventory</c> per bestand.
+    /// De track_key bevat grootte en mtime, dus een gewijzigd bestand komt vanzelf opnieuw aan de beurt.
+    /// </summary>
+    public IEnumerable<BatchVraag> BatchTaken(IReadOnlyList<string> mediamappen) =>
+        mediamappen.SelectMany(map => QualityModule.Bestanden(map, 0))
+            .Where(pad => _tekstBestanden.Contains(Path.GetExtension(pad), StringComparer.OrdinalIgnoreCase) && !Gemeten(OndertitelInventaris.ExternSleutel(pad)))
+            .Take(BatchWachtrij.Max)
+            .Select(pad => new BatchVraag(InventarisJob, 1, pad));
+
+    /// <summary>Neemt het antwoord van <c>subtitle.inventory</c> over: alleen taal, zekerheid en aandelen, nooit tekst. Een ongeldig antwoord valt weg.</summary>
+    public void NeemOp(BatchTaak taak, System.Text.Json.Nodes.JsonObject klaar, DateTimeOffset nu)
+    {
+        if (taak.JobType != InventarisJob || TekstTaal.Uit(klaar) is not { } meting)
+        {
+            return;
+        }
+
+        var sleutel = OndertitelInventaris.ExternSleutel(taak.Bron);
+        Db.Transactioneel(v =>
+        {
+            JlDatabase.Voer(v, "DELETE FROM tekst_taal WHERE gemeten < $g", ("$g", nu.AddDays(-StandaardBewaarDagen).ToUnixTimeSeconds()));
+            JlDatabase.Voer(v, "INSERT INTO tekst_taal(track_key, taal, zekerheid, nl_aandeel, cues, gemeten) VALUES($k, $t, $z, $n, $c, $m) "
+                + "ON CONFLICT(track_key) DO UPDATE SET taal = $t, zekerheid = $z, nl_aandeel = $n, cues = $c, gemeten = $m",
+                ("$k", sleutel), ("$t", meting.Taal), ("$z", meting.Zekerheid), ("$n", meting.NlAandeel), ("$c", meting.Cues), ("$m", nu.ToUnixTimeSeconds()));
+        });
+    }
+
+    /// <summary>Voegt de bewaarde taal uit de tekst toe aan de sporen (alleen externe sporen hebben er een).</summary>
+    public IReadOnlyList<Spoor> MetTekstTaal(IReadOnlyList<Spoor> sporen) => sporen.Count == 0 ? sporen : Db.Met(v => sporen.Select(s =>
+        JlDatabase.Rijen(v, "SELECT taal, zekerheid, nl_aandeel FROM tekst_taal WHERE track_key = $k", ("$k", s.TrackKey)).FirstOrDefault() is { } r
+            ? s with { TaalUitTekst = new TekstTaal((string)r[0]!, (double)r[1]!, (double)r[2]!) }
+            : s).ToList());
+
+    private bool Gemeten(string sleutel) => Db.Met(v => JlDatabase.Getal(v, "SELECT EXISTS(SELECT 1 FROM tekst_taal WHERE track_key = $k)", ("$k", sleutel))) != 0;
+
+    /// <summary>Het bewaarde signaal per track_key van een item (voor F4 en tests); alleen sporen waar tag en tekst elkaar tegenspreken.</summary>
+    public IReadOnlyDictionary<string, string> Signalen(Guid item) => Db.Met(v => JlDatabase.Rijen(
+        v, "SELECT track_key, signaal FROM sporen WHERE item = $i AND signaal <> '' ORDER BY track_key", ("$i", item.ToString("N")))
+        .ToDictionary(r => (string)r[0]!, r => (string)r[1]!, StringComparer.Ordinal));
 
     /// <summary>De mountstand van alle bibliotheeklocaties, zonder schrijfpoging (F3.4.2).</summary>
     public static string Mountstand(IReadOnlyList<string> paden)
@@ -129,16 +190,24 @@ internal sealed class SubtitlesHealthBron(IModuleSwitches schakelaars, IMediaMap
 }
 
 /// <summary>Eén ondertitelspoor uit de inventaris. <see cref="StreamIndex"/> is alleen voor weergave.</summary>
-internal sealed record Spoor(string TrackKey, int StreamIndex, string Soort, string Taal, IReadOnlyList<string> Vlaggen, string Herkomst)
+internal sealed record Spoor(string TrackKey, int StreamIndex, string Soort, string Taal, IReadOnlyList<string> Vlaggen, string Herkomst, TekstTaal? TaalUitTekst = null)
 {
+    /// <summary>
+    /// Gets het signaal voor F4 als de taaltag en de taal uit de tekst elkaar tegenspreken over Nederlands: <c>tekst_nl_tag_anders</c>
+    /// (verkeerd getagde NL-tekst) of <c>tag_nl_tekst_anders</c>; anders leeg.
+    /// </summary>
+    public string Signaal => TaalUitTekst is null ? string.Empty
+        : TaalUitTekst.IsNl && !OndertitelInventaris.IsNl(Taal) ? "tekst_nl_tag_anders"
+        : !TaalUitTekst.IsNl && OndertitelInventaris.IsNl(Taal) ? "tag_nl_tekst_anders" : string.Empty;
+
     public JsonObject Json() => new()
     {
         ["track_key"] = TrackKey,
         ["stream_index"] = StreamIndex,
         ["kind"] = Soort,
         ["language"] = Taal,
-        ["language_detected"] = null,
-        ["language_confidence"] = null,
+        ["language_detected"] = TaalUitTekst?.Taal,
+        ["language_confidence"] = TaalUitTekst?.Zekerheid,
         ["origin"] = Herkomst,
         ["flags"] = new JsonArray(Vlaggen.Select(v => (JsonNode)v).ToArray()),
         ["source_score"] = null,
@@ -147,4 +216,31 @@ internal sealed record Spoor(string TrackKey, int StreamIndex, string Soort, str
     };
 
     public override string ToString() => string.Create(CultureInfo.InvariantCulture, $"{TrackKey}@{StreamIndex}");
+}
+
+/// <summary>De taal uit de tekst van een ondertitelspoor (werkertaak <c>subtitle.inventory</c>): hoofdtaal, zekerheid en het aandeel Nederlandse cues.</summary>
+internal sealed record TekstTaal(string Taal, double Zekerheid, double NlAandeel, int Cues = 0)
+{
+    /// <summary>De NL-drempel van B03-041: minstens 90 % van de cues ligt in Nederlandse vensters.</summary>
+    public const double NlDrempel = 0.9;
+
+    public bool IsNl => NlAandeel >= NlDrempel;
+
+    /// <summary>Leest het antwoord van de werker; null bij een ontbrekend of ongeldig veld (vaste taalcode, kansen tussen 0 en 1).</summary>
+    public static TekstTaal? Uit(System.Text.Json.Nodes.JsonObject klaar)
+    {
+        try
+        {
+            var taal = klaar["taal"]?.GetValue<string>();
+            var zekerheid = klaar["zekerheid"]?.GetValue<double>();
+            var nl = klaar["nl_aandeel"]?.GetValue<double>();
+            var cues = klaar["cues"]?.GetValue<int>();
+            return taal is { Length: >= 2 and <= 8 } && taal.All(c => char.IsAsciiLetterLower(c) || c == '-') && zekerheid is >= 0 and <= 1 && nl is >= 0 and <= 1
+                && cues is > 0 ? new TekstTaal(taal, zekerheid.Value, nl.Value, cues.Value) : null;
+        }
+        catch (Exception fout) when (fout is InvalidOperationException or FormatException)
+        {
+            return null;
+        }
+    }
 }
