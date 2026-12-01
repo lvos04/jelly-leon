@@ -129,6 +129,35 @@ def bouw_scenewissels(bron: str, van: float, duur: float) -> list[str]:
             "-f", "null", "-"]
 
 
+# Kwaliteitspas F4 (S-G3-11, B03-051): structuurprobe, staartcontrole en vensterdecode. Alleen lezen; alles naar stdout of -f null.
+KWALITEIT_VENSTER_S = 10.0
+
+
+def bouw_kwaliteit_probe(bron: str) -> list[str]:
+    """ffprobe naar stdout: containerduur, formaatnaam en de sporen (index, soort, codec, taal). Foutregels op stderr."""
+    if not Path(bron).is_absolute():
+        raise ValueError("opdracht of uitvoer geweigerd")
+    return [str(FFMPEG_MAP / "ffprobe"), "-v", "error", "-protocol_whitelist", "file", "-show_entries",
+            "format=duration,format_name:stream=index,codec_type,codec_name:stream_tags=language", "-of", "json", bron]
+
+
+def bouw_kwaliteit_staart(bron: str, van: float) -> list[str]:
+    """Pakkettijden vanaf `van` s tot het einde van wat er staat (`-read_intervals`): `stream_index,pts_time` per regel."""
+    if not Path(bron).is_absolute():
+        raise ValueError("opdracht of uitvoer geweigerd")
+    return [str(FFMPEG_MAP / "ffprobe"), "-v", "error", "-protocol_whitelist", "file", "-read_intervals", f"{_tijd(van)}%",
+            "-show_entries", "packet=stream_index,pts_time", "-of", "csv=p=0", bron]
+
+
+def bouw_kwaliteit_venster(bron: str, van: float) -> list[str]:
+    """CPU-decode van één venster van 10 s met één thread, alle video- en audiosporen; alleen foutregels (met bronvoorvoegsel) op stderr."""
+    if not Path(bron).is_absolute():
+        raise ValueError("opdracht of uitvoer geweigerd")
+    return [str(FFMPEG_MAP / "ffmpeg"), "-nostdin", "-hide_banner", "-nostats", "-loglevel", "level+error",
+            "-protocol_whitelist", "file,pipe", "-threads", "1", "-ss", _tijd(van), "-t", _tijd(KWALITEIT_VENSTER_S),
+            "-i", bron, "-map", "0:v?", "-map", "0:a?", "-f", "null", "-"]
+
+
 def versies() -> dict[str, str]:
     resultaat = {}
     for tool, optie in VERSIEOPTIES.items():

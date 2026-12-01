@@ -20,7 +20,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import beeldpas, bestandspas, gpumeting, ondertitel, opdrachten
+from . import beeldpas, bestandspas, gpumeting, kwaliteit, ondertitel, opdrachten
 
 MAX_BERICHT = 1024 * 1024
 KOP = struct.Struct(">I")
@@ -302,6 +302,11 @@ def antwoord(verzoek: object, taken: Taken) -> dict:
                 return {"klaar": ondertitel.voer_uit(taak, verzoek)}
             except ondertitel.OndertitelFout as fout:
                 return {"fout": fout.code, **({"reden": fout.reden} if fout.reden else {})}
+        case {"taak": "kwaliteit", "bron": str(bron), "niveau": str(niveau)} if (
+            len(verzoek) == 3 and niveau in kwaliteit.NIVEAUS and bron.startswith("/") and "\0" not in bron and invoer_toegestaan(bron)
+        ):
+            # F4 (S-G3-11): vaste ffprobe- en ffmpeg-vormen uit opdrachten.bouw_kwaliteit_*; geen uitvoerveld, geen cache.
+            return taken.bestandspas(verzoek, kwaliteit)
         case {"taak": "gpumeting", "node": str(), "werkklasse": str(), "streams": int()} if len(verzoek) == 4:
             # S-G2-32 (B03-062): vaste meetvorm met synthetische bron op één render-node; geen pad, geen uitvoerbestand.
             try:
