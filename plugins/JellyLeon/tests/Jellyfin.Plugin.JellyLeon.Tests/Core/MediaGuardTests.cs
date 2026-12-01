@@ -217,7 +217,7 @@ public sealed class MediaGuardTests : IDisposable
         Assert.Equal("POST", MediaGuardWitteLijst.Alle.Single(r => r.Id == "audio.inspect").Methode);
         Assert.Equal(MediaGuardWitteLijst.Alle.Count, MediaGuardWitteLijst.Alle.Select(r => r.Id).Distinct().Count());
         Assert.Equal(
-            ["app.status", "auth.me", "encoding.jobs.handing_off", "encoding.jobs.running", "encoding.jobs.verifying", "events.recent", "mediaserver.status", "recovery.transaction", "status"],
+            ["app.status", "auth.me", "encoding.jobs.handing_off", "encoding.jobs.running", "encoding.jobs.verifying", "events.recent", "mediaserver.status", "mediaserver.subtitles.missing", "policy.effective", "recovery.transaction", "status"],
             MediaGuardWitteLijst.Alle.Where(r => r.Bruikbaar).Select(r => r.Id).Order(StringComparer.Ordinal));
 
         // Een route die er net zo uitziet maar niet het object van de lijst is, telt niet.
@@ -485,7 +485,7 @@ public sealed class MediaGuardTests : IDisposable
         using var client = new MediaGuardClient(mg, _h.Klok);
         var leeg = MediaGuardWitteLijst.Alle.Where(r => !r.Bruikbaar).ToList();
         Assert.Equal(
-            ["audio.inspect", "encoding.capabilities", "encoding.resources", "mediaserver.subtitles.missing", "policy.effective"],
+            ["audio.inspect", "encoding.capabilities", "encoding.resources"],
             leeg.Select(r => r.Id).Order(StringComparer.Ordinal));
         foreach (var route in leeg)
         {

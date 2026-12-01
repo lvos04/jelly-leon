@@ -12,6 +12,7 @@ using Jellyfin.Plugin.JellyLeon.Core.MediaGuard;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Persistence;
+using MediaBrowser.Controller.Session;
 using MediaBrowser.Model.Entities;
 
 namespace Jellyfin.Plugin.JellyLeon.Modules.Subtitles;
@@ -22,7 +23,8 @@ namespace Jellyfin.Plugin.JellyLeon.Modules.Subtitles;
 /// grootte en mtime voor de <c>track_key</c>.
 /// </summary>
 internal sealed class OndertitelInventaris(
-    ILibraryManager bibliotheek, IUserManager gebruikers, IMediaSourceManager bronnen, IMediaMappen media, MediaGuardClient mediaGuard, SubtitlesModule module)
+    ILibraryManager bibliotheek, IUserManager gebruikers, IMediaSourceManager bronnen, IMediaMappen media, MediaGuardClient mediaGuard, SubtitlesModule module,
+    ISessionManager sessies)
 {
     public const int MaxLimit = 200;
     private const int Pagina = 128;
@@ -49,39 +51,6 @@ internal sealed class OndertitelInventaris(
         }).ToList();
     }
 
-    /// <summary>
-    /// De NL-status (F3.5.2) uit de inventaris. Menselijk = een NL-tekstspoor dat niet van Jelly Leon zelf is (F3.3.7 regel 2).
-    /// Zolang MediaGuard gekoppeld is kan de menselijke route nog leveren: <c>wacht_op_mediaguard</c>; de wachttijd en
-    /// <c>searched_at</c> volgen in S-G3-07. De taal uit de tekst (py3langid) volgt in S-G3-05.
-    /// </summary>
-    public static (string Status, string Reden) Status(IReadOnlyList<Spoor> sporen, bool mediaGuardGekoppeld)
-    {
-        var menselijk = sporen.Where(s => s.Herkomst is "ingebed" or "extern_media").ToList();
-        if (menselijk.Any(s => s.Soort == "text" && IsNl(s.Taal)))
-        {
-            return ("menselijk_aanwezig", "Er is een Nederlandse ondertitel.");
-        }
-
-        if (sporen.Any(s => s.Herkomst is "jelly_leon_machine" or "jelly_leon_sync" && IsNl(s.Taal)))
-        {
-            return ("machine_gepubliceerd", "Er is alleen een Nederlandse ondertitel van Jelly Leon.");
-        }
-
-        if (mediaGuardGekoppeld)
-        {
-            return ("wacht_op_mediaguard", "Geen Nederlandse ondertitel; MediaGuard kan er nog een vinden.");
-        }
-
-        if (menselijk.Any(s => s.Soort == "text"))
-        {
-            return ("in_wachtrij", "Geen Nederlandse ondertitel; er is een tekstbron.");
-        }
-
-        return menselijk.Count > 0
-            ? ("niet_mogelijk", "Geen Nederlandse ondertitel; alleen beeldondertitels.")
-            : ("niet_mogelijk", "Geen Nederlandse ondertitel en geen bron.");
-    }
-
     public static bool IsNl(string taal) =>
         _nl.Contains(taal, StringComparer.OrdinalIgnoreCase) || taal.StartsWith("nl-", StringComparison.OrdinalIgnoreCase);
 
@@ -96,17 +65,22 @@ internal sealed class OndertitelInventaris(
         }
 
         var bib = bibliotheek.GetCollectionFolders(video).Select(f => f.Id).FirstOrDefault();
-        var (sporen, status, reden) = Inventariseer(video, bib, media.Paden(), nu);
+        var (sporen, besluit) = Inventariseer(video, bib, media.Paden(), Kijkt(), nu);
         return new JsonObject
         {
             ["item_id"] = id,
-            ["nl_status"] = status,
-            ["reason_nl"] = reden,
-            ["wait_until"] = null,
+            ["nl_status"] = besluit.Status,
+            ["reason_nl"] = besluit.Reden,
+            ["wait_until"] = besluit.WachtTot is { } tot ? Core.Outbox.Outbox.Iso(tot) : null,
             ["tracks"] = new JsonArray(sporen.Select(s => (JsonNode)s.Json()).ToArray()),
             ["translations"] = new JsonArray(),
             ["engine"] = "uit",
-            ["mediaguard"] = new JsonObject { ["state"] = MgStand(), ["subtitle_source"] = "onbekend", ["searched_at"] = null },
+            ["mediaguard"] = new JsonObject
+            {
+                ["state"] = MgStand(),
+                ["subtitle_source"] = BronNaam(mediaGuard.Ondertitels),
+                ["searched_at"] = besluit.ZochtOp is { } op ? Core.Outbox.Outbox.Iso(op) : null,
+            },
             ["updated_at"] = Core.Outbox.Outbox.Iso(nu),
         };
     }
@@ -121,6 +95,7 @@ internal sealed class OndertitelInventaris(
             .Where(f => Guid.TryParse(f.ItemId, out var b) && (bibliotheekId is null || b == bibliotheekId))
             .OrderBy(f => f.ItemId, StringComparer.Ordinal).ToList();
         var alle = media.Paden();
+        var kijkt = Kijkt();
         var items = new JsonArray();
         var wachtrij = 0;
         foreach (var map in mappen.Skip(start).Take(limit))
@@ -130,9 +105,9 @@ internal sealed class OndertitelInventaris(
             var totaal = 0;
             foreach (var video in Videos(bib))
             {
-                var (sporen, status, _) = Inventariseer(video, bib, alle, nu);
+                var (sporen, besluit) = Inventariseer(video, bib, alle, kijkt, nu);
                 totaal++;
-                var vak = status switch
+                var vak = besluit.Status switch
                 {
                     "menselijk_aanwezig" => "nl_menselijk",
                     "machine_gepubliceerd" => "nl_machine",
@@ -166,13 +141,23 @@ internal sealed class OndertitelInventaris(
         };
     }
 
-    private (IReadOnlyList<Spoor> Sporen, string Status, string Reden) Inventariseer(Video video, Guid bib, IReadOnlyList<string> mappen, DateTimeOffset nu)
+    private (IReadOnlyList<Spoor> Sporen, Beslissing Besluit) Inventariseer(Video video, Guid bib, IReadOnlyList<string> mappen, IReadOnlySet<Guid> kijkt, DateTimeOffset nu)
     {
         var sporen = Sporen(bronnen.GetMediaStreams(new MediaStreamQuery { ItemId = video.Id, Type = MediaStreamType.Subtitle }), mappen);
-        var (status, reden) = Status(sporen, mediaGuard.Beeld.Status == MgStatus.Ok);
-        module.Bewaar(video.Id, bib, status, sporen, nu);
-        return (sporen, status, reden);
+        var ids = video.ProviderIds.SelectMany(p => new[] { p.Value, p.Key + ":" + p.Value }).ToList();
+        var sinds = new DateTimeOffset(DateTime.SpecifyKind(video.DateCreated, DateTimeKind.Utc));
+        var besluit = Beslisregels.Beslis(new BeslisInvoer(sporen, mediaGuard.Ondertitels, ids, sinds, kijkt.Contains(video.Id)), nu);
+        module.Bewaar(video.Id, bib, besluit.Status, sporen, nu);
+        return (sporen, besluit);
     }
+
+    /// <summary>De items waar nu naar gekeken wordt (regel 6 van F3.3.7); alleen de item-ID's, niet wie kijkt.</summary>
+    private HashSet<Guid> Kijkt() => sessies.Sessions.Select(s => s.NowPlayingItem?.Id).OfType<Guid>().ToHashSet();
+
+    private static string BronNaam(MgOndertitels mg) => mg.Status != MgStatus.Ok ? "onbekend"
+        : mg.Bron is null ? "geen"
+        : mg.Bron.Equals("bazarr", StringComparison.OrdinalIgnoreCase) ? "bazarr"
+        : mg.Bron.Equals("opensubtitles", StringComparison.OrdinalIgnoreCase) ? "opensubtitles" : "onbekend";
 
     private IEnumerable<Video> Videos(Guid bib)
     {

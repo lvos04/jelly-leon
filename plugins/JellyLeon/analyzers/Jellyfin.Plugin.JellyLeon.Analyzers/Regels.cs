@@ -747,6 +747,13 @@ internal static class Regels
         new ServerWit("MediaBrowser.Model.Entities.MediaStream", "IsTextSubtitleStream", PluginNamespace + ".Modules.Subtitles.OndertitelInventaris"),
         new ServerWit("MediaBrowser.Controller.Entities.InternalItemsQuery", ".ctor", PluginNamespace + ".Modules.Subtitles.OndertitelInventaris", "ParentId", "Recursive", "MediaTypes", "StartIndex", "Limit"),
         new ServerWit("MediaBrowser.Controller.Persistence.MediaStreamQuery", ".ctor", PluginNamespace + ".Modules.Subtitles.OndertitelInventaris", "ItemId", "Type"),
+        // B03-043 (S-G3-07): beslisregels. Provider-ID's voor de koppeling met de werklijst van MediaGuard, de plaatsingsdatum voor de
+        // wachttijd en alleen de item-ID's van wat nu speelt (regel 6 van F3.3.7); niets schrijvends.
+        new ServerWit("MediaBrowser.Controller.Entities.BaseItem", "ProviderIds", PluginNamespace + ".Modules.Subtitles.OndertitelInventaris"),
+        new ServerWit("MediaBrowser.Controller.Entities.BaseItem", "DateCreated", PluginNamespace + ".Modules.Subtitles.OndertitelInventaris"),
+        new ServerWit("MediaBrowser.Controller.Session.ISessionManager", "Sessions", PluginNamespace + ".Modules.Subtitles.OndertitelInventaris"),
+        new ServerWit("MediaBrowser.Controller.Session.SessionInfo", "NowPlayingItem", PluginNamespace + ".Modules.Subtitles.OndertitelInventaris"),
+        new ServerWit("MediaBrowser.Model.Dto.BaseItemDto", "Id", PluginNamespace + ".Modules.Subtitles.OndertitelInventaris"),
         new ServerWit("MediaBrowser.Controller.SyncPlay.ISyncPlayManager", "NewGroup", PluginNamespace + ".Modules.WatchTogether.WatchDecorator"),
         new ServerWit("MediaBrowser.Controller.SyncPlay.ISyncPlayManager", "JoinGroup", PluginNamespace + ".Modules.WatchTogether.WatchDecorator"),
         new ServerWit("MediaBrowser.Controller.SyncPlay.ISyncPlayManager", "LeaveGroup", PluginNamespace + ".Modules.WatchTogether.WatchDecorator"),

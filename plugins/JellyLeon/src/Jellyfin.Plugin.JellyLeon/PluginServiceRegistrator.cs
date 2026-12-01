@@ -128,7 +128,9 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.TryAddSingleton<IMediaGuardVervoer, GeenMediaGuardVervoer>();
         serviceCollection.AddSingleton<MediaGuardClient>();
         serviceCollection.AddSingleton<IHealthBron, MediaGuardHealthBron>();
-        serviceCollection.AddSingleton<MediaGuardPoller>();
+        serviceCollection.AddSingleton(sp => new MediaGuardPoller(
+            sp.GetRequiredService<MediaGuardClient>(), sp.GetRequiredService<TimeProvider>(),
+            () => sp.GetRequiredService<IModuleSwitches>().IsAan(SubtitlesModule.ModuleSlug)));
         serviceCollection.AddHostedService<OpslagDienst<MediaGuardPoller>>();
 
         // De ene planner en de ene budgetbeslisser (B03-018, ADR-0035). De werkerbewaker (ADR-0038) start de werker alleen

@@ -264,6 +264,10 @@ elke regel in deze tabel staat):
 | `MediaStream` | `Type`, `Index`, `IsExternal`, `Codec`, `Language`, `Channels`, `Title`, `Path`, `IsForced`, `IsHearingImpaired`, `IsDefault`, `IsTextSubtitleStream` | `Modules.Subtitles.OndertitelInventaris` | B03-040: soort, taal, vlaggen, herkomst en de stabiele `track_key` (plan §10.12); `Path` alleen voor grootte en mtime van een extern spoor. |
 | `InternalItemsQuery` | `new` | `Modules.Subtitles.OndertitelInventaris` | B03-040 (F3.4.2): inventaris van de ondertitelsporen, alleen lezen; de enige schrijfactie is `subtitles.db`. |
 | `MediaStreamQuery` | `new` | `Modules.Subtitles.OndertitelInventaris` | B03-040 (F3.4.2): inventaris van de ondertitelsporen, alleen lezen; de enige schrijfactie is `subtitles.db`. |
+| `BaseItem` | `ProviderIds`, `DateCreated` | `Modules.Subtitles.OndertitelInventaris` | B03-043 (S-G3-07): het provider-ID koppelt het item aan de werklijst van MediaGuard, de plaatsingsdatum geeft de wachttijd van de menselijke route; alleen lezen, niets bewaard. |
+| `ISessionManager` | `Sessions` | `Modules.Subtitles.OndertitelInventaris` | B03-043 (S-G3-07): regel 6 van F3.3.7 (geen actieve sessie op dit item); alleen de item-ID's van wat nu speelt, geen gebruiker. |
+| `SessionInfo` | `NowPlayingItem` | `Modules.Subtitles.OndertitelInventaris` | B03-043 (S-G3-07): zie hierboven; alleen lezen. |
+| `BaseItemDto` | `Id` | `Modules.Subtitles.OndertitelInventaris` | B03-043 (S-G3-07): het item-ID van de lopende sessie; alleen lezen. |
 
 WT-1 voegt de volgende klassegebonden leden toe. De drie groepsmutaties en het afspeelverzoek geven de argumenten van upstream door. Alleen de server beheert de afspeelstatus.
 

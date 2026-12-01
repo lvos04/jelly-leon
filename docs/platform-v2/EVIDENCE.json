@@ -948,5 +948,25 @@
     "opmerking": "Serverdeel; beheer-UI volgt apart. Geen terugschrijven naar Jellyfin (bewust, harde eis); segmenten volgen de nummers van Jellyfin, geen herberekening. EX37 blijft bij S-P6-15.",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-12-01"
+  },
+  {
+    "id": "B03-043",
+    "status": "Bezig",
+    "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte MediaGuard); NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "S-G3-07: beslisregels voor ondertitels (Modules/Subtitles/Beslisregels.cs, F3.3.7) en leesroutes policy.effective en mediaserver.subtitles.missing in de MediaGuard-viewerclient (witte lijst, veldenlijst, een poller, Retry-After begrensd op 1 tot 3600 s). Regels in volgorde: menselijke NL-ondertitel, machine-NL, NL niet gewenst (niet_mogelijk), 72 uur wachten op MediaGuard (vanaf searched_at, anders DateCreated; zonder MediaGuard 72 uur na toevoeging met reden 'MediaGuard: onbekend'), geen tekstspoor, actieve sessie wacht, anders in_wachtrij. Vertaling starten blijft uit (TranslationEnabled=false, P4). Itemantwoord kreeg wait_until, mediaguard.subtitle_source en searched_at (al in de OpenAPI). Gezondheidscontrole subtitles.mediaguard: onbekend bij storing, 401 of 429, wat via de Hub een incident geeft. Tests BeslisregelsTests (o.a. 71 u/72 u, operatorrol, 401/429/tijdslimiet, Retry-After, verzoeklog alleen witte lijst, veldenfilter, geen waarde in database of log) en bijgewerkte MediaGuardTests/SubtitlesTests; volledige plugin-suite 898/898 als uid 568. Analyzer JL0001: vijf leesleden toegevoegd (ADR-0032).",
+    "blokkade": "NIET GEVALIDEERD: echte MediaGuard met viewerrol (delta-verzoek MG-AUTH) nodig; getest tegen simulator. Er is nog geen Hub-vervoer (BG-04), dus de routes zijn alleen met nagebootst vervoer beproefd. NIET GEVALIDEERD (echte NAS).",
+    "opmerking": "Alleen lezen via de viewerclient; geen schrijvende routes; kijkgeschiedenis, MediaGuard-voortgang en Emby blijven onaangeroerd.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-01"
+  },
+  {
+    "id": "JLT-23",
+    "status": "Bezig",
+    "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte MediaGuard)",
+    "bewijs": "S-G3-07: beslisregels voor ondertitels (Modules/Subtitles/Beslisregels.cs, F3.3.7) en leesroutes policy.effective en mediaserver.subtitles.missing in de MediaGuard-viewerclient (witte lijst, veldenlijst, een poller, Retry-After begrensd op 1 tot 3600 s). Regels in volgorde: menselijke NL-ondertitel, machine-NL, NL niet gewenst (niet_mogelijk), 72 uur wachten op MediaGuard (vanaf searched_at, anders DateCreated; zonder MediaGuard 72 uur na toevoeging met reden 'MediaGuard: onbekend'), geen tekstspoor, actieve sessie wacht, anders in_wachtrij. Vertaling starten blijft uit (TranslationEnabled=false, P4). Itemantwoord kreeg wait_until, mediaguard.subtitle_source en searched_at (al in de OpenAPI). Gezondheidscontrole subtitles.mediaguard: onbekend bij storing, 401 of 429, wat via de Hub een incident geeft. Tests BeslisregelsTests (o.a. 71 u/72 u, operatorrol, 401/429/tijdslimiet, Retry-After, verzoeklog alleen witte lijst, veldenfilter, geen waarde in database of log) en bijgewerkte MediaGuardTests/SubtitlesTests; volledige plugin-suite 898/898 als uid 568. Analyzer JL0001: vijf leesleden toegevoegd (ADR-0032).",
+    "blokkade": "NIET GEVALIDEERD: echte MediaGuard met viewerrol (delta-verzoek MG-AUTH) nodig; getest tegen simulator. Er is nog geen Hub-vervoer (BG-04), dus de routes zijn alleen met nagebootst vervoer beproefd. NIET GEVALIDEERD (echte NAS).",
+    "opmerking": "Alleen lezen via de viewerclient; geen schrijvende routes; kijkgeschiedenis, MediaGuard-voortgang en Emby blijven onaangeroerd.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-01"
   }
 ]

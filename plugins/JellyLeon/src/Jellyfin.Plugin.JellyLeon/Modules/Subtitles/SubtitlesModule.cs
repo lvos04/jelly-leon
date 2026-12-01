@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json.Nodes;
 using Jellyfin.Plugin.JellyLeon.Core.Connector;
 using Jellyfin.Plugin.JellyLeon.Core.Media;
+using Jellyfin.Plugin.JellyLeon.Core.MediaGuard;
 using Jellyfin.Plugin.JellyLeon.Core.Modules;
 using Jellyfin.Plugin.JellyLeon.Core.Secrets;
 using Jellyfin.Plugin.JellyLeon.Core.Storage;
@@ -100,10 +101,10 @@ internal sealed class SubtitlesModule : ModuleBasis
 }
 
 /// <summary>
-/// Health-check <c>subtitles.media_readonly</c> (F3.5.6): <c>down</c> zodra een bibliotheekmount schrijfbaar is, onbekend
-/// is nooit groen. Alleen zolang de module aan staat.
+/// Health-checks <c>subtitles.media_readonly</c> (F3.5.6: <c>down</c> zodra een bibliotheekmount schrijfbaar is, onbekend is nooit
+/// groen) en <c>subtitles.mediaguard</c> (S-G3-07). Alleen zolang de module aan staat.
 /// </summary>
-internal sealed class SubtitlesHealthBron(IModuleSwitches schakelaars, IMediaMappen media) : IHealthBron
+internal sealed class SubtitlesHealthBron(IModuleSwitches schakelaars, IMediaMappen media, MediaGuardClient mediaGuard) : IHealthBron
 {
     public IEnumerable<JsonObject> Checks(DateTimeOffset nu)
     {
@@ -115,6 +116,15 @@ internal sealed class SubtitlesHealthBron(IModuleSwitches schakelaars, IMediaMap
         var stand = SubtitlesModule.Mountstand(media.Paden());
         var status = stand switch { "alleen_lezen" => "healthy", "schrijfbaar" => "down", _ => "unknown" };
         yield return ConnectorService.Check("subtitles.media_readonly", status, nu, new JsonObject { ["reason"] = stand });
+
+        // F3.5.6: "unknown" bij een geweigerde sleutel of een onbereikbare MediaGuard; de Hub maakt daar het incident van. Zonder weg
+        // naar MediaGuard is er niets stuk (dan wacht de regel op de bibliotheektijd) en blijft de check healthy.
+        var mg = mediaGuard.Ondertitels;
+        var gemeten = mediaGuard.HeeftVervoer;
+#pragma warning disable CA1308 // De koppelwoorden zijn kleine letters in het contract.
+        var detail = new JsonObject { ["koppeling"] = gemeten ? mg.Status.ToString().ToLowerInvariant() : "niet_gekoppeld", ["reden"] = gemeten ? mg.Reden : "geen_route_via_hub" };
+#pragma warning restore CA1308
+        yield return ConnectorService.Check("subtitles.mediaguard", !gemeten || mg.Status == MgStatus.Ok ? "healthy" : "unknown", gemeten ? mg.GemetenOp ?? nu : nu, detail);
     }
 }
 

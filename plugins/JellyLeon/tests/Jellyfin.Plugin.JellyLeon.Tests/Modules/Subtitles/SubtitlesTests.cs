@@ -94,10 +94,13 @@ public sealed class SubtitlesTests : IDisposable
         var antwoord = await Item(film.Id);
 
         Assert.Contains(antwoord.Json!["nl_status"]!.GetValue<string>(), new[] { "in_wachtrij", "wacht_op_mediaguard" });
-        Assert.Equal("wacht_op_mediaguard", OndertitelInventaris.Status(OndertitelInventaris.Sporen([Ingebed(2, "eng")], []), true).Status);
-        Assert.Equal("in_wachtrij", OndertitelInventaris.Status(OndertitelInventaris.Sporen([Ingebed(2, "eng")], []), false).Status);
-        Assert.Equal("niet_mogelijk", OndertitelInventaris.Status(OndertitelInventaris.Sporen([Ingebed(2, "eng", codec: "PGSSUB")], []), false).Status);
-        Assert.Equal("menselijk_aanwezig", OndertitelInventaris.Status(OndertitelInventaris.Sporen([Ingebed(2, "nl-BE")], []), false).Status);
+        // De beslisregel zelf (S-G3-07): zonder MediaGuard-meting en een oud item is de wachttijd voorbij.
+        var oud = DateTimeOffset.UnixEpoch;
+        var nu = _h.Klok.Nu;
+        string Uitkomst(IReadOnlyList<Spoor> sporen) => Beslisregels.Beslis(new BeslisInvoer(sporen, Jellyfin.Plugin.JellyLeon.Core.MediaGuard.MgOndertitels.Zonder(Jellyfin.Plugin.JellyLeon.Core.MediaGuard.MgStatus.Onbekend, "x"), [], oud), nu).Status;
+        Assert.Equal("in_wachtrij", Uitkomst(OndertitelInventaris.Sporen([Ingebed(2, "eng")], [])));
+        Assert.Equal("niet_mogelijk", Uitkomst(OndertitelInventaris.Sporen([Ingebed(2, "eng", codec: "PGSSUB")], [])));
+        Assert.Equal("menselijk_aanwezig", Uitkomst(OndertitelInventaris.Sporen([Ingebed(2, "nl-BE")], [])));
     }
 
     [Fact]

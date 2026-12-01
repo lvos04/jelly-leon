@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
@@ -70,6 +71,15 @@ internal sealed class MediaGuardClient : IDisposable
     /// <summary>Interval van de rol- en koppelcontrole in minuten (plan §10.5: <c>MediaGuard.LinkCheckMinutes</c>).</summary>
     public const int LinkCheckMinutes = 60;
 
+    /// <summary>Wachttijd na 401, 429 zonder <c>Retry-After</c> of een tijdslimiet; een <c>Retry-After</c> geldt tot dit maximum.</summary>
+    public const int StandaardWachtSeconden = 60;
+
+    /// <summary>Het langste wat een <c>Retry-After</c> de client stil mag zetten.</summary>
+    public const int MaxWachtSeconden = 3600;
+
+    /// <summary>De ondertitelmeting (S-G3-07) is na zoveel uur verouderd en telt dan als onbekend.</summary>
+    public const int OndertitelsGeldigUren = 3;
+
     /// <summary>Hooguit zoveel vervangtransacties per ronde; de rest volgt de volgende ronde.</summary>
     public const int MaxTransacties = 10;
 
@@ -82,6 +92,8 @@ internal sealed class MediaGuardClient : IDisposable
     private bool _rolViewer;
     private JsonObject? _server;
     private long? _laatsteEvent;
+    private DateTimeOffset _wachtTot = DateTimeOffset.MinValue;
+    private volatile MgOndertitels? _ondertitels;
 
     public MediaGuardClient(IMediaGuardVervoer vervoer, TimeProvider klok)
     {
@@ -115,19 +127,33 @@ internal sealed class MediaGuardClient : IDisposable
     /// <summary>Zet het beeld van buitenaf: de nagebootste bron voor de noodstop (S-G1-36) tot de viewerclient hem leest (S-G1-50).</summary>
     internal void ZetBeeld(MgBeeld beeld) => _beeld = beeld;
 
+    /// <summary>
+    /// Gets de laatste ondertitelmeting (S-G3-07). Zonder bruikbaar beeld, zonder meting of na <see cref="OndertitelsGeldigUren"/>
+    /// uur is het antwoord "onbekend": nooit een oud antwoord als vers.
+    /// </summary>
+    public MgOndertitels Ondertitels => _beeld.Status != MgStatus.Ok
+        ? MgOndertitels.Zonder(_beeld.Status, _beeld.Reden, _beeld.GemetenOp)
+        : _ondertitels is { GemetenOp: DateTimeOffset op } meting && _klok.GetUtcNow() - op < TimeSpan.FromHours(OndertitelsGeldigUren)
+            ? meting
+            : MgOndertitels.Zonder(MgStatus.Onbekend, "nog_niet_gemeten");
+
     /// <summary>Gets a value indicating whether er een weg naar MediaGuard is (anders hoeft niemand te pollen).</summary>
     public bool HeeftVervoer => _vervoer.Beschikbaar;
 
     /// <summary>Gets het aantal aanroepen per route-ID sinds de start (alleen tellers, geen inhoud).</summary>
     public IReadOnlyDictionary<string, int> Aanroepen => _aanroepen;
 
-    /// <summary>Eén ronde: rolcontrole als die aan de beurt is, daarna de leesroutes. Gooit nooit; de uitkomst staat in <see cref="Beeld"/>.</summary>
-    public async Task VerversAsync(CancellationToken annulering)
+    /// <summary>
+    /// Eén ronde: rolcontrole als die aan de beurt is, daarna de leesroutes. Gooit nooit; de uitkomst staat in <see cref="Beeld"/>.
+    /// Met <paramref name="ondertitels"/> (module Subtitles aan) leest dezelfde ronde ook beleid en werklijst, zo vaak als de
+    /// rolcontrole; de uitkomst staat in <see cref="Ondertitels"/>.
+    /// </summary>
+    public async Task VerversAsync(CancellationToken annulering, bool ondertitels = false)
     {
         await _slot.WaitAsync(annulering).ConfigureAwait(false);
         try
         {
-            _beeld = await MeetAsync(annulering).ConfigureAwait(false);
+            _beeld = await MeetAsync(ondertitels, annulering).ConfigureAwait(false);
         }
         finally
         {
@@ -135,12 +161,17 @@ internal sealed class MediaGuardClient : IDisposable
         }
     }
 
-    private async Task<MgBeeld> MeetAsync(CancellationToken annulering)
+    private async Task<MgBeeld> MeetAsync(bool ondertitels, CancellationToken annulering)
     {
         var nu = _klok.GetUtcNow();
         if (!_vervoer.Beschikbaar)
         {
             return MgBeeld.Zonder(MgStatus.Onbekend, "geen_route_via_hub", nu);
+        }
+
+        if (nu < _wachtTot)
+        {
+            return MgBeeld.Zonder(MgStatus.Onbereikbaar, "wacht_op_retry_after", nu);
         }
 
         try
@@ -196,6 +227,10 @@ internal sealed class MediaGuardClient : IDisposable
             }
 
             await LeesEventsAsync(annulering).ConfigureAwait(false);
+            if (ondertitels && (rolAanDeBeurt || _ondertitels is not { Status: MgStatus.Ok }))
+            {
+                _ondertitels = await LeesOndertitelsAsync(annulering).ConfigureAwait(false);
+            }
 
             var lanes = new List<MgLane>();
             foreach (var lane in app["encoder"]?["lanes"] as JsonArray ?? [])
@@ -241,8 +276,31 @@ internal sealed class MediaGuardClient : IDisposable
             throw new InvalidOperationException("Deze MediaGuard-route staat niet op de witte lijst: " + route.Id);
         }
 
+        var nu = _klok.GetUtcNow();
+        if (nu < _wachtTot)
+        {
+            return null;
+        }
+
         _aanroepen.AddOrUpdate(route.Id, 1, (_, n) => n + 1);
-        var antwoord = await _vervoer.VraagAsync(route, annulering).ConfigureAwait(false);
+        MgAntwoord antwoord;
+        try
+        {
+            antwoord = await _vervoer.VraagAsync(route, annulering).ConfigureAwait(false);
+        }
+        catch (Exception fout) when (fout is TimeoutException || (fout is OperationCanceledException && !annulering.IsCancellationRequested))
+        {
+            Wacht(nu, null);
+            throw;
+        }
+
+        if (antwoord.Status is 401 or 429)
+        {
+            // Fail-closed: geen enkele route tot het einde van de wachttijd, ook niet de volgende pollronde.
+            Wacht(nu, antwoord.RetryAfter);
+            return null;
+        }
+
         if (antwoord.Status != 200 || antwoord.Body.Length == 0 || antwoord.Body.Length > Fouten.MaxBodyBytes)
         {
             return null;
@@ -257,6 +315,57 @@ internal sealed class MediaGuardClient : IDisposable
         catch (JsonException)
         {
             return null;
+        }
+    }
+
+    private void Wacht(DateTimeOffset nu, TimeSpan? retryAfter)
+    {
+        var seconden = retryAfter is { } r ? Math.Clamp(r.TotalSeconds, 1, MaxWachtSeconden) : StandaardWachtSeconden;
+        var tot = nu.AddSeconds(seconden);
+        if (tot > _wachtTot)
+        {
+            _wachtTot = tot;
+        }
+    }
+
+    /// <summary>
+    /// Beleid (NL gewenst), werklijst (<c>searched_at</c>) en ondertitelbron voor de beslisregels van module Subtitles. Een mislukte
+    /// route geeft "onbekend" en laat het beeld van de andere routes ongemoeid. Alleen aanroepen met rol viewer.
+    /// </summary>
+    private async Task<MgOndertitels> LeesOndertitelsAsync(CancellationToken annulering)
+    {
+        var nu = _klok.GetUtcNow();
+        try
+        {
+            var beleid = await LeesAsync(MediaGuardWitteLijst.PolicyEffective, annulering).ConfigureAwait(false);
+            var werklijst = await LeesAsync(MediaGuardWitteLijst.SubtitlesMissing, annulering).ConfigureAwait(false);
+            if (beleid is null || werklijst?["items"] is not JsonArray lijst || _server is null)
+            {
+                return MgOndertitels.Zonder(MgStatus.Onbereikbaar, "ondertitels_mislukt", nu);
+            }
+
+            var zocht = new Dictionary<string, DateTimeOffset>(StringComparer.Ordinal);
+            foreach (var rij in lijst)
+            {
+                if (Tekst(rij?["provider_id"]) is string id && id.Length > 0
+                    && DateTimeOffset.TryParse(Tekst(rij?["searched_at"]), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var op)
+                    && (!zocht.TryGetValue(id.ToUpperInvariant(), out var eerder) || op > eerder))
+                {
+                    zocht[id.ToUpperInvariant()] = op;
+                }
+            }
+
+            return new MgOndertitels(MgStatus.Ok, "gemeten", nu, WaarOnwaar(beleid["audio"]?["nl_subtitles_wanted"]), Tekst(_server["subtitles"]?["source"]), zocht);
+        }
+        catch (OperationCanceledException) when (annulering.IsCancellationRequested)
+        {
+            throw;
+        }
+#pragma warning disable CA1031 // Een storing in deze routes mag het beeld van de andere routes niet verstoren.
+        catch (Exception)
+#pragma warning restore CA1031
+        {
+            return MgOndertitels.Zonder(MgStatus.Onbereikbaar, "ondertitels_vervoer_fout", nu);
         }
     }
 

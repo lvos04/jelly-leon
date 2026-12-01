@@ -52,6 +52,19 @@ internal static class MediaGuardWitteLijst
     /// <summary>Eén vervangtransactie (na <c>recovery.committed</c>): alleen het eindpad, alleen in het geheugen.</summary>
     public static readonly MgRoute RecoveryTransaction = new("recovery.transaction", "GET", "/api/v1/recovery/transactions/{id}", ["final_path"]);
 
+    /// <summary>
+    /// Is Nederlands gewenst (S-G3-07, F3.3.7 regel 3)? Alleen het ene veld. shortcut: het beleid zonder item-parameters (het
+    /// algemene beleid); per serie of film volgt als Δ-MG-5 per-item beleid levert.
+    /// </summary>
+    public static readonly MgRoute PolicyEffective = new("policy.effective", "GET", "/api/v1/policy/effective", ["audio.nl_subtitles_wanted"]);
+
+    /// <summary>
+    /// De werklijst "NL ontbreekt" met het moment waarop MediaGuard zocht (S-G3-07, F3.10). Een <c>title</c> staat er bewust
+    /// niet in: de koppeling loopt via het provider-ID.
+    /// </summary>
+    public static readonly MgRoute SubtitlesMissing = new("mediaserver.subtitles.missing", "GET", "/api/v1/mediaserver/subtitles/missing?limit=1000",
+        ["items[].key", "items[].instance_id", "items[].media_kind", "items[].provider_id", "items[].source", "items[].searched_at"]);
+
     /// <summary>Alle routes van de witte lijst. De routes zonder veldenlijst krijgen die van de module die ze nodig heeft.</summary>
     public static readonly IReadOnlyList<MgRoute> Alle =
     [
@@ -64,8 +77,8 @@ internal static class MediaGuardWitteLijst
         RecoveryTransaction,
         new("encoding.resources", "GET", "/api/v1/encoding/resources", []),
         new("encoding.capabilities", "GET", "/api/v1/encoding/capabilities", []),
-        new("mediaserver.subtitles.missing", "GET", "/api/v1/mediaserver/subtitles/missing", []),
-        new("policy.effective", "GET", "/api/v1/policy/effective", []),
+        SubtitlesMissing,
+        PolicyEffective,
         new("audio.inspect", "POST", "/api/v1/audio/inspect", []),
     ];
 

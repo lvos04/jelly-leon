@@ -4,8 +4,11 @@ using System.Threading.Tasks;
 
 namespace Jellyfin.Plugin.JellyLeon.Core.MediaGuard;
 
-/// <summary>Een ruw antwoord van MediaGuard. Leeft alleen binnen de client en wordt nooit gelogd of bewaard.</summary>
-internal readonly record struct MgAntwoord(int Status, ReadOnlyMemory<byte> Body);
+/// <summary>
+/// Een ruw antwoord van MediaGuard. Leeft alleen binnen de client en wordt nooit gelogd of bewaard. <paramref name="RetryAfter"/>
+/// is de wachttijd uit de kop <c>Retry-After</c> (alleen die tijd, geen andere kop); de client volgt hem bij 401 en 429.
+/// </summary>
+internal readonly record struct MgAntwoord(int Status, ReadOnlyMemory<byte> Body, TimeSpan? RetryAfter = null);
 
 /// <summary>
 /// De weg naar MediaGuard. Besluit BG-04: die loopt via de Hub (Jelly Leon heeft zelf geen MediaGuard-sleutel). De
