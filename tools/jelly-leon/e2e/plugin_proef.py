@@ -1214,17 +1214,27 @@ def kijk_en_items(config: Path, werk: Path, naam: str) -> tuple[list[tuple[Any, 
 
 def anime_proef(v: Verslag, args: argparse.Namespace, werk: Path, stock: str, doc: dict[str, Any], servers: list[Server]) -> None:
     """B03-002 op een echte server: een film en een anime-serie met dezelfde titel blijven twee items in hun eigen sectie,
-    en UserData blijft per item exact gelijk vóór en na een volledige bibliotheekscan met module metadata aan."""
+    een film in een anime-bibliotheek (regel 1 van F2) staat in anime, en de sectie toont alleen wat de kijker mag zien
+    (bibliotheektoegang, leeftijdsgrens). UserData blijft per item exact gelijk: de voor-opname is gemaakt vóór de module
+    aanging, de na-opname na twee volledige bibliotheekscans met module metadata aan."""
     media = werk / "media-anime"
     film_pad = media / "films" / "Proeftitel (2026)" / "Proeftitel (2026).mkv"
     maak_sporenfilm(stock, film_pad, werk / "ondertitels-anime")
     film_pad.with_suffix(".nfo").write_text("<movie><title>Proeftitel</title><genre>Drama</genre></movie>", encoding="utf-8")
+    for map_, titel, extra in (("films", "Volwassen", "<mpaa>R</mpaa>"), ("animefilms", "Bibliotheekfilm", "")):
+        pad = media / map_ / f"{titel} (2026)" / f"{titel} (2026).mkv"
+        pad.parent.mkdir(parents=True)
+        shutil.copy2(film_pad, pad)
+        pad.with_suffix(".nfo").write_text(f"<movie><title>{titel}</title><genre>Drama</genre>{extra}</movie>", encoding="utf-8")
     serie = media / "anime" / "Proeftitel"
     (serie / "Season 1").mkdir(parents=True)
     (serie / "tvshow.nfo").write_text("<tvshow><title>Proeftitel</title><genre>Anime</genre></tvshow>", encoding="utf-8")
     for nummer in (1, 2):
         shutil.copy2(film_pad, serie / "Season 1" / f"Proeftitel S01E0{nummer}.mkv")
-    ww = {BEHEER: v.geheim("wachtwoord:anime-beheer", uuid.uuid4().hex), KIJKER: v.geheim("wachtwoord:anime-kijker", uuid.uuid4().hex)}
+    beperkt, kind = "Beperkt-Zeldzaam-6120", "Kind-Zeldzaam-3384"
+    ww = {naam: v.geheim(f"wachtwoord:anime-{naam}", uuid.uuid4().hex) for naam in (BEHEER, KIJKER, beperkt, kind)}
+    toestellen = {KIJKER: ("Kijkertoestel-Zeldzaam-2207", "jl-proef-kijker"), beperkt: ("Beperkttoestel-Zeldzaam-5531", "jl-proef-beperkt"),
+                  kind: ("Kindtoestel-Zeldzaam-9014", "jl-proef-kind")}
     s = Server(f"{werk.name}-anime", args.image, werk / "anime", media)
     if args.plugin_map is not None:
         doel = s.config / "plugins" / "JellyLeon_0.1.0.0"
@@ -1234,58 +1244,86 @@ def anime_proef(v: Verslag, args: argparse.Namespace, werk: Path, stock: str, do
     s.start()
     beheer = eerste_beheerder(s, ww[BEHEER])
     for naam, soort, pad, typen in (("Films", "movies", "/media/films", ("Movie",)),
+                                     ("Animefilms", "movies", "/media/animefilms", ("Movie",)),
                                      ("Anime", "tvshows", "/media/anime", ("Series", "Season", "Episode"))):
         opties = {"PathInfos": [{"Path": pad}], "EnableRealtimeMonitor": False, "SaveLocalMetadata": False, "MetadataSavers": [],
                   "EnableChapterImageExtraction": False, "EnableTrickplayImageExtraction": False,
                   "TypeOptions": [{"Type": t, "MetadataFetchers": [], "ImageFetchers": []} for t in typen]}
         beheer.http.doe("POST", "/Library/VirtualFolders", {"name": naam, "collectionType": soort, "refreshLibrary": "false"},
                         body={"LibraryOptions": opties})
+    bibliotheken = {b["Name"]: str(uuid.UUID(b["ItemId"])) for b in beheer.http.doe("GET", "/Library/VirtualFolders")}
     volledige_scan(beheer.http)
-    items = beheer.http.doe("GET", "/Items", {"recursive": "true", "includeItemTypes": "Movie,Series,Episode", "sortBy": "SortName"})["Items"]
-    per_soort: dict[str, list[str]] = {}
+    items = beheer.http.doe("GET", "/Items", {"recursive": "true", "includeItemTypes": "Movie,Series,Episode", "sortBy": "SortName",
+                                              "fields": "Path"})["Items"]
+    per_naam: dict[tuple[str, str], list[dict[str, Any]]] = {}
     for item in items:
-        per_soort.setdefault(item["Type"], []).append(item["Id"])
-    if len(per_soort.get("Movie", [])) != 1 or len(per_soort.get("Series", [])) != 1 or len(per_soort.get("Episode", [])) != 2:
-        raise RuntimeError(f"de animescan vond niet 1 film, 1 serie en 2 afleveringen: { {k: len(w) for k, w in per_soort.items()} }")
-    film, anime, (ep1, ep2) = per_soort["Movie"][0], per_soort["Series"][0], per_soort["Episode"]
-    beheer.http.doe("POST", "/Users/New", body={"Name": KIJKER, "Password": ww[KIJKER]})
-    kijker = Sessie(s, KIJKER, ww[KIJKER], "Kijkertoestel-Zeldzaam-2207", "jl-proef-kijker")
+        per_naam.setdefault((item["Type"], item["Name"]), []).append(item)
+    verwacht = {("Movie", "Proeftitel"): 1, ("Movie", "Volwassen"): 1, ("Movie", "Bibliotheekfilm"): 1, ("Series", "Proeftitel"): 1}
+    if any(len(per_naam.get(k, [])) != n for k, n in verwacht.items()) or sum(i["Type"] == "Episode" for i in items) != 2:
+        raise RuntimeError(f"de animescan vond niet de verwachte items: {sorted((i['Type'], i['Name']) for i in items)}")
+    film, volwassen, bibfilm, anime = (per_naam[k][0]["Id"] for k in verwacht)
+    if per_naam[("Movie", "Volwassen")][0].get("OfficialRating") != "R":
+        raise RuntimeError("de nfo-leeftijdsclassificatie R kwam niet aan; de leeftijdsgrens is dan niet te toetsen")
+    ep1, ep2 = (i["Id"] for i in items if i["Type"] == "Episode")
+    for naam in (KIJKER, beperkt, kind):
+        nieuw = beheer.http.doe("POST", "/Users/New", body={"Name": naam, "Password": ww[naam]})
+        beleid = beheer.http.doe("GET", f"/Users/{nieuw['Id']}")["Policy"]
+        if naam == beperkt:
+            beleid = {**beleid, "EnableAllFolders": False, "EnabledFolders": [bibliotheken["Films"]]}
+        elif naam == kind:
+            beleid = {**beleid, "MaxParentalRating": 13}  # R (17) valt erboven; zonder classificatie blijft zichtbaar
+        beheer.http.doe("POST", f"/Users/{nieuw['Id']}/Policy", body=beleid)
+    kijker = Sessie(s, KIJKER, ww[KIJKER], *toestellen[KIJKER])
     # Kijkgegevens via de officiële API, op de film en op de anime met dezelfde titel.
     kijker.http.doe("POST", f"/UserItems/{film}/UserData", {"userId": kijker.id}, {"Played": True, "IsFavorite": True})
     kijker.http.doe("POST", f"/UserItems/{ep2}/UserData", {"userId": kijker.id}, {"PlaybackPositionTicks": 15000000, "Played": False})
     beheer.http.doe("POST", f"/UserItems/{ep1}/UserData", {"userId": beheer.id}, {"Played": True, "Rating": 8})
-    plugin = Plugin(v, s, beheer, kijker, doc)
-    plugin.schakel("metadata", True)
-    wacht_op_taken(beheer.http)
+    beheer.http.doe("POST", f"/UserItems/{bibfilm}/UserData", {"userId": beheer.id}, {"Played": True})
     s.stop()
+    # Voor-opname vóór het aanzetten van de module: ook een schrijfactie bij het inschakelen valt in het venster.
     kijk_voor, items_voor = kijk_en_items(s.config, werk, "voor")
 
     s.start()
     beheer = Sessie(s, BEHEER, ww[BEHEER], TOESTEL_BEHEER, "jl-proef-beheer")
-    kijker = Sessie(s, KIJKER, ww[KIJKER], "Kijkertoestel-Zeldzaam-2207", "jl-proef-kijker")
-    plugin = Plugin(v, s, beheer, kijker, doc)
+    sessies = {naam: Sessie(s, naam, ww[naam], *toestellen[naam]) for naam in (KIJKER, beperkt, kind)}
+    plugin = Plugin(v, s, beheer, sessies[KIJKER], doc)
+    plugin.schakel("metadata", True)
+    pad = f"/Plugins/{PLUGIN_ID}/Configuration"
+    configuratie = beheer.http.doe("GET", pad)
+    configuratie["Recommendations"]["Anime"]["LibraryIds"] = [bibliotheken["Animefilms"]]
+    beheer.http.doe("POST", pad, body=configuratie)
+    wacht_op_taken(beheer.http)
     volledige_scan(beheer.http)
-    secties: dict[str, list[str]] = {}
-    for sectie in ("anime", "movies", "series"):
-        pad = f"/media/v1/metadata/sections/{sectie}"
-        antwoord = plugin.sessie_vraag(kijker, "GET", pad)
-        plugin.schema("B03-002", f"sectie {sectie} voor een kijker volgt het schema", "GET", "/media/v1/metadata/sections/{section}",
-                      (antwoord[0], antwoord[1], b""))
-        secties[sectie] = [i["item_id"].replace("-", "") for i in antwoord[1].get("items", [])] if isinstance(antwoord[1], dict) else []
-    v.test("B03-002", "film en anime met dezelfde titel: twee items, elk in de eigen sectie",
-           film != anime and secties["anime"] == [anime] and secties["movies"] == [film] and secties["series"] == [], f"{secties}")
+    secties: dict[str, dict[str, list[str]]] = {}
+    for naam, sessie in sessies.items():
+        secties[naam] = {}
+        for sectie in ("anime", "movies", "series"):
+            antwoord = plugin.sessie_vraag(sessie, "GET", f"/media/v1/metadata/sections/{sectie}")
+            if naam == KIJKER:
+                plugin.schema("B03-002", f"sectie {sectie} voor een kijker volgt het schema", "GET",
+                              "/media/v1/metadata/sections/{section}", (antwoord[0], antwoord[1], b""))
+            secties[naam][sectie] = ([i["item_id"].replace("-", "") for i in antwoord[1].get("items", [])]
+                                     if antwoord[0] == 200 and isinstance(antwoord[1], dict) else [f"HTTP {antwoord[0]}"])
+    v.test("B03-002", "film en anime met dezelfde titel: twee items, elk in de eigen sectie; film in de anime-bibliotheek in anime",
+           film != anime and secties[KIJKER] == {"anime": [bibfilm, anime], "movies": [film, volwassen], "series": []},
+           f"{secties[KIJKER]}")
+    v.test("B03-002", "kijker met alleen bibliotheek Films: geen anime, alleen de films uit Films",
+           secties[beperkt] == {"anime": [], "movies": [film, volwassen], "series": []}, f"{secties[beperkt]}")
+    v.test("B03-002", "kijker met leeftijdsgrens 13: de film met classificatie R ontbreekt",
+           secties[kind] == {"anime": [bibfilm, anime], "movies": [film], "series": []}, f"{secties[kind]}")
     beelden = {naam: plugin.sessie_vraag(beheer, "GET", f"/media/v1/metadata/items/{i}")[1] for naam, i in
-               (("film", film), ("serie", anime), ("aflevering", ep1))}
+               (("film", film), ("bibliotheekfilm", bibfilm), ("serie", anime), ("aflevering", ep1))}
     soorten = {naam: (b.get("kind"), b.get("section")) if isinstance(b, dict) else None for naam, b in beelden.items()}
-    v.test("B03-002", "beheerbeeld: soort blijft, sectie volgt de anime-regel (genre Anime)", soorten ==
-           {"film": ("movie", "movies"), "serie": ("series", "anime"), "aflevering": ("episode", "anime")}, f"{soorten}")
+    v.test("B03-002", "beheerbeeld: soort blijft, sectie volgt de anime-regel (bibliotheek en genre Anime)", soorten ==
+           {"film": ("movie", "movies"), "bibliotheekfilm": ("movie", "anime"), "serie": ("series", "anime"),
+            "aflevering": ("episode", "anime")}, f"{soorten}")
     volledige_scan(beheer.http)
     s.stop()
     kijk_na, items_na = kijk_en_items(s.config, werk, "na")
-    v.test("B03-002", "UserData per item exact gelijk vóór en na twee volledige bibliotheekscans met module metadata aan",
-           kijk_voor == kijk_na and len(kijk_voor) >= 3, f"{len(kijk_voor)} rijen voor, {len(kijk_na)} na")
+    v.test("B03-002", "UserData per item exact gelijk vóór het aanzetten van module metadata en na twee volledige bibliotheekscans",
+           kijk_voor == kijk_na and len(kijk_voor) >= 4, f"{len(kijk_voor)} rijen voor, {len(kijk_na)} na")
     v.test("B03-002", "geen item samengevoegd of gesplitst (Id, soort en naam van films, series en afleveringen)",
-           items_voor == items_na and len(items_voor) == 4, f"{len(items_voor)} items voor, {len(items_na)} na")
+           items_voor == items_na and len(items_voor) == 6, f"{len(items_voor)} items voor, {len(items_na)} na")
 
 
 def anime_alleen(args: argparse.Namespace, doc: dict[str, Any]) -> int:

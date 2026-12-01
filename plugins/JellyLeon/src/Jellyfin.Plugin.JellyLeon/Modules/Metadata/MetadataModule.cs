@@ -299,8 +299,13 @@ internal sealed class MetadataModule : ModuleBasis
         var uit = new Dictionary<Guid, SortedDictionary<string, string>>();
         foreach (var (item, server) in items)
         {
-            var ids = new SortedDictionary<string, string>(server.Where(kv => !string.IsNullOrWhiteSpace(kv.Value))
-                .ToDictionary(kv => kv.Key, kv => kv.Value.Trim(), StringComparer.Ordinal), StringComparer.Ordinal);
+            // Hoofdletterongevoelig zoals ProviderIds upstream: "Tmdb" van de server en een correctie "tmdb" zijn één sleutel.
+            var ids = new SortedDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var kv in server.Where(kv => !string.IsNullOrWhiteSpace(kv.Value)))
+            {
+                ids[kv.Key] = kv.Value.Trim();
+            }
+
             foreach (var r in JlDatabase.Rijen(v, "SELECT veld, waarde FROM correcties WHERE item = $i AND veld LIKE 'provider:%'", ("$i", item.ToString("N"))))
             {
                 ids[((string)r[0]!)[ProviderPrefix.Length..]] = (string)r[1]!;

@@ -312,4 +312,28 @@ public sealed class AnimeSectieTests : IDisposable
         Assert.Equal("4242", _animeSerie.ProviderIds["AniDB"]); // de server is niet aangeraakt
         GeenSchrijfactie();
     }
+
+    [Fact]
+    public async Task Pagina_CursorBijIntMax_GeeftGeenNegatieveVolgendeCursor()
+    {
+        var a = await Sectie("anime", "cursor=2147483647&limit=50");
+        Assert.Equal(200, a.Status);
+        Assert.Empty(a.Json!["items"]!.AsArray());
+        Assert.Null(a.Json["next_cursor"]);
+    }
+
+    [Fact]
+    public async Task ExterneIds_CorrectieMetAndereHoofdletters_GeeftEenSleutel()
+    {
+        var wie = _h.Sessies.Wie;
+        _h.Sessies.Wie = new SessieIdentiteit(Guid.Parse("11111111-2222-4333-8444-555555555555"), true, false);
+        Assert.Equal(200, (await _h.Roep("metadata.corrections", """{"field":"provider:anidb","value":"4343","reason":"verkeerde match"}""",
+            ["Idempotency-Key: " + Guid.NewGuid()], new() { ["itemId"] = _animeSerie.Id.ToString() })).Status);
+        _h.Sessies.Wie = wie;
+        var serie = (await Sectie("anime")).Json!["items"]!.AsArray().Single(i => i!["item_id"]!.GetValue<Guid>() == _animeSerie.Id)!;
+        var ids = serie["external_ids"]!.AsObject();
+        Assert.Equal("4343", Assert.Single(ids, kv => string.Equals(kv.Key, "anidb", StringComparison.OrdinalIgnoreCase)).Value!.GetValue<string>());
+        Assert.Equal("4242", _animeSerie.ProviderIds["AniDB"]);
+        GeenSchrijfactie();
+    }
 }

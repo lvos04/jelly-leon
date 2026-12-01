@@ -73,7 +73,8 @@ public sealed partial class MetadataController(IServiceProvider diensten) : Cont
                 ["name"] = i.Naam,
                 ["external_ids"] = new JsonObject([.. ids[i.Item].Select(kv => KeyValuePair.Create(kv.Key, (JsonNode?)kv.Value))]),
             })]),
-            ["next_cursor"] = alle.Count > cursor + limit ? (cursor + limit).ToString(CultureInfo.InvariantCulture) : null,
+            // Count - limit in plaats van cursor + limit: geen overloop bij een cursor dicht bij int.MaxValue.
+            ["next_cursor"] = alle.Count - limit > cursor ? (cursor + limit).ToString(CultureInfo.InvariantCulture) : null,
         });
     }
 

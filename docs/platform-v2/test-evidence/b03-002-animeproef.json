@@ -28,27 +28,39 @@
   },
   {
    "jlt": "B03-002",
-   "test": "film en anime met dezelfde titel: twee items, elk in de eigen sectie",
+   "test": "film en anime met dezelfde titel: twee items, elk in de eigen sectie; film in de anime-bibliotheek in anime",
    "geslaagd": true,
-   "detail": "{'anime': ['ba3f567d6f35b0aa1b4cd084b6cee67e'], 'movies': ['cc020836ea0167e3261bf37689c5f3df'], 'series': []}"
+   "detail": "{'anime': ['4d7509f48ac91b9ed08983481096b4a8', 'ba3f567d6f35b0aa1b4cd084b6cee67e'], 'movies': ['cc020836ea0167e3261bf37689c5f3df', '2ae3a570a27231464c54590e503eb213'], 'series': []}"
   },
   {
    "jlt": "B03-002",
-   "test": "beheerbeeld: soort blijft, sectie volgt de anime-regel (genre Anime)",
+   "test": "kijker met alleen bibliotheek Films: geen anime, alleen de films uit Films",
    "geslaagd": true,
-   "detail": "{'film': ('movie', 'movies'), 'serie': ('series', 'anime'), 'aflevering': ('episode', 'anime')}"
+   "detail": "{'anime': [], 'movies': ['cc020836ea0167e3261bf37689c5f3df', '2ae3a570a27231464c54590e503eb213'], 'series': []}"
   },
   {
    "jlt": "B03-002",
-   "test": "UserData per item exact gelijk vóór en na twee volledige bibliotheekscans met module metadata aan",
+   "test": "kijker met leeftijdsgrens 13: de film met classificatie R ontbreekt",
    "geslaagd": true,
-   "detail": "5 rijen voor, 5 na"
+   "detail": "{'anime': ['4d7509f48ac91b9ed08983481096b4a8', 'ba3f567d6f35b0aa1b4cd084b6cee67e'], 'movies': ['cc020836ea0167e3261bf37689c5f3df'], 'series': []}"
+  },
+  {
+   "jlt": "B03-002",
+   "test": "beheerbeeld: soort blijft, sectie volgt de anime-regel (bibliotheek en genre Anime)",
+   "geslaagd": true,
+   "detail": "{'film': ('movie', 'movies'), 'bibliotheekfilm': ('movie', 'anime'), 'serie': ('series', 'anime'), 'aflevering': ('episode', 'anime')}"
+  },
+  {
+   "jlt": "B03-002",
+   "test": "UserData per item exact gelijk vóór het aanzetten van module metadata en na twee volledige bibliotheekscans",
+   "geslaagd": true,
+   "detail": "6 rijen voor, 6 na"
   },
   {
    "jlt": "B03-002",
    "test": "geen item samengevoegd of gesplitst (Id, soort en naam van films, series en afleveringen)",
    "geslaagd": true,
-   "detail": "4 items voor, 4 na"
+   "detail": "6 items voor, 6 na"
   }
  ],
  "geslaagd": true,
