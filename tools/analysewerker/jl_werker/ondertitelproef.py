@@ -1,4 +1,4 @@
-"""Offline proef op de opgeleverde image voor de ondertiteltoolkit (B03-041), met de fixtures als tar via stdin in een tmpfs onder /media/proef (de rest van het bestandssysteem blijft alleen-lezen)."""
+"""Offline proef op de image voor de ondertiteltoolkit (B03-041); de fixtures komen als tar via stdin in een tmpfs onder /media/proef."""
 
 import hashlib
 import json

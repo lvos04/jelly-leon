@@ -2,10 +2,12 @@ import hashlib
 import json
 import os
 import re
+import time
 from importlib.util import find_spec
 from pathlib import Path
 
 import pytest
+from jl_werker import bewaking
 from jl_werker import ondertitel as o
 from jl_werker.bewaking import Taken, antwoord
 
@@ -146,8 +148,6 @@ def test_corpus_nl_referenties():
 
 @pytest.mark.parametrize("vorm", ["<a" * 500_000, "{" * 1_000_000, "<" * 1_000_000, "{a" * 500_000])
 def test_vijandige_markup_van_1_mb_blijft_snel(tmp_path, monkeypatch, vorm):
-    import time
-    from jl_werker import bewaking
     bron = tmp_path / "vijand.srt"
     bron.write_text(f"1\n00:00:01,000 --> 00:00:03,000\n{vorm}\n", encoding="utf-8")
     monkeypatch.setattr(bewaking, "INVOER", (tmp_path,))
