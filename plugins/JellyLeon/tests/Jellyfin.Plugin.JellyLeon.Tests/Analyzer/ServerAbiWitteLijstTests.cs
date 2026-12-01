@@ -676,6 +676,20 @@ public class ServerAbiWitteLijstTests
         Assert.Equal(Verwacht(bron), uitkomst.Select(b => (b.Regel, b.Id)).ToHashSet());
     }
 
+    /// <summary>
+    /// Spike streamroutes zonder inlog (S-G3-09, ADR-0041): de bron van de proefbouw SpikeStreamInlog (een globaal
+    /// MVC-autorisatiefilter) geeft in de gewone bouw precies de JL0001-meldingen die erin gemarkeerd staan. De proefbouw
+    /// zet de analyzers uit; Regels.cs krijgt geen uitzondering, dus het filter kan niet ongemerkt in de gewone bouw komen.
+    /// </summary>
+    [Fact]
+    public async Task GewoneBouwWeigertDeSpikeStreamInlogProef()
+    {
+        var bron = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "SpikeStreamInlogRegistrator.cs.txt"), TestContext.Current.CancellationToken);
+        var uitkomst = await AnalyzerHarnas.AnalyseerAsync(bron, null, TestContext.Current.CancellationToken);
+        Assert.Equal(11, Verwacht(bron).Count);
+        Assert.Equal(Verwacht(bron), uitkomst.Select(b => (b.Regel, b.Id)).ToHashSet());
+    }
+
     [Fact]
     public async Task AanbevelingsBibliotheekMagKijktoestandAlleenLezen()
     {

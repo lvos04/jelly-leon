@@ -1,0 +1,12 @@
+<Project>
+  <!-- Spike streamroutes zonder inlog (S-G3-09, B03-010, ADR-0041). Alleen de expliciete proefbouw SpikeStreamInlog krijgt
+       deze bron. De analyzers staan in deze proefbouw uit; de gewone analyzer moet de bron weigeren
+       (ServerAbiWitteLijstTests.GewoneBouwWeigertDeSpikeStreamInlogProef). De gewone Release-bouw en de image blijven
+       ongewijzigd; Regels.cs krijgt geen uitzondering. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'SpikeStreamInlog' and '$(MSBuildProjectName)' == 'Jellyfin.Plugin.JellyLeon'">
+    <RunAnalyzers>false</RunAnalyzers>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(Configuration)' == 'SpikeStreamInlog' and '$(MSBuildProjectName)' == 'Jellyfin.Plugin.JellyLeon'">
+    <Compile Include="$(MSBuildThisFileDirectory)SpikeStreamInlogRegistrator.cs" />
+  </ItemGroup>
+</Project>
