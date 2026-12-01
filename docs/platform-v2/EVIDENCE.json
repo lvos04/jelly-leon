@@ -670,6 +670,26 @@
     "bijgewerkt": "2026-11-29"
   },
   {
+    "id": "B03-074",
+    "status": "Bezig",
+    "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "Hoofdstuk- en cuesignalen en families: Modules/Segments/Signalen, SegmentsModule.Families, routes 7 en 8, bestandspas cacheversie 3. SegmentSignalenTests en SegmentFamilieTests (synthetisch): recap-zin, terugkerend fragment 0-31 s niet als intro zonder bevestiging, misvormde sintel_nl.srt zonder fout, 2,5 s verschoven ondertitels geen verschoven segment, extra extern spoor verandert de bron niet, route 8 door gewone gebruiker 403.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): bevestigde labels van echte afleveringen nodig (BG-34). Pioneer One E02-E06 Geblokkeerd.",
+    "opmerking": "Cues zijn zwak bewijs en zetten nooit een grens; gewichten niet gekalibreerd op echte data; geen meting op de bevroren set. Open: een gewijzigd extern .srt zit niet in de groepsvingerafdruk; familielabels staan niet in de exportbundel.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-01"
+  },
+  {
+    "id": "JLT-57",
+    "status": "Bezig",
+    "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "Familieroutes en labels: SegmentFamilieTests (stabiel id en label bij nieuwe analyse, effect op alle leden, ignore trekt terug, 403 not_editor en kid_profile, 428/412/422).",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): eigen bibliotheek.",
+    "opmerking": "Cues zijn zwak bewijs en zetten nooit een grens; gewichten niet gekalibreerd op echte data; geen meting op de bevroren set. Open: een gewijzigd extern .srt zit niet in de groepsvingerafdruk; familielabels staan niet in de exportbundel.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-01"
+  },
+  {
     "id": "JLT-50",
     "status": "Bezig",
     "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware)",

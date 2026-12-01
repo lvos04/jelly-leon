@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
 using System.Threading;
@@ -15,6 +16,7 @@ using Jellyfin.Plugin.JellyLeon.Core.MediaGuard;
 using Jellyfin.Plugin.JellyLeon.Core.Planner;
 using Jellyfin.Plugin.JellyLeon.Modules.Segments.Audio;
 using Jellyfin.Plugin.JellyLeon.Modules.Segments.Beeld;
+using Jellyfin.Plugin.JellyLeon.Modules.Segments.Signalen;
 using Jellyfin.Database.Implementations.Enums;
 using MediaBrowser.Controller.MediaSegments;
 using MediaBrowser.Controller.Library;
@@ -405,6 +407,23 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
         return gewijzigd;
     }
 
+    private static long Ticks(double seconden) => (long)Math.Round(seconden * TimeSpan.TicksPerSecond);
+
+    private static readonly string[] Talen = ["nl", "en", "ja", "de", "fr"];
+
+    /// <summary>Externe SRT-bestanden naast de video (<c>naam.srt</c>, <c>naam.&lt;taal&gt;.srt</c>); alleen vaste namen, geen mapdoorloop.</summary>
+    private static IEnumerable<CueSpoor> ExterneSporen(string videopad, double duur)
+    {
+        var stam = Path.Combine(Path.GetDirectoryName(videopad) ?? string.Empty, Path.GetFileNameWithoutExtension(videopad));
+        foreach (var taal in new string?[] { null }.Concat(Talen))
+        {
+            if (CueSignalen.LeesExtern(taal is null ? stam + ".srt" : stam + "." + taal + ".srt", taal, duur) is { } spoor)
+            {
+                yield return spoor;
+            }
+        }
+    }
+
     private int DetecteerGroep(Bestandskenmerken kenmerken, Guid groep, List<SegmentItem> items, CancellationToken stop)
     {
         var paden = new List<(SegmentItem Item, string Pad, double Duur, double Van)>();
@@ -482,7 +501,22 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
             }
         }
 
-        var gevonden = (invoer.Count >= 2 ? AudioDetectie.Detecteer(invoer) : []).ToLookup(s => s.Id);
+        var cues = new Dictionary<Guid, CueAnalyse>();
+        foreach (var (item, pad, duur, _) in paden)
+        {
+            var sporen = CueSignalen.Sporen(kenmerken.Vraag(pad, "F6").Kenmerken, duur).Concat(ExterneSporen(pad, duur)).ToList();
+            if (CueSignalen.KiesBron(sporen, null) is { } bron)
+            {
+                cues[item.ItemId] = new CueAnalyse(bron, CueSignalen.Bewijs(bron, duur));
+            }
+        }
+
+        var fusie = SegmentFusie.Fuseer(invoer.Count >= 2 ? AudioDetectie.Analyseer(invoer) : AudioUitkomst.Leeg, cues);
+        var gevonden = fusie.Segmenten.ToLookup(s => s.Id);
+        var familieIds = items[0].Serie is { } serie && invoer.Count >= 2
+            ? module.BewaarFamilies(items[0].Bibliotheek, serie, [.. fusie.Families.Select(f => (f.Rol,
+                f.Leden.Select(l => new FamilieLid(l.Id, Ticks(l.Van), Ticks(l.Tot))).ToArray()))])
+            : [];
         var gewijzigd = 0;
         foreach (var (item, _, duur, _) in paden)
         {
@@ -493,7 +527,10 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
             }
 
             var (vakken, beschermd) = Combineer(gevonden[item.ItemId], beeld.GetValueOrDefault(item.ItemId), duur);
-            gewijzigd += module.BewaarDetectie(item.ItemId, vakken, beschermd) ? 1 : 0;
+            var fragmenten = fusie.Fragmenten.Where(f => f.Id == item.ItemId && f.Familie >= 0 && f.Familie < familieIds.Length && familieIds[f.Familie] is not null)
+                .Select(f => new Fragment(Ticks(f.Van), Math.Min(Ticks(f.Tot), item.Duur), familieIds[f.Familie]!))
+                .Where(f => f.Start < f.Einde).ToArray();
+            gewijzigd += module.BewaarDetectie(item.ItemId, vakken, beschermd, fragmenten) ? 1 : 0;
         }
 
         _invoer[groep] = (sleutel, ontbrekend.ToArray());

@@ -14,7 +14,22 @@ internal sealed record AudioAflevering(
     Guid Id, int Seizoen, int Aflevering, double Duur, IReadOnlyList<Afdruk> Afdrukken, IReadOnlyList<(double Van, double Tot)> Stilte);
 
 /// <summary>Een gedetecteerd segment in seconden. <paramref name="Leden"/>: afleveringen in de familie of het paar.</summary>
-internal sealed record AudioSegment(Guid Id, MediaSegmentType Type, double Van, double Tot, double Zekerheid, int Leden);
+internal sealed record AudioSegment(Guid Id, MediaSegmentType Type, double Van, double Tot, double Zekerheid, int Leden, int Familie = -1);
+
+/// <summary>Een lid van een familie: dit fragment van deze aflevering.</summary>
+internal sealed record AudioLid(Guid Id, double Van, double Tot);
+
+/// <summary>
+/// Een familie van herhalende fragmenten. <paramref name="Rol"/>: <c>intro</c>, <c>credits</c>, <c>recap</c>, <c>preview</c> of
+/// <c>recurring</c> (past op geen enkele regel; blijft intern tot een editor een type kiest).
+/// </summary>
+internal sealed record AudioFamilie(int Index, string Rol, IReadOnlyList<AudioLid> Leden);
+
+/// <summary>De uitkomst van de engine: de segmenten per aflevering en alle families, ook de ongetypeerde.</summary>
+internal sealed record AudioUitkomst(IReadOnlyList<AudioSegment> Segmenten, IReadOnlyList<AudioFamilie> Families)
+{
+    public static readonly AudioUitkomst Leeg = new([], []);
+}
 
 /// <summary>
 /// Audiofingerprint-engine van F6 (B03-072, BOUWPLAN F6.3.3 stap 2, 3 en 5): uitlijning met begrensde partners, families
@@ -48,13 +63,17 @@ internal static class AudioDetectie
     /// Detecteert per aflevering van één serie. <paramref name="k"/> begrenst de partners per aflevering (O(n·k));
     /// <c>int.MaxValue</c> vergelijkt alle paren. <paramref name="paar"/> hoort elke partnerkeuze (aflevering, partner).
     /// </summary>
-    public static IReadOnlyList<AudioSegment> Detecteer(IReadOnlyList<AudioAflevering> serie, int k = MaxPartners, Action<Guid, Guid>? paar = null)
+    public static IReadOnlyList<AudioSegment> Detecteer(IReadOnlyList<AudioAflevering> serie, int k = MaxPartners, Action<Guid, Guid>? paar = null) =>
+        Analyseer(serie, k, paar).Segmenten;
+
+    /// <summary>Zoals <see cref="Detecteer"/>, met ook de families (B03-074): wie hoort bij welk terugkerend fragment.</summary>
+    public static AudioUitkomst Analyseer(IReadOnlyList<AudioAflevering> serie, int k = MaxPartners, Action<Guid, Guid>? paar = null)
     {
         ArgumentNullException.ThrowIfNull(serie);
         var n = serie.Count;
         if (n < 2 || k < 1)
         {
-            return [];
+            return AudioUitkomst.Leeg;
         }
 
         var orde = Enumerable.Range(0, n).OrderBy(i => serie[i].Seizoen).ThenBy(i => serie[i].Aflevering).ThenBy(i => serie[i].Id).ToArray();
@@ -404,7 +423,7 @@ internal static class AudioDetectie
     private sealed record Kandidaat(int Aflevering, Rol Rol, double Van, double Tot, int Familie, int Leden);
 
     /// <summary>Regels van F6.3.3 stap 5 (eerste versie). Aftiteling en terugkerend blijven intern (Outro volgt in S-G2-44).</summary>
-    private static List<AudioSegment> Classificeer(IReadOnlyList<AudioAflevering> serie, int[] pos, List<List<Lid>> families)
+    private static AudioUitkomst Classificeer(IReadOnlyList<AudioAflevering> serie, int[] pos, List<List<Lid>> families)
     {
         var kandidaten = new List<Kandidaat>();
         for (var f = 0; f < families.Count; f++)
@@ -479,9 +498,9 @@ internal static class AudioDetectie
             {
                 var segment = c.Rol switch
                 {
-                    Rol.Intro => new AudioSegment(id, MediaSegmentType.Intro, c.Van, c.Tot, Math.Min(.95, .75 + (.05 * over[c.Familie])), over[c.Familie]),
-                    Rol.Recap => new AudioSegment(id, MediaSegmentType.Recap, c.Van, c.Tot, .85, c.Leden),
-                    _ => new AudioSegment(id, MediaSegmentType.Preview, c.Van, c.Tot, .85, c.Leden),
+                    Rol.Intro => new AudioSegment(id, MediaSegmentType.Intro, c.Van, c.Tot, Math.Min(.95, .75 + (.05 * over[c.Familie])), over[c.Familie], c.Familie),
+                    Rol.Recap => new AudioSegment(id, MediaSegmentType.Recap, c.Van, c.Tot, .85, c.Leden, c.Familie),
+                    _ => new AudioSegment(id, MediaSegmentType.Preview, c.Van, c.Tot, .85, c.Leden, c.Familie),
                 };
                 if (vorige is { Type: MediaSegmentType.Recap } && segment.Type == MediaSegmentType.Recap && segment.Van - vorige.Tot <= Aansluiting)
                 {
@@ -498,7 +517,18 @@ internal static class AudioDetectie
                 || ReferenceEquals(s, hier.Where(h => h.Type == s.Type).MaxBy(h => h.Tot - h.Van))));
         }
 
-        return uit;
+        // De rol van een familie: aftiteling als de meeste leden in de staart staan, anders het type van een gepubliceerd segment, anders terugkerend.
+        var uitFamilies = new List<AudioFamilie>();
+        for (var f = 0; f < families.Count; f++)
+        {
+            var rol = kandidaten.Any(c => c.Familie == f && c.Rol == Rol.Aftiteling) ? "credits" : uit.FirstOrDefault(s => s.Familie == f)?.Type switch
+            {
+                MediaSegmentType.Intro => "intro", MediaSegmentType.Recap => "recap", MediaSegmentType.Preview => "preview", _ => "recurring",
+            };
+            uitFamilies.Add(new AudioFamilie(f, rol, families[f].Select(l => new AudioLid(serie[l.Aflevering].Id, l.Van, l.Tot)).ToList()));
+        }
+
+        return new AudioUitkomst(uit, uitFamilies);
     }
 
     /// <summary>

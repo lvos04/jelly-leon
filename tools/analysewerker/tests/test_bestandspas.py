@@ -144,12 +144,25 @@ def test_een_pas_maakt_alle_kenmerken_en_meet_de_gelezen_bytes(omgeving):
     assert k["audio"]["astats"] == {"dc_offset": 0.00001, "peak_level_db": -1.234, "rms_level_db": -20.5, "number_of_samples": 960000}
     assert k["audio"]["ebur128"] == {"i_lufs": -23.4, "lra_lu": 4.2, "true_peak_dbfs": -1.0}
     # Alleen het tekstspoor (PGS niet), met stijlnamen voor F6; de ASS-kop met de titel staat niet in de cache.
-    assert k["cues"] == [{"spoor": 2, "codec": "subrip", "taal": "dut", "cues": [
-        [1.0, 2.5, "OP", "Previously on\nproef"], [60.25, 61.0, "Default", "a, b"]]}]
+    # S-G3-22: stabiele spoorsleutel (titel als hash) en een vlag voor het F3-titeltoken; de titel zelf niet.
+    leeg = hashlib.sha256(b"").hexdigest()[:12]
+    assert k["cues"] == [{"spoor": 2, "codec": "subrip", "taal": "dut", "spoorsleutel": f"emb:2:subrip:dut:0:{leeg}",
+                          "machinevertaling": False, "cues": [[1.0, 2.5, "OP", "Previously on\nproef"], [60.25, 61.0, "Default", "a, b"]]}]
     tekst = json.dumps(invoer)
     assert "Geheime titel" not in tekst and bron not in tekst and "film" not in tekst
     assert stat.S_IMODE(os.stat(cache).st_mode) == 0o700
     assert stat.S_IMODE(os.stat(cache / f"{bestandspas.sleutel(bron)}.json").st_mode) == 0o600
+
+
+def test_machinevertaling_in_de_spoortitel_wordt_een_vlag_zonder_de_titel_te_bewaren(omgeving):
+    maak, cache = omgeving
+    streams = [dict(s) for s in STREAMS]
+    streams[2]["tags"] = {"language": "dut", "title": "Nederlands Machinevertaling"}
+    bron = maak(streams=streams)
+    pas(cache, bron)
+    invoer = json.loads((cache / f"{bestandspas.sleutel(bron)}.json").read_text())
+    assert invoer["kenmerken"]["cues"][0]["machinevertaling"] is True
+    assert "Nederlands" not in json.dumps(invoer)
 
 
 def test_ffmpeg_schrijft_alleen_naar_pijpen_en_null(omgeving):

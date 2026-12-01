@@ -37,7 +37,7 @@ internal interface IBestandspasAanvragen
 /// </summary>
 internal sealed class Bestandskenmerken
 {
-    public const int Versie = 2; // zelfde als jl_werker.bestandspas.VERSIE
+    public const int Versie = 3; // zelfde als jl_werker.bestandspas.VERSIE
 
     /// <summary>Versie van de beeldpas-cache (<c>jl_werker.beeldpas.VERSIE</c>).</summary>
     public const int BeeldVersie = 2;

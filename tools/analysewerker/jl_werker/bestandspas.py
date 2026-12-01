@@ -22,7 +22,7 @@ from . import opdrachten
 
 CACHE = Path("/cache/jelly-leon/bestandspas")
 MEDIA = Path("/media")
-VERSIE = 2  # 2: chromaprint-snelheidsvarianten en spoorsleutel voor F6 (S-G2-42)
+VERSIE = 3  # 3: spoorsleutel en machinevertalingvlag per cuespoor (S-G3-22); 2: snelheidsvarianten (S-G2-42)
 KOP_BYTES = 4096  # kop-hash: containerkop (bij MKV met de willekeurige SegmentUID); klein, want hij telt mee in de 1,1 x
 AFNEMERS = frozenset({"F3", "F4", "F6"})
 VAD_FRAME = 960  # 30 ms mono s16 op 16 kHz
@@ -313,7 +313,12 @@ def bereken(taken, bron: str, audiokeuze: int, vad_maker=maak_vad) -> tuple[dict
                                                         for snelheid, fp in zip(opdrachten.SNELHEDEN, bij[1:3], strict=True)],
                               "spraak": kaart.uitkomst(),
                               **lees_logboek(log)}
+    # De titel zelf blijft buiten de cache; alleen het F3-titeltoken van een machinevertaling wordt een vlag (nooit bewijs voor F6).
+    def machine(spoor: dict) -> bool:
+        return "machinevertaling" in str((spoor.get("tags") or {}).get("title") or "").lower()
+
     kenmerken["cues"] = [{"spoor": s["index"], "codec": s.get("codec_name"), "taal": (s.get("tags") or {}).get("language"),
+                          "spoorsleutel": spoorsleutel(s), "machinevertaling": machine(s),
                           "cues": lees_ass(inhoud.decode("utf-8", "replace"))} for s, inhoud in zip(tekst, ass, strict=True)]
     return kenmerken, gelezen
 

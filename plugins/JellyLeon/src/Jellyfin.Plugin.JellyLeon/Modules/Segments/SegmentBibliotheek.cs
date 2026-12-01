@@ -45,6 +45,10 @@ internal sealed class SegmentBibliotheek(ILibraryManager bibliotheek, IUserManag
         return bibliotheek.GetItemById<Video>(id, account) ?? throw Fouten.NietGevonden();
     }
 
+    /// <summary>Of de gebruiker het item mag zien (zonder uitzondering).</summary>
+    public bool Mag(Guid id, Guid gebruiker) => gebruiker != Guid.Empty && gebruikers.GetUserById(gebruiker) is { } account
+        && bibliotheek.GetItemById<Video>(id, account) is not null;
+
     public IReadOnlyList<Guid> Bibliotheken(BaseItem item) => bibliotheek.GetCollectionFolders(item).Select(f => f.Id).ToList();
 
     /// <summary>Het mediapad voor de bestandspas (alleen lezen; de pas schrijft niets in de mediamap).</summary>

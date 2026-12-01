@@ -1065,6 +1065,28 @@ internal static partial class OpenApiBouwer
           "reason": {"type": "string", "maxLength": 500, "minLength": 1}
         }
       },
+      "SegmentFamilie": {
+        "type": "object", "additionalProperties": false,
+        "required": ["family_id", "series_id", "role", "label", "effective", "members", "etag"],
+        "properties": {
+          "family_id": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
+          "series_id": {"type": "string", "format": "uuid"},
+          "role": {"type": "string", "enum": ["intro", "credits", "recap", "preview", "recurring"]},
+          "label": {"type": "string", "nullable": true, "enum": ["intro", "credits", "recap", "preview", "commercial", "recurring", "ignore", null]},
+          "effective": {"type": "string", "enum": ["intro", "credits", "recap", "preview", "commercial", "recurring", "ignore"]},
+          "members": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["item_id", "start_ticks", "end_ticks"], "properties": {"item_id": {"type": "string", "format": "uuid"}, "start_ticks": {"type": "integer"}, "end_ticks": {"type": "integer"}}}},
+          "etag": {"type": "string"},
+          "affected_items": {"type": "integer"}
+        }
+      },
+      "SegmentFamilies": {
+        "type": "object", "additionalProperties": false, "required": ["families"],
+        "properties": {"families": {"type": "array", "items": {"$ref": "#/components/schemas/SegmentFamilie"}}}
+      },
+      "SegmentFamilieVerzoek": {
+        "type": "object", "additionalProperties": false, "required": ["label"],
+        "properties": {"label": {"type": "string", "enum": ["intro", "credits", "recap", "preview", "commercial", "recurring", "ignore"]}}
+      },
       "SegmentOntdooid": {"type": "object", "additionalProperties": false, "required": ["frozen"], "properties": {"frozen": {"type": "boolean"}}},
       "Combinatie": {
         "type": "object", "additionalProperties": false, "description": "Combinatiesleutel (F5.5.1): alleen formaatkenmerken, geen titel, pad of ID",
@@ -1426,7 +1448,7 @@ internal static partial class OpenApiBouwer
             codes.UnionWith([400, 409, 422]);
         }
 
-        if (route.HeeftBody || route.Id is "connector.items" or "connector.events" or "watch.groups" or "segments.item" or "segments.orphans" or "segments.export"
+        if (route.HeeftBody || route.Id is "connector.items" or "connector.events" or "watch.groups" or "segments.item" or "segments.families" or "segments.orphans" or "segments.export"
             or "recommendations.home" or "recommendations.similar" or "recommendations.onboarding.candidates" or "recommendations.feedback.list"
             or "devices.list" or "playback.stats" or "devices.self.advice" or "subtitles.coverage" or "metadata.conflicts")
         {
@@ -1485,6 +1507,11 @@ internal static partial class OpenApiBouwer
             parameters.Add(status);
             parameters.Add(Parameter("cursor", "query", false, "string", "De next_cursor van de vorige pagina"));
             parameters.Add(Parameter("limit", "query", false, "integer", "1 tot 200"));
+        }
+
+        if (route.Id == "segments.families")
+        {
+            parameters.Add(Parameter("series_id", "query", true, "string", "De serie waarvan de families worden getoond."));
         }
 
         if (route.Id is "segments.export" or "segments.orphans")

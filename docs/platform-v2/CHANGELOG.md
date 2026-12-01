@@ -2,6 +2,9 @@
 
 ## Onuitgebracht
 
+- S-G3-22 (B03-074) voegt hoofdstuk- en ondertitelsignalen toe aan de segmentdetectie (cues uit de bestandspas, cacheversie 3,
+  machinevertalingen nooit bewijs, alleen zwakke fusie), families van terugkerende fragmenten en de routes
+  `GET /media/v1/segments/families` en `PUT /media/v1/segments/families/{familyId}` (redacteur, `If-Match`). Zie ADR-0045.
 - S-G3-02 (B03-053) meldt de zeven jobtypes `quality.inventory`, `quality.structure`, `quality.sample`,
   `quality.full_pass`, `quality.dialogue_contrast`, `quality.verify` en `quality.readback` aan bij de ene planner, met
   kostenklasse en een schatting per codec en resolutie. `GET /media/v1/planner` toont ze onder `taaktypen`. Geen eigen

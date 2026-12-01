@@ -10,6 +10,25 @@ using Jellyfin.Plugin.JellyLeon.Core.Errors;
 
 namespace Jellyfin.Plugin.JellyLeon.Modules.Segments;
 
+/// <summary>Een terugkerend fragment zonder type (B03-074): blijft intern tot een editor de familie een type geeft of haar negeert.</summary>
+internal sealed record Fragment(long Start, long Einde, string Familie);
+
+/// <summary>Een lid van een familie in ticks: dit stuk van dit item.</summary>
+internal sealed record FamilieLid(Guid ItemId, long Start, long Einde);
+
+/// <summary>
+/// Een familie van terugkerende fragmenten in één serie (BOUWPLAN F6.5.4, routes 7 en 8). <paramref name="Rol"/> is de rol die
+/// de detectie vond; <paramref name="Label"/> de keuze van een editor (null = automatisch). Alleen een editor zet een label.
+/// </summary>
+internal sealed record Familie(string FamilieId, Guid Bibliotheek, Guid Serie, string Rol, string? Label, FamilieLid[] Leden)
+{
+    [JsonIgnore]
+    public string Effectief => Label ?? Rol;
+
+    [JsonIgnore]
+    public string Etag => "\"" + SegmentGegevens.Hash(SegmentsModule.Schrijf(this)) + "\"";
+}
+
 internal sealed record Tijdvak(MediaSegmentType Type, long Start, long Einde, string Bron, double Zekerheid)
 {
     [JsonIgnore]
@@ -21,7 +40,8 @@ internal sealed record SegmentItem(
     Guid ItemId, Guid Bibliotheek, Guid? Serie, int? Seizoen, int? Aflevering, long Duur,
     long Mtime, string? Herkomst, Tijdvak[] Kandidaten, bool Bevestigd = false, bool Wees = false, bool Heruitlijnen = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Tijdvak[]? Afgewezen = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long[][]? Beschermd = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long[][]? Beschermd = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Fragment[]? Terugkerend = null)
 {
     /// <summary>
     /// Regel 6 van F6.3.4 voor de publiceerbare set: lengtegrenzen per type en geen overslaanbaar segment (alles behalve
@@ -47,7 +67,8 @@ internal sealed record SegmentItem(
         if (ItemId == Guid.Empty || Bibliotheek == Guid.Empty || Serie == Guid.Empty || Duur <= 0 ||
             Mtime < 0 || Seizoen < 0 || Aflevering < 0 || (Herkomst is not null &&
             (Herkomst.Length != 64 || !Herkomst.All(char.IsAsciiHexDigit))) || Kandidaten is null || Kandidaten.Length > 2048 ||
-            Afgewezen is { Length: > 2048 } || Beschermd is { Length: > 64 } ||
+            Afgewezen is { Length: > 2048 } || Beschermd is { Length: > 64 } || Terugkerend is { Length: > 256 } ||
+            Terugkerend?.Any(f => f is null || f.Start < 0 || f.Start >= f.Einde || f.Einde > Duur || f.Familie is not { Length: 32 }) == true ||
             Beschermd?.Any(b => b is not { Length: 2 } || b[0] < 0 || b[0] >= b[1] || b[1] > Duur) == true)
         {
             throw Fouten.Validatie(("item", "invalid_item", "Ongeldige itemgegevens."));
@@ -101,14 +122,7 @@ internal static class SegmentGegevens
         var uit = new List<Tijdvak>();
         for (var i = 0; i < grenzen.Length; i++)
         {
-            var type = grenzen[i].Naam?.Trim().ToLowerInvariant() switch
-            {
-                "intro" or "opening" or "opening credits" => MediaSegmentType.Intro,
-                "recap" or "samenvatting" or "previously on" => MediaSegmentType.Recap,
-                "credits" or "end credits" or "aftiteling" or "ending" => MediaSegmentType.Outro,
-                "preview" or "vooruitblik" => MediaSegmentType.Preview,
-                _ => MediaSegmentType.Unknown,
-            };
+            var type = Signalen.HoofdstukSignalen.Type(grenzen[i].Naam) ?? MediaSegmentType.Unknown;
             var einde = i + 1 < grenzen.Length ? grenzen[i + 1].Start : duur;
             // Een titel wijst alleen het eigen hoofdstuk aan. Ook onbekende hoofdstukken begrenzen het vorige.
             if (type != MediaSegmentType.Unknown && einde > grenzen[i].Start && (i == 0 || grenzen[i - 1].Start != grenzen[i].Start))

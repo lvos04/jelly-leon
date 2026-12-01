@@ -38,7 +38,7 @@ internal sealed partial class SegmentsModule : ModuleBasis, Core.Planner.ITaakKo
     private readonly IServiceProvider? _diensten;
 
     public SegmentsModule(JlPaths paden, SecretStore geheimen, Core.Outbox.Outbox outbox, IModuleSwitches schakelaars, IServiceProvider? diensten = null)
-        : base(paden, ModuleSlug, 365, [Schema, Weesvenster], geheimen, [])
+        : base(paden, ModuleSlug, 365, [Schema, Weesvenster, FamilieSchema], geheimen, [])
     {
         _diensten = diensten;
         _outbox = outbox;
@@ -178,7 +178,7 @@ internal sealed partial class SegmentsModule : ModuleBasis, Core.Planner.ITaakKo
     /// Hoofdstuk-, hand- en bevestigde vakken gaan voor (mens &gt; afgeleid &gt; gedetecteerd): een overlappend
     /// gedetecteerd vak vervalt. Een bevestigd, verweesd of te herlijnen item blijft ongemoeid.
     /// </summary>
-    internal bool BewaarDetectie(Guid id, IReadOnlyList<Tijdvak> gedetecteerd, long[][]? beschermd = null) => Db.Transactioneel(v =>
+    internal bool BewaarDetectie(Guid id, IReadOnlyList<Tijdvak> gedetecteerd, long[][]? beschermd = null, Fragment[]? fragmenten = null) => Db.Transactioneel(v =>
     {
         var item = Vind(v, id);
         if (item is null || item.Wees || item.Heruitlijnen || item.Bevestigd)
@@ -191,12 +191,13 @@ internal sealed partial class SegmentsModule : ModuleBasis, Core.Planner.ITaakKo
                 vast.All(k => k.Einde <= d.Start || k.Start >= d.Einde)))
             .OrderBy(k => k.Start).ToArray();
         beschermd = beschermd is { Length: > 0 } ? beschermd : null;
-        if (nieuw.SequenceEqual(item.Kandidaten) && Schrijf(beschermd) == Schrijf(item.Beschermd))
+        fragmenten = fragmenten is { Length: > 0 } ? fragmenten : null;
+        if (nieuw.SequenceEqual(item.Kandidaten) && Schrijf(beschermd) == Schrijf(item.Beschermd) && Schrijf(fragmenten) == Schrijf(item.Terugkerend))
         {
             return false;
         }
 
-        var bijgewerkt = item with { Kandidaten = nieuw, Beschermd = beschermd };
+        var bijgewerkt = item with { Kandidaten = nieuw, Beschermd = beschermd, Terugkerend = fragmenten };
         bijgewerkt.Controleer();
         SchrijfItem(v, bijgewerkt);
         ZetDoel(v, bijgewerkt);

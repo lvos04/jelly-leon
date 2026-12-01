@@ -62,7 +62,10 @@ public sealed class SegmentController(IServiceProvider diensten) : ControllerBas
         };
         if (kandidaat)
         {
-            antwoord["recurring_unclassified"] = new JsonArray();
+            // Terugkerende fragmenten zonder type (nog geen label van een editor): intern, nooit gepubliceerd.
+            var gelabeld = item is { Terugkerend.Length: > 0 } ? Module.Families(item.Serie).Where(f => f.Label is not null).Select(f => f.FamilieId).ToHashSet() : [];
+            antwoord["recurring_unclassified"] = new JsonArray((item?.Terugkerend ?? []).Where(f => !gelabeld.Contains(f.Familie))
+                .Select(f => (JsonNode)new JsonObject { ["family_id"] = f.Familie, ["start_ticks"] = f.Start, ["end_ticks"] = f.Einde }).ToArray());
             antwoord["evidence"] = new JsonObject { ["chapters"] = new JsonArray(vakken.Where(v => v.Bron == "chapter").Select(v => (JsonNode?)v.Start).ToArray()) };
         }
 
@@ -70,6 +73,67 @@ public sealed class SegmentController(IServiceProvider diensten) : ControllerBas
         antwoord["etag"] = etag;
         return JlResult.Ok(antwoord, etag);
     }
+
+    /// <summary>Lijst de families van terugkerende fragmenten van één serie (alleen redacteuren).</summary>
+    /// <returns>De families met rol, label en leden.</returns>
+    [HttpGet("families")]
+    [JlRoute("segments.families")]
+    public IActionResult Families()
+    {
+        var gebruiker = Redacteur();
+        if (!Guid.TryParse(Request.Query["series_id"].FirstOrDefault(), out var serie) || serie == Guid.Empty)
+        {
+            throw Fouten.Validatie(("series_id", "uuid", "Verwacht een serie-ID."));
+        }
+
+        var families = Module.Families(serie).Where(f => f.Leden.Any(l => Bron.Mag(l.ItemId, gebruiker))).ToArray();
+        return JlResult.Ok(new JsonObject { ["families"] = new JsonArray(families.Select(f => (JsonNode)ToonFamilie(f)).ToArray()) });
+    }
+
+    /// <summary>Kiest het type van een familie; het effect geldt voor alle leden, ook in nieuwe afleveringen.</summary>
+    /// <param name="familyId">De stabiele familie-ID.</param>
+    /// <returns>De bijgewerkte familie en haar ETag.</returns>
+    [HttpPut("families/{familyId}")]
+    [JlRoute("segments.family.put")]
+    public IActionResult FamilieLabel([FromRoute] string familyId)
+    {
+        var gebruiker = Redacteur();
+        var lezer = new BodyLezer(Context.Body);
+        var label = lezer.Tekst("label", true, 16);
+        lezer.Klaar();
+        var bestaand = familyId.Length == 32 ? Module.Families().FirstOrDefault(f => f.FamilieId == familyId) : null;
+        if (bestaand is null || !bestaand.Leden.Any(l => Bron.Mag(l.ItemId, gebruiker)))
+        {
+            throw Fouten.NietGevonden();
+        }
+
+        var (familie, geraakt) = Module.ZetLabel(familyId, label!, Context.IfMatch!, Context.Wie.Id, Nu);
+        var antwoord = ToonFamilie(familie);
+        antwoord["affected_items"] = geraakt;
+        return JlResult.Ok(antwoord, familie.Etag);
+    }
+
+    private Guid Redacteur()
+    {
+        if (Context.Sessie?.GebruikerId is not Guid gebruiker)
+        {
+            throw Fouten.NietGevonden();
+        }
+
+        if (Context.Sessie.IsKid || !(Context.Sessie.IsBeheerder || diensten.GetRequiredService<IModuleSwitches>().IsSegmentEditor(gebruiker)))
+        {
+            throw Fouten.Verboden(Context.Sessie.IsKid ? "kid_profile" : "not_editor");
+        }
+
+        return gebruiker;
+    }
+
+    private static JsonObject ToonFamilie(Familie f) => new()
+    {
+        ["family_id"] = f.FamilieId, ["series_id"] = f.Serie, ["role"] = f.Rol, ["label"] = f.Label, ["effective"] = f.Effectief,
+        ["members"] = new JsonArray(f.Leden.Select(l => (JsonNode)new JsonObject { ["item_id"] = l.ItemId, ["start_ticks"] = l.Start, ["end_ticks"] = l.Einde }).ToArray()),
+        ["etag"] = f.Etag,
+    };
 
     /// <summary>Toont of bevestigt een gerichte wijziging van publicatiestand.</summary>
     /// <returns>De aantallen en, bij een voorbeeld, de bevestigingshash.</returns>
