@@ -38,7 +38,7 @@ Bestanden: `Modules/Quality/DetectieTests.cs`, `KwaliteitControleTests.cs`, `Kwa
 | `TriggerToegevoegd_…`, `TriggerGewijzigd_…`, `TriggerVerwijderd_…`, `NaDeBibliotheekscan_…`, `MediaGuardVervanging_…`, `ModuleUit_PlantGeenTriggers` | de zes triggers als plannertaken, gebundeld per tik, met prioriteit voor een vervangen bestand |
 | `Niveau0_VindtOntbrekendSpoorEnOnbekendeTaal`, `LogBron_KentDeDrieBronnen`, `OnbekendVoorvoegselInDeLog_IsEenHardeFout`, `MislukteWerker_…` | niveau 0, logbronnen, onbekend voorvoegsel als harde fout, mislukte werker is onbekend en nooit groen |
 | `QualityFundamentTests` (aangepast) | migratie 4, `user_version` 4 |
-| `test_kwaliteit.py` (10 tests) | de werker bouwt exact de vaste commando's, leest geen pad buiten de toegestane mappen, rapporteert `media_changed` bij een wijziging tijdens de run |
+| `test_kwaliteit.py` (10 tests, in de 162) | de werker bouwt exact de vaste commando's, leest geen pad buiten de toegestane mappen, rapporteert `media_changed` bij een wijziging tijdens de run |
 
 Mutatieproeven (tijdelijke wijziging, test rood, teruggezet): staartmarge 2 s naar 900 s laat 4 tests falen (waaronder `Afgekapt70Procent`);
 het steekproeflabel gewijzigd in "volledig gecontroleerd" laat 4 tests falen; `homevideos` toegestaan laat 2 BG-24-tests falen.
@@ -48,12 +48,21 @@ het steekproeflabel gewijzigd in "volledig gecontroleerd" laat 4 tests falen; `h
 | Commando | Slotregel | Exit |
 |---|---|---|
 | `jl-dotnet.sh build plugins/JellyLeon.Plugins.sln -c Release` | `0 Warning(s)` / `0 Error(s)` | 0 |
-| plugintests, filter `FullyQualifiedName~Quality` (als 568) | `Passed!  - Failed:     0, Passed:    68, Skipped:     0, Total:    68` | 0 |
-| plugintests volledig (als 568, eigenaarfixture) | `Passed!  - Failed:     0, Passed:   981, Skipped:     0, Total:   981` | 0 |
+| plugintests, filter `FullyQualifiedName~Quality` (als 568) | `Passed!  - Failed:     0, Passed:    72, Skipped:     0, Total:    72` | 0 |
+| plugintests volledig (als 568, eigenaarfixture) | `Passed!  - Failed:     0, Passed:  1015, Skipped:     0, Total:  1015` | 0 |
 | analyzerproef (VerbodenProef + `analyzer_proef.py`) | `analyzer_proef: in orde — 323 verboden aanroepen geven elk precies de verwachte bouwfout` | 0 |
 | `python -m pytest -q tools/jelly-leon/tests` | `586 passed` | 0 |
-| `PYTHONPATH=. python3 -m pytest -q tests` (in `tools/analysewerker`) | `147 passed` | 0 |
+| `PYTHONPATH=. python3 -m pytest -q tests` (in `tools/analysewerker`) | `162 passed, 6 skipped` | 0 |
 | `ruff check --config tools/jelly-leon/ruff.toml tools/jelly-leon tools/analysewerker` | `All checks passed!` | 0 |
+
+## Ronde 2 (herstel na review)
+
+BG-24 per bestand getoetst (gemengde bovenmap geeft geen home video's meer); triggers, nascan, MediaGuard-vervanging en Q7 plannen alleen bij
+een gezonde module (Q7 geeft anders 409 `queue_unavailable`); een door de planner gestopte pas of een werker zonder antwoord geeft "niet te controleren"
+en een mislukte verificatierun ruimt zijn ingang op; MediaGuard-vervangingen lopen één tegelijk en samengevoegd; de Q-tests zetten de mount zelf.
+Mutatieproef: de oude `Onder` en een altijd-gezonde module laten de bovenmap-test en de schrijfbare-mount-test falen. In vijf volledige runs viel
+één keer `PluginGrensTests ... map-gedeeld` om (bestandsrace buiten deze stap); de andere runs gaven 1015 van 1015.
+De analyzerproef en de forktools zijn na ronde 2 niet opnieuw gedraaid (alleen de build en de plugintests).
 
 ## Niet gecontroleerd
 

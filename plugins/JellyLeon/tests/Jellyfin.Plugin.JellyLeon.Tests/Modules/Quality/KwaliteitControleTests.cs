@@ -28,6 +28,7 @@ public sealed class KwaliteitControleTests : IDisposable
     private readonly NepBron _bron = new();
     private readonly string _map;
     private readonly Guid _bib = Guid.NewGuid();
+    private Jellyfin.Plugin.JellyLeon.Core.Media.MountCheck.Uitkomst _mount = Jellyfin.Plugin.JellyLeon.Core.Media.MountCheck.Uitkomst.AlleenLezen;
 
     public KwaliteitControleTests()
     {
@@ -35,6 +36,7 @@ public sealed class KwaliteitControleTests : IDisposable
         _map = Directory.CreateDirectory(Path.Combine(_h.Map, "media", "films")).FullName;
         _h.Media.Mappen.Add(_map);
         _h.Schakelaars.Zet(QualityModule.ModuleSlug, true);
+        _h.Dienst<QualityModule>().Mount = _ => _mount; // niet afhankelijk van een beschrijfbare /tmp
         _bron.Mappen.Add(_map);
         _h.Dienst<CoreDatabase>().Db.Met(v => JlDatabase.Getal(v, "SELECT 1"));
         // Zoals de host: de dienst volgt de bibliotheek en de uitkomsten van de planner.
@@ -320,6 +322,57 @@ public sealed class KwaliteitControleTests : IDisposable
     }
 
     [Fact]
+    public async Task SchrijfbareMount_PlantNiets_NietViaQ7NietViaTriggersNietNaDeScanNietBijVervanging()
+    {
+        _mount = Jellyfin.Plugin.JellyLeon.Core.Media.MountCheck.Uitkomst.Schrijfbaar;
+        var dienst = _h.Dienst<QualityDienst>();
+        var item = Maak();
+
+        Assert.Equal(409, (await Scan(item)).Status);
+        _bron.Meld(item.Id, KwaliteitGebeurtenis.Toegevoegd);
+        dienst.Verwerk();
+        dienst.NaScan(CancellationToken.None);
+        dienst.VerwerkVervangen(Jellyfin.Plugin.JellyLeon.Core.MediaGuard.MediaGuardClient.BestandSleutel(item.Pad));
+
+        Assert.Equal(0, _h.Dienst<BatchWachtrij>().Aantal);
+        _mount = Jellyfin.Plugin.JellyLeon.Core.Media.MountCheck.Uitkomst.AlleenLezen;
+        Assert.Equal(202, (await Scan(item)).Status);
+    }
+
+    [Fact]
+    public async Task PasZonderAntwoord_GeeftNietTeControleren_EnEenMislukteVerificatieLaatGeenWeesAchter()
+    {
+        var dienst = _h.Dienst<QualityDienst>();
+        var item = Maak();
+        await Scan(item);
+        var eerste = Neem();
+        _h.Dienst<BatchWachtrij>().MeldAfgerond(eerste, null, "worker_failed");
+        Assert.Contains(await Bevindingen(item), b => (string)b!["reason_code"]! == "worker_failed");
+
+        await Scan(item, "{\"level\":\"1.5\"}");
+        Klaar(Neem(), "afgekapt-70pct");
+        Assert.Equal(1, dienst.VerificatieOpen);
+        _h.Dienst<BatchWachtrij>().MeldAfgerond(Neem(), null, "media_read_failed");
+
+        Assert.Equal(0, dienst.VerificatieOpen);
+    }
+
+    [Fact]
+    public async Task MediaGuardVervangingen_WordenSerieel_VerwerktZonderParallelleBibliotheekrondes()
+    {
+        var dienst = _h.Dienst<QualityDienst>();
+        var a = Maak("a.mkv");
+        var b = Maak("b.mkv");
+        var sleutel = (KwaliteitItem i) => Jellyfin.Plugin.JellyLeon.Core.MediaGuard.MediaGuardClient.BestandSleutel(i.Pad);
+
+        await Task.WhenAll(Enumerable.Range(0, 8).Select(n => Task.Run(() => dienst.VerwerkVervangen(sleutel(n % 2 == 0 ? a : b)))));
+
+        Assert.Equal(1, _bron.MeesteTegelijk);
+        Assert.True(_h.Dienst<BatchWachtrij>().Bevat(QualityModule.SampleJob, a.Pad));
+        Assert.True(_h.Dienst<BatchWachtrij>().Bevat(QualityModule.SampleJob, b.Pad));
+    }
+
+    [Fact]
     public async Task ModuleUit_PlantGeenTriggers()
     {
         var dienst = _h.Dienst<QualityDienst>();
@@ -352,7 +405,22 @@ public sealed class KwaliteitControleTests : IDisposable
 
         public bool Toegestaan(Guid bibliotheek) => Items.Any(i => i.Bibliotheek == bibliotheek);
 
-        IEnumerable<KwaliteitItem> IKwaliteitBron.Items() => Items.ToList();
+        public int Lopend;
+        public int MeesteTegelijk;
+
+        IEnumerable<KwaliteitItem> IKwaliteitBron.Items()
+        {
+            var nu = Interlocked.Increment(ref Lopend);
+            int oud;
+            while (nu > (oud = Volatile.Read(ref MeesteTegelijk)) && Interlocked.CompareExchange(ref MeesteTegelijk, nu, oud) != oud)
+            {
+            }
+
+            Thread.Sleep(30);
+            var lijst = Items.ToList();
+            Interlocked.Decrement(ref Lopend);
+            return lijst;
+        }
 
         public void Volg(Action<Guid, KwaliteitGebeurtenis> signaal) => _abonnees.Add(signaal);
 

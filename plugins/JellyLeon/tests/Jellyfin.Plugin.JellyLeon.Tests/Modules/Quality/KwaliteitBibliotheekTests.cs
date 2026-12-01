@@ -36,6 +36,7 @@ public sealed class KwaliteitBibliotheekTests : IDisposable
         _map = Directory.CreateDirectory(Path.Combine(_h.Map, "media")).FullName;
         _h.Media.Mappen.Add(_map);
         _h.Schakelaars.Zet(QualityModule.ModuleSlug, true);
+        _h.Dienst<QualityModule>().Mount = _ => Jellyfin.Plugin.JellyLeon.Core.Media.MountCheck.Uitkomst.AlleenLezen;
         _h.Dienst<CoreDatabase>().Db.Met(v => JlDatabase.Getal(v, "SELECT 1"));
         _h.Dienst<QualityDienst>().StartAsync(CancellationToken.None).GetAwaiter().GetResult();
     }
@@ -130,5 +131,20 @@ public sealed class KwaliteitBibliotheekTests : IDisposable
         var taken = module.BatchTaken([_map]);
 
         Assert.Equal(verwacht, taken.Any(t => t.Bron == video.Path));
+    }
+
+    [Fact]
+    public void Batchtaken_GemengdeBovenmap_LevertAlleenBestandenOnderEenToegestaneBibliotheek()
+    {
+        // BG-24: /media is zelf een bibliotheek met home video's; alleen /media/films is een filmbibliotheek.
+        var film = Bibliotheek(CollectionType.movies, "films");
+        var home = Bibliotheek(CollectionType.homevideos, "home");
+        var module = _h.Dienst<QualityModule>();
+
+        var taken = module.BatchTaken([_map, Path.GetDirectoryName(film.Path)!]).ToList();
+
+        Assert.Contains(taken, t => t.Bron == film.Path);
+        Assert.DoesNotContain(taken, t => t.Bron == home.Path);
+        Assert.Equal(taken.Count, taken.Select(t => (t.JobType, t.Bron)).Distinct().Count());
     }
 }

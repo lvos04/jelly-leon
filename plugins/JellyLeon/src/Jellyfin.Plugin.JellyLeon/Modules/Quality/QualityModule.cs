@@ -78,7 +78,7 @@ internal sealed partial class QualityModule : ModuleBasis, IBatchBron, ITaakKost
     internal IKwaliteitBron? Bibliotheek { get; init; }
 
     /// <summary>Gets de mountcontrole per mediamap (alleen de mountvlag, nooit een schrijfpoging); alleen een test vervangt haar.</summary>
-    internal Func<string, MountCheck.Uitkomst> Mount { get; init; } = MountCheck.BeoordeelBibliotheek;
+    internal Func<string, MountCheck.Uitkomst> Mount { get; set; } = MountCheck.BeoordeelBibliotheek;
 
     public override string Naam => "Kwaliteitscontrole";
 
@@ -129,9 +129,11 @@ internal sealed partial class QualityModule : ModuleBasis, IBatchBron, ITaakKost
             return [];
         }
 
-        // BG-24: met de bibliotheekbron alleen de mappen van bibliotheken die gescand mogen worden (geen home video's, foto's of gemengde inhoud).
-        var mappen = Bibliotheek is { } bron ? mediamappen.Where(m => bron.ToegestaneMappen().Any(t => Onder(m, t))).ToList() : mediamappen.ToList();
-        var bestanden = mappen.SelectMany(map => Bestanden(map, 0)).Where(pad => _video.Contains(Path.GetExtension(pad))).Take(BatchWachtrij.Max);
+        // BG-24: met de bibliotheekbron alleen bestanden onder de map van een bibliotheek die gescand mag worden; een bovenmap die ook
+        // home video's of gemengde inhoud omvat, telt niet als geheel (per bestand toetsen).
+        var toegestaan = Bibliotheek?.ToegestaneMappen();
+        var bestanden = mediamappen.SelectMany(map => Bestanden(map, 0)).Distinct(StringComparer.Ordinal)
+            .Where(pad => _video.Contains(Path.GetExtension(pad)) && (toegestaan is null || toegestaan.Any(t => Onder(pad, t)))).Take(BatchWachtrij.Max);
         return bestanden.SelectMany(pad => Taken(pad)).Take(BatchWachtrij.Max);
     }
 
@@ -155,7 +157,7 @@ internal sealed partial class QualityModule : ModuleBasis, IBatchBron, ITaakKost
     }
 
     private static bool Onder(string pad, string map) =>
-        pad == map || pad.StartsWith(map.TrimEnd('/') + "/", StringComparison.Ordinal) || map.StartsWith(pad.TrimEnd('/') + "/", StringComparison.Ordinal);
+        pad == map || pad.StartsWith(map.TrimEnd('/') + "/", StringComparison.Ordinal);
 
     internal static IEnumerable<string> Bestanden(string map, int diepte)
     {

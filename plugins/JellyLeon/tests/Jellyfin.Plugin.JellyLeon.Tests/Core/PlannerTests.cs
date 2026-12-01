@@ -877,6 +877,8 @@ public sealed class PlannerTests : IDisposable
         var breker = new LeesfoutBreker();
         var rij = new BatchWachtrij(_h.Dienst<ModuleRegistry>());
         using var planner = Vrij(werker, rij, breker);
+        var meldingen = new List<string?>();
+        rij.Afgerond += (_, _, fout) => meldingen.Add(fout);
         rij.Voeg("quality", QualityModule.ScanJob, 0, "/media/a.mkv");
         werker.Meting = Meting(0, 100, rss, nice, ionice, affiniteit);
         planner.Tik();
@@ -902,6 +904,8 @@ public sealed class PlannerTests : IDisposable
         Assert.Null(planner.Status()["wachtrij"]!["lopend"]);
         Assert.Equal(0, rij.Aantal);
         Assert.Equal(0, breker.Status()["bestanden"]!.GetValue<int>());
+        // Ook een door de planner gestopte pas wordt gemeld, zodat de module het item op "niet te controleren" zet.
+        Assert.Equal(["worker_failed"], meldingen);
     }
 
     [Fact]

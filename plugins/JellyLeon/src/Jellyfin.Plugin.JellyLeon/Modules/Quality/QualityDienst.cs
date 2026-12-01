@@ -41,7 +41,9 @@ internal sealed class QualityDienst : IHostedService, IDisposable
     private readonly ConcurrentDictionary<string, (IReadOnlyList<Bevinding> Eerste, string? Vingerafdruk)> _verificatie = new(StringComparer.Ordinal);
     private ITimer? _timer;
     private MediaGuardClient? _mg;
+    private readonly ConcurrentDictionary<string, byte> _vervangen = new(StringComparer.Ordinal);
     private int _bezig;
+    private int _vervangBezig;
 
     public QualityDienst(QualityModule module, IKwaliteitBron bron, BatchWachtrij rij, ModuleRegistry modules, IServiceProvider diensten, TimeProvider klok, ILogger<QualityDienst> log)
     {
@@ -54,7 +56,12 @@ internal sealed class QualityDienst : IHostedService, IDisposable
         _log = log;
     }
 
+    internal int VerificatieOpen => _verificatie.Count;
+
     private bool Aan => _modules.Actief.Any(m => m.Slug == QualityModule.ModuleSlug);
+
+    /// <summary>Dezelfde bewaking als <see cref="QualityModule.BatchTaken"/>: alleen een gezonde module (alleen-lezen mount, eigen opslag open) plant scans.</summary>
+    private bool Gezond => _module.Toestand(_bron.ToegestaneMappen()).State == "healthy";
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
@@ -99,6 +106,11 @@ internal sealed class QualityDienst : IHostedService, IDisposable
             return new PlanUitkomst("direct", null, 0);
         }
 
+        if (!Gezond)
+        {
+            return new PlanUitkomst("geweigerd", null, 0);
+        }
+
         var jobType = niveau == "1" ? QualityModule.StructureJob : QualityModule.SampleJob;
         if (_rij.Bevat(jobType, item.Pad) || (niveau == "1" && _rij.Bevat(QualityModule.SampleJob, item.Pad)))
         {
@@ -129,7 +141,11 @@ internal sealed class QualityDienst : IHostedService, IDisposable
             return;
         }
 
-        _rij.Vul(_bron.ToegestaneMappen());
+        if (Gezond)
+        {
+            _rij.Vul(_bron.ToegestaneMappen());
+        }
+
         foreach (var item in _bron.Items())
         {
             stop.ThrowIfCancellationRequested();
@@ -166,6 +182,11 @@ internal sealed class QualityDienst : IHostedService, IDisposable
 
         try
         {
+            if (!Gezond)
+            {
+                return; // de gebundelde items blijven staan tot de module weer gezond is
+            }
+
             foreach (var (id, prioriteit) in _wacht.Take(BatchPerTik).ToList())
             {
                 _wacht.TryRemove(id, out _);
@@ -196,22 +217,67 @@ internal sealed class QualityDienst : IHostedService, IDisposable
 
     private void OpVervangen(string sleutel) => _ = Task.Run(() => VerwerkVervangen(sleutel));
 
-    /// <summary>Een door MediaGuard vervangen bestand: oude bevindingen vervallen, niveau 0 en een nieuwe steekproef met prioriteit.</summary>
+    /// <summary>
+    /// Een door MediaGuard vervangen bestand: oude bevindingen vervallen, niveau 0 en een nieuwe steekproef met prioriteit.
+    /// Eén verwerker tegelijk; sleutels die intussen binnenkomen gaan mee in dezelfde bibliotheekronde.
+    /// shortcut: MediaGuard geeft alleen een sleutel (geen pad), dus één ronde over de toegestane bibliotheken per groep sleutels; een pad-index zodra dat te traag blijkt.
+    /// </summary>
     internal void VerwerkVervangen(string sleutel)
     {
-        try
+        _vervangen[sleutel] = 0;
+        do
         {
-            if (!Aan)
+            if (Interlocked.Exchange(ref _vervangBezig, 1) == 1)
             {
                 return;
             }
 
-            // shortcut: zoekt het vervangen bestand door de toegestane bibliotheken te lezen; vervangingen zijn zeldzaam. Vervang door een index zodra dat meet te traag blijkt.
-            if (_bron.Items().FirstOrDefault(i => MediaGuardClient.BestandSleutel(i.Pad) == sleutel) is { } item)
+            try
             {
+                while (!_vervangen.IsEmpty)
+                {
+                    var sleutels = _vervangen.Keys.ToHashSet(StringComparer.Ordinal);
+                    foreach (var k in sleutels)
+                    {
+                        _vervangen.TryRemove(k, out _);
+                    }
+
+                    VervangenRonde(sleutels);
+                }
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _vervangBezig, 0);
+            }
+        }
+        while (!_vervangen.IsEmpty);
+    }
+
+    private void VervangenRonde(HashSet<string> sleutels)
+    {
+        try
+        {
+            if (!Aan || !Gezond)
+            {
+                return;
+            }
+
+            var gezien = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var item in _bron.Items())
+            {
+                var k = MediaGuardClient.BestandSleutel(item.Pad);
+                if (!sleutels.Contains(k))
+                {
+                    continue;
+                }
+
                 _module.Vervallen(item.Id, _klok.GetUtcNow());
                 Inventariseer(item);
                 Plan(item, "1.5", PrioriteitVervangen);
+                if (gezien.Add(k) && gezien.Count == sleutels.Count)
+                {
+                    break;
+                }
             }
         }
 #pragma warning disable CA1031 // Een mislukte vervanging mag de MediaGuard-poller niet raken.
@@ -230,6 +296,11 @@ internal sealed class QualityDienst : IHostedService, IDisposable
         }
 
         var nu = _klok.GetUtcNow();
+        if (taak.JobType == QualityModule.VerifyJob && (fout is not null || klaar is null))
+        {
+            _verificatie.TryRemove(taak.Bron, out _); // een mislukte verificatierun laat geen wees achter
+        }
+
         if (fout is not null || klaar is null)
         {
             // Een mislukte pas laat eerdere bevindingen staan en voegt alleen de reden "niet te controleren" toe; nooit groen.
@@ -245,6 +316,7 @@ internal sealed class QualityDienst : IHostedService, IDisposable
         catch (OnbekendVoorvoegselException)
         {
             _log.LogWarning("Jelly Leon kwaliteit: onbekend voorvoegsel in de foutregels; het item blijft onbekend.");
+            _verificatie.TryRemove(taak.Bron, out _);
             _module.BewaarOnbekend(item.Id, item.Bibliotheek, Detectie.OnbekendLog(), nu);
             return;
         }
@@ -263,7 +335,10 @@ internal sealed class QualityDienst : IHostedService, IDisposable
         {
             // Hoog of middel moet in een tweede, onafhankelijke run terugkomen (BOUWPLAN F4.3.3 punt 2).
             _verificatie[taak.Bron] = (nieuw, vinger);
-            _rij.Voeg(QualityModule.ModuleSlug, QualityModule.VerifyJob, 1, taak.Bron);
+            if (!_rij.Voeg(QualityModule.ModuleSlug, QualityModule.VerifyJob, 1, taak.Bron))
+            {
+                _verificatie.TryRemove(taak.Bron, out _);
+            }
         }
     }
 

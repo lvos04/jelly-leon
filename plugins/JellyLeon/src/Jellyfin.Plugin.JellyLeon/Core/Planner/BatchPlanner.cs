@@ -487,6 +487,7 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
         if (afbraak is not null)
         {
             // Door de planner zelf gestopt: geen leesfout van het bestand, en niet opnieuw (dezelfde taak zou weer te groot zijn).
+            _rij.MeldAfgerond(taak, null, "worker_failed"); // de module zet het item op "niet te controleren"
             return;
         }
 
@@ -537,10 +538,7 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
             _laatsteFout = FoutWoord(antwoord is null ? null : code);
         }
 
-        if (code is not null)
-        {
-            _rij.MeldAfgerond(taak, null, code);
-        }
+        _rij.MeldAfgerond(taak, null, code ?? "worker_failed");
 
         // Alleen een leesfout van het bestand telt voor de onderbreker, niet een decodeerfout of een werker die niet antwoordt.
         if (code == "media_read_failed" && antwoord?["sleutel"]?.GetValue<string>() is string sleutel && _breker.Meld(sleutel, nu))
