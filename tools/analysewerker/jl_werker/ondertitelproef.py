@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 import sys
+import time
 from importlib import metadata
 from pathlib import Path
 
@@ -48,6 +49,35 @@ def licenties() -> None:
         eis(not re.search(r"\bA?GPL-3\.0", zonder), f"verboden licentie bij {c['name']}")
 
 
+def vijandige_vormen(map_: Path) -> None:
+    """1 MB vijandige markup per formaat (ReDoS): elke vorm blijft snel, wordt echt gelezen en meldt `afgekapt`. Schrijft in de proefmap."""
+    ass_kop = (
+        "[Script Info]\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize\nStyle: Default,Arial,20\n[Events]\n"
+        "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
+    )
+    for formaat in ("srt", "vtt", "ass"):
+        for vorm in ("<a", "<i ", "< a", "{", "{a"):
+            for meerregelig in (False, True):
+                inhoud = vorm * (1_000_000 // len(vorm))
+                if meerregelig and formaat != "ass":
+                    inhoud = "\n".join(inhoud[i : i + 1999] for i in range(0, len(inhoud), 1999))
+                tekst = {
+                    "srt": f"1\n00:00:01,000 --> 00:00:03,000\n{inhoud}\n",
+                    "vtt": f"WEBVTT\n\n00:00:01.000 --> 00:00:03.000\n{inhoud}\n",
+                    "ass": f"{ass_kop}Dialogue: 0,0:00:01.00,0:00:03.00,Default,,0,0,0,,{inhoud}\n",
+                }[formaat]
+                bron = map_ / f"vijand.{formaat}"
+                bron.write_text(tekst, encoding="utf-8")
+                try:
+                    begin = time.monotonic()
+                    qc = vraag("subtitle.qc", bron)["klaar"]
+                    eis(time.monotonic() - begin < 5, f"vijandige {formaat} {vorm!r} te traag")
+                    gelezen = qc["cues"] >= 1 and qc["afgekapt"] is True
+                    eis(gelezen, f"vijandige {formaat} {vorm!r}: {qc['cues']} cues, afgekapt={qc['afgekapt']}")
+                finally:
+                    bron.unlink()
+
+
 def proef(map_: Path) -> None:
     licenties()
     eis(set(pip_check()) <= BEKENDE_ONTBREKER, f"pip check: onverwachte ontbrekende afhankelijkheid {pip_check()}")
@@ -80,6 +110,7 @@ def proef(map_: Path) -> None:
     eis(" ".join(regels).split() == zin.split() and (te_lang or (len(regels) <= 2 and all(len(r) <= 42 for r in regels))), "regelafbreking")
     eis(vraag("subtitle.inventory", map_ / "nl_misvormd.srt", extra=1)["fout"] == "validation_error", "extra veld geaccepteerd")
     eis(vraag("subtitle.inventory", map_ / "bestaat_niet.srt")["fout"] == "not_found", "ontbrekend bestand")
+    vijandige_vormen(map_)
     print(json.dumps({"cues": inv["cues"], "vensters": len(inv["vensters"]), "taal": inv["taal"], "pip_check": pip_check()}))
     print("Ondertitelproef: inlezen, taalvensters, QC, injectie, regelafbreking, pip check en licenties gecontroleerd.")
 

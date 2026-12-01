@@ -146,28 +146,70 @@ def test_corpus_nl_referenties():
         assert r["cues"] == cues and r["nl_aandeel"] == 1.0 and r["blokkades"] == []
 
 
+ASS_KOP = (
+    "[Script Info]\nScriptType: v4.00+\n\n[V4+ Styles]\n"
+    "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, "
+    "ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
+    "Style: Default,Arial,20,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,2,2,2,10,10,10,1\n\n[Events]\n"
+    "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
+)
+VIJAND = {"a": "<a", "i": "<i ", "spatie-a": "< a", "accolade": "{", "haak": "<", "accolade-a": "{a"}
+
+
+def vijandig_bestand(formaat: str, vorm: str, meerregelig: bool) -> str:
+    """Ca. 1 MB vijandige markup in één cue; `meerregelig`: regels van 1999 tekens zonder lege regel ertussen (WebVTT, SRT)."""
+    inhoud = vorm * (1_000_000 // len(vorm))
+    if formaat == "ass":
+        return f"{ASS_KOP}Dialogue: 0,0:00:01.00,0:00:03.00,Default,,0,0,0,,{inhoud}\n"
+    if meerregelig:
+        inhoud = "\n".join(inhoud[i : i + 1999] for i in range(0, len(inhoud), 1999))
+    if formaat == "vtt":
+        return f"WEBVTT\n\n00:00:01.000 --> 00:00:03.000\n{inhoud}\n"
+    return f"1\n00:00:01,000 --> 00:00:03,000\n{inhoud}\n"
+
+
+@pytest.mark.parametrize("meerregelig", [False, True], ids=["een-regel", "meerregelig"])
+@pytest.mark.parametrize("vorm", list(VIJAND.values()), ids=list(VIJAND))
 @pytest.mark.parametrize("formaat", ["srt", "vtt", "ass"])
-@pytest.mark.parametrize("vorm", ["<a" * 500_000, "<i " * 350_000, "< a" * 350_000, "{" * 1_000_000, "<" * 1_000_000, "{a" * 500_000],
-    ids=["a", "i", "spatie-a", "accolade", "haak", "accolade-a"])
-def test_vijandige_markup_van_1_mb_blijft_snel(tmp_path, monkeypatch, formaat, vorm):
-    if formaat != "srt":
-        pytest.importorskip("pysubs2", reason="pysubs2 hoort bij de werker-runtime; de imagejob en de werker-audit dekken vtt en ass")
-    kop, tijd = {
-        "srt": ("", "1\n00:00:01,000 --> 00:00:03,000\n"),
-        "vtt": ("WEBVTT\n\n", "00:00:01.000 --> 00:00:03.000\n"),
-        "ass": ("[Script Info]\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n",
-                "Dialogue: 0,0:00:01.00,0:00:03.00,Default,,0,0,0,,"),
-    }[formaat]
+def test_vijandige_markup_van_1_mb_blijft_snel(tmp_path, monkeypatch, formaat, vorm, meerregelig):
+    if formaat == "ass":
+        pytest.importorskip("pysubs2", reason="pysubs2 staat in tools/jelly-leon/requirements-dev.txt en draait in de werker-image")
     bron = tmp_path / f"vijand.{formaat}"
-    bron.write_text(f"{kop}{tijd}{vorm}\n", encoding="utf-8")
+    bron.write_text(vijandig_bestand(formaat, vorm, meerregelig), encoding="utf-8")
     monkeypatch.setattr(bewaking, "INVOER", (tmp_path,))
     monkeypatch.setattr(o, "vensters", lambda cues: [])  # de taalstap (py3langid) hoort hier niet bij
-    begin = time.monotonic()
     for tak in ("subtitle.inventory", "subtitle.qc"):
-        assert "klaar" in vraag(tak, bron)
-    assert time.monotonic() - begin < 10
-    assert vraag("subtitle.qc", bron)["klaar"]["afgekapt"] is True
+        begin = time.monotonic()
+        antw = vraag(tak, bron)
+        assert "klaar" in antw and time.monotonic() - begin < 1
+    qc = vraag("subtitle.qc", bron)["klaar"]
+    assert qc["cues"] >= 1 and qc["formaat"] == formaat  # de parser heeft echt gelezen (geen stille 0 cues)
+    assert qc["afgekapt"] is True
     assert "afgekapt" not in vraag("subtitle.inventory", bron)["klaar"]
+
+
+def test_webvtt_gaat_nooit_naar_pysubs2(tmp_path, monkeypatch):
+    import builtins
+    echt = builtins.__import__
+
+    def geen_pysubs2(naam, *a, **k):
+        assert naam != "pysubs2", "WebVTT mag pysubs2 niet aanroepen"
+        return echt(naam, *a, **k)
+
+    monkeypatch.setattr(builtins, "__import__", geen_pysubs2)
+    vtt = b"WEBVTT\n\nkop-id\n00:01.000 --> 01:02:03.500 align:start\n<c.geel>Hallo</c>\n\n2\n00:05.000 --> 00:06.000\nTweede\nregel\n"
+    cues, info = o.lees(vtt)
+    assert [(c.begin_ms, c.eind_ms) for c in cues] == [(1000, 3723500), (5000, 6000)]
+    assert cues[1].tekst == "Tweede\nregel" and info["formaat"] == "vtt" and not info["misvormd"]
+
+
+def test_vtt_met_alleen_cr_als_regeleinde_en_ass_met_cr_verliest_niets():
+    cues, _ = o.lees(b"WEBVTT\r\r00:01.000 --> 00:02.000\r" + b"x" * 5000 + b"\r\r00:03.000 --> 00:04.000\rtweede\r")
+    assert len(cues) == 2 and len(cues[0].tekst) == 5000
+    pytest.importorskip("pysubs2")
+    dialoog = "Dialogue: 0,0:00:0{}.00,0:00:0{}.50,Default,,0,0,0,,{}\n"
+    cues, _ = o.lees((ASS_KOP + dialoog.format(1, 2, "Hallo") + dialoog.format(4, 5, "Tweede")).replace("\n", "\r").encode())
+    assert len(cues) == 2
 
 
 def test_normaal_bestand_is_niet_afgekapt(monkeypatch):

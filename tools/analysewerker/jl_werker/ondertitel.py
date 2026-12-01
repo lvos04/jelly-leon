@@ -21,10 +21,12 @@ TEKST_FORMATEN = (".srt", ".ass", ".ssa", ".vtt")
 STANDAARD = {"max_tekens": 42, "max_regels": 2, "tps_max": 17.0, "min_duur_ms": 833, "max_duur_ms": 7000, "min_gat_ms": 83}
 
 TIJD = re.compile(r"(\d{1,2}):(\d{1,2}):(\d{1,2})[,.:](\d{1,3})\s*-->\s*(\d{1,2}):(\d{1,2}):(\d{1,2})[,.:](\d{1,3})(.*)")
+# WebVTT: uren zijn optioneel, de punt is verplicht; de tekst achter de tijd zijn cue-instellingen (align, position), geen cuetekst.
+TIJD_VTT = re.compile(r"(?:(\d+):)?(\d{2}):(\d{2})\.(\d{3})\s*-->\s*(?:(\d+):)?(\d{2}):(\d{2})\.(\d{3})(.*)")
 TAG = re.compile(r"<\s*(/?)\s*([A-Za-z][A-Za-z0-9]*)\b[^<>]*>")
 FONT_KLEUR = re.compile(r"""color\s*=\s*["']?(#[0-9A-Fa-f]{3,8}|[A-Za-z]{3,20})""")
 ASS_BLOK = re.compile(r"\{[^{}]*\}")
-MAX_REGEL = 2000  # per regel vóór pysubs2 (WebVTT/ASS); langer is geen ondertitelregel
+MAX_REGEL = 2000  # per regel vóór pysubs2 (alleen ASS/SSA); langer is geen ondertitelregel
 MAX_CUE_TEKENS = 20_000  # langer is geen ondertitel; begrenst het werk per cue (ReDoS-grens naast de lineaire patronen)
 
 
@@ -96,11 +98,12 @@ def _ms(u: str, m: str, s: str, f: str) -> int:
     return ((int(u) * 60 + int(m)) * 60 + int(s)) * 1000 + int(f.ljust(3, "0"))
 
 
-def lees_srt(tekst: str) -> tuple[list[Cue], bool]:
+def lees_srt(tekst: str, vtt: bool = False) -> tuple[list[Cue], bool]:
     """Coulante SRT-lezer: een tijdregel start een cue, ook zonder volgnummer of lege regel en met tekst achter de tijd.
 
     Geeft (cues, misvormd). `misvormd` is waar als een cue geen eigen tijdregel zonder restant, volgnummer of lege regel had.
     """
+    tijdpatroon = TIJD_VTT if vtt else TIJD
     cues: list[Cue] = []
     misvormd = False
     huidig: tuple[int, int] | None = None
@@ -114,12 +117,12 @@ def lees_srt(tekst: str) -> tuple[list[Cue], bool]:
 
     lijst = tekst.replace("\r\n", "\n").replace("\r", "\n").lstrip("﻿").split("\n")
     for i, regel in enumerate(lijst):
-        gevonden = TIJD.search(regel)
+        gevonden = tijdpatroon.search(regel)
         if gevonden and (gevonden.start() == 0 or regel[: gevonden.start()].strip().isdigit()):
             sluit()
             g = gevonden.groups()
-            huidig = (_ms(*g[0:4]), _ms(*g[4:8]))
-            rest = g[8].strip()
+            huidig = (_ms(*(x or "0" for x in g[0:4])), _ms(*(x or "0" for x in g[4:8])))
+            rest = "" if vtt else g[8].strip()
             if rest:
                 misvormd = True
                 regels.append(rest)
@@ -132,7 +135,7 @@ def lees_srt(tekst: str) -> tuple[list[Cue], bool]:
                 sluit()
             else:
                 misvormd = True
-        elif regel.strip().isdigit() and i + 1 < len(lijst) and TIJD.search(lijst[i + 1]):
+        elif regel.strip().isdigit() and i + 1 < len(lijst) and tijdpatroon.search(lijst[i + 1]):
             if not regels:
                 misvormd = True
             sluit()
@@ -144,17 +147,28 @@ def lees_srt(tekst: str) -> tuple[list[Cue], bool]:
 
 
 def lees_overig(tekst: str) -> tuple[list[Cue], bool]:
-    """ASS, SSA en WebVTT via pysubs2; gebeurtenissen zonder tekst blijven als lege cue staan (dat is een bevinding).
+    """ASS en SSA via pysubs2; gebeurtenissen zonder tekst blijven als lege cue staan (dat is een bevinding).
 
-    Elke regel wordt vóór pysubs2 op MAX_REGEL tekens gekapt: pysubs2 heeft eigen kwadratische tag-patronen (ReDoS).
-    Geeft (cues, afgekapt).
+    pysubs2 heeft eigen kwadratische tag-patronen die over regelgrenzen lopen (ReDoS). Daarom gaat er niets naar pysubs2 dan
+    regels van hooguit MAX_REGEL tekens, in blokken (tot een lege regel of een Dialogue/Comment-regel) van hooguit
+    MAX_CUE_TEKENS. Geeft (cues, afgekapt). WebVTT komt hier nooit: dat leest de eigen lineaire parser.
     """
     import pysubs2
 
-    regels = tekst.split("\n")
-    afgekapt = any(len(r) > MAX_REGEL for r in regels)
+    uit: list[str] = []
+    afgekapt, blok = False, 0
+    for regel in tekst.splitlines():
+        if not regel.strip() or regel.startswith(("Dialogue:", "Comment:")):
+            blok = 0
+        if len(regel) > MAX_REGEL:
+            regel, afgekapt = regel[:MAX_REGEL], True
+        blok += len(regel)
+        if blok > MAX_CUE_TEKENS:
+            afgekapt = True
+            continue
+        uit.append(regel)
     try:
-        bestand = pysubs2.SSAFile.from_string("\n".join(r[:MAX_REGEL] for r in regels))
+        bestand = pysubs2.SSAFile.from_string("\n".join(uit))
     except (pysubs2.exceptions.Pysubs2Error, ValueError):
         return [], afgekapt
     return [Cue(e.start, e.end, e.text.replace("\\N", "\n").replace("\\n", "\n")) for e in bestand.events if not e.is_comment], afgekapt
@@ -163,13 +177,15 @@ def lees_overig(tekst: str) -> tuple[list[Cue], bool]:
 def lees(data: bytes) -> tuple[list[Cue], dict]:
     tekst, codering = decodeer(data)
     kop = tekst.lstrip("﻿ \t\r\n")[:200]
-    if kop.startswith("WEBVTT") or kop.startswith("[Script Info]"):
-        (cues, afgekapt), misvormd = lees_overig(tekst), False
-        formaat = "vtt" if kop.startswith("WEBVTT") else "ass"
+    afgekapt = False
+    if kop.startswith("[Script Info]"):
+        (cues, afgekapt), misvormd, formaat = lees_overig(tekst), False, "ass"
     else:
-        cues, misvormd = lees_srt(tekst)
+        # WebVTT, en een .srt die ermee begint, gaan nooit naar pysubs2: alleen de eigen lineaire lezer.
+        vtt = kop.startswith("WEBVTT")
+        cues, misvormd = lees_srt(tekst, vtt)
+        formaat = "vtt" if vtt else "srt"
         afgekapt = any(len(c.tekst) > MAX_CUE_TEKENS for c in cues)
-        formaat = "srt"
     return cues, {"formaat": formaat, "codering": codering, "misvormd": misvormd, "afgekapt": afgekapt}
 
 
