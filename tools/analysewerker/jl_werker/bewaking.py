@@ -302,6 +302,8 @@ def antwoord(verzoek: object, taken: Taken) -> dict:
                 return {"klaar": ondertitel.voer_uit(taak, verzoek)}
             except ondertitel.OndertitelFout as fout:
                 return {"fout": fout.code, **({"reden": fout.reden} if fout.reden else {})}
+            except Exception:  # noqa: BLE001 - een onverwachte fout mag de verbindingsthread niet stil laten sterven
+                return {"fout": "internal_error"}
         case {"taak": "kwaliteit", "bron": str(bron), "niveau": str(niveau)} if (
             len(verzoek) == 3 and niveau in kwaliteit.NIVEAUS and bron.startswith("/") and "\0" not in bron and invoer_toegestaan(bron)
         ):

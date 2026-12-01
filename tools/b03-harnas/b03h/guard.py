@@ -40,16 +40,16 @@ MEDIA_EXT = {".mkv", ".mp4", ".m4v", ".mov", ".avi", ".webm", ".wmv", ".flv", ".
              ".mp3", ".flac", ".aac", ".ac3", ".eac3", ".dts", ".wav", ".ogg", ".opus", ".m4a", ".aif", ".aiff", ".mka",
              ".h264", ".h265", ".hevc", ".y4m"}
 ONDERTITEL_EXT = {".srt", ".ass", ".ssa", ".vtt", ".sub", ".idx", ".sup", ".smi"}
-TOESTEMMING = {  # kleine upstream-testbestanden (Jellyfin, GPL-2.0) — geen corpusmateriaal
-    "tests/Jellyfin.MediaEncoding.Tests/Test Data/example.ass",
-    "tests/Jellyfin.MediaEncoding.Tests/Test Data/example.ssa",
-    "tests/Jellyfin.MediaEncoding.Tests/Test Data/example.srt",
-    "tests/Jellyfin.MediaEncoding.Tests/Test Data/example2.srt",
-    # eigen, korte synthetische fixtures van de ondertitelproef (S-G3-05); geen corpus
-    "tools/analysewerker/tests/fixtures/en.srt",
-    "tools/analysewerker/tests/fixtures/injectie.srt",
-    "tools/analysewerker/tests/fixtures/nl_met_engels_venster.srt",
-    "tools/analysewerker/tests/fixtures/nl_misvormd.srt",
+TOESTEMMING = {  # pad -> sha256 van de toegestane inhoud; None = alleen het pad (kleine upstream-testbestanden, GPL-2.0)
+    "tests/Jellyfin.MediaEncoding.Tests/Test Data/example.ass": None,
+    "tests/Jellyfin.MediaEncoding.Tests/Test Data/example.ssa": None,
+    "tests/Jellyfin.MediaEncoding.Tests/Test Data/example.srt": None,
+    "tests/Jellyfin.MediaEncoding.Tests/Test Data/example2.srt": None,
+    # eigen, korte synthetische fixtures van de ondertitelproef (S-G3-05); vastgepind op inhoud, geen corpus
+    "tools/analysewerker/tests/fixtures/en.srt": "d8b954f1d015b2ab6e5ea1e72f12a391bcda6a2c2accc44a1937071e615ded7b",
+    "tools/analysewerker/tests/fixtures/injectie.srt": "17cb8bf6d312e12e3684932e3e17eac0c5aefe6f05e1853aea2e13080f8065f9",
+    "tools/analysewerker/tests/fixtures/nl_met_engels_venster.srt": "6bca8c77e3062471d21216866ff19087586d600e6e9d5250247997443fac837c",
+    "tools/analysewerker/tests/fixtures/nl_misvormd.srt": "cc0ec7a1bf23e23dcbfd9e531cbdbb20e7521094b03f46ee7b61f6bb75ef6128",
 }
 MAX_LEES = 64 << 20
 
@@ -95,7 +95,8 @@ def beoordeel(pad: str, inhoud: bytes | None, hashes: dict[str, str], *, media_r
         vondsten.append(Vondst(pad, "C", f"MovieLens-CSV-kop '{eerste}'"))
     if MARKERING.encode() in inhoud:
         vondsten.append(Vondst(pad, "C", "afgeleide data van een beperkte bron (markering van de corpusgenerator)"))
-    if media_regel and pad not in TOESTEMMING:
+    toegestaan = pad in TOESTEMMING and TOESTEMMING[pad] in (None, hashlib.sha256(inhoud or b"").hexdigest())
+    if media_regel and not toegestaan:
         ext = Path(pad).suffix.lower()
         if ext in MEDIA_EXT or (ext == ".ts" and _is_mpeg_ts(kop)):
             vondsten.append(Vondst(pad, "M", "mediabestand hoort niet in de repo (corpus blijft lokaal)"))

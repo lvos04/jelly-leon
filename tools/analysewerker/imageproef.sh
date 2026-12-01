@@ -10,7 +10,7 @@ mkdir -p "$rapportmap"
 docker run "${dockeropties[@]}" --entrypoint "$map/python/bin/python3" "$image" -IB -m jl_werker.rookproef "$@"
 # De overnametool (ADR-0036) start als de app-gebruiker op een alleen-lezen image.
 docker run "${dockeropties[@]}" --entrypoint "$map/python/bin/python3" "$image" -IB -m emby_overname --help > /dev/null
-# De ondertiteltoolkit (B03-041) leest alleen-lezen fixtures onder /media: de taken schrijven niets.
+# De ondertiteltoolkit (B03-041) leest fixtures onder /media/proef (tmpfs, gevuld via tar); de taken schrijven niets.
 # Zonder bind-mount: in de CI deelt de runner zijn werkmap niet met de dockerdaemon. De fixtures gaan als tar via stdin
 # naar een tmpfs onder /media/proef; de rest van het bestandssysteem blijft alleen-lezen.
 tar -C tools/analysewerker/tests/fixtures -c . | docker run -i "${dockeropties[@]}" --tmpfs /media/proef:rw,uid=568,mode=0755 \

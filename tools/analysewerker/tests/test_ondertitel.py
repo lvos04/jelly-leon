@@ -142,3 +142,31 @@ def test_corpus_nl_referenties():
     for rel, cues in (("blender/sintel/subs/sintel_nl.srt", 26), ("blender/tos/subs/TOS-nl.srt", 76), (pioneer, 556)):
         r = vraag("subtitle.qc", Path(CORPUS) / rel)["klaar"]
         assert r["cues"] == cues and r["nl_aandeel"] == 1.0 and r["blokkades"] == []
+
+
+@pytest.mark.parametrize("vorm", ["<a" * 500_000, "{" * 1_000_000, "<" * 1_000_000, "{a" * 500_000])
+def test_vijandige_markup_van_1_mb_blijft_snel(tmp_path, monkeypatch, vorm):
+    import time
+    from jl_werker import bewaking
+    bron = tmp_path / "vijand.srt"
+    bron.write_text(f"1\n00:00:01,000 --> 00:00:03,000\n{vorm}\n", encoding="utf-8")
+    monkeypatch.setattr(bewaking, "INVOER", (tmp_path,))
+    begin = time.monotonic()
+    for tak in ("subtitle.inventory", "subtitle.qc"):
+        assert "klaar" in vraag(tak, bron)
+    assert time.monotonic() - begin < 5
+
+
+@pytest.mark.parametrize("opties", [
+    {"max_tekens": 42.5}, {"max_regels": 2.0}, {"max_tekens": 0}, {"max_tekens": 10**6}, {"max_regels": 11},
+])
+def test_max_tekens_en_max_regels_alleen_als_redelijk_geheel_getal(opties):
+    assert vraag("subtitle.qc", FIXTURES / "en.srt", **opties) == {"fout": "validation_error"}
+    assert "klaar" in vraag("subtitle.qc", FIXTURES / "en.srt", max_tekens=60, max_regels=3)
+
+
+def test_onverwachte_fout_geeft_foutcode_en_geen_uitzondering(monkeypatch):
+    def stuk(taak, verzoek):
+        raise RuntimeError("boem")
+    monkeypatch.setattr(o, "voer_uit", stuk)
+    assert vraag("subtitle.qc", FIXTURES / "en.srt") == {"fout": "internal_error"}

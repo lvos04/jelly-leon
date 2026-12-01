@@ -21,9 +21,10 @@ TEKST_FORMATEN = (".srt", ".ass", ".ssa", ".vtt")
 STANDAARD = {"max_tekens": 42, "max_regels": 2, "tps_max": 17.0, "min_duur_ms": 833, "max_duur_ms": 7000, "min_gat_ms": 83}
 
 TIJD = re.compile(r"(\d{1,2}):(\d{1,2}):(\d{1,2})[,.:](\d{1,3})\s*-->\s*(\d{1,2}):(\d{1,2}):(\d{1,2})[,.:](\d{1,3})(.*)")
-TAG = re.compile(r"<\s*(/?)\s*([A-Za-z][A-Za-z0-9]*)\b[^>]*>")
+TAG = re.compile(r"<\s*(/?)\s*([A-Za-z][A-Za-z0-9]*)\b[^<>]*>")
 FONT_KLEUR = re.compile(r"""color\s*=\s*["']?(#[0-9A-Fa-f]{3,8}|[A-Za-z]{3,20})""")
-ASS_BLOK = re.compile(r"\{[^}]*\}")
+ASS_BLOK = re.compile(r"\{[^{}]*\}")
+MAX_CUE_TEKENS = 20_000  # langer is geen ondertitel; begrenst het werk per cue (ReDoS-grens naast de lineaire patronen)
 
 
 class OndertitelFout(Exception):  # noqa: N818 - Nederlandse naam, zoals de rest van de werker
@@ -170,6 +171,7 @@ def schoon(tekst: str) -> tuple[str, int]:
     Elke overgebleven `<`, `>` of `&` wordt gemaskeerd, zodat injectietekst als platte tekst terugkomt.
     Geeft (tekst, aantal verwijderde tags).
     """
+    tekst = tekst[:MAX_CUE_TEKENS]
     verwijderd = 0
 
     def tag(m: re.Match) -> str:
@@ -349,13 +351,14 @@ def naar_ass(cues: list[Cue]) -> str:
     return bestand.to_string("ass")
 
 
-OPTIES = {"verwachte_taal": str, "mediaduur_s": (int, float), **{k: (int, float) for k in STANDAARD}}
+OPTIES = {"verwachte_taal": str, "mediaduur_s": (int, float), **{k: (int, float) for k in STANDAARD}, "max_tekens": int, "max_regels": int}
+LIMIETEN = {"max_tekens": lambda w: 1 <= w <= 200, "max_regels": lambda w: 1 <= w <= 10}  # gehele getallen: ze sturen range()
 
 
 def geldige_opties(opties: dict) -> bool:
     return all(
         k in OPTIES and isinstance(w, OPTIES[k]) and not isinstance(w, bool)
-        and (1 <= len(w) <= 8 if k == "verwachte_taal" else 0 < w < 1e6)
+        and (1 <= len(w) <= 8 if k == "verwachte_taal" else LIMIETEN[k](w) if k in LIMIETEN else 0 < w < 1e6)
         for k, w in opties.items()
     )
 

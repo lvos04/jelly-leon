@@ -124,3 +124,10 @@ def test_deze_repo_is_schoon():
         pytest.skip("geen git-checkout")
     vondsten = guard.controleer(guard.bestanden_git(repo))
     assert vondsten == [], [str(v) for v in vondsten]
+
+
+def test_fixturetoestemming_geldt_op_inhoud_niet_alleen_op_pad():
+    pad = "tools/analysewerker/tests/fixtures/en.srt"
+    echt = Path(__file__).resolve().parents[3].joinpath(pad).read_bytes()
+    assert guard.beoordeel(pad, echt, {}) == []
+    assert any(v.regel == "M" for v in guard.beoordeel(pad, echt + b"\n1\n00:00:01,000 --> 00:00:02,000\nandere tekst\n", {}))
