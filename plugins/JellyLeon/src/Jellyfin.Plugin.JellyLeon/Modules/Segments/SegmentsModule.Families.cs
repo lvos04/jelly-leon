@@ -58,7 +58,9 @@ internal sealed partial class SegmentsModule
             var passend = oud.Where(o => !gebruikt.Contains(o.FamilieId))
                 .Select(o => (Familie: o, Aantal: leden.Count(l => o.Leden.Any(x => Gelijk(x, l)))))
                 .Where(x => x.Aantal > 0).OrderByDescending(x => x.Aantal).ThenBy(x => x.Familie.FamilieId, StringComparer.Ordinal).Select(x => x.Familie).FirstOrDefault();
-            var gesorteerd = leden.OrderBy(l => l.ItemId).ThenBy(l => l.Start).ToArray();
+            // Een gelabelde familie houdt haar oude leden: een lid waarvan nu de cache ontbreekt, blijft bij ignore of recurring bereikt.
+            var gesorteerd = leden.Concat(passend?.Label is null ? [] : passend.Leden.Where(o => leden.All(l => l.ItemId != o.ItemId)))
+                .OrderBy(l => l.ItemId).ThenBy(l => l.Start).ToArray();
             var teller = 0;
             var id = passend?.FamilieId;
             while (id is null || (passend is null && (gebruikt.Contains(id) || oud.Any(o => o.FamilieId == id))))
@@ -87,7 +89,7 @@ internal sealed partial class SegmentsModule
                 wijziging = true;
             }
 
-            if (familie.Label is not null && Toepassen(v, familie))
+            if (familie.Label is not null && Toepassen(v, familie) > 0)
             {
                 wijziging = true;
             }
@@ -121,17 +123,17 @@ internal sealed partial class SegmentsModule
 
         var nieuw = huidig with { Label = label == huidig.Rol && label != "ignore" ? null : label };
         JlDatabase.Voer(v, "UPDATE families SET inhoud=$j WHERE id=$id", ("$j", Schrijf(nieuw)), ("$id", familieId));
-        var geraakt = Toepassen(v, nieuw) ? 1 : 0;
+        var geraakt = Toepassen(v, nieuw);
         Audit(v, "familielabel", actor, label + " " + familieId, nu);
         Verschuif(v);
         return (nieuw, geraakt);
     });
 
-    /// <summary>Past het effect van een familie op haar leden toe (voor het label) of trekt het terug. Geeft aan of een item veranderde.</summary>
-    private static bool Toepassen(SqliteConnection v, Familie familie)
+    /// <summary>Past het effect van een familie op haar leden toe (voor het label) of trekt het terug. Geeft het aantal gewijzigde items.</summary>
+    private static int Toepassen(SqliteConnection v, Familie familie)
     {
         var type = TypeVan(familie.Effectief);
-        var gewijzigd = false;
+        var gewijzigd = 0;
         foreach (var lid in familie.Leden)
         {
             if (Vind(v, lid.ItemId) is not { Wees: false, Heruitlijnen: false, Bevestigd: false } item)
@@ -151,7 +153,8 @@ internal sealed partial class SegmentsModule
             else if (familie.Label == "ignore" && TypeVan(familie.Rol) is { } auto)
             {
                 kandidaten.RemoveAll(k => Raakt(k) && k.Bron == "detected");
-                afgewezen = [.. afgewezen ?? [], new Tijdvak(auto, lid.Start, lid.Einde, "detected", 1)];
+                var vak = new Tijdvak(auto, lid.Start, lid.Einde, "detected", 1);
+                afgewezen = item.IsAfgewezen(vak) ? afgewezen : [.. afgewezen ?? [], vak];
             }
 
             var bijgewerkt = item with
@@ -166,7 +169,7 @@ internal sealed partial class SegmentsModule
             bijgewerkt.Controleer();
             SchrijfItem(v, bijgewerkt);
             ZetDoel(v, bijgewerkt);
-            gewijzigd = true;
+            gewijzigd++;
         }
 
         return gewijzigd;

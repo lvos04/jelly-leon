@@ -502,7 +502,8 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
         }
 
         var cues = new Dictionary<Guid, CueAnalyse>();
-        foreach (var (item, pad, duur, _) in paden)
+        // Alleen items met een audio-invoer (serie met partners): geen extra bestandspas voor films of losse afleveringen.
+        foreach (var (item, pad, duur, _) in paden.Where(p => invoer.Any(a => a.Id == p.Item.ItemId)))
         {
             var sporen = CueSignalen.Sporen(kenmerken.Vraag(pad, "F6").Kenmerken, duur).Concat(ExterneSporen(pad, duur)).ToList();
             if (CueSignalen.KiesBron(sporen, null) is { } bron)

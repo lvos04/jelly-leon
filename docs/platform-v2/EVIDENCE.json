@@ -663,11 +663,11 @@
     "id": "JLT-53",
     "status": "Bezig",
     "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS)",
-    "bewijs": "Audiodeel: recap (begin is inhoud van een eerdere aflevering) en preview (staart is inhoud van de volgende) in AudioDetectieTests en op de ontwikkelset (recap S01E02, geen recap in E01).",
+    "bewijs": "Audiodeel: recap (begin is inhoud van een eerdere aflevering) en preview (staart is inhoud van de volgende) in AudioDetectieTests en op de ontwikkelset (recap S01E02, geen recap in E01). S-G3-22: recap-zin uit ondertitelcues (SegmentSignalenTests), hoofdstuknamen en families met label (SegmentFamilieTests, SegmentFamilieRegressieTests); cues zijn zwak bewijs en zetten nooit een grens.",
     "blokkade": "NIET GEVALIDEERD (echte NAS): eigen bibliotheek. Pioneer One-deel Geblokkeerd (BG-34: geen bevestigde labels).",
     "opmerking": "Sim-meting (S-G2-42 deel 2, commit 40fa41d8ee, 3 geldige runs, loadavg 1,8-2,0, schaduwmodus, bevroren F6-v2 manifest-sha256 c7ce932b…, baseline voormeting 12.4): gate niet gehaald. Intro n=60: 1153 voorspellingen, tp 26, precisie 0,023 [0,015-0,033], recall 0,43 [0,32-0,56]. Recap n=48: precisie 0,09, recall 0,15. Preview n=30: 0 tp. Beschermde scènes 63: nul overlap. Oorzaak: de classificatie maakt van elk gedeeld audiofragment een Intro over de hele aflevering (geen regel voor één intro per aflevering binnen het venster); niet afgestemd op de testset (R-TECH-5). Kosten bestandspas: h264+aac 0,0111 cpu-s per media-s, 55 kB/s (n=56); hevc+ac3 0,0101 cpu-s per media-s, 31 kB/s (n=6); het hele bestand wordt één keer gelezen. Container totaal 895 cpu-s en 4,29 GB voor 22,5 uur media. Gegevens in test-evidence/b03-072.json. Deel 3 (commit 7a9e40a3a1, regels vóór de meting vastgelegd: hoogstens één intro, recapblok en preview per aflevering; 3 geldige runs, loadavg 1,3-1,5, schaduwmodus, zelfde bevroren set): gate opnieuw niet gehaald. Intro 58 voorspellingen, tp 0; recap 39 voorspellingen, tp 6 (precisie 0,15, recall 0,13); preview 0 van 30; beschermde scènes nul overlap. Diagnose achteraf: de testinhoud komt uit een kleine gedeelde pool, zodat inhoud vaker terugkeert dan de intro; audio-herhaling alleen scheidt ze hier niet (cues en beeld volgen in S-G2-44).",
     "repo": "jelly-leon",
-    "bijgewerkt": "2026-11-29"
+    "bijgewerkt": "2026-12-01"
   },
   {
     "id": "B03-074",

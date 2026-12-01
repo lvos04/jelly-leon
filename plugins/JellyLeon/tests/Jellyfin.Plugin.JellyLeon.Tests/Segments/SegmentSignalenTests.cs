@@ -86,6 +86,7 @@ public sealed class SegmentSignalenTests : IDisposable
 
     [Theory]
     [InlineData(2.5, true)]
+    [InlineData(-2.5, true)]
     [InlineData(40, false)]
     public void VerschovenOndertitelsVerschuivenNooitEenSegment(double verschuiving, bool versterkt)
     {
