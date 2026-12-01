@@ -17,6 +17,7 @@ Volgorde vóór een core-patch: configuratie → bestaande upstream-plugin → e
 |---|---|---|---|
 | JL-0001 | Repository-guards op upstream-bot-workflows | CI (geen servercode) | actief |
 | JL-0002 | Verwijzingen naar de Forgejo-fork | Documentatie en pakketmetadata | actief |
+| JL-0003 | CLAUDE.md met repo-specifieke kennis | Documentatie (geen servercode) | actief |
 
 Servercode (C#): **geen** core-patches in P0.
 
@@ -48,3 +49,14 @@ Servercode (C#): **geen** core-patches in P0.
 | Waarom geen plugin/configuratie | De README en de bestaande NuGet-projecteigenschap `RepositoryUrl` bevatten de bronverwijzingen. |
 | Upstream-PR-kans | Geen. Deze adressen horen bij de fork. |
 | Test | `tools/jelly-leon/patch_register_check.py` en de controle van de acht projectbestanden op hun Forgejo-bronadres. |
+
+## JL-0003 — CLAUDE.md met repo-specifieke kennis
+
+| Veld | Waarde |
+|---|---|
+| Status | actief |
+| Doel | Werkwijze- en kennisbestand voor Claude Code-sessies in deze repo. Het is documentatie zonder codegedrag. |
+| Bestanden | `CLAUDE.md` |
+| Waarom geen plugin/configuratie | Claude Code leest dit bestand alleen vanuit de root van de repository. |
+| Upstream-PR-kans | Geen. Het bestand hoort bij de fork. |
+| Test | `tools/jelly-leon/patch_register_check.py` controleert dat het bestand geregistreerd is en afwijkt van de upstream-basis. |
