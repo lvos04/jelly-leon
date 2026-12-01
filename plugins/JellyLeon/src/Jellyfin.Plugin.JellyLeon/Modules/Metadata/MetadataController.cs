@@ -80,7 +80,7 @@ public sealed partial class MetadataController(IServiceProvider diensten) : Cont
         }
 
         lezer.Klaar();
-        Module.Corrigeer(w.Item, veld!, waarde, w.Serie, Beheerder, reden!, Nu);
+        Module.Corrigeer(w.Item, veld!, waarde, w.Serie, Beheerder, reden!, Nu, id => Bron.Lees(id) is not null);
         return JlResult.Ok(Module.Beeld(w.Item, w.Soort));
     }
 

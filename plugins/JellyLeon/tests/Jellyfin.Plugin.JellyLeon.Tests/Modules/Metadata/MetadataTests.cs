@@ -224,7 +224,7 @@ public sealed class MetadataTests : IDisposable
     {
         var scan = _h.Dienst<MetadataScan>();
         scan.Ronde(() => true);
-        await Corrigeer(_b.Id, """{"field":"episode","value":{"absolute":13},"reason":"absoluut"}""");
+        Assert.Equal(200, (await Corrigeer(_b.Id, """{"field":"episode","value":{"season":2,"episode":1,"absolute":13},"reason":"absoluut"}""")).Status);
         Ververs("absolute", () => { });
         scan.Ronde(() => true);
         await _h.Roep("metadata.conflicts");
@@ -290,6 +290,47 @@ public sealed class MetadataTests : IDisposable
         Assert.Equal(200, (await Corrigeer(_b.Id, """{"field":"episode","reason":"terug"}""")).Status);
         Assert.Equal(200, (await Corrigeer(_c.Id, """{"field":"episode","value":{"season":2,"episode":1,"absolute":13},"reason":"x"}""")).Status);
         Assert.Equal(404, (await HandelAf("999", "keep_correction")).Status);
+    }
+
+    [Fact]
+    public async Task VerwijderdItem_BlokkeertDeAfleveringNiet_EnZijnCorrectieBlijftStaan()
+    {
+        _h.Dienst<MetadataScan>().Ronde(() => true);
+        Assert.Equal(200, (await Corrigeer(_b.Id, """{"field":"episode","value":{"season":2,"episode":1,"absolute":13},"reason":"x"}""")).Status);
+
+        // Bestand B wordt vervangen: Jellyfin kent B niet meer, het nieuwe bestand D heeft een nieuw item-ID.
+        _h.Bibliotheek.Setup(b => b.GetItemById(_b.Id)).Returns((BaseItem?)null);
+        var d = Aflevering("5e5e5e5e-1111-4222-8333-00000000000d", 1, 13, "1013");
+        Assert.Equal(404, (await Item(_b.Id)).Status);
+        Assert.Equal(200, (await Corrigeer(d.Id, """{"field":"episode","value":{"season":2,"episode":1,"absolute":13},"reason":"vervangen bestand"}""")).Status);
+
+        // Niets gewist: de correctie van B staat er nog (wees), naast die van D.
+        Assert.Equal("2", _h.Dienst<MetadataModule>().Status(_h.Klok.Nu)["corrections"]!.ToJsonString());
+        // Komt B terug, dan telt hij weer mee.
+        _h.Bibliotheek.Setup(b => b.GetItemById(_b.Id)).Returns(_b);
+        Assert.Equal("episode_taken", (await Corrigeer(_c.Id, """{"field":"episode","value":{"absolute":13},"reason":"x"}""")).Reden);
+    }
+
+    [Fact]
+    public async Task BotsingTussenNummeringen_WordtHerkend()
+    {
+        // Eerst seizoen+aflevering (aired): alleen een absoluut nummer is dan niet te toetsen.
+        var scan = _h.Dienst<MetadataScan>();
+        scan.Ronde(() => true);
+        Assert.Equal("episode_numbering", (await Corrigeer(_c.Id, """{"field":"episode","value":{"absolute":14},"reason":"x"}""")).Reden);
+
+        // De serie gaat op absolute volgorde: B is waargenomen als {null, null, 13}, zonder correctie.
+        Ververs("absolute", () => (_a.ParentIndexNumber, _b.ParentIndexNumber, _c.ParentIndexNumber) = (null, null, null));
+        scan.Ronde(() => true);
+        Assert.Equal((null, null, 13), Koppeling(await Item(_b.Id)));
+
+        // {2,1} kan dezelfde aflevering zijn als absoluut 13: niet toetsbaar, dus beide nummeringen vereist.
+        var alleenSeizoen = await Corrigeer(_c.Id, """{"field":"episode","value":{"season":2,"episode":1},"reason":"x"}""");
+        Assert.Equal(409, alleenSeizoen.Status);
+        Assert.Equal("episode_numbering", alleenSeizoen.Reden);
+        Assert.Equal("episode_taken", (await Corrigeer(_c.Id, """{"field":"episode","value":{"season":2,"episode":1,"absolute":13},"reason":"x"}""")).Reden);
+        Assert.Empty((await Item(_c.Id)).Json!["corrections"]!.AsArray());
+        Assert.Equal(200, (await Corrigeer(_c.Id, """{"field":"episode","value":{"season":2,"episode":2,"absolute":14},"reason":"x"}""")).Status);
     }
 
     [Theory]
@@ -380,7 +421,7 @@ public sealed class MetadataTests : IDisposable
     public async Task GebruikerVerwijderd_AccountWordtVerwijderdTekst()
     {
         _h.Dienst<MetadataScan>().Ronde(() => true);
-        await Corrigeer(_b.Id, """{"field":"episode","value":{"absolute":13},"reason":"x"}""");
+        Assert.Equal(200, (await Corrigeer(_b.Id, """{"field":"episode","value":{"season":2,"episode":1,"absolute":13},"reason":"x"}""")).Status);
         var module = _h.Dienst<MetadataModule>();
         var beheerder = _h.Sessies.Wie!.GebruikerId!.Value;
         Assert.Equal(1, module.TelGebruiker(beheerder));

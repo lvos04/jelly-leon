@@ -157,9 +157,12 @@ internal sealed class MetadataModule : ModuleBasis
     /// <summary>
     /// Zet of wist (waarde null) een correctie. Een afleveringskoppeling die binnen de serie al bij een ander item hoort,
     /// wordt geweigerd (409 <c>episode_taken</c>): twee bestanden op één aflevering zou kijkgegevens dubbelzinnig maken.
+    /// Gebruikt een ander item van de serie alleen de nummering die de nieuwe koppeling mist, dan is een botsing niet uit te
+    /// sluiten en moet de koppeling beide nummeringen geven (409 <c>episode_numbering</c>). Alleen items die de server nog
+    /// kent tellen mee (<paramref name="bestaat"/>): rijen van verdwenen items blijven staan, maar blokkeren niets.
     /// Een open conflict op hetzelfde veld is daarmee afgehandeld.
     /// </summary>
-    public void Corrigeer(Guid item, string veld, string? waarde, Guid? serie, Guid gebruiker, string reden, DateTimeOffset nu) => Db.Transactioneel(v =>
+    public void Corrigeer(Guid item, string veld, string? waarde, Guid? serie, Guid gebruiker, string reden, DateTimeOffset nu, Func<Guid, bool> bestaat) => Db.Transactioneel(v =>
     {
         var id = item.ToString("N");
         var t = nu.ToUnixTimeSeconds();
@@ -169,9 +172,9 @@ internal sealed class MetadataModule : ModuleBasis
         }
         else
         {
-            if (veld == Afleveringveld && serie is { } s && Bezet(v, s.ToString("N"), id, waarde))
+            if (veld == Afleveringveld && serie is { } s && Bezet(v, s.ToString("N"), id, waarde, bestaat) is { } botsing)
             {
-                throw Fouten.Conflict("episode_taken");
+                throw Fouten.Conflict(botsing);
             }
 
             JlDatabase.Voer(v, "INSERT INTO correcties(item, veld, waarde, serie, gebruiker, reden, gemaakt) VALUES($i, $f, $w, $s, $g, $r, $t) "
@@ -183,9 +186,10 @@ internal sealed class MetadataModule : ModuleBasis
             + "WHERE item = $i AND veld = $f AND status = 'open'", ("$t", t), ("$g", gebruiker.ToString("N")), ("$i", id), ("$f", veld));
     });
 
-    // Een geldende koppeling (correctie, anders de laatste waarneming) van een ander item van dezelfde serie met hetzelfde
-    // seizoen+aflevering of hetzelfde absolute nummer.
-    private static bool Bezet(SqliteConnection v, string serie, string item, string waarde)
+    // episode_taken: een geldende koppeling (correctie, anders de laatste waarneming) van een ander, nog bestaand item van
+    // dezelfde serie met hetzelfde seizoen+aflevering of hetzelfde absolute nummer. episode_numbering: zo'n item heeft
+    // alleen de nummering die de nieuwe koppeling mist, dus een botsing tussen nummeringen is niet uit te sluiten.
+    private static string? Bezet(SqliteConnection v, string serie, string item, string waarde, Func<Guid, bool> bestaat)
     {
         var doel = JsonNode.Parse(waarde)!.AsObject();
         var geldend = JlDatabase.Rijen(v, """
@@ -194,9 +198,15 @@ internal sealed class MetadataModule : ModuleBasis
             WHERE a.serie = $s AND a.item <> $i AND a.versie = (SELECT MAX(versie) FROM afleveringen b WHERE b.item = a.item)
             UNION SELECT item, waarde FROM correcties WHERE veld = 'episode' AND serie = $s AND item <> $i
             """, ("$s", serie), ("$i", item));
-        return geldend.Select(r => JsonNode.Parse((string)r[1]!)!.AsObject()).Any(k =>
-            (Getal(doel, "absolute") is { } abs && Getal(k, "absolute") == abs)
-            || (Getal(doel, "season") is { } sz && Getal(doel, "episode") is { } ep && Getal(k, "season") == sz && Getal(k, "episode") == ep));
+        var anderen = geldend.Where(r => bestaat(Guid.ParseExact((string)r[0]!, "N"))).Select(r => JsonNode.Parse((string)r[1]!)!.AsObject()).ToList();
+        var (abs, sz, ep) = (Getal(doel, "absolute"), Getal(doel, "season"), Getal(doel, "episode"));
+        if (anderen.Any(k => (abs is not null && Getal(k, "absolute") == abs) || (sz is not null && Getal(k, "season") == sz && Getal(k, "episode") == ep)))
+        {
+            return "episode_taken";
+        }
+
+        return anderen.Any(k => (abs is null && Getal(k, "absolute") is not null && Getal(k, "season") is null)
+            || (sz is null && Getal(k, "season") is not null && Getal(k, "absolute") is null)) ? "episode_numbering" : null;
     }
 
     private static int? Getal(JsonObject o, string naam) => o[naam]?.GetValue<int>();

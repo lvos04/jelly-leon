@@ -13,8 +13,10 @@ Jellyfin bewaart per item alleen de laatste `ProviderIds` en de laatste seizoens
 metadataverversing overschrijft ze zonder geschiedenis. Een handmatige correctie bestaat niet. Bij anime met absolute
 nummering (aflevering 13 = S02E01) komt het voor dat een bestand onder het verkeerde nummer valt.
 
-Kijkgegevens hangen in 12.x aan het item-ID (`UserDataManager`, met terugval op elke rij van het item). Het item-ID
-volgt uit het pad, niet uit de nummers. Een verversing die nummers verandert, verplaatst dus geen kijkgegevens. Het
+Kijkgegevens hangen in 12.x aan het item-ID (`Emby.Server.Implementations/Library/UserDataManager.cs`,
+`ResolveUserDataRow`: met terugval op elke rij van het item). Het item-ID volgt uit het pad, niet uit de nummers
+(`Emby.Server.Implementations/Library/ResolverHelper.cs`: `item.Id = libraryManager.GetNewItemId(item.Path, item.GetType())`;
+`LibraryManager.GetNewItemIdInternal` = MD5 van typenaam + pad). Een verversing die nummers verandert, verplaatst dus geen kijkgegevens. Het
 risico zit in een plugin die zelf nummers of ID's terugschrijft in de bibliotheek of in `jellyfin.db`, en in twee
 bestanden die op één aflevering uitkomen.
 
@@ -36,7 +38,10 @@ bestanden die op één aflevering uitkomen.
    `accept_observed` (de correctie vervalt). Een correctie op een veld handelt een open conflict op dat veld af.
 4. **Geen twee bestanden op één aflevering.** Een afleveringscorrectie die binnen de serie al bij een ander item hoort
    (zelfde seizoen+aflevering of zelfde absolute nummer, als correctie of als laatste waarneming), krijgt 409
-   `episode_taken`.
+   `episode_taken`. Heeft een ander item alleen de nummering die de correctie mist (bijvoorbeeld waarneming
+   `{null, null, 13}` tegen correctie `{2, 1}`), dan is een botsing niet uit te sluiten: 409 `episode_numbering`, en de
+   beheerder geeft beide nummeringen. Alleen items die de server nog kent tellen mee. Rijen van een verdwenen item (bijvoorbeeld
+   een vervangen bestand met een nieuw item-ID) blijven staan, maar blokkeren niets; er wordt niets gewist.
 5. **Vertraagde achtergrondscan via de ene planner.** `MetadataScan` volgt `ItemAdded`/`ItemUpdated` (alleen met de module
    aan), wacht 10 minuten na een signaal en vraagt dan `BatchPlanner.Mag("metadata.scan")` (kostenklasse `CpuLicht`), vóór
    elk item en elke pagina opnieuw. Mag het niet, dan blijft de wachtrij staan en vraagt de scan het over een minuut opnieuw.
@@ -46,9 +51,12 @@ bestanden die op één aflevering uitkomen.
    | Route | Methode | Antwoord | Fouten |
    |---|---|---|---|
    | `/media/v1/metadata/items/{itemId}` | GET | `MetadataItem` | 404 onbekend item |
-   | `/media/v1/metadata/items/{itemId}/corrections` | POST (Idempotency-Key) | `MetadataItem` | 409 `episode_taken`, 422 |
+   | `/media/v1/metadata/items/{itemId}/corrections` | POST (Idempotency-Key) | `MetadataItem` | 409 `episode_taken` of `episode_numbering`, 422 |
    | `/media/v1/metadata/conflicts?status=open\|resolved&cursor=&limit=1..200` | GET | `MetadataConflicten` | 422 |
    | `/media/v1/metadata/conflicts/{conflictId}/resolve` | POST (Idempotency-Key) | `MetadataConflict` | 404, 409 `no_correction`, 422 |
+
+   `GET .../items/{itemId}` legt bij het lezen meteen de actuele waarneming vast in metadata.db (eigen opslag, idempotent:
+   dezelfde waarde werkt alleen `gezien` bij). Dat is dezelfde `Neem` als de scan; de server wordt alleen gelezen.
 
    Verzoek `MetadataCorrectieVerzoek`: `{field: "episode" | "provider:<Naam>", value?, reason}`. Een `value` die
    ontbreekt of null is, wist de correctie. `episode` mag alleen op een aflevering van een serie.
