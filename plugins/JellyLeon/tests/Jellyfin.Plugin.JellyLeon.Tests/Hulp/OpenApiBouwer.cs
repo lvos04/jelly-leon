@@ -22,7 +22,7 @@ internal static partial class OpenApiBouwer
       "info": {
         "title": "Jelly Leon-plugin (Jellyfin.Plugin.JellyLeon)",
         "version": "0.2.0",
-        "description": "Fork-eigen routes van de ene Jelly Leon-plugin (ADR-0016). Draait binnen de Jellyfin-server (zelfde poort). /connector/v1/** is alleen voor de Hub (gepinde sleutelset, contract 1.3 §4 en §6); /media/v1/** gebruikt de gewone serveraanmelding. Dit bestand wordt gegenereerd uit de routetabel van de plugin; de upstream-API staat ongewijzigd in jelly-leon.openapi.json. Routes van latere modules (zoeken, scènes, ondertitels, …) bestaan nog niet."
+        "description": "Fork-eigen routes van de ene Jelly Leon-plugin (ADR-0016). Draait binnen de Jellyfin-server (zelfde poort). /connector/v1/** is alleen voor de Hub (gepinde sleutelset, contract 1.3 §4 en §6); /media/v1/** gebruikt de gewone serveraanmelding. Dit bestand wordt gegenereerd uit de routetabel van de plugin; de upstream-API staat ongewijzigd in jelly-leon.openapi.json. Routes van latere modules (zoeken, scènes, …) bestaan nog niet."
       },
       "paths": {
         "/media/v1/version": {
@@ -779,6 +779,59 @@ internal static partial class OpenApiBouwer
           "status": {"type": "string", "enum": ["published", "review", "shadow"]}
         }
       },
+      "SubtitleSpoor": {
+        "type": "object", "additionalProperties": false,
+        "required": ["track_key", "stream_index", "kind", "language", "language_detected", "language_confidence", "origin", "flags", "source_score", "sync_residual_ms", "sync_verdict"],
+        "properties": {
+          "track_key": {"type": "string", "pattern": "^(emb:[0-9]+:[^:]+:[^:]+:[0-9]+:[0-9a-f]{12}|ext:[0-9a-f]{64})$", "description": "Stabiele sleutel (plan §10.12); nooit de Jellyfin-index"},
+          "stream_index": {"type": "integer", "nullable": true, "description": "Actuele Jellyfin-index, alleen voor weergave"},
+          "kind": {"type": "string", "enum": ["text", "image"]},
+          "language": {"type": "string"},
+          "language_detected": {"type": "string", "nullable": true},
+          "language_confidence": {"type": "number", "nullable": true},
+          "origin": {"type": "string", "enum": ["ingebed", "extern_media", "jelly_leon_machine", "jelly_leon_sync"]},
+          "flags": {"type": "array", "items": {"type": "string", "enum": ["forced", "sdh", "default", "commentary"]}},
+          "source_score": {"type": "number", "nullable": true},
+          "sync_residual_ms": {"type": "integer", "nullable": true},
+          "sync_verdict": {"type": "string", "enum": ["geaccepteerd", "niet_te_synchroniseren", "vermoedelijke_knip", "andere_versie", "niet_gemeten"]}
+        }
+      },
+      "SubtitleItemStatus": {
+        "type": "object", "additionalProperties": false,
+        "required": ["item_id", "nl_status", "reason_nl", "wait_until", "tracks", "translations", "engine", "mediaguard", "updated_at"],
+        "properties": {
+          "item_id": {"type": "string", "format": "uuid"},
+          "nl_status": {"type": "string", "enum": ["menselijk_aanwezig", "machine_gepubliceerd", "te_beoordelen", "in_wachtrij", "wacht_op_mediaguard", "wacht_op_spoorkeuze", "niet_mogelijk", "uit", "geblokkeerd", "onbekend"]},
+          "reason_nl": {"type": "string"},
+          "wait_until": {"type": "string", "nullable": true},
+          "tracks": {"type": "array", "items": {"$ref": "#/components/schemas/SubtitleSpoor"}},
+          "translations": {"type": "array", "items": {"type": "object"}},
+          "engine": {"type": "string", "enum": ["uit", "klaar", "bezig", "degraded", "onbekend"]},
+          "mediaguard": {"type": "object", "additionalProperties": false, "required": ["state", "subtitle_source", "searched_at"], "properties": {
+            "state": {"type": "string", "enum": ["gekoppeld", "niet_gekoppeld", "sleutel_geweigerd", "onbekend"]},
+            "subtitle_source": {"type": "string", "enum": ["bazarr", "opensubtitles", "geen", "onbekend"]},
+            "searched_at": {"type": "string", "nullable": true}}},
+          "updated_at": {"type": "string"}
+        }
+      },
+      "SubtitleCoverage": {
+        "type": "object", "additionalProperties": false,
+        "required": ["items", "backlog", "media_readonly", "measured_at", "next_cursor"],
+        "properties": {
+          "items": {"type": "array", "items": {"type": "object", "additionalProperties": false,
+            "required": ["library_id", "name", "items_total", "nl_menselijk", "nl_machine", "te_beoordelen", "afgekeurd", "geen_bron", "beeldondertitel", "wacht_op_mg", "wacht_op_spoorkeuze", "andere_versie", "in_wachtrij"],
+            "properties": {
+              "library_id": {"type": "string", "format": "uuid"}, "name": {"type": "string"}, "items_total": {"type": "integer"},
+              "nl_menselijk": {"type": "integer"}, "nl_machine": {"type": "integer"}, "te_beoordelen": {"type": "integer"}, "afgekeurd": {"type": "integer"},
+              "geen_bron": {"type": "integer"}, "beeldondertitel": {"type": "integer"}, "wacht_op_mg": {"type": "integer"},
+              "wacht_op_spoorkeuze": {"type": "integer"}, "andere_versie": {"type": "integer"}, "in_wachtrij": {"type": "integer"}}}},
+          "backlog": {"type": "object", "additionalProperties": false, "required": ["items", "estimate_hours", "label"], "properties": {
+            "items": {"type": "integer"}, "estimate_hours": {"type": "number", "nullable": true}, "label": {"type": "string"}}},
+          "media_readonly": {"type": "string", "enum": ["alleen_lezen", "schrijfbaar", "onbekend"], "description": "Mountcontrole zonder schrijfpoging (F3.4.2)"},
+          "measured_at": {"type": "string"},
+          "next_cursor": {"type": "string", "nullable": true}
+        }
+      },
       "SegmentView": {
         "type": "object", "additionalProperties": false,
         "required": ["item_id", "media_source_id", "duration_s", "view", "publication", "analysis_state", "segments", "protected", "etag"],
@@ -1300,7 +1353,7 @@ internal static partial class OpenApiBouwer
 
         if (route.HeeftBody || route.Id is "connector.items" or "connector.events" or "watch.groups" or "segments.item" or "segments.orphans" or "segments.export"
             or "recommendations.home" or "recommendations.similar" or "recommendations.onboarding.candidates" or "recommendations.feedback.list"
-            or "devices.list" or "playback.stats" or "devices.self.advice")
+            or "devices.list" or "playback.stats" or "devices.self.advice" or "subtitles.coverage")
         {
             codes.Add(422);
         }
@@ -1341,6 +1394,13 @@ internal static partial class OpenApiBouwer
             var view = Parameter("view", "query", false, "string", "Kandidaatset voor beheerders en aangewezen volwassen editors.");
             view["schema"]!["enum"] = new JsonArray("published", "candidate");
             parameters.Add(view);
+        }
+
+        if (route.Id == "subtitles.coverage")
+        {
+            parameters.Add(Parameter("library_id", "query", false, "string", "Beperk tot één bibliotheek-ID."));
+            parameters.Add(Parameter("cursor", "query", false, "string", "De next_cursor van de vorige pagina"));
+            parameters.Add(Parameter("limit", "query", false, "integer", "1 tot 200"));
         }
 
         if (route.Id is "segments.export" or "segments.orphans")

@@ -22,6 +22,7 @@ using Jellyfin.Plugin.JellyLeon.Modules.Devices;
 using Jellyfin.Plugin.JellyLeon.Modules.Quality;
 using Jellyfin.Plugin.JellyLeon.Modules.Recommendations;
 using Jellyfin.Plugin.JellyLeon.Modules.Segments;
+using Jellyfin.Plugin.JellyLeon.Modules.Subtitles;
 using MediaBrowser.Controller.MediaSegments;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Controller;
@@ -90,6 +91,10 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<IMediaSegmentProvider, SegmentProvider>();
         serviceCollection.AddSingleton<SegmentBibliotheek>();
         serviceCollection.AddSingleton<SegmentPublicatie>();
+        serviceCollection.AddSingleton<SubtitlesModule>();
+        serviceCollection.AddSingleton<IJellyLeonModule>(sp => sp.GetRequiredService<SubtitlesModule>());
+        serviceCollection.AddSingleton<OndertitelInventaris>();
+        serviceCollection.AddSingleton<IHealthBron, SubtitlesHealthBron>();
         serviceCollection.AddSingleton<WatchTogetherModule>();
         serviceCollection.AddSingleton<IJellyLeonModule>(sp => sp.GetRequiredService<WatchTogetherModule>());
         RegistreerWatchTogether(serviceCollection);

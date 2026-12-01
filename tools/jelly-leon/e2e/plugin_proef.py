@@ -68,13 +68,13 @@ PREFIXEN = ("/connector/v1", "/media/v1")
 OPENAPI = REPO / "docs" / "openapi" / "jelly-leon-plugin.openapi.json"
 PLUGIN_ID = "6a0c5f2e3b9d4c719e0a4f1d2b8c7e51"
 PLUGIN_DLL = "Jellyfin.Plugin.JellyLeon.dll"
-VERWACHTE_MODULES = ("devices", "quality", "recommendations", "segments", "watch")
+VERWACHTE_MODULES = ("devices", "quality", "recommendations", "segments", "subtitles", "watch")
 # Modules met de gedeelde instellingenroute (ModuleBasis): daarop meet de foutcatalogus (ADR-0030).
 CATALOGUS_MODULES = ("devices", "quality", "recommendations")
 # Per module een route die alleen antwoordt (200) als die module aan staat, anders 404.
 PEILROUTE = {"devices": "/media/v1/devices/status", "quality": "/media/v1/quality/status",
              "recommendations": "/media/v1/recommendations/status", "segments": "/media/v1/segments/status",
-             "watch": "/media/v1/watch/capabilities"}
+             "subtitles": "/media/v1/subtitles/coverage", "watch": "/media/v1/watch/capabilities"}
 # Eén bestandspas per mediabestand via de berichtafhandeling van de werker (dezelfde als op de socket).
 BESTANDSPAS = r'''
 import json, os, sys

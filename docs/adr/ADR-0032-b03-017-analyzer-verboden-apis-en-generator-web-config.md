@@ -249,6 +249,14 @@ elke regel in deze tabel staat):
 | `InternalItemsQuery` | `new` | `Modules.Segments.SegmentBibliotheek` | F6-S1, ADR-0037. |
 | `IChapterRepository` | `GetChapters` | `Modules.Segments.SegmentBibliotheek` | F6-S1, ADR-0037. |
 | `ChapterInfo` | `StartPositionTicks`, `Name` | `Modules.Segments.SegmentBibliotheek` | F6-S1, ADR-0037. |
+| `IUserManager` | `GetUserById` | `Modules.Subtitles.OndertitelInventaris` | Vereist het bestaande account voor de itemrechten (onzichtbaar = 404). |
+| `ILibraryManager` | `GetItemById`, `GetCollectionFolders`, `GetVirtualFolders`, `GetItemList` | `Modules.Subtitles.OndertitelInventaris` | B03-040 (F3.4.2): inventaris van de ondertitelsporen, alleen lezen; de enige schrijfactie is `subtitles.db`. |
+| `IMediaSourceManager` | `GetMediaStreams` | `Modules.Subtitles.OndertitelInventaris` | B03-040 (F3.4.2): inventaris van de ondertitelsporen, alleen lezen; de enige schrijfactie is `subtitles.db`. Opent geen mediabestand. |
+| `BaseItem` | `Id` | `Modules.Subtitles.OndertitelInventaris` | B03-040 (F3.4.2): inventaris van de ondertitelsporen, alleen lezen; de enige schrijfactie is `subtitles.db`. |
+| `VirtualFolderInfo` | `ItemId`, `Name` | `Modules.Subtitles.OndertitelInventaris` | B03-040 (F3.4.2): inventaris van de ondertitelsporen, alleen lezen; de enige schrijfactie is `subtitles.db`. |
+| `MediaStream` | `Type`, `Index`, `IsExternal`, `Codec`, `Language`, `Channels`, `Title`, `Path`, `IsForced`, `IsHearingImpaired`, `IsDefault`, `IsTextSubtitleStream` | `Modules.Subtitles.OndertitelInventaris` | B03-040: soort, taal, vlaggen, herkomst en de stabiele `track_key` (plan §10.12); `Path` alleen voor grootte en mtime van een extern spoor. |
+| `InternalItemsQuery` | `new` | `Modules.Subtitles.OndertitelInventaris` | B03-040 (F3.4.2): inventaris van de ondertitelsporen, alleen lezen; de enige schrijfactie is `subtitles.db`. |
+| `MediaStreamQuery` | `new` | `Modules.Subtitles.OndertitelInventaris` | B03-040 (F3.4.2): inventaris van de ondertitelsporen, alleen lezen; de enige schrijfactie is `subtitles.db`. |
 
 WT-1 voegt de volgende klassegebonden leden toe. De drie groepsmutaties en het afspeelverzoek geven de argumenten van upstream door. Alleen de server beheert de afspeelstatus.
 

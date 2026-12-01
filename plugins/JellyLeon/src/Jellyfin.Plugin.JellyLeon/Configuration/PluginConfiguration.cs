@@ -113,6 +113,10 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Gets or sets de aangewezen volwassen segmenteditors. Het kinderbeleid blijft leidend.</summary>
     public System.Guid[] SegmentEditors { get; set; } = [];
+
+    /// <summary>Gets or sets de schakelaar van module Subtitles (inventaris en NL-dekking, alleen lezen).</summary>
+    public ModuleSwitch Subtitles { get; set; } = new();
+
     /// <summary>Gets or sets de Watch Together-schakelaar en gastinstelling.</summary>
     public WatchTogetherOptions WatchTogether { get; set; } = new();
 
@@ -130,6 +134,7 @@ public class PluginConfiguration : BasePluginConfiguration
         yield return ("quality", Quality ??= new ModuleSwitch());
         yield return ("recommendations", Recommendations ??= new RecommendationsOptions());
         yield return ("segments", Segments ??= new ModuleSwitch());
+        yield return ("subtitles", Subtitles ??= new ModuleSwitch());
         yield return ("watch", WatchTogether ??= new WatchTogetherOptions());
     }
 }

@@ -207,6 +207,7 @@ internal sealed class Harnas : IDisposable
         diensten.AddSingleton(Mock.Of<ISessionManager>());
         diensten.AddSingleton(Mock.Of<MediaBrowser.Controller.MediaEncoding.ITranscodeManager>());
         diensten.AddSingleton(Bibliotheek.Object);
+        diensten.AddSingleton(Bronnen.Object);
         diensten.AddSingleton(Mock.Of<IMediaSegmentManager>());
         diensten.AddSingleton(Hoofdstukken.Object);
         diensten.AddSingleton(Authenticatie.Object);
@@ -233,6 +234,8 @@ internal sealed class Harnas : IDisposable
 
     public Mock<ILibraryManager> Bibliotheek { get; } = new();
     public Mock<IChapterRepository> Hoofdstukken { get; } = new();
+
+    public Mock<IMediaSourceManager> Bronnen { get; } = new();
 
     public Mock<IAuthService> Authenticatie { get; } = new();
 

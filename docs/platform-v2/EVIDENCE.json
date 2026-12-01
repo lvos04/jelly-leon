@@ -878,5 +878,45 @@
     "opmerking": "",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-12-01"
+  },
+  {
+    "id": "B03-040",
+    "status": "Bezig",
+    "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "S-G3-03: module Subtitles (eigen schakelaar, eigen subtitles.db) met inventaris van de ondertitelsporen via ILibraryManager en IMediaSourceManager (alleen lezen): tekst/beeld, taaltag, vlaggen forced/sdh/default/commentary, herkomst ingebed/extern_media/jelly_leon_machine/jelly_leon_sync, track_key volgens plan §10.12 (StreamKey). NL-status per item (menselijk_aanwezig, machine_gepubliceerd, wacht_op_mediaguard, in_wachtrij, niet_mogelijk) en de routes GET /media/v1/subtitles/items/{itemId} en GET /media/v1/subtitles/coverage. Health-check subtitles.media_readonly zonder schrijfpoging; analyzer JL0001/JL0002 zonder uitzondering voor Modules.Subtitles, de server-ABI-witte lijst noemt alleen lezende leden (ADR-0032). Tests: SubtitlesTests (filter FullyQualifiedName~Subtitles, 11 groen): track_key stabiel bij extern spoor erbij en weer weg terwijl de Jellyfin-indexen verschuiven, Sintel met ingebed NL = menselijk_aanwezig, item zonder NL = in_wachtrij of wacht_op_mediaguard, zonder bibliotheekrecht 404, na een volledige inventaris 0 nieuwe of gewijzigde bestanden buiten de eigen datamap (niet-lege voorlijst), module uit = 404, ongeldige parameters 422.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): echte bibliotheek nodig.",
+    "opmerking": "Taal uit tekst volgt in S-G3-05.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-01"
+  },
+  {
+    "id": "JLT-20",
+    "status": "Bezig",
+    "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "Baselinedeel: stock-voormeting golf 0 staat in test-evidence/b03-016-baseline-voormeting-12.4.json (metriek F3-a-ondertitels-nld-zoeken, ondertitels_nld 0). De dekkingsroute GET /media/v1/subtitles/coverage telt per bibliotheek nl_menselijk, nl_machine, wacht_op_mg, in_wachtrij, beeldondertitel en geen_bron (SubtitlesTests).",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): meting op de echte bibliotheek nodig.",
+    "opmerking": "Baselinedeel.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-01"
+  },
+  {
+    "id": "JLT-24",
+    "status": "Bezig",
+    "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "Deel inventaris: geen schrijfacties. SubtitlesTests.Negatief_VolledigeInventaris_SchrijftNietsBuitenDataMap vergelijkt pad, grootte en mtime van alle bestanden (media, data, cache) vóór en na een volledige inventaris: 0 nieuw of gewijzigd buiten jelly-leon/subtitles. De analyzer kent voor Modules.Subtitles geen uitzondering op JL0001/JL0002 (Analyzer_KentGeenUitzonderingVoorSubtitles).",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): alleen-lezen-mount op de NAS niet gemeten.",
+    "opmerking": "Deel inventaris: geen schrijfacties.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-01"
+  },
+  {
+    "id": "JLT-26",
+    "status": "Geblokkeerd",
+    "validatie": "NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "",
+    "blokkade": "NIET GEVALIDEERD: echte NAS en echte bibliotheek nodig; zie STAPPEN_P6.md",
+    "opmerking": "Sim- en unitdeel in B03-040.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-01"
   }
 ]
