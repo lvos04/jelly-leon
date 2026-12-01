@@ -45,6 +45,11 @@ TOESTEMMING = {  # kleine upstream-testbestanden (Jellyfin, GPL-2.0) — geen co
     "tests/Jellyfin.MediaEncoding.Tests/Test Data/example.ssa",
     "tests/Jellyfin.MediaEncoding.Tests/Test Data/example.srt",
     "tests/Jellyfin.MediaEncoding.Tests/Test Data/example2.srt",
+    # eigen, korte synthetische fixtures van de ondertitelproef (S-G3-05); geen corpus
+    "tools/analysewerker/tests/fixtures/en.srt",
+    "tools/analysewerker/tests/fixtures/injectie.srt",
+    "tools/analysewerker/tests/fixtures/nl_met_engels_venster.srt",
+    "tools/analysewerker/tests/fixtures/nl_misvormd.srt",
 }
 MAX_LEES = 64 << 20
 
