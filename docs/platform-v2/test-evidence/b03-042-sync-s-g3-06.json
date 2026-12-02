@@ -8,9 +8,9 @@
  },
  "volledig": true,
  "loadavg": [
-  2.08447265625,
-  2.7509765625,
-  2.1826171875
+  3.056640625,
+  2.30859375,
+  1.9521484375
  ],
  "testset_sha256": {
   "pioneer/E01.redux+2500.srt": "95603b787d9adb80acab0c77d7ba857c979031a4457533f0809fde89c05f6261",
@@ -21,7 +21,10 @@
   "sintel/dut-1200.srt": "1a4950e83614d29b16100a16e9929e952045ceea15b16b3f90dbe0a3061e2f9f",
   "sintel/dut.srt": "d77147f8e02e41c984f57661f67afc5a8a28ce927af40df8f7e7dcfed826357b"
  },
- "image_id": "sha256:9b84c24d300640f9d8a243604badb9665e9285b0fb7f68ce8a8ce315c873e2a3",
+ "knip_sha256": {
+  "E01.redux.knip700.srt": "691c6278a537c055f70d3664830aab9fa22ac0bd918f87377cfbbaf1089192df"
+ },
+ "image_id": "sha256:920c7186a92441cf3b1a41c667e95b9fabb531a6845bdbaf474d6c3bc592ccbd",
  "samenvatting": {
   "n_gevallen": 6,
   "n_gepubliceerd": 3,
@@ -138,6 +141,13 @@
    }
   ],
   "c_in_orde": true,
+  "e_knip": [
+   "te_beoordelen",
+   "vermoedelijke_knip",
+   680,
+   false
+  ],
+  "e_in_orde": true,
   "d_corpus": {
    "bestanden_gehasht": 6,
    "sha256_gelijk": true,

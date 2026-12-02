@@ -44,7 +44,6 @@ VENSTER_MARGE_S = 60
 VENSTER_MIN_CUES = 5
 REST_MS = 300
 MIN_CONTRAST = 0.15  # ToS-ontwikkelset: dialoogsporen 0,23-0,27, M&E-val 0,08
-VENSTER_VERHOUDING = 0.7  # piek op rest 0 haalt >= 70 % van de beste piek: vlak venster, rest telt als 0 (ToS-ontwikkelset: laagste goede 0,757)
 MAX_SPOREN = 4
 GEEN_SPRAAK = re.compile(r"m\s*&\s*e|music\s*(?:&|and|\+)\s*(?:effects|fx)|commentar|commentaar|no.dialog", re.IGNORECASE)
 LOG = {naam: re.compile(rf"{patroon}:\s*(-?[\d.]+)") for naam, patroon in
@@ -91,9 +90,13 @@ def _schrijf(map_: Path, naam: str, data: bytes) -> None:
         map_.mkdir(mode=0o700, parents=True, exist_ok=True)
         tijdelijk = map_ / f".{naam}.{os.getpid()}.{threading.get_ident()}"
         fd = os.open(tijdelijk, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
-        with os.fdopen(fd, "wb") as bestand:
-            bestand.write(data)
-        os.replace(tijdelijk, map_ / naam)
+        try:
+            with os.fdopen(fd, "wb") as bestand:
+                bestand.write(data)
+            os.replace(tijdelijk, map_ / naam)
+        except OSError:
+            tijdelijk.unlink(missing_ok=True)
+            raise
     except OSError as fout:
         raise PasFout("storage_unavailable") from fout
 
@@ -239,18 +242,17 @@ def vensters(ref, cues: list) -> list[dict]:
     return uit
 
 
-def effectieve_rest(v: list[dict]) -> list[int]:
-    vlak = [abs(w["rest_ms"]) > REST_MS and w["verhouding"] is not None and w["verhouding"] >= VENSTER_VERHOUDING for w in v]
-    return [0 if z else w["rest_ms"] for w, z in zip(v, vlak, strict=True)]
-
-
 def oordeel_vensters(v: list[dict]) -> str | None:
-    """None bij een rest binnen 300 ms; `vermoedelijke_knip` bij één sprong (twee aaneengesloten, elk vlakke delen); anders
-    `andere_versie`. Een venster met een verre piek die nauwelijks beter is dan rest 0 (verhouding >= 0,7) telt als rest 0:
-    muziek en effecten die de VAD als spraak telt, geven anders schijnpieken."""
-    rest = effectieve_rest(v)
-    if not rest or max(rest) - min(rest) <= REST_MS:
+    """None bij een ruwe rest binnen 300 ms in elk venster; `geen_venster` zonder toetsbaar venster; `rest_te_groot` bij
+    overal dezelfde rest boven 300 ms; `vermoedelijke_knip` bij één sprong (twee aaneengesloten, elk vlakke delen); anders
+    `andere_versie`. De rest telt altijd ruw mee: een vlakke piek maskeren liet een knip van 400-700 ms door."""
+    if not v:
+        return "geen_venster"
+    rest = [w["rest_ms"] for w in v]
+    if max(map(abs, rest)) <= REST_MS:
         return None
+    if max(rest) - min(rest) <= REST_MS:
+        return "rest_te_groot"  # overal dezelfde rest boven 300 ms: de sync zelf staat ernaast
     for k in range(1, len(rest)):
         if max(rest[:k]) - min(rest[:k]) <= REST_MS and max(rest[k:]) - min(rest[k:]) <= REST_MS:
             return "vermoedelijke_knip"
@@ -342,7 +344,7 @@ def voer_uit(taken, verzoek: dict, spraakmap: Path | None = None, kopiemap: Path
     if len(gesynct) != len(cues):
         return _klaar("niet_te_synchroniseren", "uitvoer_onvolledig", begin, gelezen, **meting)
     v = vensters(reeksen[winnaar["spoor"]["spoorsleutel"]], gesynct)
-    meting.update(vensters=v, rest_ms=max(map(abs, effectieve_rest(v)), default=None))
+    meting.update(vensters=v, rest_ms=max((abs(w["rest_ms"]) for w in v), default=None))
     if (venster := oordeel_vensters(v)) == "andere_versie":
         return _klaar("andere_versie", "vensters_wijken_af", begin, gelezen, **meting)
     if venster:

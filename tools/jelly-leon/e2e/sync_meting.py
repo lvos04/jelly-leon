@@ -15,7 +15,9 @@ Restfout per cue = |begin in de kopie - begin in de waarheid|, over alle gepubli
 mediaan en p95. Eis: mediaan <= 100 ms en p95 <= 250 ms. Een geval zonder kopie telt als niet gepubliceerd en staat apart.
 Negatief: (a) REFIX en VODO.C bij E01 geven andere_versie of niet_te_synchroniseren, zonder kopie; (b) een fragment van
 4 cues geeft niet_te_synchroniseren; (c) het M&E-spoor (zxx) van de multi-audio-ToS wordt geweigerd vóór de start (geen
-ffmpeg-lezing); (d) sha256 van de gebruikte corpusbestanden voor en na gelijk en geen nieuw bestand onder het corpus.
+ffmpeg-lezing); (e) een knip van +700 ms vanaf 10 min in de REDUX-ondertitel van E01 geeft te_beoordelen of
+andere_versie, zonder kopie (het knipbestand wordt elke run opnieuw afgeleid van de bevroren testset, in <testset>-knip, zodat het
+manifest ongemoeid blijft); (d) sha256 van de gebruikte corpusbestanden voor en na gelijk en geen nieuw bestand onder het corpus.
 
 Lokaal:
     .lokaal/stackslot nice -n 10 python3 tools/jelly-leon/e2e/sync_meting.py --image IMAGE \\
@@ -45,6 +47,7 @@ SINTEL = "bron/blender/sintel/Sintel.2010.1080p.mkv"
 MULTI = "afgeleid/formaten/tos-multiaudio-5.1-me-subs.mkv"
 TOS_NL = "bron/blender/tos/subs/TOS-nl.srt"
 VERSCHUIVINGEN = {"": 0, "+2500": 2500, "-1200": -1200}
+KNIP_VAN_MS, KNIP_MS = 600_000, 700
 
 # (naam, bron onder /media/corpus, ondertitel onder /media, extra velden, waarheid onder /media/testset of None)
 POSITIEF = [
@@ -56,6 +59,7 @@ NEGATIEF = [
     ("a_vodo_c", PIONEER, "corpus/" + PIONEER_SUBS + "VODO.English.C.updated.Addic7ed.com.srt", {}, None),
     ("b_vier_cues", PIONEER, "testset/pioneer/E01.vier-cues.srt", {}, None),
     ("c_me_zxx", MULTI, "corpus/" + TOS_NL, {"audiospoor": 2}, None),
+    ("e_knip", PIONEER, f"knip/E01.redux.knip{KNIP_MS}.srt", {}, None),
 ]
 
 # Draait in de container als 568 met de python van de image.
@@ -102,6 +106,19 @@ def verschuif(tekst: str, ms: int) -> str:
             raise ValueError("verschuiving onder 0")
         return f"{t // 3_600_000:02d}:{t // 60_000 % 60:02d}:{t // 1000 % 60:02d},{t % 1000:03d}"
     return re.sub(r"(\d{2}):(\d{2}):(\d{2}),(\d{3})", tijd, tekst)
+
+
+def maak_knip(testset: Path) -> Path:
+    """Elke run opnieuw: de bevroren REDUX met +KNIP_MS ms op elke cue die op of na KNIP_VAN_MS begint (naast de testset)."""
+    knip = testset.parent / f"{testset.name}-knip"
+    knip.mkdir(exist_ok=True)
+    blokken = []
+    for blok in (testset / "pioneer" / "E01.redux.srt").read_text(encoding="utf-8").strip().split("\n\n"):
+        m = re.search(r"(\d{2}):(\d{2}):(\d{2}),(\d{3})", blok)
+        begin = ((int(m[1]) * 60 + int(m[2])) * 60 + int(m[3])) * 1000 + int(m[4]) if m else 0
+        blokken.append(verschuif(blok, KNIP_MS) if begin >= KNIP_VAN_MS else blok)
+    (knip / f"E01.redux.knip{KNIP_MS}.srt").write_text("\n\n".join(blokken) + "\n", encoding="utf-8")
+    return knip
 
 
 def maak_testset(image: str, corpus: Path, testset: Path) -> None:
@@ -159,6 +176,8 @@ def negatief(uit: dict[str, Any]) -> dict[str, Any]:
         "b_in_orde": a["b_vier_cues"].get("uitkomst") == "niet_te_synchroniseren" and "kopie" not in a["b_vier_cues"],
         "c_me_zxx": (a["c_me_zxx"].get("uitkomst"), a["c_me_zxx"].get("reden"), a["c_me_zxx"].get("gelezen_bytes")),
         "c_in_orde": a["c_me_zxx"].get("uitkomst") == "geweigerd" and "ffmpeg" not in a["c_me_zxx"].get("gelezen_bytes", {}),
+        "e_knip": (a["e_knip"].get("uitkomst"), a["e_knip"].get("reden"), a["e_knip"].get("rest_ms"), "kopie" in a["e_knip"]),
+        "e_in_orde": a["e_knip"].get("uitkomst") in ("te_beoordelen", "andere_versie") and "kopie" not in a["e_knip"],
     }
 
 
@@ -180,6 +199,8 @@ def main() -> int:
         if {str(p.relative_to(testset)): sha256(p) for p in sorted(testset.rglob("*.srt"))} != manifest:
             raise RuntimeError("testset wijkt af van het bevroren manifest")
         rapport["testset_sha256"] = manifest
+        knip = maak_knip(testset)
+        rapport["knip_sha256"] = {p.name: sha256(p) for p in sorted(knip.glob("*.srt"))}
         gebruikt = sorted({c[1] for c in POSITIEF + NEGATIEF} | {c[2][len("corpus/"):] for c in NEGATIEF if c[2].startswith("corpus/")})
         voor_sha, voor_lijst = {p: sha256(corpus / p) for p in gebruikt}, lijst(corpus)
         rapport["image_id"] = subprocess.run(["docker", "image", "inspect", "-f", "{{.Id}}", args.image], check=True,
@@ -188,6 +209,7 @@ def main() -> int:
             ["docker", "run", "--rm", "--network", "none", "-u", "568:568", "--memory", "2g", "--cpus", "4",
              "--tmpfs", "/cache:rw,nosuid,nodev,size=1g,uid=568,gid=568,mode=0700",
              "-v", f"{corpus}:/media/corpus:ro", "-v", f"{testset}:/media/testset:ro",
+             "-v", f"{knip}:/media/knip:ro",
              "--entrypoint", PYTHON, args.image, "-IB", "-c", BINNEN, json.dumps(POSITIEF + NEGATIEF)],
             capture_output=True, text=True, timeout=7200)
         if proc.returncode != 0:
@@ -200,7 +222,7 @@ def main() -> int:
         neg["d_corpus"] = {"bestanden_gehasht": len(voor_sha), "sha256_gelijk": voor_sha == na_sha,
                            "bestanden_onder_corpus": len(voor_lijst), "lijst_gelijk": voor_lijst == na_lijst}
         neg["d_in_orde"] = voor_sha == na_sha and voor_lijst == na_lijst
-        rapport["volledig"] = all(neg[k] for k in ("a_in_orde", "b_in_orde", "c_in_orde", "d_in_orde"))
+        rapport["volledig"] = all(neg[k] for k in ("a_in_orde", "b_in_orde", "c_in_orde", "d_in_orde", "e_in_orde"))
     except Exception as fout:  # noqa: BLE001 - alleen het fouttype in het rapport
         rapport["fouttype"] = type(fout).__name__
         print(f"syncmeting: onderbroken ({type(fout).__name__}: {fout})", file=sys.stderr, flush=True)

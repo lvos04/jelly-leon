@@ -285,8 +285,51 @@ def test_rest_per_venster_herkent_knip_en_andere_versie():
     assert ondertitelsync.oordeel_vensters(v) == "vermoedelijke_knip"
     rommel = [{"rest_ms": r, "verhouding": 0.2} for r in (0, 4000, -9000, 300)]
     assert ondertitelsync.oordeel_vensters(rommel) == "andere_versie"
-    vlak = [{"rest_ms": 0, "verhouding": 1.0}, {"rest_ms": 56_850, "verhouding": 0.96}]  # muziek zonder duidelijke piek
-    assert ondertitelsync.oordeel_vensters(vlak) is None and ondertitelsync.effectieve_rest(vlak) == [0, 0]
+    vlak = [{"rest_ms": 0, "verhouding": 1.0}, {"rest_ms": 56_850, "verhouding": 0.96}]  # ook een vlakke verre piek telt ruw
+    assert ondertitelsync.oordeel_vensters(vlak) == "vermoedelijke_knip"
+    assert ondertitelsync.oordeel_vensters([{"rest_ms": 400, "verhouding": 0.9}] * 3) == "rest_te_groot"
+    assert ondertitelsync.oordeel_vensters([]) == "geen_venster"
+
+
+@pytest.mark.parametrize("knip_ms", [0, 400, 700, 1000])
+def test_knip_vanaf_10_minuten_wordt_nooit_gemaskeerd(knip_ms):
+    """Proef p1 (review ronde 1): een knip van 400-1000 ms gaf `gesynchroniseerd` met een te lage rest."""
+    reeks = np.zeros(1500 * 100, dtype="float32")
+    rng, cues, t = np.random.default_rng(20261202), [], 10_000
+    while t < 1_480_000:
+        duur = int(rng.integers(1_000, 4_000))
+        reeks[t // 10:(t + duur) // 10] = 1
+        extra = knip_ms if t >= 600_000 else 0
+        cues.append(ondertitel.Cue(t + extra, t + duur + extra, "x"))
+        t += duur + int(rng.integers(500, 6_000))
+    v = ondertitelsync.vensters(reeks, cues)
+    rest = max(abs(w["rest_ms"]) for w in v)
+    if knip_ms == 0:
+        assert ondertitelsync.oordeel_vensters(v) is None and rest == 0
+    else:
+        assert ondertitelsync.oordeel_vensters(v) in ("vermoedelijke_knip", "andere_versie") and rest >= knip_ms - 100
+
+
+def test_schaarse_cues_zonder_toetsbaar_venster_gaan_naar_beoordeling(omgeving):
+    """Minder dan 5 cues per 5 min: geen venster om een knip te zien, dus geen kopie."""
+    starts = [10 + 80 * i for i in range(25)]
+    srt = "\n".join(f"{i + 1}\n{tijd(a * 1000)} --> {tijd((a + 4) * 1000)}\nRegel {i}\n" for i, a in enumerate(starts))
+    film = omgeving.film(spraak={"1": [[a, a + 4] for a in starts]}, duur_s=2100)
+    klaar = sync(film, omgeving.sub(srt))["klaar"]
+    assert (klaar["uitkomst"], klaar["reden"], klaar["vensters"]) == ("te_beoordelen", "geen_venster", []) and "kopie" not in klaar
+
+
+def test_schrijffout_ruimt_het_tijdelijke_bestand_op(tmp_path, monkeypatch):
+    monkeypatch.setattr(bestandspas, "MEDIA", tmp_path / "media")
+    map_ = tmp_path / "cache"
+
+    def kapot(*_):
+        raise OSError(28, "vol")
+
+    monkeypatch.setattr(ondertitelsync.os, "replace", kapot)
+    with pytest.raises(bestandspas.PasFout) as fout:
+        ondertitelsync._schrijf(map_, "a.srt", b"x")
+    assert fout.value.code == "storage_unavailable" and list(map_.iterdir()) == []
 
 
 def test_origineel_dat_tijdens_de_taak_verandert_geeft_geen_kopie(omgeving):
