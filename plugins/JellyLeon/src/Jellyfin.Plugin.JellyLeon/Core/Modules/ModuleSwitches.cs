@@ -24,6 +24,14 @@ internal interface IModuleSwitches
 
     void VerwijderGast(Guid gebruiker);
 
+    /// <summary>De ingestelde verzorgers van een kind (B03-023); leeg of onleesbaar = alleen volwassen beheerders (fail-closed).</summary>
+    System.Collections.Generic.IReadOnlyList<Guid> Verzorgers(Guid kind) => [];
+
+    /// <summary>Haalt een verwijderd account uit KidGuardians, als kind en als verzorger.</summary>
+    void VerwijderVerzorger(Guid gebruiker)
+    {
+    }
+
     /// <summary>Waar als de beheerder dit account als gast aanwees; zonder leesbare configuratie geldt elk account als gast (fail-closed).</summary>
     bool IsGast(Guid gebruiker);
 
@@ -94,6 +102,35 @@ internal sealed class PluginModuleSwitches : IModuleSwitches
 
     public void VerwijderGast(Guid gebruiker) => VerwijderUitLijst(gebruiker,
         c => c.WatchTogether?.GuestUserIds, (c, ids) => c.WatchTogether.GuestUserIds = ids);
+
+    public System.Collections.Generic.IReadOnlyList<Guid> Verzorgers(Guid kind) =>
+        Config?.WatchTogether?.KidGuardians?.Where(k => k.KidUserId == kind).SelectMany(k => k.GuardianUserIds ?? []).Where(id => id != kind).Distinct().ToArray() ?? [];
+
+    public void VerwijderVerzorger(Guid gebruiker)
+    {
+        lock (_configSlot)
+        {
+            var config = Config ?? throw Fouten.OpslagOnbeschikbaar();
+            if (Plugin.Instance is not { } plugin || config.WatchTogether?.KidGuardians is not { } oud
+                || !oud.Any(k => k.KidUserId == gebruiker || k.GuardianUserIds?.Contains(gebruiker) == true))
+            {
+                return;
+            }
+
+            config.WatchTogether.KidGuardians = oud.Where(k => k.KidUserId != gebruiker)
+                .Select(k => new KidGuardianEntry { KidUserId = k.KidUserId, GuardianUserIds = Array.FindAll(k.GuardianUserIds ?? [], id => id != gebruiker) })
+                .ToArray();
+            try
+            {
+                SlaOp(plugin);
+            }
+            catch
+            {
+                config.WatchTogether.KidGuardians = oud;
+                throw;
+            }
+        }
+    }
 
     public void VerwijderSegmentEditor(Guid gebruiker) => VerwijderUitLijst(gebruiker,
         c => c.SegmentEditors, (c, ids) => c.SegmentEditors = ids);

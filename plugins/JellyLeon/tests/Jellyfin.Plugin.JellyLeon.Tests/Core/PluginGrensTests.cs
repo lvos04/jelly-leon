@@ -157,6 +157,37 @@ public class PluginGrensTests
         }
     }
 
+    /// <summary>B03-023: KidGuardians lezen (zonder het kind zelf en zonder dubbelen) en een verwijderd account als kind én verzorger wissen.</summary>
+    [Fact]
+    public void KidGuardians_VerzorgersLezenEnVerwijderdAccountWissen()
+    {
+        var basis = Directory.CreateTempSubdirectory("jl-pluginconfig-").FullName;
+        try
+        {
+            var map = Directory.CreateDirectory(Path.Combine(basis, "plugins", "configurations")).FullName;
+            var (schakelaars, _) = MaakSchakelaars(basis, map);
+            var (kind, ouder, oma, ander) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+            Assert.Empty(schakelaars.Verzorgers(kind));
+            var config = Plugin.Instance!.Configuration;
+            config.WatchTogether.KidGuardians =
+            [
+                new KidGuardianEntry { KidUserId = kind, GuardianUserIds = [ouder, oma, ouder, kind] },
+                new KidGuardianEntry { KidUserId = ander, GuardianUserIds = [ouder] },
+            ];
+            Assert.Equal([ouder, oma], schakelaars.Verzorgers(kind));
+            schakelaars.VerwijderVerzorger(ouder);
+            Assert.Equal([oma], schakelaars.Verzorgers(kind));
+            Assert.Empty(schakelaars.Verzorgers(ander));
+            schakelaars.VerwijderVerzorger(kind);
+            Assert.Equal([ander], config.WatchTogether.KidGuardians.Select(k => k.KidUserId));
+        }
+        finally
+        {
+            NeutralePlugin();
+            Directory.Delete(basis, true);
+        }
+    }
+
     /// <summary>Een plugin met geladen standaardconfiguratie (alle modules uit) als gedeelde <c>Plugin.Instance</c>.</summary>
     private static void NeutralePlugin()
     {

@@ -51,7 +51,42 @@
 
 - Kijkgeschiedenis, MediaGuard-voortgang en Emby worden niet geraakt; alleen de eigen Watch Together-database (additieve migratie).
 - Zonder actieve decorator geven E3, E4 en E8 501 `watch_privacy`; E16 adviseert dan SyncPlay op Geen voor kinderen en gasten.
-- Open: de relatie kind–verzorger volgt in S-G3-18 (B03-023); tot dan ziet een kind alleen groepen waarin het lid is.
+- De relatie kind–verzorger staat in de aanvulling B03-023 hieronder.
 - Open (VERSIE 2): E8 bij `huishouden` of `open` houdt de verwijderde niet buiten (opnieuw joinen kan); Retry-After bij een
   grote batch kan te kort zijn.
 - NIET GEVALIDEERD (echte NAS): echte apparaten en echte Tailscale (JLT-06, STAPPEN_P6.md).
+
+## Aanvulling B03-023: kinderprofiel en ouderlijk toezicht (S-G3-18)
+
+Kind = de gemeenschappelijke `KidPolicy.IsKid` (BG-03 optie 1: voorgesteld of bevestigd telt als kind); een account dat
+niet te lezen is, telt overal als kind. Geen eigen definitie in de module.
+
+1. **Verzorgers.** Instelling `WatchTogether.KidGuardians` (BOUWPLAN F1.7): per kind een lijst gebruikers-ID's. Leeg =
+   alleen volwassen beheerders. Een verzorger telt alleen als hij zelf volwaardig huishoudlid is (geen gast, kind,
+   verborgen of uitgeschakeld account). `UserDeleted` haalt het account als kind en als verzorger uit de lijst. Er is
+   nog geen beheerscherm (S-G4-44); de beheerder zet de lijst in de pluginconfiguratie.
+2. **Zien en joinen.** Een kind ziet en joint een groep alleen als elke deelnemer bekend is, bij hem mag (het kind zelf,
+   een verzorger of een volwassen beheerder) en via het lokale netwerk meedoet, het kind zelf lokaal is en binnen zijn
+   toegangstijden valt. Privé alleen met een open uitnodiging van iemand die bij hem mag. Een volwassene komt alleen bij
+   een kind als hij bij dat kind mag en lokaal is. Niet zichtbaar geeft hetzelfde antwoord als niet bestaand (BG-11).
+   Broers en zussen komen dus niet bij elkaar in een groep (strenge stand, geen instelling).
+3. **Netwerk.** `SessionInfo.RemoteEndPoint`: 100.64.0.0/10 is altijd VPN, anders `INetworkManager.IsInLocalNetwork`;
+   onleesbaar adres of ontbrekende of falende netwerkdienst = extern (F1.4.4, fail-closed). VPN of extern nooit samen met
+   een kind; geen instelling om dat toe te staan.
+4. **Uitnodigingen.** Een kind kan niet uitnodigen (403 `kid_cannot_invite`). E4 nodigt een kind alleen uit als de
+   uitnodiger bij het kind mag, anders de ene reden `niet_uitnodigbaar`. E6 toont een kind alleen uitnodigingen van wie
+   bij hem mag.
+5. **Wachtrij.** De decorator weigert `PlayGroupRequest` en `QueueGroupRequest` als een kind (of een niet te lezen
+   account) in de groep een item niet mag zien: dezelfde controle als upstream (`IsVisibleStandalone`, UG-F1-2), stil
+   zoals upstream, zonder update, bericht of titel in de log. Een join op een groep met zo'n wachtrij weigert upstream zelf.
+6. **Toegangstijden.** De bewaking kijkt elke 30 s (eis: elke 60 s, binnen 90 s weg) of een kind buiten zijn
+   `AccessSchedules` valt (zelfde regel als upstream, lokale tijd) en haalt die sessie via upstream `LeaveGroup` uit de
+   groep, met een systeembericht via `InviteNotifier` ("Je kijktijd is voorbij. Je bent uit de Watch Together-groep gehaald.").
+7. **E16 en Hub.** E16 waarschuwt bij een kind met `CreateAndJoinGroups` en adviseert SyncPlay op Geen zolang de
+   decorator niet actief is (al uit B03-022). De Hub-rol `kind` krijgt 403 `role_kind` op elke connectorroute.
+8. **Chat en volgmodus** bestaan nog niet (BG-12 uit; volgmodus in een latere stap). Wie ze bouwt, past deze regels toe.
+
+Gevolgen: de module schrijft nog steeds nooit in UserPolicy; KidGuardians staat in de XML-pluginconfiguratie. Open
+(VERSIE 2): een deelnemer die ná de join van het kind naar VPN of extern wisselt, wordt pas bij een volgende join
+geweigerd; een oude open uitnodiging van een niet-verzorger blokkeert een nieuwe van de verzorger tot ze verloopt of is
+ingetrokken. NIET GEVALIDEERD (echte NAS): echte apparaten, echte accounts en echte Tailscale.

@@ -1015,9 +1015,19 @@
     "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
     "bewijs": "S-G3-17, ADR-0046. Zichtbaarheid open/huishouden/prive (standaard huishouden, BG-11) als filter in de decorator op ListGroups, GetGroup en JoinGroup; een join op een niet-zichtbare groep krijgt het upstream-antwoord voor een onbekende groep. E3 PUT meta (If-Match, Idempotency-Key), E4-E7 uitnodigingen (wt_invite, 120 min, 20 per aanroep en per uur, een reden niet_uitnodigbaar), melding alleen via InviteNotifier (JL0001, proefassembly), E8 via upstream LeaveGroup met wt_audit (HMAC, gepseudonimiseerd bij UserDeleted), E16 alleen-lezen rechtencontrole. Tests WatchPrivacyTests (rollenmatrix eigenaar, lid, genodigde, huishoudgebruiker, gast, verborgen gebruiker, kind en beheerder, 0 lekken via ListGroups/GetGroup ook bij een lege wachtrij; negatief a-e), ServerAbiWitteLijstTests, analyzer_proef.py; volledige plugin-suite 1022/1022 als uid 568 (na ronde 2). JLT-09 deel: toegestaan-modules.json blijft leeg en test_diffrun.py bewaakt dat er nooit een UserPolicy-tabel in staat. Ronde 2: E7 geen bestaansorakel meer, UserDeleted wist bewaarde E4-antwoorden met het account-ID, E8 trekt in en schrijft de audit vóór LeaveGroup onder één slot, E4 weigert leden, open alleen voor volwaardige huishoudleden (besluit regisseur), auditpseudoniem met eigen doellabel; regressietests uit de adversarial proeven Adv1-Adv3.",
     "blokkade": "NIET GEVALIDEERD (echte NAS): echte apparaten en echte Tailscale (JLT-06).",
-    "opmerking": "Unit-getest; stock-web en officiele apps volgen in S-G3-27 en S-G4-30. Niet uitgevoerd: de upstream-routes /SyncPlay/* live in een image (de tests gaan via de decorator die die routes bedient) en echte clients. De relatie kind-verzorger volgt in S-G3-18. De module wijzigt nooit UserPolicy; kijkgeschiedenis, MediaGuard-voortgang en Emby blijven onaangeroerd.",
+    "opmerking": "Unit-getest; stock-web en officiele apps volgen in S-G3-27 en S-G4-30. Niet uitgevoerd: de upstream-routes /SyncPlay/* live in een image (de tests gaan via de decorator die die routes bedient) en echte clients. De relatie kind-verzorger staat in B03-023 (S-G3-18). De module wijzigt nooit UserPolicy; kijkgeschiedenis, MediaGuard-voortgang en Emby blijven onaangeroerd.",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-12-01"
+  },
+  {
+    "id": "B03-023",
+    "status": "Bezig",
+    "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "S-G3-18, ADR-0046 (aanvulling B03-023). Kind = gemeenschappelijke KidPolicy.IsKid (BG-03 optie 1; onleesbaar account telt als kind). Instelling WatchTogether.KidGuardians (F1.7; leeg = alleen volwassen beheerders; UserDeleted wist het account als kind en verzorger). In de decorator: een kind ziet en joint alleen groepen waarin elke deelnemer bekend is, bij hem mag (verzorger die zelf huishoudlid is, of volwassen beheerder) en lokaal meedoet, het kind zelf lokaal en binnen zijn toegangstijden; privé alleen met een uitnodiging van een verzorger of beheerder; een volwassene komt alleen bij een kind als hij bij dat kind mag en lokaal is; niet zichtbaar = antwoord van een onbekende groep. Netwerkklasse uit RemoteEndPoint (100.64.0.0/10 = vpn, anders INetworkManager.IsInLocalNetwork, fout of onleesbaar = extern). Wachtrij (PlayGroupRequest, QueueGroupRequest) met een item dat een kind in de groep niet mag zien (IsVisibleStandalone, zelfde controle als upstream UG-F1-2) wordt stil geweigerd, zonder titel. Toegangstijden: de bewaking (elke 30 s) haalt een kind buiten AccessSchedules via upstream LeaveGroup uit de groep met een systeembericht. E4 nodigt een kind alleen uit door een verzorger of beheerder, E6 filtert, kid_cannot_invite blijft. E16: kid_can_create_groups en privacy_inactive_set_syncplay_none bij inactieve decorator. Hub-rol kind: 403 role_kind op elke connectorroute. Tests WatchPrivacyTests (negatief a-g, netwerkklasse, Hub-kind, UserDeleted), PluginGrensTests (KidGuardians lezen en wissen), ServerAbiWitteLijstTests (ADR-0032 bijgewerkt).",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): echte apparaten, echte kinderaccounts met toegangstijden en echte Tailscale.",
+    "opmerking": "Geen beheerscherm voor KidGuardians (volgt in S-G4-44); chat bestaat niet (BG-12 uit) en een volgmodus nog niet. Open (VERSIE 2): een deelnemer die na de join van het kind naar VPN of extern wisselt, wordt pas bij een volgende join geweigerd. De module wijzigt nooit UserPolicy; kijkgeschiedenis, MediaGuard-voortgang en Emby blijven onaangeroerd.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-02"
   },
   {
     "id": "B03-051",
@@ -1043,11 +1053,11 @@
     "id": "JLT-05",
     "status": "Bezig",
     "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
-    "bewijs": "deel privacy en uitnodigingen (S-G3-17): WatchPrivacyTests met de volledige rollenmatrix en de negatieve gevallen a-e; deel kinderprofiel volgt in S-G3-18.",
+    "bewijs": "deel privacy en uitnodigingen (S-G3-17): WatchPrivacyTests met de volledige rollenmatrix en de negatieve gevallen a-e; deel kinderprofiel (S-G3-18): rollenmatrix met verzorger en de negatieve gevallen a-g van B03-023 (zie B03-023).",
     "blokkade": "NIET GEVALIDEERD (echte NAS): echte apparaten en accounts in een groep.",
-    "opmerking": "deel: alleen privacy en uitnodigingen; kinderprofiel (S-G3-18) en clients (S-G3-27, S-G4-30) niet uitgevoerd.",
+    "opmerking": "deel: privacy, uitnodigingen en kinderprofiel; chat-deel voorwaardelijk, zie S-G4-10; clients (S-G3-27, S-G4-30) niet uitgevoerd.",
     "repo": "jelly-leon",
-    "bijgewerkt": "2026-12-01"
+    "bijgewerkt": "2026-12-02"
   },
   {
     "id": "JLT-30",

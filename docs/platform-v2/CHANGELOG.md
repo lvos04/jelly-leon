@@ -2,6 +2,11 @@
 
 ## Onuitgebracht
 
+- S-G3-18 (B03-023) voegt kinderregels toe aan Watch Together: een kind (gemeenschappelijke `IsKid`) ziet en joint alleen
+  groepen waarin iedereen een ingestelde verzorger (nieuwe instelling `WatchTogether.KidGuardians`) of volwassen beheerder
+  is, alleen via het lokale netwerk (VPN en extern nooit) en binnen zijn toegangstijden; daarbuiten haalt de bewaking het
+  kind via upstream LeaveGroup uit de groep met een melding. Een wachtrij met een titel die een kind in de groep niet mag
+  zien, wordt stil geweigerd (UG-F1-2). E4 en E6 volgen dezelfde verzorgerregel. Geen nieuwe routes. Zie ADR-0046 (aanvulling).
 - S-G3-17 (B03-022) voegt zichtbaarheid per Watch Together-groep toe (`open`, `huishouden` als standaard, `prive`), als filter
   op de upstream SyncPlay-lijst, -groep en -join; niet zichtbaar geeft hetzelfde antwoord als niet bestaand. Nieuw:
   `PUT /media/v1/watch/groups/{groupId}/meta` (`If-Match`), uitnodigingen (`POST/DELETE .../invites`, `GET /media/v1/watch/invites`,

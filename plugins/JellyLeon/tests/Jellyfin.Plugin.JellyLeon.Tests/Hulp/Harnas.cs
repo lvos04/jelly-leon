@@ -60,6 +60,20 @@ internal sealed class NepSchakelaars : IModuleSwitches
 
     public bool IsGast(Guid gebruiker) => Gasten.Contains(gebruiker);
 
+    /// <summary>Gets de verzorgers per kind (WatchTogether.KidGuardians).</summary>
+    public Dictionary<Guid, List<Guid>> VerzorgersVan { get; } = [];
+
+    public IReadOnlyList<Guid> Verzorgers(Guid kind) => VerzorgersVan.GetValueOrDefault(kind) ?? [];
+
+    public void VerwijderVerzorger(Guid gebruiker)
+    {
+        VerzorgersVan.Remove(gebruiker);
+        foreach (var lijst in VerzorgersVan.Values)
+        {
+            lijst.Remove(gebruiker);
+        }
+    }
+
     public void VerwijderSegmentEditor(Guid gebruiker) => Editors.Remove(gebruiker);
 
     public bool IsAan(string slug) => _stand.GetValueOrDefault(slug);

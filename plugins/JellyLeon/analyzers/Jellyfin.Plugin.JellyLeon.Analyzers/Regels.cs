@@ -836,6 +836,18 @@ internal static class Regels
         new ServerWit("MediaBrowser.Common.Net.NetworkConfiguration", "LocalNetworkSubnets", PluginNamespace + ".Modules.WatchTogether.WatchHuishouden"),
         new ServerWit("MediaBrowser.Controller.Session.ISessionManager", "SessionEnded", PluginNamespace + ".Modules.WatchTogether.WatchBewaking"),
         new ServerWit("MediaBrowser.Controller.Session.SessionEventArgs", "SessionInfo", PluginNamespace + ".Modules.WatchTogether.WatchBewaking"),
+        // B03-023 (S-G3-18): kinderregels. Alleen lezen: netwerkklasse, toegangstijden en de upstream-wachtrijcontrole.
+        new ServerWit("MediaBrowser.Controller.SyncPlay.PlaybackRequests.PlayGroupRequest", "PlayingQueue", PluginNamespace + ".Modules.WatchTogether.WatchDecorator"),
+        new ServerWit("MediaBrowser.Controller.SyncPlay.PlaybackRequests.QueueGroupRequest", "ItemIds", PluginNamespace + ".Modules.WatchTogether.WatchDecorator"),
+        new ServerWit("MediaBrowser.Controller.Session.SessionInfo", "RemoteEndPoint", PluginNamespace + ".Modules.WatchTogether.WatchDecorator"),
+        new ServerWit("MediaBrowser.Common.Net.INetworkManager", "IsInLocalNetwork", PluginNamespace + ".Modules.WatchTogether.WatchHuishouden"),
+        new ServerWit("MediaBrowser.Controller.Library.ILibraryManager", "GetItemById", PluginNamespace + ".Modules.WatchTogether.WatchHuishouden"),
+        new ServerWit("MediaBrowser.Controller.Entities.BaseItem", "IsVisibleStandalone", PluginNamespace + ".Modules.WatchTogether.WatchHuishouden"),
+        new ServerWit("Jellyfin.Database.Implementations.Entities.User", "AccessSchedules", PluginNamespace + ".Modules.WatchTogether.WatchHuishouden"),
+        new ServerWit("Jellyfin.Database.Implementations.Entities.AccessSchedule", "DayOfWeek", PluginNamespace + ".Modules.WatchTogether.WatchHuishouden"),
+        new ServerWit("Jellyfin.Database.Implementations.Entities.AccessSchedule", "StartHour", PluginNamespace + ".Modules.WatchTogether.WatchHuishouden"),
+        new ServerWit("Jellyfin.Database.Implementations.Entities.AccessSchedule", "EndHour", PluginNamespace + ".Modules.WatchTogether.WatchHuishouden"),
+        new ServerWit("Jellyfin.Data.DayOfWeekHelper", "Contains", PluginNamespace + ".Modules.WatchTogether.WatchHuishouden"),
         new ServerWit("Jellyfin.Database.Implementations.Entities.User", "Username", PluginNamespace + ".Core.Http.JellyfinSessionAuthenticator"),
         new ServerWit("Jellyfin.Database.Implementations.Entities.User", "SyncPlayAccess", PluginNamespace + ".Core.Http.JellyfinSessionAuthenticator"),
         // De pluginklasse: de basisconstructor en de configuratiepagina (een nieuw object, alleen in zijn initialisatie gevuld).

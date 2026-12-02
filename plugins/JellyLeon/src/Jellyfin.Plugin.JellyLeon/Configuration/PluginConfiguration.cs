@@ -56,11 +56,24 @@ public class WatchTogetherOptions : ModuleSwitch
     /// <summary>Gets or sets de door de beheerder aangewezen gastaccounts.</summary>
     public System.Guid[] GuestUserIds { get; set; } = [];
 
+    /// <summary>Gets or sets per kind de verzorgers (WatchTogether.KidGuardians). Leeg betekent: alleen volwassen beheerders.</summary>
+    public KidGuardianEntry[] KidGuardians { get; set; } = [];
+
     /// <summary>Gets or sets de bewaartermijn van beëindigde groepen in uren.</summary>
     public int GroupRetentionHours { get; set; } = 6;
 
     /// <summary>Gets or sets het zaaien van gemeten syncwaarden door de webplugin.</summary>
     public SyncSeedOptions SyncSeed { get; set; } = new();
+}
+
+/// <summary>De verzorgers van één kind (B03-023). XML kent geen map, daarom een lijst van paren.</summary>
+public sealed class KidGuardianEntry
+{
+    /// <summary>Gets or sets het gebruikers-ID van het kind.</summary>
+    public System.Guid KidUserId { get; set; }
+
+    /// <summary>Gets or sets de gebruikers-ID's van de verzorgers van dit kind.</summary>
+    public System.Guid[] GuardianUserIds { get; set; } = [];
 }
 
 /// <summary>Of de webplugin per apparaat gemeten syncwaarden mag zaaien. Uit betekent: gezaaide, ongewijzigde waarden terugdraaien.</summary>

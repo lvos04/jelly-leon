@@ -87,6 +87,11 @@ internal sealed class WatchBewaking(Func<ISyncPlayManager?> manager, ISessionMan
                 {
                     module.Start(klok.GetUtcNow());
                     decorator?.ControleerSessies(null);
+                    foreach (var kind in decorator?.BewaakToegangstijden() ?? [])
+                    {
+                        await diensten.GetRequiredService<InviteNotifier>().MeldBuitenToegangstijd(kind).ConfigureAwait(false);
+                    }
+
                     if (schakelaars.IsAan(module.Slug))
                     {
                         Meet();

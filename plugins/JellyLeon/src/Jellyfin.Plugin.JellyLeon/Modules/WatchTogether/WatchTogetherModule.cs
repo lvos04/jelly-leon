@@ -99,6 +99,7 @@ internal sealed class WatchTogetherModule : ModuleOverdracht, IJellyLeonModule
             new(Slug, "wt_invite", "gebruikers-ID van uitnodiger en genodigde", "Openstaande en afgehandelde uitnodigingen voor een groep", "Tot de vervaltijd + 24 uur", "rijen van en aan dat account wissen"),
             new(Slug, "wt_audit", "HMAC van actor en doel", "Wie zichtbaarheid zette, uitnodigde, introk of een deelnemer verwijderde", "180 dagen", "HMAC inkorten tot verwijderd-<hmac8>"),
             new(Slug, "configuratie", "GuestUserIds", "Gastinstelling voor de zelftest", "Tot verwijdering van instelling of account", "account uit de gastenlijst wissen"),
+            new(Slug, "configuratie", "KidGuardians", "Verzorgers per kind: met wie een kind samen kijkt (B03-023)", "Tot verwijdering van instelling of account", "account als kind en als verzorger uit de lijst wissen"),
         ];
 
     public IReadOnlyList<JsonObject> Items(string type, DateTimeOffset nu) => [];
@@ -375,6 +376,7 @@ internal sealed class WatchTogetherModule : ModuleOverdracht, IJellyLeonModule
     public int VerwijderGebruiker(Guid gebruiker)
     {
         _instellingen.VerwijderGast(gebruiker);
+        _instellingen.VerwijderVerzorger(gebruiker);
         if (!_db.Bestaat)
         {
             return 0;

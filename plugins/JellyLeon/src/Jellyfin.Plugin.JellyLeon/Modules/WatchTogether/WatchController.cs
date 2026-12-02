@@ -227,10 +227,14 @@ public sealed class WatchController(IServiceProvider services) : ControllerBase
         var leden = Decorator!.Leden(groep.GroupId).Select(l => l.Gebruiker).ToHashSet();
         var geldig = new List<Guid>();
         var overgeslagen = new JsonArray();
+        var ik = Huishouden.Lees(account);
         foreach (var id in ids.Distinct())
         {
-            // Eén reden voor elk geval (bestaat niet, verborgen, gast, kind, uitgeschakeld, geen SyncPlay, zelf, al lid): geen orakel.
-            if (id != account && !leden.Contains(id) && Huishouden.Lees(id) is { IsHuishouden: true } genodigde && genodigde.SyncPlay != "None")
+            // Eén reden voor elk geval (bestaat niet, verborgen, gast, kind zonder deze verzorger, uitgeschakeld, geen SyncPlay,
+            // zelf, al lid): geen orakel. Een kind mag alleen door een verzorger of volwassen beheerder worden uitgenodigd (B03-023).
+            if (id != account && !leden.Contains(id) && Huishouden.Lees(id) is { } genodigde && genodigde.SyncPlay != "None"
+                && (genodigde.IsHuishouden || (genodigde is { IsKind: true, IsGast: false, IsVerborgen: false, IsUitgeschakeld: false }
+                    && Huishouden.MagBijKind(id, ik))))
             {
                 geldig.Add(id);
             }
@@ -286,6 +290,12 @@ public sealed class WatchController(IServiceProvider services) : ControllerBase
         var items = new JsonArray();
         foreach (var u in Module.Uitnodigingen(account, Nu))
         {
+            // B03-023: een kind ziet alleen uitnodigingen van wie (nog) bij hem mag.
+            if (Wie.IsKid && !Huishouden.MagBijKind(account, Huishouden.Lees(u.Uitnodiger)))
+            {
+                continue;
+            }
+
             items.Add(new JsonObject
             {
                 ["invite_id"] = u.Id.ToString(), ["group_id"] = u.Groep.ToString(),

@@ -12,8 +12,10 @@ using Jellyfin.Plugin.JellyLeon.Core.Outbox;
 using Jellyfin.Plugin.JellyLeon.Core.Storage;
 using Jellyfin.Plugin.JellyLeon.Modules.WatchTogether;
 using Jellyfin.Plugin.JellyLeon.Tests.Hulp;
+using Jellyfin.Plugin.JellyLeon.Tests.Recommendations;
 using MediaBrowser.Controller.Session;
 using MediaBrowser.Controller.SyncPlay;
+using MediaBrowser.Controller.SyncPlay.PlaybackRequests;
 using MediaBrowser.Controller.SyncPlay.Requests;
 using MediaBrowser.Model.Session;
 using MediaBrowser.Model.SyncPlay;
@@ -27,10 +29,16 @@ namespace Jellyfin.Plugin.JellyLeon.Tests.Modules;
 /// <summary>B03-022 (JLT-05 deel): zichtbaarheid, uitnodigingen en de rollenmatrix door de decorator heen.</summary>
 public sealed class WatchPrivacyTests : IDisposable
 {
-    private static readonly string[] Rollen = ["eigenaar", "lid", "genodigde", "huishouden", "gast", "verborgen", "beheerder", "kind"];
+    private static readonly string[] Rollen = ["eigenaar", "lid", "genodigde", "huishouden", "gast", "verborgen", "beheerder", "kind", "verzorger"];
+
+    // Documentatieadressen (RFC 5737/6598): het nep-netwerk noemt alleen 192.0.2.0/24 lokaal.
+    private const string Lan = "192.0.2.10";
+    private const string Vpn = "100.64.0.7";
+    private const string Extern = "198.51.100.7";
 
     private readonly Mock<ISyncPlayManager> _stock = new(MockBehavior.Strict);
     private readonly Mock<ISessionManager> _sessies = new();
+    private readonly Mock<MediaBrowser.Common.Net.INetworkManager> _netwerk = new();
     private readonly Dictionary<Guid, User> _accounts = [];
     private readonly Dictionary<string, SessionInfo> _rol = [];
     private readonly List<(string Sessie, Type Soort, Guid Groep, string Data)> _updates = [];
@@ -44,7 +52,7 @@ public sealed class WatchPrivacyTests : IDisposable
         {
             var account = new User(rol, "proef", "proef");
             _accounts[account.Id] = account;
-            _rol[rol] = new SessionInfo(_sessies.Object, NullLogger.Instance) { Id = Guid.NewGuid().ToString("N"), UserId = account.Id, UserName = rol };
+            _rol[rol] = new SessionInfo(_sessies.Object, NullLogger.Instance) { Id = Guid.NewGuid().ToString("N"), UserId = account.Id, UserName = rol, RemoteEndPoint = Lan };
         }
 
         _accounts[_rol["verborgen"].UserId].SetPermission(PermissionKind.IsHidden, true);
@@ -83,6 +91,7 @@ public sealed class WatchPrivacyTests : IDisposable
         _h = new Harnas(extraDiensten: services =>
         {
             services.AddSingleton(_sessies.Object);
+            services.AddSingleton(_netwerk.Object);
             services.AddSingleton<ISyncPlayManager>(sp => new WatchDecorator(_stock.Object, _sessies.Object, sp.GetRequiredService<IModuleSwitches>(),
                 sp.GetRequiredService<WatchTogetherModule>, sp.GetRequiredService<WatchHuishouden>(), sp.GetRequiredService<TimeProvider>(),
                 NullLogger<WatchDecorator>.Instance));
@@ -90,6 +99,8 @@ public sealed class WatchPrivacyTests : IDisposable
         _h.Gebruikers.Setup(g => g.GetUserById(It.IsAny<Guid>())).Returns((Guid id) => _accounts.GetValueOrDefault(id));
         _h.Gebruikers.Setup(g => g.GetUsers()).Returns(() => _accounts.Values.ToList());
         _h.Schakelaars.Gasten.Add(_rol["gast"].UserId);
+        _h.Schakelaars.VerzorgersVan[_rol["kind"].UserId] = [_rol["verzorger"].UserId];
+        _netwerk.Setup(n => n.IsInLocalNetwork(It.IsAny<System.Net.IPAddress>())).Returns((System.Net.IPAddress ip) => ip.ToString().StartsWith("192.0.2.", StringComparison.Ordinal));
         _h.Schakelaars.Zet("watch", true);
     }
 
@@ -127,8 +138,9 @@ public sealed class WatchPrivacyTests : IDisposable
 
     [Theory]
     // BG-11 (besluit regisseur): ook "open" alleen voor volwaardige huishoudleden; gast, verborgen gebruiker en kind zien niets.
-    [InlineData("open", "eigenaar,lid,genodigde,huishouden,beheerder")]
-    [InlineData("huishouden", "eigenaar,lid,genodigde,huishouden,beheerder")]
+    // B03-023: het kind ziet geen groep van niet-verzorgers; de verzorger is zelf een gewoon huishoudlid.
+    [InlineData("open", "eigenaar,lid,genodigde,huishouden,beheerder,verzorger")]
+    [InlineData("huishouden", "eigenaar,lid,genodigde,huishouden,beheerder,verzorger")]
     [InlineData("prive", "eigenaar,lid,genodigde")]
     public async Task RollenmatrixLektGeenGroepOfDeelnemersnamen(string zichtbaarheid, string zien)
     {
@@ -350,6 +362,274 @@ public sealed class WatchPrivacyTests : IDisposable
         Assert.Equal(["eigenaar", "lid"], _groep!.Participants);
         Manager.JoinGroup(_rol["huishouden"], new JoinGroupRequest(groep.GroupId), CancellationToken.None);
         Assert.Contains("huishouden", _groep!.Participants);
+    }
+
+    /// <summary>Een groep van de verzorger van het kind (B03-023).</summary>
+    private GroupInfoDto VerzorgerGroep(string zichtbaarheid = WatchTogetherModule.StandaardZichtbaarheid)
+    {
+        var groep = Manager.NewGroup(_rol["verzorger"], new NewGroupRequest("Tekenfilm"), CancellationToken.None);
+        if (zichtbaarheid != WatchTogetherModule.StandaardZichtbaarheid)
+        {
+            var etag = Module.LeesMeta(groep.GroupId, Id("verzorger")).Etag;
+            Module.ZetMeta(groep.GroupId, Id("verzorger"), etag, zichtbaarheid, "wachten", 10, _h.Klok.Nu);
+        }
+
+        return groep;
+    }
+
+    private void Join(string rol, Guid groep) => Manager.JoinGroup(_rol[rol], new JoinGroupRequest(groep), CancellationToken.None);
+
+    [Fact]
+    public async Task KindZietEnJointAlleenGroepenVanVerzorgersEnBeheerders()
+    {
+        // (f) Groep van niet-verzorgers: niet zichtbaar, geen namen, join = antwoord van een onbekende groep.
+        var vreemd = Groep();
+        Assert.False(Ziet("kind", vreemd.GroupId));
+        Join("kind", vreemd.GroupId);
+        Assert.Equal((typeof(SyncPlayGroupDoesNotExistUpdate), Guid.Empty, string.Empty), (Assert.Single(_updates).Soort, _updates[0].Groep, _updates[0].Data));
+        Assert.Equal(["eigenaar", "lid"], _groep!.Participants);
+        MeldAan("kind");
+        var lijst = (await _h.Roep("watch.groups")).Json!;
+        Assert.Empty(lijst["items"]!.AsArray());
+        Assert.DoesNotContain("eigenaar", lijst.ToJsonString(), StringComparison.Ordinal);
+
+        // Groep van de verzorger: zichtbaar en joinbaar.
+        var eigen = VerzorgerGroep();
+        Assert.True(Ziet("kind", eigen.GroupId));
+        Join("kind", eigen.GroupId);
+        Assert.Equal(["verzorger", "kind"], _groep!.Participants);
+
+        // Met het kind erin ziet en joint een volwassene die niet bij het kind mag de groep niet; een beheerder wel.
+        Assert.False(Ziet("huishouden", eigen.GroupId));
+        Join("huishouden", eigen.GroupId);
+        Assert.DoesNotContain("huishouden", _groep!.Participants);
+        Assert.Equal(2, _updates.Count(u => u.Soort == typeof(SyncPlayGroupDoesNotExistUpdate)));
+        Assert.True(Ziet("beheerder", eigen.GroupId));
+        Join("beheerder", eigen.GroupId);
+        Assert.Contains("beheerder", _groep!.Participants);
+    }
+
+    [Fact]
+    public void ZonderVerzorgersZietHetKindAlleenGroepenVanBeheerders()
+    {
+        _h.Schakelaars.VerzorgersVan.Clear();
+        var verzorger = VerzorgerGroep();
+        Assert.False(Ziet("kind", verzorger.GroupId));
+        var beheer = Manager.NewGroup(_rol["beheerder"], new NewGroupRequest("Beheer"), CancellationToken.None);
+        Assert.True(Ziet("kind", beheer.GroupId));
+
+        // Een verzorger die zelf geen volwaardig huishoudlid meer is (verborgen), telt niet.
+        _h.Schakelaars.VerzorgersVan[Id("kind")] = [Id("verborgen")];
+        var verborgen = Manager.NewGroup(_rol["verborgen"], new NewGroupRequest("Verborgen"), CancellationToken.None);
+        Assert.False(Ziet("kind", verborgen.GroupId));
+    }
+
+    [Fact]
+    public async Task PriveGroepAlleenMetUitnodigingVanEenVerzorger()
+    {
+        var groep = VerzorgerGroep("prive");
+        var pad = new Dictionary<string, string> { ["groupId"] = groep.GroupId.ToString() };
+        Assert.False(Ziet("kind", groep.GroupId));
+
+        // Een open uitnodiging van iemand die niet bij het kind mag (van vóór een wijziging van KidGuardians) telt niet en staat niet in E6.
+        var oud = Module.Nodig(groep.GroupId, Id("huishouden"), [Id("kind")], 120, _h.Klok.Nu).Single().Uitnodiging;
+        Assert.False(Ziet("kind", groep.GroupId));
+        MeldAan("kind");
+        Assert.Empty((await _h.Roep("watch.invites.list")).Json!["items"]!.AsArray());
+        Module.ZetStatus(oud.Id, "ingetrokken", Id("verzorger"), "invite_revoked", _h.Klok.Nu);
+
+        // E4 door de verzorger: het kind is uitnodigbaar, ziet de groep en kan joinen.
+        MeldAan("verzorger");
+        var antwoord = await _h.Roep("watch.invites.create", $$"""{"user_ids":["{{Id("kind")}}"]}""", ["Idempotency-Key: " + Guid.NewGuid()], pad);
+        Assert.Equal((201, Id("kind").ToString()), (antwoord.Status, (string?)Assert.Single(antwoord.Json!["invites"]!.AsArray())!["user_id"]));
+        Assert.True(Ziet("kind", groep.GroupId));
+        MeldAan("kind");
+        var e6 = (await _h.Roep("watch.invites.list")).Json!;
+        Volgt("WatchUitnodigingLijst", e6);
+        Assert.Single(e6["items"]!.AsArray());
+        Join("kind", groep.GroupId);
+        Assert.Contains("kind", _groep!.Participants);
+    }
+
+    [Theory]
+    [InlineData(Lan, "lan")]
+    [InlineData("192.0.2.10:8096", "lan")]
+    [InlineData("::ffff:192.0.2.10", "lan")]
+    [InlineData(Vpn, "vpn")]
+    [InlineData("::ffff:100.64.0.7", "vpn")]
+    [InlineData("100.127.255.254", "vpn")]
+    [InlineData(Extern, "extern")]
+    [InlineData("", "extern")]
+    [InlineData(null, "extern")]
+    [InlineData("geen-adres", "extern")]
+    public void NetwerkklasseIsFailClosed(string? adres, string klasse) =>
+        Assert.Equal(klasse, _h.Dienst<WatchHuishouden>().Netwerk(adres));
+
+    [Fact]
+    public void KindNooitInEenGroepMetEenVpnOfExterneDeelnemer()
+    {
+        // (c)
+        var groep = VerzorgerGroep();
+        foreach (var adres in new[] { Vpn, Extern, "geen-adres" })
+        {
+            _rol["verzorger"].RemoteEndPoint = adres;
+            Assert.False(Ziet("kind", groep.GroupId), adres);
+        }
+
+        _rol["verzorger"].RemoteEndPoint = Lan;
+        _rol["kind"].RemoteEndPoint = Vpn;
+        Assert.False(Ziet("kind", groep.GroupId));
+        Join("kind", groep.GroupId);
+        Assert.DoesNotContain("kind", _groep!.Participants);
+        _rol["kind"].RemoteEndPoint = Lan;
+        Join("kind", groep.GroupId);
+        Assert.Contains("kind", _groep!.Participants);
+
+        // Met het kind erin komt ook een beheerder via VPN of extern er niet in.
+        foreach (var adres in new[] { Vpn, Extern })
+        {
+            _rol["beheerder"].RemoteEndPoint = adres;
+            Assert.False(Ziet("beheerder", groep.GroupId), adres);
+            Join("beheerder", groep.GroupId);
+            Assert.DoesNotContain("beheerder", _groep!.Participants);
+        }
+
+        // Een kapotte netwerkdienst telt als extern.
+        _rol["beheerder"].RemoteEndPoint = Lan;
+        _netwerk.Setup(n => n.IsInLocalNetwork(It.IsAny<System.Net.IPAddress>())).Throws<InvalidOperationException>();
+        Assert.False(Ziet("beheerder", groep.GroupId));
+    }
+
+    [Fact]
+    public void WachtrijMetEenTitelDieHetKindNietMagZienWordtStilGeweigerd()
+    {
+        // (a) en (b): dezelfde controle als upstream HasAccessToQueue (UG-F1-2); de weigering stuurt niets, dus ook geen titel.
+        const string Titel = "Synthetische titel boven de leeftijdsgrens";
+        var zwaar = new ProefFilm { Id = Guid.NewGuid(), Name = Titel, Voor = u => u.MaxParentalRatingScore is null };
+        var licht = new ProefFilm { Id = Guid.NewGuid(), Name = "Synthetische tekenfilm" };
+        _h.Bibliotheek.Setup(b => b.GetItemById(zwaar.Id)).Returns(zwaar);
+        _h.Bibliotheek.Setup(b => b.GetItemById(licht.Id)).Returns(licht);
+        _stock.Setup(m => m.HandleRequest(It.IsAny<SessionInfo>(), It.IsAny<IGroupPlaybackRequest>(), It.IsAny<CancellationToken>()));
+
+        // Alleen volwassenen: de plugin laat upstream beslissen.
+        Groep();
+        var volwassen = new PlayGroupRequest([zwaar.Id], 0, 0);
+        Manager.HandleRequest(_rol["eigenaar"], volwassen, CancellationToken.None);
+        _stock.Verify(m => m.HandleRequest(_rol["eigenaar"], volwassen, It.IsAny<CancellationToken>()), Times.Once);
+
+        var groep = VerzorgerGroep();
+        Join("kind", groep.GroupId);
+        _updates.Clear();
+        _berichten.Clear();
+        IGroupPlaybackRequest[] geweigerd =
+        [
+            new PlayGroupRequest([zwaar.Id], 0, 0),
+            new QueueGroupRequest([licht.Id, zwaar.Id], GroupQueueMode.Queue),
+            new QueueGroupRequest([Guid.NewGuid()], GroupQueueMode.QueueNext), // onbekend item = nee
+        ];
+        foreach (var rol in new[] { "verzorger", "kind" })
+        {
+            foreach (var verzoek in geweigerd)
+            {
+                Manager.HandleRequest(_rol[rol], verzoek, CancellationToken.None);
+            }
+        }
+
+        foreach (var verzoek in geweigerd)
+        {
+            _stock.Verify(m => m.HandleRequest(It.IsAny<SessionInfo>(), verzoek, It.IsAny<CancellationToken>()), Times.Never);
+        }
+
+        Assert.Empty(_updates);
+        Assert.Empty(_berichten);
+
+        var goed = new PlayGroupRequest([licht.Id], 0, 0);
+        var pauze = new PauseGroupRequest();
+        Manager.HandleRequest(_rol["kind"], goed, CancellationToken.None);
+        Manager.HandleRequest(_rol["verzorger"], pauze, CancellationToken.None);
+        _stock.Verify(m => m.HandleRequest(_rol["kind"], goed, It.IsAny<CancellationToken>()), Times.Once);
+        _stock.Verify(m => m.HandleRequest(_rol["verzorger"], pauze, It.IsAny<CancellationToken>()), Times.Once);
+        Assert.DoesNotContain(_berichten, b => b.Tekst.Contains(Titel, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task BuitenDeToegangstijdVerlaatHetKindDeGroepMetEenMelding()
+    {
+        // (e) De bewaking roept dit elke 30 s aan: binnen 90 s uit de groep.
+        var kind = _accounts[Id("kind")];
+        var uur = _h.Klok.GetLocalNow().Hour;
+        kind.AccessSchedules.Add(new AccessSchedule(DynamicDayOfWeek.Everyday, uur, uur + 1, kind.Id));
+        var groep = VerzorgerGroep();
+        Join("kind", groep.GroupId);
+        var decorator = (WatchDecorator)Manager;
+        Assert.Empty(decorator.BewaakToegangstijden());
+        Assert.True(decorator.IsLid(groep.GroupId, kind.Id));
+
+        _h.Klok.Nu = _h.Klok.Nu.AddHours(2);
+        Assert.Equal([kind.Id], decorator.BewaakToegangstijden());
+        _stock.Verify(m => m.LeaveGroup(_rol["kind"], It.IsAny<LeaveGroupRequest>(), It.IsAny<CancellationToken>()), Times.Once);
+        _stock.Verify(m => m.LeaveGroup(_rol["verzorger"], It.IsAny<LeaveGroupRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+        Assert.Equal(["verzorger"], _groep!.Participants);
+        Assert.False(decorator.IsLid(groep.GroupId, kind.Id));
+        Assert.Empty(decorator.BewaakToegangstijden());
+
+        // Buiten de toegangstijd komt het kind er ook niet opnieuw in.
+        Assert.False(Ziet("kind", groep.GroupId));
+        Join("kind", groep.GroupId);
+        Assert.DoesNotContain("kind", _groep!.Participants);
+
+        await _h.Dienst<InviteNotifier>().MeldBuitenToegangstijd(kind.Id);
+        var melding = Assert.Single(_berichten);
+        Assert.Equal((string.Empty, _rol["kind"].Id), (melding.Controller, melding.Sessie));
+        Assert.Equal("Je kijktijd is voorbij. Je bent uit de Watch Together-groep gehaald.", melding.Tekst);
+
+        _h.Schakelaars.Zet("watch", false);
+        Assert.Empty(decorator.BewaakToegangstijden());
+    }
+
+    [Fact]
+    public async Task InactieveDecoratorGeeftInE16HetAdviesSyncPlayGeenVoorEenKind()
+    {
+        // (g) Geforceerd inactief: upstream SyncPlayManager zonder decorator.
+        using var h = new Harnas(extraDiensten: diensten => diensten.AddSingleton(_stock.Object));
+        h.Gebruikers.Setup(g => g.GetUserById(It.IsAny<Guid>())).Returns((Guid id) => _accounts.GetValueOrDefault(id));
+        h.Gebruikers.Setup(g => g.GetUsers()).Returns(() => _accounts.Values.ToList());
+        h.Schakelaars.Zet("watch", true);
+        h.Sessies.Wie = new SessieIdentiteit(Id("beheerder"), true, false, true, "beheerder");
+        _accounts[Id("kind")].SyncPlayAccess = SyncPlayUserAccessType.JoinGroups;
+        var antwoord = await h.Roep("watch.rights_check");
+        Assert.Equal(200, antwoord.Status);
+        Volgt("WatchRechtencontrole", antwoord.Json);
+        Assert.False((bool)antwoord.Json!["decorator"]!["active"]!);
+        string[] Codes(string rol) => antwoord.Json["users"]!.AsArray().Single(u => (string?)u!["display_name"] == rol)!["findings"]!.AsArray().Select(f => (string)f!["code"]!).ToArray();
+        Assert.Equal(["privacy_inactive_set_syncplay_none"], Codes("kind"));
+        Assert.Empty(Codes("huishouden"));
+
+        _accounts[Id("kind")].SyncPlayAccess = SyncPlayUserAccessType.None;
+        Assert.Empty((await h.Roep("watch.rights_check")).Json!["users"]!.AsArray().Single(u => (string?)u!["display_name"] == "kind")!["findings"]!.AsArray());
+    }
+
+    [Fact]
+    public async Task HubRolKindKrijgt403OpElkeConnectorrouteMetWatchAan()
+    {
+        _h.Koppel();
+        Groep();
+        foreach (var route in RouteTable.Alle.Where(r => r.Auth == JlAuth.Hub))
+        {
+            var antwoord = await _h.RoepHub(route.Id, _h.Hub.Token(_h.Klok.Nu, "kind"));
+            Assert.Equal((403, "forbidden", "role_kind"), (antwoord.Status, antwoord.Code, antwoord.Reden));
+        }
+    }
+
+    [Fact]
+    public void UserDeletedHaaltHetAccountUitKidGuardians()
+    {
+        _h.Schakelaars.VerzorgersVan[Id("lid")] = [Id("verzorger")];
+        Module.VerwijderGebruiker(Id("verzorger"));
+        Assert.Empty(_h.Schakelaars.Verzorgers(Id("kind")));
+        Assert.Empty(_h.Schakelaars.Verzorgers(Id("lid")));
+        Module.VerwijderGebruiker(Id("kind"));
+        Assert.False(_h.Schakelaars.VerzorgersVan.ContainsKey(Id("kind")));
     }
 
     // Regressie Adv1 (ronde 2): E7 op een ingetrokken uitnodiging is geen bestaansorakel voor de groep.

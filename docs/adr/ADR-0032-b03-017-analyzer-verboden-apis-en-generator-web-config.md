@@ -307,6 +307,15 @@ WT-1 voegt de volgende klassegebonden leden toe. De drie groepsmutaties en het a
 | `UserEntityExtensions` | `HasPermission` | `Modules.WatchTogether.WatchHuishouden` | B03-022: leest beheerder, verborgen, uitgeschakeld en externe toegang; nooit `SetPermission`. |
 | `NetworkConfigurationExtensions` | `GetNetworkConfiguration` | `Modules.WatchTogether.WatchHuishouden` | B03-022 E16: leest de netwerkinstellingen van de server (alleen lezen, nooit opslaan). |
 | `NetworkConfiguration` | `EnableRemoteAccess`, `RemoteIPFilter`, `IsRemoteIPFilterBlacklist`, `LocalNetworkSubnets` | `Modules.WatchTogether.WatchHuishouden` | B03-022 E16: externe toegang, soort IP-filter en of het VPN-bereik als lokaal netwerk telt. |
+| `PlayGroupRequest` | `PlayingQueue` | `Modules.WatchTogether.WatchDecorator` | B03-023: leest de item-ID's van een nieuwe wachtrij voor de kindcontrole (UG-F1-2); het verzoek zelf blijft ongewijzigd. |
+| `QueueGroupRequest` | `ItemIds` | `Modules.WatchTogether.WatchDecorator` | B03-023: leest de item-ID's die aan de wachtrij worden toegevoegd voor de kindcontrole (UG-F1-2). |
+| `SessionInfo` | `RemoteEndPoint` | `Modules.WatchTogether.WatchDecorator` | B03-023: netwerkklasse (lan, vpn, extern) van een sessie; een kind nooit met VPN of extern. |
+| `INetworkManager` | `IsInLocalNetwork` | `Modules.WatchTogether.WatchHuishouden` | B03-023: of een adres in het lokale netwerk van de server valt (alleen lezen; VPN-bereik telt nooit als lokaal). |
+| `ILibraryManager` | `GetItemById` | `Modules.WatchTogether.WatchHuishouden` | B03-023: zoekt de items van een wachtrij voor de kindcontrole. |
+| `BaseItem` | `IsVisibleStandalone` | `Modules.WatchTogether.WatchHuishouden` | B03-023: dezelfde zichtbaarheidscontrole als upstream `HasAccessToQueue` (leeftijdsgrens, tags, bibliotheken). |
+| `User` | `AccessSchedules` | `Modules.WatchTogether.WatchHuishouden` | B03-023: leest de toegangstijden van een kind (nooit wijzigen). |
+| `AccessSchedule` | `DayOfWeek`, `StartHour`, `EndHour` | `Modules.WatchTogether.WatchHuishouden` | B03-023: dezelfde regel als upstream `IsParentalScheduleAllowed`. |
+| `DayOfWeekHelper` | `Contains` | `Modules.WatchTogether.WatchHuishouden` | B03-023: of een dynamische weekdag de huidige dag omvat, zoals upstream. |
 | `User` | `Username`, `SyncPlayAccess` | `Core.Http.JellyfinSessionAuthenticator` | Leest de servertoestand voor lidmaatschap, de zelftest of de gebruikersroute. |
 
 Witte lijst van uitbreidingspunten (`Regels.UitbreidingWitteLijst`):

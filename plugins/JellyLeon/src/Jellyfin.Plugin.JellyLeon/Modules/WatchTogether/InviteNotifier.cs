@@ -18,17 +18,26 @@ internal sealed class InviteNotifier(ISessionManager sessies, ILogger<InviteNoti
     /// <param name="genodigde">Gebruikers-ID van de genodigde.</param>
     /// <param name="uitnodiger">Weergavenaam van wie uitnodigt.</param>
     /// <returns>Het aantal sessies dat het bericht kreeg.</returns>
-    public async Task<int> Meld(Guid genodigde, string uitnodiger)
+    public Task<int> Meld(Guid genodigde, string uitnodiger) =>
+        Stuur(genodigde, uitnodiger + " nodigt je uit voor Watch Together. Open SyncPlay om deel te nemen.");
+
+    /// <summary>B03-023: zegt een kind dat het buiten zijn toegangstijden uit de groep is gehaald. Zonder titel of groepsnaam.</summary>
+    /// <param name="kind">Gebruikers-ID van het kind.</param>
+    /// <returns>Het aantal sessies dat het bericht kreeg.</returns>
+    public Task<int> MeldBuitenToegangstijd(Guid kind) =>
+        Stuur(kind, "Je kijktijd is voorbij. Je bent uit de Watch Together-groep gehaald.");
+
+    private async Task<int> Stuur(Guid gebruiker, string tekst)
     {
         var aantal = 0;
-        foreach (var id in sessies.Sessions.Where(s => s.UserId == genodigde).Select(s => s.Id).ToArray())
+        foreach (var id in sessies.Sessions.Where(s => s.UserId == gebruiker).Select(s => s.Id).ToArray())
         {
             try
             {
                 await sessies.SendMessageCommand(string.Empty, id, new MessageCommand
                 {
                     Header = "Watch Together",
-                    Text = uitnodiger + " nodigt je uit voor Watch Together. Open SyncPlay om deel te nemen.",
+                    Text = tekst,
                     TimeoutMs = 15000,
                 }, CancellationToken.None).ConfigureAwait(false);
                 aantal++;
@@ -36,7 +45,7 @@ internal sealed class InviteNotifier(ISessionManager sessies, ILogger<InviteNoti
             catch (Exception fout) when (fout is InvalidOperationException or ArgumentException or ObjectDisposedException)
             {
                 // Een sessie zonder melding is geen fout: de uitnodiging staat in de lijst en in SyncPlay.
-                log.LogInformation("Watch Together kon een uitnodiging niet aan een sessie melden.");
+                log.LogInformation("Watch Together kon een melding niet aan een sessie sturen.");
             }
         }
 

@@ -72,7 +72,8 @@ mediamap en de restanten, en controleert het afspelen met stock.
 schrijft zijn afspeelsessies in de eigen opslag. Quality schrijft daar zijn
 bevindingen, onderdrukkingen en scangegevens. Voor beide modules zijn dus nul
 extra kolomuitzonderingen op de stockdatabase verantwoord. Watch Together (B03-022) schrijft zichtbaarheid,
-uitnodigingen en audit ook alleen in de eigen opslag en wijzigt nooit UserPolicy; de lijst blijft daarom leeg en mag
+uitnodigingen en audit ook alleen in de eigen opslag en wijzigt nooit UserPolicy (de kinderregels van B03-023 lezen
+alleen; de verzorgerlijst `WatchTogether.KidGuardians` staat in de pluginconfiguratie en verdwijnt met de plugin); de lijst blijft daarom leeg en mag
 nooit de tabellen Users, Permissions, Preferences of AccessSchedules bevatten (bewaakt door `test_diffrun.py`). De standaarduitzonderingen
 van het vergelijkingsharnas blijven zichtbaar in het meetrapport.
 
