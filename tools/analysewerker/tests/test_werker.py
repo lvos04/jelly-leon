@@ -48,7 +48,8 @@ def test_verkeerde_gebruiker_stopt_voor_het_eerste_bericht(monkeypatch):
 @pytest.mark.parametrize("extra", [
     ("--serialize-speech",), ("--serialize-speech=true",), ("--make-test-case",),
     ("--overwrite-input",), ("-o", "/bibliotheek/uit.srt"), ("--srtout=/bibliotheek/uit.srt",),
-    ("--vad", "auditok"),
+    ("--vad", "auditok"), ("--max-offset-seconds", "61"), ("--max-offset-seconds", "60", "-o", "/bibliotheek/uit.srt"),
+    ("--no-fix-framerate", "--max-offset-seconds", "60"), ("--log-dir-path", "/bibliotheek"), ("--gss",),
 ])
 def test_ffsubsync_weigert_schrijfopties_en_andere_detector(extra):
     with pytest.raises(ValueError, match="geweigerd"):
@@ -59,6 +60,26 @@ def test_ffsubsync_kiest_webrtc_en_standaarduitvoer():
     assert bouw_opdracht("ffsubsync", "/bibliotheek/met spatie", "-i", "/bibliotheek/in.srt")[-5:] == [
         "--vad", "webrtc", "/bibliotheek/met spatie", "-i", "/bibliotheek/in.srt",
     ]
+
+
+@pytest.mark.parametrize("extra", [(), ("--no-fix-framerate",), ("--max-offset-seconds", "60"),
+                                   ("--max-offset-seconds", "60", "--no-fix-framerate")])
+def test_ffsubsync_staat_alleen_zoekbereik_en_vaste_framerate_toe(extra):
+    opdracht = bouw_opdracht("ffsubsync", "/cache/jelly-leon/speech/a/b.npz", "-i", "/cache/jelly-leon/sync/.werk/c.srt", *extra)
+    assert opdracht[3:5] == ["--vad", "webrtc"] and opdracht[-len(extra) or len(opdracht):] == list(extra)
+
+
+def test_spraakpas_schrijft_alleen_pcm_naar_de_pijp():
+    from jl_werker.opdrachten import bouw_spraakpas
+    een = bouw_spraakpas("/media/film.mkv", [2])
+    assert een[-5:] == ["-map", "[a0]", "-f", "s16le", "pipe:1"] and "[0:2]aresample=16000" in een[een.index("-filter_complex") + 1]
+    twee = bouw_spraakpas("/media/film.mkv", [1, 3])
+    assert "amerge=inputs=2[a]" in twee[twee.index("-filter_complex") + 1] and twee[-4] == "[a]"
+    assert sum(a.startswith("pipe:") for a in twee) == 1 and "-y" not in twee
+    for fout in (("media/film.mkv", [1]), ("/media/film.mkv", []), ("/media/film.mkv", [1, 1]), ("/media/film.mkv", [-1]),
+                 ("/media/film.mkv", [True])):
+        with pytest.raises(ValueError):
+            bouw_spraakpas(*fout)
 
 
 @pytest.mark.parametrize(("formaat", "doel"), [("null", "-"), ("s16le", "pipe:1")])

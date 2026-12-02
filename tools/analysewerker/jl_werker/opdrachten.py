@@ -7,7 +7,11 @@ from pathlib import Path
 FFMPEG_MAP = Path("/usr/lib/jellyfin-ffmpeg")
 PYTHON = Path("/opt/jelly-leon/python/bin/python3")
 VERSIEOPTIES = {"python": "--version", "ffmpeg": "-version", "ffprobe": "-version", "ffsubsync": "--version"}
-OMGEVING = {"PATH": f"{FFMPEG_MAP}:/usr/bin:/bin", "LC_ALL": "C", "OPENBLAS_NUM_THREADS": "1"}
+# COLUMNS: ffsubsync logt via rich; met een brede regel blijven score en verschuiving op één regel (B03-042).
+OMGEVING = {"PATH": f"{FFMPEG_MAP}:/usr/bin:/bin", "LC_ALL": "C", "OPENBLAS_NUM_THREADS": "1", "COLUMNS": "200"}
+# Toegestane extra opties van ffsubsync (B03-042): zoekbereik 60 s en vaste framerate. Al het andere (-o, --serialize-speech,
+# --make-test-case, --log-dir-path, ...) wordt geweigerd.
+FFSUBSYNC_EXTRA = {(), ("--no-fix-framerate",), ("--max-offset-seconds", "60"), ("--max-offset-seconds", "60", "--no-fix-framerate")}
 
 
 def bouw_opdracht(tool: str, *argumenten: str) -> list[str]:
@@ -26,7 +30,9 @@ def bouw_opdracht(tool: str, *argumenten: str) -> list[str]:
         case ("ffmpeg", "-i", bron, "-f", formaat, doel) if Path(bron).is_absolute():
             if (formaat, doel) in {("null", "-"), ("s16le", "pipe:1")}:
                 return [*programma, "-nostdin", "-protocol_whitelist", "file,pipe", *argumenten]
-        case ("ffsubsync", bron, "-i", ondertitels) if all(Path(p).is_absolute() for p in (bron, ondertitels)):
+        case ("ffsubsync", bron, "-i", ondertitels, *extra) if all(Path(p).is_absolute() for p in (bron, ondertitels)) and (
+            tuple(extra) in FFSUBSYNC_EXTRA
+        ):
             # Eén expliciet ondertitelbestand: ffsubsync gebruikt stdout, zonder automatische detectie van buur-bestanden.
             return [*programma, *argumenten]
     raise ValueError("opdracht of uitvoer geweigerd")
@@ -87,6 +93,19 @@ def bouw_bestandspas(bron: str, audio: int | None, tekstsporen: list[int]) -> li
     for nummer, spoor in enumerate(tekstsporen):
         opdracht += ["-map", f"0:{spoor}", "-c:s", "ass", "-f", "ass", f"pipe:{EERSTE_SPOORPIJP + nummer}"]
     return opdracht
+
+
+def bouw_spraakpas(bron: str, indexen: list[int]) -> list[str]:
+    """Eén pas voor de spraakreeks van subtitle.sync (B03-042): per audiospoor 16 kHz mono, samen als één kanaal per spoor
+    (s16le, verweven) op pipe:1; geen andere uitvoer. Zo leest ook een bestand met meerdere sporen de media maar één keer."""
+    if not Path(bron).is_absolute() or not indexen or any(type(i) is not int or i < 0 for i in indexen) or len(set(indexen)) != len(indexen):
+        raise ValueError("opdracht of uitvoer geweigerd")
+    filters = ";".join(f"[0:{i}]aresample=16000,aformat=sample_fmts=s16:channel_layouts=mono[a{n}]" for n, i in enumerate(indexen))
+    if len(indexen) > 1:
+        filters += ";" + "".join(f"[a{n}]" for n in range(len(indexen))) + f"amerge=inputs={len(indexen)}[a]"
+    return [str(FFMPEG_MAP / "ffmpeg"), "-nostdin", "-hide_banner", "-nostats", "-loglevel", "error",
+            "-protocol_whitelist", "file,pipe", *LEESZUINIG, "-i", bron, "-filter_complex", filters,
+            "-map", "[a]" if len(indexen) > 1 else "[a0]", "-f", "s16le", "pipe:1"]
 
 
 # Beeldpas F6 (S-G2-44, BOUWPLAN F6.3.3 stap 4): kleine rgb24-beelden of scdet-regels naar stdout, nooit een bestand.

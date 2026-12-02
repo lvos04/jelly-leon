@@ -10,6 +10,7 @@ import ctypes
 import json
 import os
 import platform
+import re
 import signal
 import socket
 import stat
@@ -20,7 +21,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import beeldpas, bestandspas, gpumeting, kwaliteit, ondertitel, opdrachten
+from . import beeldpas, bestandspas, gpumeting, kwaliteit, ondertitel, ondertitelsync, opdrachten
 
 MAX_BERICHT = 1024 * 1024
 KOP = struct.Struct(">I")
@@ -300,6 +301,18 @@ def antwoord(verzoek: object, taken: Taken) -> dict:
                 return {"fout": "worker_unavailable"}
             try:
                 return {"klaar": ondertitel.voer_uit(taak, verzoek)}
+            except ondertitel.OndertitelFout as fout:
+                return {"fout": fout.code, **({"reden": fout.reden} if fout.reden else {})}
+            except Exception:  # noqa: BLE001 - een onverwachte fout mag de verbindingsthread niet stil laten sterven
+                return {"fout": "internal_error"}
+        case {"taak": "subtitle.sync", "bron": str(bron), "ondertitel": str(sub), **rest} if (
+            set(rest) <= {"audiospoor", "taal"} and all(p.startswith("/") and "\0" not in p and invoer_toegestaan(p) for p in (bron, sub))
+            and ondertitel.tekstbestand(sub) and (type(rest.get("audiospoor", 0)) is int and 0 <= rest.get("audiospoor", 0) < 16)
+            and (isinstance(rest.get("taal", "und"), str) and re.fullmatch(r"[a-z]{2,3}", rest.get("taal", "und")))
+        ):
+            # B03-042: geen uitvoerveld; spraakreeks en kopie gaan naar vaste mappen in de eigen cache, nooit naar /media.
+            try:
+                return taken.bestandspas(verzoek, ondertitelsync)
             except ondertitel.OndertitelFout as fout:
                 return {"fout": fout.code, **({"reden": fout.reden} if fout.reden else {})}
             except Exception:  # noqa: BLE001 - een onverwachte fout mag de verbindingsthread niet stil laten sterven

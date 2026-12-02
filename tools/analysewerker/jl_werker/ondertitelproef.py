@@ -2,13 +2,16 @@
 
 import hashlib
 import json
+import os
+import random
 import re
+import subprocess
 import sys
 import time
 from importlib import metadata
 from pathlib import Path
 
-from . import ondertitel
+from . import bestandspas, ondertitel, ondertitelsync, opdrachten
 from .bewaking import Taken, antwoord
 from .inventaris import MAP, naam
 
@@ -86,6 +89,73 @@ def vijandige_vormen(map_: Path) -> None:
                     bron.unlink()
 
 
+def _tijd(s: float) -> str:
+    ms = int(round(s * 1000))
+    return f"{ms // 3600000:02}:{ms // 60000 % 60:02}:{ms // 1000 % 60:02},{ms % 1000:03}"
+
+
+def _boom(map_: Path) -> dict[str, str]:
+    return {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(map_.rglob("*")) if p.is_file()}
+
+
+def syncproef(map_: Path) -> dict:
+    """subtitle.sync (B03-042) met de echte ffmpeg, webrtcvad en ffsubsync van de image: synthetische toonstoten op
+    40 onregelmatige cues, de ondertitel 2,5 s te laat. Media en ondertitels staan in de eigen cache (tmpfs); /media blijft
+    ongemoeid. Plus de weigeringen vóór de start en de vijandige 1 MB-vormen (elk onder 1 s)."""
+    werk = ondertitelsync.KOPIE.parent / "proef-sync"
+    werk.mkdir(mode=0o700, parents=True, exist_ok=True)
+    rng, cues, t = random.Random(20261202), [], 5.0  # noqa: S311 - vaste testreeks, geen geheim
+    while len(cues) < 40:
+        duur = rng.uniform(1.0, 3.5)
+        cues.append((t, t + duur))
+        t += duur + rng.uniform(0.8, 5.0)
+    poort = "+".join(f"between(t,{a:.2f},{b:.2f})" for a, b in cues)
+    toon = f"(0.3*sin(2*PI*180*t)+0.2*sin(2*PI*360*t)+0.1*sin(2*PI*720*t))*(0.6+0.4*sin(2*PI*4*t))*gt({poort},0)"
+    media = werk / "proef.mka"
+    subprocess.run([str(opdrachten.FFMPEG_MAP / "ffmpeg"), "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i",
+                    f"aevalsrc='{toon}':s=16000:d={int(t) + 10}", "-f", "lavfi", "-i", f"anoisesrc=d={int(t) + 10}:a=0.05:r=16000",
+                    "-map", "0", "-map", "1", "-c:a", "aac", "-metadata:s:a:1", "language=zxx", str(media)], check=True, timeout=120)
+    srt = werk / "proef.nl.srt"
+    srt.write_text("".join(f"{i}\n{_tijd(a + 2.5)} --> {_tijd(b + 2.5)}\nRegel {i}\n\n" for i, (a, b) in enumerate(cues, 1)))
+    media_voor, srt_voor = _boom(map_), hashlib.sha256(srt.read_bytes()).hexdigest()
+
+    def sync(sub: Path, **extra: object) -> dict:
+        return antwoord({"taak": "subtitle.sync", "bron": str(media), "ondertitel": str(sub), **extra}, Taken())
+
+    goed = sync(srt)["klaar"]
+    eis(goed["uitkomst"] == "gesynchroniseerd" and abs(goed["offset_ms"] + 2500) <= 150 and goed["score"] > 0, f"sync: {goed}")
+    kopie = ondertitelsync.KOPIE / bestandspas.sleutel(str(media)) / f"{goed['kopie']['sleutel']}.srt"
+    eis(hashlib.sha256(kopie.read_bytes()).hexdigest() == goed["kopie"]["sha256"], "geen kopie in de eigen cache")
+    tweede = sync(srt)["klaar"]
+    eis(tweede["uitkomst"] == "gesynchroniseerd" and tweede["gelezen_bytes"] == {"totaal": 0}, f"hergebruik spraakreeks: {tweede}")
+    zxx = sync(srt, audiospoor=1)["klaar"]
+    eis((zxx["uitkomst"], zxx["reden"], zxx["gelezen_bytes"].get("ffmpeg")) == ("geweigerd", "spoor_zonder_spraak", None), f"zxx: {zxx}")
+    vier = werk / "vier.srt"
+    vier.write_text("".join(f"{i}\n{_tijd(a)} --> {_tijd(b)}\nRegel\n\n" for i, (a, b) in enumerate(cues[:4], 1)))
+    eis(sync(vier)["klaar"]["reden"] == "te_weinig_cues", "fragment met 4 cues")
+    vtt = werk / "proef.vtt"
+    vtt.write_text("WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nHallo\n")
+    eis(sync(vtt) == {"fout": "validation_error"}, "WebVTT niet geweigerd")
+    traagst = 0.0
+    for formaat in ("srt", "ass"):
+        kop = "[Script Info]\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
+        for vorm in ("<a", "<i ", "< a", "{", "{a", "1"):
+            inhoud = vorm * (1_000_000 // len(vorm))
+            vijand = werk / f"vijand.{formaat}"
+            vijand.write_text(f"1\n00:00:01,000 --> 00:00:03,000\n{inhoud}\n" if formaat == "srt"
+                              else f"{kop}Dialogue: 0,0:00:01.00,0:00:03.00,Default,,0,0,0,,{inhoud}\n")
+            begin = time.monotonic()
+            uit = sync(vijand)
+            duur = time.monotonic() - begin
+            eis(duur < 1 and uit.get("klaar", {}).get("reden") == "te_weinig_cues", f"vijandige {formaat} {vorm!r}: {uit} in {duur:.2f} s")
+            traagst = max(traagst, duur)
+            vijand.unlink()
+    eis(_boom(map_) == media_voor, "de mediamap is veranderd")
+    eis(hashlib.sha256(srt.read_bytes()).hexdigest() == srt_voor, "het origineel is veranderd")
+    eis(not any((werk / n).exists() for n in os.listdir(werk) if n.endswith((".npz", ".json"))), "spraakreeks naast de bron")
+    return {"offset_ms": goed["offset_ms"], "score": goed["score"], "contrast": goed["contrast"], "vijandig_max_s": round(traagst, 3)}
+
+
 def proef(map_: Path) -> None:
     licenties()
     eis(set(pip_check()) <= BEKENDE_ONTBREKER, f"pip check: onverwachte ontbrekende afhankelijkheid {pip_check()}")
@@ -119,8 +189,9 @@ def proef(map_: Path) -> None:
     eis(vraag("subtitle.inventory", map_ / "nl_misvormd.srt", extra=1)["fout"] == "validation_error", "extra veld geaccepteerd")
     eis(vraag("subtitle.inventory", map_ / "bestaat_niet.srt")["fout"] == "not_found", "ontbrekend bestand")
     vijandige_vormen(map_)
-    print(json.dumps({"cues": inv["cues"], "vensters": len(inv["vensters"]), "taal": inv["taal"], "pip_check": pip_check()}))
-    print("Ondertitelproef: inlezen, taalvensters, QC, injectie, regelafbreking, pip check en licenties gecontroleerd.")
+    sync = syncproef(map_)
+    print(json.dumps({"cues": inv["cues"], "vensters": len(inv["vensters"]), "taal": inv["taal"], "pip_check": pip_check(), "sync": sync}))
+    print("Ondertitelproef: inlezen, taalvensters, QC, injectie, regelafbreking, sync, pip check en licenties gecontroleerd.")
 
 
 if __name__ == "__main__":
