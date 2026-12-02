@@ -12,8 +12,14 @@ namespace Jellyfin.Plugin.JellyLeon.Core.Media;
 /// <summary>Een spoor zoals Jellyfin het kent (alleen soort, codec en taal; geen titel, geen pad).</summary>
 internal sealed record KwaliteitSpoor(string Soort, string? Codec, string? Taal);
 
+/// <summary>
+/// Een ondertitelspoor van een video (ingebed of extern) voor F4 niveau 3. <c>Soort</c>: <c>text</c>, <c>image</c> (beeldondertitel) of <c>webvtt</c> (buiten v1, E-002).
+/// <c>Pad</c> is alleen gevuld bij een extern spoor en verlaat de module nooit (alleen naar de werker).
+/// </summary>
+internal sealed record KwaliteitOndertitel(string Sleutel, string? Taal, bool Forced, bool Standaard, string Soort, string? Pad);
+
 /// <summary>Een videobestand in een bibliotheek die gescand mag worden; <c>Pad</c> verlaat de module nooit (alleen naar de werker).</summary>
-internal sealed record KwaliteitItem(Guid Id, Guid Bibliotheek, string Pad, IReadOnlyList<KwaliteitSpoor> Sporen);
+internal sealed record KwaliteitItem(Guid Id, Guid Bibliotheek, string Pad, IReadOnlyList<KwaliteitSpoor> Sporen, IReadOnlyList<KwaliteitOndertitel>? Ondertitels = null);
 
 /// <summary>Wat er met een item gebeurde, voor de triggers van module Quality.</summary>
 internal enum KwaliteitGebeurtenis
@@ -184,11 +190,13 @@ internal sealed class KwaliteitBron(ILibraryManager bibliotheek, IMediaSourceMan
             return null;
         }
 
-        var sporen = bronnen.GetMediaStreams(video.Id)
+        var stromen = bronnen.GetMediaStreams(video.Id);
+        var sporen = stromen
             .Where(s => !s.IsExternal)
             .Select(s => new KwaliteitSpoor(s.Type.ToString().ToLowerInvariant(), s.Codec, s.Language))
             .ToList();
-        return new KwaliteitItem(video.Id, bib.Id, video.Path, sporen);
+
+        return new KwaliteitItem(video.Id, bib.Id, video.Path, sporen, Jellyfin.Plugin.JellyLeon.Modules.Subtitles.OndertitelInventaris.KwaliteitOndertitels(stromen));
     }
 
     private static CollectionTypeOptions? Naar(CollectionType type) => type switch

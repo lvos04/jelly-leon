@@ -26,8 +26,8 @@ internal sealed partial class QualityModule
     public IReadOnlyList<Bevinding> BewaarUitkomst(Guid item, Guid bibliotheek, string pad, long grootte, long mtime, string? vingerafdruk, string niveau, IReadOnlyList<Bevinding> gevonden, DateTimeOffset nu)
     {
         var tijd = nu.ToUnixTimeSeconds();
-        // Niveau 2 dekt alleen zichzelf: de structuur- en steekproefbevindingen van niveau 1 en 1,5 blijven van hun eigen runs.
-        var gedekt = niveau == "2" ? ["2"] : _niveauVolgorde.TakeWhile(n => n != niveau).Append(niveau).Where(n => n != "0" || niveau == "0").ToArray();
+        // Niveau 2 en 3 dekken alleen zichzelf: de structuur- en steekproefbevindingen van niveau 1 en 1,5 blijven van hun eigen runs.
+        var gedekt = niveau is "2" or "3" ? [niveau] : _niveauVolgorde.TakeWhile(n => n != niveau).Append(niveau).Where(n => n != "0" || niveau == "0").ToArray();
         var itemTekst = item.ToString("N");
         return Db.Transactioneel(v =>
         {
@@ -144,7 +144,7 @@ internal sealed partial class QualityModule
     /// <summary>Is dit pad al op dit niveau (of hoger) gecontroleerd met dezelfde grootte en mtime?</summary>
     public bool Gecontroleerd(string pad, long grootte, long mtime, string niveau) => Db.Met(v =>
         JlDatabase.Rijen(v, "SELECT niveaus FROM qc_file WHERE pad_sleutel = $p AND grootte = $g AND mtime = $m", ("$p", PadSleutel(pad)), ("$g", grootte), ("$m", mtime))
-            .Any(r => ((string)r[0]!).Split(',').Any(n => Array.IndexOf(_niveauVolgorde, n) >= Array.IndexOf(_niveauVolgorde, niveau))));
+            .Any(r => ((string)r[0]!).Split(',').Any(n => (n != "3" || niveau == "3") && Array.IndexOf(_niveauVolgorde, n) >= Array.IndexOf(_niveauVolgorde, niveau))));
 
     /// <summary>De dekking van één item: welke niveaus gelopen hebben, wanneer, en het label (nooit "volledig" voor een steekproef).</summary>
     public JsonObject Dekking(Guid item) => Db.Met(v =>
@@ -226,7 +226,7 @@ internal sealed partial class QualityModule
             ["measurements"] = JsonNode.Parse((string)r[13]!),
             ["log_source"] = (string?)r[10],
             ["reason_code"] = (string?)r[11],
-            ["detector"] = new JsonObject { ["name"] = "quality." + ((string)r[9]! switch { "0" => "inventory", "1" => "structure", "2" => "full", _ => "sample" }), ["version"] = Detectie.Versie },
+            ["detector"] = new JsonObject { ["name"] = "quality." + ((string)r[9]! switch { "0" => "inventory", "1" => "structure", "2" => "full", "3" => "subtitles", _ => "sample" }), ["version"] = Detectie.Versie },
             ["verification"] = new JsonObject { ["reproduced"] = Convert.ToInt64(r[16], CultureInfo.InvariantCulture) == 1, ["runs"] = Convert.ToInt64(r[15], CultureInfo.InvariantCulture), ["last_run_at"] = JlOutbox.Iso(bijgewerkt) },
             ["file"] = new JsonObject { ["fingerprint"] = (string?)r[14] },
             ["created_at"] = JlOutbox.Iso(DateTimeOffset.FromUnixTimeSeconds(Convert.ToInt64(r[17], CultureInfo.InvariantCulture))),

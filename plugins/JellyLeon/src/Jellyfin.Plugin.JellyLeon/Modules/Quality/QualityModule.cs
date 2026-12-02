@@ -29,6 +29,10 @@ internal sealed partial class QualityModule : ModuleBasis, IBatchBron, ITaakKost
     public const string SampleJob = "quality.sample";
     public const string VerifyJob = "quality.verify";
     public const string FullJob = "quality.full_pass";
+
+    /// <summary>Het jobtype van niveau 3 (B03-054): lichte tekstmetingen uit de F3-toolkit, alleen door de planner toegelaten (geen eigen wachtrijtaak).</summary>
+    public const string ContrastJob = "quality.dialogue_contrast";
+
     private static readonly string[] _migraties =
     [
         "CREATE TABLE findings(id INTEGER PRIMARY KEY AUTOINCREMENT, item TEXT NOT NULL, code TEXT NOT NULL, ernst TEXT NOT NULL, gemaakt INTEGER NOT NULL, UNIQUE(item, code));"

@@ -543,7 +543,7 @@ public sealed class KwaliteitControleTests : IDisposable
         Assert.Equal(0, _h.Dienst<BatchWachtrij>().Aantal);
     }
 
-    private sealed class NepBron : IKwaliteitBron
+    internal sealed class NepBron : IKwaliteitBron
     {
         private readonly List<Action<Guid, KwaliteitGebeurtenis>> _abonnees = [];
 

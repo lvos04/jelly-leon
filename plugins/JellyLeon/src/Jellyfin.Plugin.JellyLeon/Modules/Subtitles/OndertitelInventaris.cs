@@ -51,6 +51,23 @@ internal sealed class OndertitelInventaris(
         }).ToList();
     }
 
+    /// <summary>
+    /// De ondertitelsporen van een video voor F4 niveau 3 (sleutel zoals <see cref="Sporen"/>, het pad alleen bij een extern spoor). Beeldondertitels en
+    /// WebVTT (E-002) krijgen hun eigen soort; alleen <c>text</c> wordt gemeten.
+    /// </summary>
+    public static IReadOnlyList<KwaliteitOndertitel> KwaliteitOndertitels(IEnumerable<MediaStream> stromen)
+    {
+        var ondertitels = stromen.Where(s => s.Type == MediaStreamType.Subtitle).OrderBy(s => s.Index).ToList();
+        var externen = ondertitels.Count(s => s.IsExternal);
+        return ondertitels.Select(s => new KwaliteitOndertitel(
+            s.IsExternal ? ExternSleutel(s.Path) : StreamKey.Ingebed(s.Index - externen, s.Codec, s.Language, s.Channels, s.Title),
+            s.Language,
+            s.IsForced,
+            s.IsDefault,
+            !s.IsTextSubtitleStream ? "image" : s.Codec is "webvtt" || Path.GetExtension(s.Path ?? string.Empty).Equals(".vtt", StringComparison.OrdinalIgnoreCase) ? "webvtt" : "text",
+            s.IsExternal ? s.Path : null)).ToList();
+    }
+
     public static bool IsNl(string taal) =>
         _nl.Contains(taal, StringComparer.OrdinalIgnoreCase) || taal.StartsWith("nl-", StringComparison.OrdinalIgnoreCase);
 

@@ -7,10 +7,12 @@ using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Plugin.JellyLeon.Core.Errors;
+using Jellyfin.Plugin.JellyLeon.Core.Kenmerken;
 using Jellyfin.Plugin.JellyLeon.Core.Media;
 using Jellyfin.Plugin.JellyLeon.Core.MediaGuard;
 using Jellyfin.Plugin.JellyLeon.Core.Modules;
 using Jellyfin.Plugin.JellyLeon.Core.Planner;
+using Jellyfin.Plugin.JellyLeon.Modules.Subtitles;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -31,6 +33,11 @@ internal sealed class QualityDienst : IHostedService, IDisposable
     public const int PrioriteitNieuw = 3;
     public const int PrioriteitVervangen = 4;
 
+    /// <summary>Zolang wachten op de metingen van niveau 3 (pas, taal, sync) voordat het item "niet te controleren" wordt.</summary>
+    public static readonly TimeSpan Niveau3Wacht = TimeSpan.FromHours(12);
+
+    private const string PasSleutel = QualityModule.ScanJob; // de bestandspas van F4 loopt als dit jobtype
+
     /// <summary>Niveau 2 automatisch alleen voor een bestand dat hooguit zo oud is (mtime); de hele bibliotheek pas na BG-23.</summary>
     public static readonly TimeSpan NieuwGrens = TimeSpan.FromHours(24);
 
@@ -47,6 +54,8 @@ internal sealed class QualityDienst : IHostedService, IDisposable
     private MediaGuardClient? _mg;
     private readonly ConcurrentDictionary<string, byte> _vervangen = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<Guid, int> _brokOpnieuw = new(); // volgend brok dat de rij weigerde (vol of module inactief): elke tik opnieuw
+    private readonly ConcurrentDictionary<Guid, DateTimeOffset> _niveau3 = new(); // items die op de metingen van niveau 3 wachten, met het moment van de aanvraag
+    private readonly ConcurrentDictionary<(string JobType, string Bron), string?> _n3Taken = new(); // null = aangevraagd, anders het resultaat ("" = klaar, of de foutcode)
     private int _bezig;
     private int _vervangBezig;
     private int _hervat;
@@ -169,9 +178,15 @@ internal sealed class QualityDienst : IHostedService, IDisposable
         foreach (var item in _bron.Items())
         {
             stop.ThrowIfCancellationRequested();
-            if (!_module.Dekking(item.Id)["level0"]!.GetValue<bool>())
+            var dekking = _module.Dekking(item.Id);
+            if (!dekking["level0"]!.GetValue<bool>())
             {
                 Inventariseer(item);
+            }
+
+            if (!dekking["level3"]!.GetValue<bool>())
+            {
+                Aanvragen3(item.Id);
             }
         }
     }
@@ -241,6 +256,7 @@ internal sealed class QualityDienst : IHostedService, IDisposable
                 }
 
                 Inventariseer(item);
+                Aanvragen3(item.Id);
                 var info = new FileInfo(item.Pad);
                 if (info.Exists && !_module.Gecontroleerd(item.Pad, info.Length, Mtime(info), "1.5"))
                 {
@@ -254,6 +270,8 @@ internal sealed class QualityDienst : IHostedService, IDisposable
                     Plan(item, "2", PrioriteitNieuw);
                 }
             }
+
+            VerwerkNiveau3();
         }
 #pragma warning disable CA1031 // Een mislukte ronde mag de server nooit laten stoppen; de volgende tik probeert het opnieuw.
         catch (Exception fout)
@@ -364,6 +382,12 @@ internal sealed class QualityDienst : IHostedService, IDisposable
 
     private void OpAfgerond(BatchTaak taak, JsonObject? klaar, string? fout)
     {
+        var n3 = (taak.JobType, taak.Bron);
+        if (_n3Taken.ContainsKey(n3))
+        {
+            _n3Taken[n3] = fout ?? string.Empty;
+        }
+
         if (taak.Module != QualityModule.ModuleSlug || PlannerRegels.KwaliteitNiveau(taak.JobType) is not string niveau || _bron.ItemVanPad(taak.Bron) is not { } item)
         {
             return;
@@ -519,6 +543,184 @@ internal sealed class QualityDienst : IHostedService, IDisposable
         foreach (var b in eerste.Eerste)
         {
             _module.Verifieer(item.Id, b, sleutels.Contains(b.Sleutel), nu);
+        }
+    }
+
+    /// <summary>Zet een item in de rij voor niveau 3; de metingen komen van de F3-toolkit en worden elke tik hervat tot ze er zijn.</summary>
+    internal void Aanvragen3(Guid id) => _niveau3.TryAdd(id, _klok.GetUtcNow());
+
+    internal int Niveau3Open => _niveau3.Count;
+
+    /// <summary>De poort van niveau 3: de module is aan en gezond en de planner laat het lichte jobtype <c>quality.dialogue_contrast</c> nu toe.</summary>
+    private bool Niveau3Mag() => Aan && Gezond && (Poort?.Invoke(QualityModule.ContrastJob) ?? (_diensten.GetService(typeof(BatchPlanner)) is not BatchPlanner planner || planner.Mag(QualityModule.ContrastJob)));
+
+    /// <summary>Gets or sets de poort van de planner voor een jobtype (alleen voor tests); standaard <see cref="BatchPlanner.Mag(string)"/>.</summary>
+    internal Func<string, bool>? Poort { get; set; }
+
+    private void VerwerkNiveau3()
+    {
+        var nu = _klok.GetUtcNow();
+        if (!Niveau3Mag())
+        {
+            foreach (var id in _niveau3.Keys)
+            {
+                _niveau3[id] = nu; // een gesloten poort telt niet mee in de wachttijd
+            }
+
+            return;
+        }
+
+        foreach (var (id, sinds) in _niveau3.Take(BatchPerTik).ToList())
+        {
+            if (_bron.Item(id) is not { } item)
+            {
+                _niveau3.TryRemove(id, out _);
+                continue;
+            }
+
+            if (Niveau3Stap(item, nu))
+            {
+                _niveau3.TryRemove(id, out _);
+            }
+            else if (nu - sinds > Niveau3Wacht)
+            {
+                _module.BewaarOnbekend(item.Id, item.Bibliotheek, Detectie.Niet("worker_failed") with { Niveau = "3" }, nu);
+                Opruimen3(item);
+                _niveau3.TryRemove(id, out _);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Eén stap van niveau 3 voor een item: ontbrekende metingen aanvragen en, als ze er zijn, de bevindingen bewaren. <c>false</c>: nog niet
+    /// klaar (de planner laat het nog niet toe of er wordt op de toolkit gewacht). Het bestand zelf wordt hier nooit geopend.
+    /// shortcut: de verificatierun (tweede VAD-agressiviteit) hoort bij S-G3-14; niveau-3-bevindingen blijven daarom op één run staan.
+    /// </summary>
+    internal bool Niveau3Stap(KwaliteitItem item, DateTimeOffset nu)
+    {
+        if (!Niveau3Mag())
+        {
+            return false;
+        }
+
+        var info = new FileInfo(item.Pad);
+        var grootte = info.Exists ? info.Length : 0L;
+        if (_modules.Actief.OfType<SubtitlesModule>().FirstOrDefault() is not { } ondertitels)
+        {
+            _module.BewaarUitkomst(item.Id, item.Bibliotheek, item.Pad, grootte, Mtime(info), null, "3", Detectie.Niveau3(item.Sporen, [], true), nu);
+            return true;
+        }
+
+        var sporen = (item.Ondertitels ?? []).Where(o => o.Soort == "text").ToList();
+        var videoSleutel = OndertitelInventaris.ExternSleutel(item.Pad);
+        var wacht = false;
+        var fouten = new List<string>();
+        foreach (var groep in new[] { sporen.Where(o => o.Pad is null).ToList(), sporen.Where(o => o.Pad is not null).ToList() })
+        {
+            if (groep.Count == 0)
+            {
+                continue;
+            }
+
+            var ingebed = groep[0].Pad is null;
+            if (groep.All(o => ondertitels.TekstTaalVan(o.Sleutel) is not null && (ingebed || ondertitels.SyncVan(o.Sleutel, videoSleutel) is not null)))
+            {
+                continue;
+            }
+
+            if (ingebed)
+            {
+                // De ingebedde tekst staat in de bestandspas van de werker: eerst die, dan de taalmeting op de video.
+                var pas = Aanvraag(PasSleutel, item.Pad, () => _diensten.GetService(typeof(Bestandskenmerken)) is Bestandskenmerken k && k.Vraag(item.Pad, "F4").Stand == "beschikbaar");
+                if (pas.Fout is not null)
+                {
+                    fouten.Add(pas.Fout);
+                    continue;
+                }
+
+                if (!pas.Klaar)
+                {
+                    wacht = true;
+                    continue;
+                }
+
+                var taal = Aanvraag(SubtitlesModule.InventarisJob, item.Pad);
+                if (taal.Fout is not null)
+                {
+                    fouten.Add(taal.Fout);
+                }
+
+                wacht |= !taal.Klaar;
+                continue;
+            }
+
+            foreach (var o in groep.Where(o => ondertitels.TekstTaalVan(o.Sleutel) is null))
+            {
+                var taal = Aanvraag(SubtitlesModule.InventarisJob, o.Pad!);
+                if (taal.Fout is not null)
+                {
+                    fouten.Add(taal.Fout);
+                }
+
+                wacht |= !taal.Klaar;
+            }
+
+            foreach (var o in groep.Where(o => ondertitels.SyncVan(o.Sleutel, videoSleutel) is null))
+            {
+                var sync = Aanvraag(SubtitlesModule.SyncJob, o.Pad!);
+                if (sync.Fout is not null)
+                {
+                    fouten.Add(sync.Fout);
+                }
+
+                wacht |= !sync.Klaar;
+            }
+        }
+
+        if (wacht)
+        {
+            return false;
+        }
+
+        var feiten = (item.Ondertitels ?? []).Select(o => new OndertitelFeit(o, ondertitels.TekstTaalVan(o.Sleutel), o.Pad is null ? null : ondertitels.SyncVan(o.Sleutel, videoSleutel))).ToList();
+        var gevonden = Detectie.Niveau3(item.Sporen, feiten, fouten.Contains("dependency_unavailable")).ToList();
+        foreach (var code in fouten.Where(f => f != "dependency_unavailable").Distinct(StringComparer.Ordinal))
+        {
+            gevonden.Add(Detectie.Niet(code) with { Niveau = "3" });
+        }
+
+        _module.BewaarUitkomst(item.Id, item.Bibliotheek, item.Pad, grootte, Mtime(info), null, "3", gevonden, nu);
+        Opruimen3(item);
+        return true;
+    }
+
+    /// <summary>Vraagt een meting van de F3-toolkit één keer aan en meldt of ze er is (<c>Klaar</c>) en hoe ze afliep (<c>Fout</c>, een werkercode).</summary>
+    private (bool Klaar, string? Fout) Aanvraag(string jobType, string bron, Func<bool>? beschikbaar = null)
+    {
+        if (_n3Taken.TryGetValue((jobType, bron), out var uitkomst))
+        {
+            return (uitkomst is not null, string.IsNullOrEmpty(uitkomst) ? null : uitkomst);
+        }
+
+        if (beschikbaar?.Invoke() == true)
+        {
+            return (true, null);
+        }
+
+        _n3Taken[(jobType, bron)] = null;
+        if (jobType != PasSleutel && !_rij.Voeg(SubtitlesModule.ModuleSlug, jobType, 2, bron))
+        {
+            _n3Taken.TryRemove((jobType, bron), out _); // de rij is vol of de module staat uit: de volgende tik probeert het opnieuw
+        }
+
+        return (false, null);
+    }
+
+    private void Opruimen3(KwaliteitItem item)
+    {
+        foreach (var sleutel in _n3Taken.Keys.Where(k => k.Bron == item.Pad || (item.Ondertitels ?? []).Any(o => o.Pad == k.Bron)).ToList())
+        {
+            _n3Taken.TryRemove(sleutel, out _);
         }
     }
 

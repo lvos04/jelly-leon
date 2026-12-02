@@ -305,6 +305,18 @@ def antwoord(verzoek: object, taken: Taken) -> dict:
                 return {"fout": fout.code, **({"reden": fout.reden} if fout.reden else {})}
             except Exception:  # noqa: BLE001 - een onverwachte fout mag de verbindingsthread niet stil laten sterven
                 return {"fout": "internal_error"}
+        case {"taak": "subtitle.inventory", "bron": str(bron), "ingebed": True} if (
+            len(verzoek) == 3 and bron.startswith("/") and "\0" not in bron and invoer_toegestaan(bron)
+        ):
+            # B03-054: de taal van de ingebedde tekstsporen uit de cache van de bestandspas; geen tool, geen mediabestand gelezen.
+            if taken.gepauzeerd:
+                return {"fout": "worker_unavailable"}
+            try:
+                return {"klaar": ondertitel.inventaris_ingebed(bron)}
+            except ondertitel.OndertitelFout as fout:
+                return {"fout": fout.code, **({"reden": fout.reden} if fout.reden else {})}
+            except Exception:  # noqa: BLE001 - een onverwachte fout mag de verbindingsthread niet stil laten sterven
+                return {"fout": "internal_error"}
         case {"taak": "subtitle.sync", "bron": str(bron), "ondertitel": str(sub), **rest} if (
             set(rest) <= {"audiospoor", "taal"} and all(p.startswith("/") and "\0" not in p and invoer_toegestaan(p) for p in (bron, sub))
             and ondertitel.tekstbestand(sub) and (type(rest.get("audiospoor", 0)) is int and 0 <= rest.get("audiospoor", 0) < 16)

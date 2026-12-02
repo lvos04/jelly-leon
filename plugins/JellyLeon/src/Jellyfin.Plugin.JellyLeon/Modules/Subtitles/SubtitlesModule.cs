@@ -57,8 +57,15 @@ internal sealed class SubtitlesModule : ModuleBasis, ITaakKosten, IBatchBron, IB
             score REAL, kopie_sha256 TEXT, gemeten INTEGER NOT NULL);
         """;
 
+    // B03-054 (F4 niveau 3): het aantal tekens (taaluitspraak pas vanaf 100) en de framerate-factor en het dialoogcontrast van de sync.
+    private const string Niveau3Schema = """
+        ALTER TABLE tekst_taal ADD COLUMN tekens INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE sync ADD COLUMN factor REAL;
+        ALTER TABLE sync ADD COLUMN contrast REAL;
+        """;
+
     public SubtitlesModule(JlPaths paden, SecretStore geheimen)
-        : base(paden, ModuleSlug, 90, [Schema, TekstTaalSchema, SyncSchema], geheimen, [])
+        : base(paden, ModuleSlug, 90, [Schema, TekstTaalSchema, SyncSchema, Niveau3Schema], geheimen, [])
     {
     }
 
@@ -174,6 +181,11 @@ internal sealed class SubtitlesModule : ModuleBasis, ITaakKosten, IBatchBron, IB
     public JsonObject? Verzoek(BatchTaak taak)
     {
         ArgumentNullException.ThrowIfNull(taak);
+        if (taak.JobType == InventarisJob && QualityModule.IsVideo(taak.Bron))
+        {
+            return new JsonObject { ["taak"] = InventarisJob, ["bron"] = taak.Bron, ["ingebed"] = true }; // B03-054: de ingebedde tekstsporen uit de bestandspas
+        }
+
         if (taak.JobType != SyncJob || Path.GetDirectoryName(taak.Bron) is not { } map)
         {
             return null;
@@ -205,6 +217,12 @@ internal sealed class SubtitlesModule : ModuleBasis, ITaakKosten, IBatchBron, IB
             return;
         }
 
+        if (taak.JobType == InventarisJob && QualityModule.IsVideo(taak.Bron))
+        {
+            NeemIngebedOp(klaar, nu);
+            return;
+        }
+
         if (taak.JobType != InventarisJob || TekstTaal.Uit(klaar) is not { } meting)
         {
             return;
@@ -214,16 +232,49 @@ internal sealed class SubtitlesModule : ModuleBasis, ITaakKosten, IBatchBron, IB
         Db.Transactioneel(v =>
         {
             JlDatabase.Voer(v, "DELETE FROM tekst_taal WHERE gemeten < $g", ("$g", nu.AddDays(-StandaardBewaarDagen).ToUnixTimeSeconds()));
-            JlDatabase.Voer(v, "INSERT INTO tekst_taal(track_key, taal, zekerheid, nl_aandeel, cues, gemeten) VALUES($k, $t, $z, $n, $c, $m) "
-                + "ON CONFLICT(track_key) DO UPDATE SET taal = $t, zekerheid = $z, nl_aandeel = $n, cues = $c, gemeten = $m",
-                ("$k", sleutel), ("$t", meting.Taal), ("$z", meting.Zekerheid), ("$n", meting.NlAandeel), ("$c", meting.Cues), ("$m", nu.ToUnixTimeSeconds()));
+            Bewaar(v, sleutel, meting, nu);
         });
     }
 
+    private static void Bewaar(Microsoft.Data.Sqlite.SqliteConnection v, string sleutel, TekstTaal meting, DateTimeOffset nu) =>
+        JlDatabase.Voer(v, "INSERT INTO tekst_taal(track_key, taal, zekerheid, nl_aandeel, cues, tekens, gemeten) VALUES($k, $t, $z, $n, $c, $x, $m) "
+            + "ON CONFLICT(track_key) DO UPDATE SET taal = $t, zekerheid = $z, nl_aandeel = $n, cues = $c, tekens = $x, gemeten = $m",
+            ("$k", sleutel), ("$t", meting.Taal), ("$z", meting.Zekerheid), ("$n", meting.NlAandeel), ("$c", meting.Cues), ("$x", meting.Tekens), ("$m", nu.ToUnixTimeSeconds()));
+
+    /// <summary>Neemt het antwoord van <c>subtitle.inventory</c> op een video (<c>ingebed</c>) over: de taal per ingebed tekstspoor, onder de spoorsleutel van de plugin.</summary>
+    private void NeemIngebedOp(JsonObject klaar, DateTimeOffset nu)
+    {
+        if (klaar["sporen"] is not JsonArray sporen)
+        {
+            return;
+        }
+
+        Db.Transactioneel(v =>
+        {
+            foreach (var spoor in sporen.OfType<JsonObject>())
+            {
+                if (spoor["spoorsleutel"] is JsonValue { } sleutel && sleutel.TryGetValue<string>(out var k) && k.Length is > 0 and <= 512 && TekstTaal.Uit(spoor) is { } meting)
+                {
+                    Bewaar(v, k, meting, nu);
+                }
+            }
+        });
+    }
+
+    /// <summary>De bewaarde taal uit de tekst van één spoor (F4 niveau 3), of null zolang het spoor niet gemeten is.</summary>
+    public TekstTaal? TekstTaalVan(string trackKey) => Db.Met(v =>
+        JlDatabase.Rijen(v, "SELECT taal, zekerheid, nl_aandeel, cues, tekens FROM tekst_taal WHERE track_key = $k", ("$k", trackKey)).FirstOrDefault() is { } r
+            ? new TekstTaal((string)r[0]!, (double)r[1]!, (double)r[2]!, (int)(long)r[3]!, (int)(long)r[4]!) : null);
+
+    /// <summary>De bewaarde sync-uitkomst van één extern spoor bij deze video (F4 niveau 3), of null zolang er geen is.</summary>
+    public SyncMeting? SyncVan(string trackKey, string videoSleutel) => Db.Met(v =>
+        JlDatabase.Rijen(v, "SELECT uitkomst, reden, rest_ms, offset_ms, score, factor, contrast FROM sync WHERE track_key = $k AND bron = $b", ("$k", trackKey), ("$b", videoSleutel)).FirstOrDefault() is { } r
+            ? new SyncMeting((string)r[0]!, r[1] as string, r[2] is long rest ? (int)rest : null, r[3] is long o ? (int)o : null, r[4] as double?, null, r[5] as double?, r[6] as double?) : null);
+
     /// <summary>Voegt de bewaarde taal uit de tekst toe aan de sporen (alleen externe sporen hebben er een).</summary>
     public IReadOnlyList<Spoor> MetTekstTaal(IReadOnlyList<Spoor> sporen) => sporen.Count == 0 ? sporen : Db.Met(v => sporen.Select(s =>
-        JlDatabase.Rijen(v, "SELECT taal, zekerheid, nl_aandeel FROM tekst_taal WHERE track_key = $k", ("$k", s.TrackKey)).FirstOrDefault() is { } r
-            ? s with { TaalUitTekst = new TekstTaal((string)r[0]!, (double)r[1]!, (double)r[2]!) }
+        JlDatabase.Rijen(v, "SELECT taal, zekerheid, nl_aandeel, cues, tekens FROM tekst_taal WHERE track_key = $k", ("$k", s.TrackKey)).FirstOrDefault() is { } r
+            ? s with { TaalUitTekst = new TekstTaal((string)r[0]!, (double)r[1]!, (double)r[2]!, (int)(long)r[3]!, (int)(long)r[4]!) }
             : s).ToList());
 
     private void NeemSyncOp(BatchTaak taak, JsonObject klaar, DateTimeOffset nu)
@@ -237,10 +288,10 @@ internal sealed class SubtitlesModule : ModuleBasis, ITaakKosten, IBatchBron, IB
         Db.Transactioneel(v =>
         {
             JlDatabase.Voer(v, "DELETE FROM sync WHERE gemeten < $g", ("$g", nu.AddDays(-StandaardBewaarDagen).ToUnixTimeSeconds()));
-            JlDatabase.Voer(v, "INSERT INTO sync(track_key, bron, uitkomst, reden, rest_ms, offset_ms, score, kopie_sha256, gemeten) VALUES($k, $b, $u, $r, $rest, $o, $s, $h, $m) "
-                + "ON CONFLICT(track_key) DO UPDATE SET bron = $b, uitkomst = $u, reden = $r, rest_ms = $rest, offset_ms = $o, score = $s, kopie_sha256 = $h, gemeten = $m",
+            JlDatabase.Voer(v, "INSERT INTO sync(track_key, bron, uitkomst, reden, rest_ms, offset_ms, score, factor, contrast, kopie_sha256, gemeten) VALUES($k, $b, $u, $r, $rest, $o, $s, $f, $c, $h, $m) "
+                + "ON CONFLICT(track_key) DO UPDATE SET bron = $b, uitkomst = $u, reden = $r, rest_ms = $rest, offset_ms = $o, score = $s, factor = $f, contrast = $c, kopie_sha256 = $h, gemeten = $m",
                 ("$k", sleutel), ("$b", OndertitelInventaris.ExternSleutel(video)), ("$u", meting.Uitkomst), ("$r", meting.Reden), ("$rest", meting.RestMs),
-                ("$o", meting.OffsetMs), ("$s", meting.Score), ("$h", meting.KopieSha256), ("$m", nu.ToUnixTimeSeconds()));
+                ("$o", meting.OffsetMs), ("$s", meting.Score), ("$f", meting.Factor), ("$c", meting.Contrast), ("$h", meting.KopieSha256), ("$m", nu.ToUnixTimeSeconds()));
         });
     }
 
@@ -328,7 +379,7 @@ internal sealed record Spoor(string TrackKey, int StreamIndex, string Soort, str
 }
 
 /// <summary>De taal uit de tekst van een ondertitelspoor (werkertaak <c>subtitle.inventory</c>): hoofdtaal, zekerheid en het aandeel Nederlandse cues.</summary>
-internal sealed record TekstTaal(string Taal, double Zekerheid, double NlAandeel, int Cues = 0)
+internal sealed record TekstTaal(string Taal, double Zekerheid, double NlAandeel, int Cues = 0, int Tekens = 0)
 {
     /// <summary>De NL-drempel van B03-041: minstens 90 % van de cues ligt in Nederlandse vensters.</summary>
     public const double NlDrempel = 0.9;
@@ -344,8 +395,9 @@ internal sealed record TekstTaal(string Taal, double Zekerheid, double NlAandeel
             var zekerheid = klaar["zekerheid"]?.GetValue<double>();
             var nl = klaar["nl_aandeel"]?.GetValue<double>();
             var cues = klaar["cues"]?.GetValue<int>();
+            var tekens = klaar["tekens"]?.GetValue<int>() ?? 0;
             return taal is { Length: >= 2 and <= 8 } && taal.All(c => char.IsAsciiLetterLower(c) || c == '-') && zekerheid is >= 0 and <= 1 && nl is >= 0 and <= 1
-                && cues is > 0 ? new TekstTaal(taal, zekerheid.Value, nl.Value, cues.Value) : null;
+                && cues is > 0 && tekens is >= 0 and <= 100_000_000 ? new TekstTaal(taal, zekerheid.Value, nl.Value, cues.Value, tekens) : null;
         }
         catch (Exception fout) when (fout is InvalidOperationException or FormatException)
         {
@@ -358,7 +410,8 @@ internal sealed record TekstTaal(string Taal, double Zekerheid, double NlAandeel
 /// De uitkomst van <c>subtitle.sync</c> (B03-042) voor één extern spoor. <see cref="Oordeel"/> zet haar om naar de vaste woorden van
 /// <c>sync_verdict</c> in het contract: alleen <c>gesynchroniseerd</c> is <c>geaccepteerd</c>.
 /// </summary>
-internal sealed record SyncMeting(string Uitkomst, string? Reden, int? RestMs, int? OffsetMs = null, double? Score = null, string? KopieSha256 = null)
+internal sealed record SyncMeting(string Uitkomst, string? Reden, int? RestMs, int? OffsetMs = null, double? Score = null, string? KopieSha256 = null, double? Factor = null,
+    double? Contrast = null)
 {
     public string Oordeel => (Uitkomst, Reden) switch
     {
@@ -379,13 +432,16 @@ internal sealed record SyncMeting(string Uitkomst, string? Reden, int? RestMs, i
             var rest = klaar["rest_ms"]?.GetValue<int>();
             var offset = klaar["offset_ms"]?.GetValue<int>();
             var score = klaar["score"]?.GetValue<double>();
+            var factor = klaar["factor"]?.GetValue<double>();
+            var contrast = klaar["contrast"]?.GetValue<double>();
             var sha = klaar["kopie"]?["sha256"]?.GetValue<string>();
             var geldig = uitkomst is not null && SubtitlesModule.SyncUitkomsten.Contains(uitkomst)
                 && (reden is null || (reden.Length is > 0 and <= 40 && reden.All(c => char.IsAsciiLetterLower(c) || c == '_')))
-                && rest is null or (>= 0 and <= 600_000) && offset is null or (>= -3_600_000 and <= 3_600_000) && (score is null || double.IsFinite(score.Value))
+                && rest is null or (>= 0 and <= 600_000) && offset is null or (>= -3_600_000 and <= 3_600_000) && (score is null || double.IsFinite(score.Value)) && (factor is null || (double.IsFinite(factor.Value) && factor.Value is > 0.1 and < 10))
+                && (contrast is null || (double.IsFinite(contrast.Value) && contrast.Value is >= -1 and <= 1))
                 && (sha is null || (sha.Length == 64 && sha.All(char.IsAsciiHexDigitLower)))
                 && (uitkomst == "gesynchroniseerd") == (sha is not null);
-            return geldig ? new SyncMeting(uitkomst!, reden, rest, offset, score, sha) : null;
+            return geldig ? new SyncMeting(uitkomst!, reden, rest, offset, score, sha, factor, contrast) : null;
         }
         catch (Exception fout) when (fout is InvalidOperationException or FormatException)
         {

@@ -2,6 +2,8 @@
 
 ## Onuitgebracht
 
+- Kwaliteitscontrole niveau 3 (B03-054, JLT-32, JLT-33): taal van de ondertiteltekst tegen de tag en ondertitelsync via de F3-toolkit (`subtitle.inventory` en `subtitle.sync`), zonder eigen meter. Bevindingen `subtitle_language_mismatch`, `subtitle_offset`, `subtitle_framerate_drift`, `subtitle_wrong_version`, `dialogue_missing_in_default_track`; wat niet te meten is (audiotaal zonder STT, beeld- en WebVTT-ondertitels, toolkit weg) is `onbekend` met reden. Zie `docs/platform-v2/test-evidence/s-g3-13-quality-niveau-3.md`.
+
 - S-G3-18 (B03-023) voegt kinderregels toe aan Watch Together: een kind (gemeenschappelijke `IsKid`) ziet en joint alleen
   groepen waarin iedereen een ingestelde verzorger (nieuwe instelling `WatchTogether.KidGuardians`) of volwassen beheerder
   is, alleen via het lokale netwerk (VPN en extern nooit) en binnen zijn toegangstijden; daarbuiten haalt de bewaking het

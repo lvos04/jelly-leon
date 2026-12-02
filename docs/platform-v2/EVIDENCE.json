@@ -1113,10 +1113,30 @@
     "id": "JLT-32",
     "status": "Bezig",
     "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
-    "bewijs": "Deel ontbrekend spoor (S-G3-11): een bestand zonder audiospoor geeft no_audio_track (hoog) op niveau 0, 1 en 1,5; alle audiosporen 'und' of een ondertitel zonder taal geven onbekend met reden audio_language_unknown of subtitle_language_unknown, nooit 'in orde'. Testrapport: docs/platform-v2/test-evidence/s-g3-11-quality-niveau-0-1-15.md.",
-    "blokkade": "Verkeerde taaltags en het ontbrekende dialoogspoor (STT, MG audio/normalize) volgen in latere stappen; NIET GEVALIDEERD (echte NAS).",
+    "bewijs": "Deel ontbrekend spoor (S-G3-11): een bestand zonder audiospoor geeft no_audio_track (hoog) op niveau 0, 1 en 1,5; alle audiosporen 'und' of een ondertitel zonder taal geven onbekend met reden audio_language_unknown of subtitle_language_unknown, nooit 'in orde'. Testrapport: docs/platform-v2/test-evidence/s-g3-11-quality-niveau-0-1-15.md. S-G3-13: niveau 3 vergelijkt de taal van de ondertiteltekst met de tag (subtitle_language_mismatch, middel); testrapport: docs/platform-v2/test-evidence/s-g3-13-quality-niveau-3.md.",
+    "blokkade": "STT-deel volgt in P5: de taal van het geluid is onbekend (stt_disabled); NIET GEVALIDEERD (echte NAS).",
     "opmerking": "Deel. Geen taalvergelijking met STT of MediaGuard in deze stap.",
     "repo": "jelly-leon",
-    "bijgewerkt": "2026-12-01"
+    "bijgewerkt": "2026-12-02"
+  },
+  {
+    "id": "B03-054",
+    "status": "Bezig",
+    "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "S-G3-13: niveau 3 van Quality. Taal uit de ondertiteltekst tegen de tag (alleen vanaf 100 tekens en zekerheid 0,9, forced uitgesloten, codes genormaliseerd) en sync via de F3-toolkit: |offset| >= 0,5 s of factor buiten 1+-0,005 middel, 0,25-0,5 s aanwijzing, > 30 s subtitle_wrong_version aanwijzing. Audiotaal zonder STT, beeld- en WebVTT-ondertitels en een ontbrekende toolkit zijn onbekend met reden (stt_disabled, image_subtitle, webvtt_not_supported, toolkit_unavailable). Meting op het corpus (smoke, n=1 per klasse): tos-120s-verkeerde-taaltags geeft tag eng, tekst nl (164 tekens, zekerheid 1,0); offsetfout Pioneer +2500/-1200 ms mediaan 40 ms, p95 40 ms (n=3 gevallen, 1530 cues); drift-bestand factor 0,959. Testrapport: docs/platform-v2/test-evidence/s-g3-13-quality-niveau-3.md.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS). Geen recall-gate: elke klasse n=1 (smoke-gate). Het drift-bestand levert te_beoordelen (vermoedelijke_knip, dekkingsgat ondertitelsync.py:231), dus een aanwijzing en geen middel. Sintel geeft geen_dialoog_bij_cues. Verificatierun (S-G3-14), BG-25 en WebVTT zijn niet gebouwd.",
+    "opmerking": "Deel: teksttaal en sync; Sim-getest.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-02"
+  },
+  {
+    "id": "JLT-33",
+    "status": "Bezig",
+    "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "S-G3-13: niveau 3 van Quality. Taal uit de ondertiteltekst tegen de tag (alleen vanaf 100 tekens en zekerheid 0,9, forced uitgesloten, codes genormaliseerd) en sync via de F3-toolkit: |offset| >= 0,5 s of factor buiten 1+-0,005 middel, 0,25-0,5 s aanwijzing, > 30 s subtitle_wrong_version aanwijzing. Audiotaal zonder STT, beeld- en WebVTT-ondertitels en een ontbrekende toolkit zijn onbekend met reden (stt_disabled, image_subtitle, webvtt_not_supported, toolkit_unavailable). Meting op het corpus (smoke, n=1 per klasse): tos-120s-verkeerde-taaltags geeft tag eng, tekst nl (164 tekens, zekerheid 1,0); offsetfout Pioneer +2500/-1200 ms mediaan 40 ms, p95 40 ms (n=3 gevallen, 1530 cues); drift-bestand factor 0,959. Testrapport: docs/platform-v2/test-evidence/s-g3-13-quality-niveau-3.md.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS). Geen recall-gate: elke klasse n=1 (smoke-gate). Het drift-bestand levert te_beoordelen (vermoedelijke_knip, dekkingsgat ondertitelsync.py:231), dus een aanwijzing en geen middel. Sintel geeft geen_dialoog_bij_cues. Verificatierun (S-G3-14), BG-25 en WebVTT zijn niet gebouwd.",
+    "opmerking": "Deel: teksttaal en sync; Sim-getest.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-02"
   }
 ]

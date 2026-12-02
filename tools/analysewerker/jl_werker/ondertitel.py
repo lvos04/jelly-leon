@@ -309,10 +309,38 @@ def _samenvatting(v: list[dict]) -> dict:
     }
 
 
+def tekens(cues: list[Cue]) -> int:
+    """Het aantal tekens platte tekst (zonder markup); F4 niveau 3 doet pas een taaluitspraak vanaf 100 tekens (B03-054)."""
+    return sum(len(platte_tekst(c.tekst).strip()) for c in cues)
+
+
 def inventaris(pad: str) -> dict:
     cues, info = lees(lees_bytes(pad))
     v = vensters(cues)
-    return {"cues": len(cues), **{k: w for k, w in info.items() if k != "afgekapt"}, "vensters": v, **_samenvatting(v)}
+    return {"cues": len(cues), "tekens": tekens(cues), **{k: w for k, w in info.items() if k != "afgekapt"}, "vensters": v, **_samenvatting(v)}
+
+
+def inventaris_ingebed(bron: str, map_: Path | None = None) -> dict:
+    """De taal van elk ingebed tekstspoor van `bron` uit de cues in de cache van de bestandspas (B03-054).
+
+    Leest 0 bytes media en start geen tool: alleen de cache (`bestandspas.lees_cache`, grootte en mtime moeten kloppen) en het
+    taalmodel. Zonder geldige cache `not_found`/`geen_bestandspas`; de plugin vraagt dan eerst de bestandspas aan.
+    Per spoor de spoorsleutel (gelijk aan StreamKey.Ingebed), de tag, het aantal cues en tekens en de samenvatting van de vensters.
+    """
+    from . import bestandspas
+
+    invoer = bestandspas.lees_cache(bron, map_ or bestandspas.CACHE)
+    if invoer is None:
+        raise OndertitelFout("not_found", "geen_bestandspas")
+    uit = []
+    for spoor in invoer["kenmerken"].get("cues") or []:
+        cues = [Cue(round(b * 1000), round(e * 1000), t) for b, e, _, t in spoor["cues"] if e > b and str(t).strip()]
+        if not cues:
+            continue
+        v = vensters(cues)
+        uit.append({"spoorsleutel": spoor["spoorsleutel"], "tag": spoor.get("taal"), "cues": len(cues), "tekens": tekens(cues),
+                    **_samenvatting(v)})
+    return {"sporen": uit}
 
 
 def qc(pad: str, opties: dict) -> dict:
