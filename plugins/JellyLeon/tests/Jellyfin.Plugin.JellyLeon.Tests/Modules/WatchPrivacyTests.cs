@@ -462,6 +462,12 @@ public sealed class WatchPrivacyTests : IDisposable
     [InlineData("", "extern")]
     [InlineData(null, "extern")]
     [InlineData("geen-adres", "extern")]
+    // Besluit regisseur: Tailscale-IPv6 is VPN, elk ander ULA-adres (fc00::/7) is voor een kind nooit lokaal.
+    [InlineData("fd7a:115c:a1e0::7", "vpn")]
+    [InlineData("[fd7a:115c:a1e0:ab12::7]:8096", "vpn")]
+    [InlineData("fd00::7", "extern")]
+    [InlineData("fc00::7", "extern")]
+    [InlineData("2001:db8::7", "extern")]
     public void NetwerkklasseIsFailClosed(string? adres, string klasse) =>
         Assert.Equal(klasse, _h.Dienst<WatchHuishouden>().Netwerk(adres));
 
@@ -562,29 +568,29 @@ public sealed class WatchPrivacyTests : IDisposable
         var groep = VerzorgerGroep();
         Join("kind", groep.GroupId);
         var decorator = (WatchDecorator)Manager;
-        Assert.Empty(decorator.BewaakToegangstijden());
+        Assert.Empty(decorator.BewaakKinderen());
         Assert.True(decorator.IsLid(groep.GroupId, kind.Id));
 
         _h.Klok.Nu = _h.Klok.Nu.AddHours(2);
-        Assert.Equal([kind.Id], decorator.BewaakToegangstijden());
+        Assert.Equal([(kind.Id, true)], decorator.BewaakKinderen());
         _stock.Verify(m => m.LeaveGroup(_rol["kind"], It.IsAny<LeaveGroupRequest>(), It.IsAny<CancellationToken>()), Times.Once);
         _stock.Verify(m => m.LeaveGroup(_rol["verzorger"], It.IsAny<LeaveGroupRequest>(), It.IsAny<CancellationToken>()), Times.Never);
         Assert.Equal(["verzorger"], _groep!.Participants);
         Assert.False(decorator.IsLid(groep.GroupId, kind.Id));
-        Assert.Empty(decorator.BewaakToegangstijden());
+        Assert.Empty(decorator.BewaakKinderen());
 
         // Buiten de toegangstijd komt het kind er ook niet opnieuw in.
         Assert.False(Ziet("kind", groep.GroupId));
         Join("kind", groep.GroupId);
         Assert.DoesNotContain("kind", _groep!.Participants);
 
-        await _h.Dienst<InviteNotifier>().MeldBuitenToegangstijd(kind.Id);
+        await _h.Dienst<InviteNotifier>().MeldBuitenToegangstijd(kind.Id, TestContext.Current.CancellationToken);
         var melding = Assert.Single(_berichten);
         Assert.Equal((string.Empty, _rol["kind"].Id), (melding.Controller, melding.Sessie));
         Assert.Equal("Je kijktijd is voorbij. Je bent uit de Watch Together-groep gehaald.", melding.Tekst);
 
         _h.Schakelaars.Zet("watch", false);
-        Assert.Empty(decorator.BewaakToegangstijden());
+        Assert.Empty(decorator.BewaakKinderen());
     }
 
     [Fact]
@@ -820,4 +826,172 @@ public sealed class WatchPrivacyTests : IDisposable
     private long Audit(string actie) =>
         new JlDatabase(_h.Dienst<JlPaths>(), _h.Dienst<JlPaths>().ModuleDb(Module.Slug), [])
             .Met(v => JlDatabase.Getal(v, "SELECT COUNT(*) FROM wt_audit WHERE actie=$a", ("$a", actie)));
+
+    // ===== B03-023 ronde 2: de proeven van de tegenspreker, omgekeerd naar het juiste gedrag =====
+
+    [Fact]
+    public void VerzorgerDieNaDeJoinNaarVpnOfExternWisseltHaaltHetKindUitDeGroep()
+    {
+        foreach (var adres in new[] { Vpn, Extern, "fd7a:115c:a1e0::7", "fd00::7" })
+        {
+            _groep = null;
+            _rol["verzorger"].RemoteEndPoint = Lan;
+            var groep = VerzorgerGroep();
+            Join("kind", groep.GroupId);
+            Assert.Equal(["verzorger", "kind"], _groep!.Participants);
+            var d = (WatchDecorator)Manager;
+            Assert.Empty(d.BewaakKinderen());
+
+            // Zelfde sessie-ID; upstream werkt RemoteEndPoint bij elke aanvraag bij.
+            _rol["verzorger"].RemoteEndPoint = adres;
+            d.ControleerSessies(null);
+            Assert.Equal([(Id("kind"), false)], d.BewaakKinderen());
+            Assert.Equal(["verzorger"], _groep!.Participants);
+            Assert.False(d.IsLid(groep.GroupId, Id("kind")));
+            Manager.LeaveGroup(_rol["verzorger"], new LeaveGroupRequest(), CancellationToken.None);
+        }
+    }
+
+    [Fact]
+    public void KindDatZelfNaarVpnWisseltGaatUitDeGroep()
+    {
+        var groep = VerzorgerGroep();
+        Join("kind", groep.GroupId);
+        _rol["kind"].RemoteEndPoint = Vpn;
+        Assert.Equal([(Id("kind"), false)], ((WatchDecorator)Manager).BewaakKinderen());
+        Assert.Equal(["verzorger"], _groep!.Participants);
+    }
+
+    [Fact]
+    public void ModuleUitEnAanLaatGeenNietVerzorgerBijHetKind()
+    {
+        var groep = VerzorgerGroep();
+        Join("kind", groep.GroupId);
+        Assert.False(Ziet("huishouden", groep.GroupId));
+
+        _h.Schakelaars.Zet("watch", false);
+        ((WatchDecorator)Manager).ControleerSessies(null); // de bewaking doet dit elke 30 s; de boekhouding is leeg
+        _h.Schakelaars.Zet("watch", true);
+
+        // Onbekende deelnemers tellen als kind (fail-closed).
+        Assert.False(Ziet("huishouden", groep.GroupId));
+        Join("huishouden", groep.GroupId);
+        Assert.Equal(["verzorger", "kind"], _groep!.Participants);
+
+        // Een deelnemer zonder live sessie is niet te beoordelen en telt ook als kind.
+        _groep = new GroupInfoDto(_groep.GroupId, _groep.GroupName, _groep.State, ["verzorger", "onbekend"], _groep.LastUpdatedAt);
+        Assert.False(Ziet("huishouden", groep.GroupId));
+
+        // Met alleen volwassenen (via hun live sessie te herkennen) blijft de groep gewoon zichtbaar.
+        _groep = new GroupInfoDto(_groep.GroupId, _groep.GroupName, _groep.State, ["verzorger"], _groep.LastUpdatedAt);
+        Assert.True(Ziet("huishouden", groep.GroupId));
+    }
+
+    [Fact]
+    public void KindOpVpnOfBuitenDeToegangstijdMaaktGeenGroep()
+    {
+        foreach (var adres in new[] { Vpn, Extern, "fd00::7" })
+        {
+            _rol["kind"].RemoteEndPoint = adres;
+            Assert.Null(Manager.NewGroup(_rol["kind"], new NewGroupRequest("Kind"), CancellationToken.None));
+        }
+
+        _rol["kind"].RemoteEndPoint = Lan;
+        var kind = _accounts[Id("kind")];
+        var uur = _h.Klok.GetLocalNow().Hour;
+        kind.AccessSchedules.Add(new AccessSchedule(DynamicDayOfWeek.Everyday, uur + 2, uur + 3, kind.Id));
+        Assert.Null(Manager.NewGroup(_rol["kind"], new NewGroupRequest("Kind"), CancellationToken.None));
+        _stock.Verify(m => m.NewGroup(It.IsAny<SessionInfo>(), It.IsAny<NewGroupRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+        Assert.Null(_groep);
+
+        // Een volwassene op VPN mag gewoon een groep maken.
+        _rol["huishouden"].RemoteEndPoint = Vpn;
+        Assert.NotNull(Manager.NewGroup(_rol["huishouden"], new NewGroupRequest("Volwassen"), CancellationToken.None));
+    }
+
+    [Fact]
+    public void VerzorgerJointNietBijEenKindDatNaDeNieuweGroepNaarVpnWisselt()
+    {
+        var groep = Manager.NewGroup(_rol["kind"], new NewGroupRequest("Kind"), CancellationToken.None);
+        _rol["kind"].RemoteEndPoint = Vpn;
+        Assert.False(Ziet("verzorger", groep.GroupId));
+        Join("verzorger", groep.GroupId);
+        Assert.Equal(["kind"], _groep!.Participants);
+
+        _rol["kind"].RemoteEndPoint = Lan;
+        Join("verzorger", groep.GroupId);
+        Assert.Equal(["kind", "verzorger"], _groep!.Participants);
+    }
+
+    [Fact]
+    public async Task VolwasseneDieKindWordtGaatUitDeGroepVanEenNietVerzorger()
+    {
+        var groep = Groep(); // eigenaar + lid, geen verzorgers van "lid"
+        _accounts[Id("lid")].MaxParentalRatingScore = 10; // BG-03: nu voorgesteld kind
+        var d = (WatchDecorator)Manager;
+        d.ControleerSessies(null);
+        Assert.Equal([(Id("lid"), false)], d.BewaakKinderen());
+        Assert.Equal(["eigenaar"], _groep!.Participants);
+        Assert.False(d.IsLid(groep.GroupId, Id("lid")));
+
+        await _h.Dienst<InviteNotifier>().MeldUitGroep(Id("lid"), TestContext.Current.CancellationToken);
+        Assert.Equal("Je bent uit de Watch Together-groep gehaald.", Assert.Single(_berichten).Tekst);
+    }
+
+    [Fact]
+    public async Task BewakingBlijftDraaienAlsDeMeldingGooit()
+    {
+        var kind = _accounts[Id("kind")];
+        var uur = _h.Klok.GetLocalNow().Hour;
+        kind.AccessSchedules.Add(new AccessSchedule(DynamicDayOfWeek.Everyday, uur, uur + 1, kind.Id));
+        var groep = VerzorgerGroep();
+        Join("kind", groep.GroupId);
+        _h.Klok.Nu = _h.Klok.Nu.AddHours(2);
+
+        // Upstream gooit ResourceNotFoundException als de sessie net verdwenen is (GetSessionToRemoteControl).
+        _sessies.Setup(s => s.SendMessageCommand(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<MessageCommand>(), It.IsAny<CancellationToken>()))
+            .Throws(new MediaBrowser.Common.Extensions.ResourceNotFoundException("Session not found."));
+        Assert.Equal(0, await _h.Dienst<InviteNotifier>().MeldBuitenToegangstijd(kind.Id, TestContext.Current.CancellationToken));
+
+        using var bewaking = ActivatorUtilities.CreateInstance<WatchBewaking>(_h.Diensten);
+        await bewaking.StartAsync(TestContext.Current.CancellationToken);
+        await WachtOp(() => !((WatchDecorator)Manager).IsLid(groep.GroupId, kind.Id));
+        _stock.Verify(m => m.LeaveGroup(_rol["kind"], It.IsAny<LeaveGroupRequest>(), It.IsAny<CancellationToken>()), Times.Once);
+        _sessies.Verify(s => s.SendMessageCommand(string.Empty, _rol["kind"].Id, It.IsAny<MessageCommand>(), It.IsAny<CancellationToken>()), Times.AtLeast(2));
+        Assert.False(bewaking.ExecuteTask!.IsCompleted);
+        await bewaking.StopAsync(TestContext.Current.CancellationToken);
+        Assert.False(bewaking.ExecuteTask!.IsFaulted);
+    }
+
+    [Fact]
+    public async Task HangendeMeldingHoudtHetWeghalenEnHetStoppenNietTegen()
+    {
+        var kind = _accounts[Id("kind")];
+        var uur = _h.Klok.GetLocalNow().Hour;
+        kind.AccessSchedules.Add(new AccessSchedule(DynamicDayOfWeek.Everyday, uur, uur + 1, kind.Id));
+        var groep = VerzorgerGroep();
+        Join("kind", groep.GroupId);
+        _h.Klok.Nu = _h.Klok.Nu.AddHours(2);
+
+        // Een websocket die nooit antwoordt en het token negeert.
+        var nooit = new TaskCompletionSource();
+        _sessies.Setup(s => s.SendMessageCommand(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<MessageCommand>(), It.IsAny<CancellationToken>()))
+            .Returns(nooit.Task);
+        using var bewaking = ActivatorUtilities.CreateInstance<WatchBewaking>(_h.Diensten);
+        await bewaking.StartAsync(TestContext.Current.CancellationToken);
+        await WachtOp(() => !((WatchDecorator)Manager).IsLid(groep.GroupId, kind.Id));
+        _stock.Verify(m => m.LeaveGroup(_rol["kind"], It.IsAny<LeaveGroupRequest>(), It.IsAny<CancellationToken>()), Times.Once);
+        await bewaking.StopAsync(TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        Assert.False(bewaking.ExecuteTask!.IsFaulted);
+    }
+
+    private static async Task WachtOp(Func<bool> klaar)
+    {
+        for (var i = 0; i < 200 && !klaar(); i++)
+        {
+            await Task.Delay(25, TestContext.Current.CancellationToken);
+        }
+
+        Assert.True(klaar());
+    }
 }

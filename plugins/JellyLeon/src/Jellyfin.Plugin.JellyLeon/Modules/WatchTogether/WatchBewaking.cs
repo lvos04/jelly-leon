@@ -83,30 +83,57 @@ internal sealed class WatchBewaking(Func<ISyncPlayManager?> manager, ISessionMan
             using var timer = new PeriodicTimer(TimeSpan.FromSeconds(30), klok);
             do
             {
-                try
+                // B03-023: geen enkele fout mag de lus stoppen; de volgende tik probeert het opnieuw.
+                Stap(() =>
                 {
                     module.Start(klok.GetUtcNow());
                     decorator?.ControleerSessies(null);
-                    foreach (var kind in decorator?.BewaakToegangstijden() ?? [])
+                });
+                IReadOnlyList<(Guid Kind, bool Kijktijd)> weg = [];
+                Stap(() => weg = decorator?.BewaakKinderen() ?? []);
+                foreach (var (kind, kijktijd) in weg)
+                {
+                    // Het kind is al uit de groep; een melding kan dat nooit tegenhouden.
+                    try
                     {
-                        await diensten.GetRequiredService<InviteNotifier>().MeldBuitenToegangstijd(kind).ConfigureAwait(false);
+                        var melder = diensten.GetRequiredService<InviteNotifier>();
+                        await (kijktijd ? melder.MeldBuitenToegangstijd(kind, stoppingToken) : melder.MeldUitGroep(kind, stoppingToken)).ConfigureAwait(false);
                     }
+#pragma warning disable CA1031 // Een gemiste melding mag de bewaking niet stoppen.
+                    catch (Exception fout) when (!stoppingToken.IsCancellationRequested)
+#pragma warning restore CA1031
+                    {
+                        log.LogWarning("Watch Together kon een kind niet melden dat het uit de groep is gehaald ({Soort}).", fout.GetType().Name);
+                    }
+                }
 
+                Stap(() =>
+                {
                     if (schakelaars.IsAan(module.Slug))
                     {
                         Meet();
                     }
-                }
-                catch (JlException)
-                {
-                    log.LogWarning("Watch Together kon de eigen opslag niet controleren.");
-                }
+                });
             }
             while (await timer.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false));
         }
         finally
         {
             sessies.SessionEnded -= SessieEinde;
+        }
+    }
+
+    private void Stap(Action werk)
+    {
+        try
+        {
+            werk();
+        }
+#pragma warning disable CA1031 // De bewaking mag nooit stoppen door één mislukte stap (B03-023).
+        catch (Exception fout)
+#pragma warning restore CA1031
+        {
+            log.LogWarning("Watch Together kon een bewakingsstap niet uitvoeren ({Soort}).", fout.GetType().Name);
         }
     }
 }

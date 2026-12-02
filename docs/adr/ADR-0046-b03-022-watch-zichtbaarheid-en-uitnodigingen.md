@@ -68,25 +68,36 @@ niet te lezen is, telt overal als kind. Geen eigen definitie in de module.
 2. **Zien en joinen.** Een kind ziet en joint een groep alleen als elke deelnemer bekend is, bij hem mag (het kind zelf,
    een verzorger of een volwassen beheerder) en via het lokale netwerk meedoet, het kind zelf lokaal is en binnen zijn
    toegangstijden valt. Privé alleen met een open uitnodiging van iemand die bij hem mag. Een volwassene komt alleen bij
-   een kind als hij bij dat kind mag en lokaal is. Niet zichtbaar geeft hetzelfde antwoord als niet bestaand (BG-11).
+   een kind als hij bij dat kind mag en hij en het kind lokaal zijn. Een deelnemer die de module niet kent (bijvoorbeeld
+   na module uit en weer aan) telt als kind, tenzij een live sessie hem als volwassene aanwijst; zonder live sessie of
+   zonder groepsinformatie is de groep niet te beoordelen (fail-closed). Niet zichtbaar geeft hetzelfde antwoord als niet
+   bestaand (BG-11). Een kind maakt alleen een nieuwe groep via het lokale netwerk en binnen zijn toegangstijden
+   (dezelfde voorwaarde als een join); anders weigert de decorator (geen groep, leeg antwoord).
    Broers en zussen komen dus niet bij elkaar in een groep (strenge stand, geen instelling).
-3. **Netwerk.** `SessionInfo.RemoteEndPoint`: 100.64.0.0/10 is altijd VPN, anders `INetworkManager.IsInLocalNetwork`;
-   onleesbaar adres of ontbrekende of falende netwerkdienst = extern (F1.4.4, fail-closed). VPN of extern nooit samen met
-   een kind; geen instelling om dat toe te staan.
+3. **Netwerk.** `SessionInfo.RemoteEndPoint`: 100.64.0.0/10 en het Tailscale-bereik fd7a:115c:a1e0::/48 zijn altijd VPN;
+   elk ander ULA-adres (fc00::/7) is extern (besluit regisseur, ronde 2); anders `INetworkManager.IsInLocalNetwork`.
+   Onleesbaar adres of ontbrekende of falende netwerkdienst = extern (F1.4.4, fail-closed). VPN of extern nooit samen met
+   een kind; geen instelling om dat toe te staan. **Voorwaarde:** staat er een reverse proxy vóór Jelly Leon, dan moet
+   die in `KnownProxies` van de netwerkinstellingen staan. Anders is `RemoteEndPoint` het adres van de proxy en telt
+   elke sessie (ook extern verkeer) als lokaal.
 4. **Uitnodigingen.** Een kind kan niet uitnodigen (403 `kid_cannot_invite`). E4 nodigt een kind alleen uit als de
    uitnodiger bij het kind mag, anders de ene reden `niet_uitnodigbaar`. E6 toont een kind alleen uitnodigingen van wie
    bij hem mag.
 5. **Wachtrij.** De decorator weigert `PlayGroupRequest` en `QueueGroupRequest` als een kind (of een niet te lezen
    account) in de groep een item niet mag zien: dezelfde controle als upstream (`IsVisibleStandalone`, UG-F1-2), stil
    zoals upstream, zonder update, bericht of titel in de log. Een join op een groep met zo'n wachtrij weigert upstream zelf.
-6. **Toegangstijden.** De bewaking kijkt elke 30 s (eis: elke 60 s, binnen 90 s weg) of een kind buiten zijn
-   `AccessSchedules` valt (zelfde regel als upstream, lokale tijd) en haalt die sessie via upstream `LeaveGroup` uit de
-   groep, met een systeembericht via `InviteNotifier` ("Je kijktijd is voorbij. Je bent uit de Watch Together-groep gehaald.").
+6. **Bewaking na de join.** De bewaking toetst elke 30 s (eis: elke 60 s, binnen 90 s weg) elke sessie van een kind in
+   een groep opnieuw met dezelfde regels als bij de join: binnen de `AccessSchedules` (zelfde regel als upstream, lokale
+   tijd), het kind en elke deelnemer lokaal, elke deelnemer bekend en bij het kind toegestaan. Zo gaat een kind ook uit de
+   groep als een deelnemer naar VPN of extern wisselt, een volwassene in de groep kind wordt, of een verzorger wordt
+   verwijderd. Het kind gaat via upstream `LeaveGroup` uit de groep, met een systeembericht via `InviteNotifier`
+   ("Je kijktijd is voorbij. Je bent uit de Watch Together-groep gehaald." bij de toegangstijd, anders "Je bent uit de
+   Watch Together-groep gehaald."). Het weghalen gebeurt vóór de melding. Een melding wacht hooguit 10 s per sessie en
+   stopt direct bij het stoppen van de bewaking; elke fout in een melding of een stap wordt gelogd en de lus loopt door.
 7. **E16 en Hub.** E16 waarschuwt bij een kind met `CreateAndJoinGroups` en adviseert SyncPlay op Geen zolang de
    decorator niet actief is (al uit B03-022). De Hub-rol `kind` krijgt 403 `role_kind` op elke connectorroute.
 8. **Chat en volgmodus** bestaan nog niet (BG-12 uit; volgmodus in een latere stap). Wie ze bouwt, past deze regels toe.
 
-Gevolgen: de module schrijft nog steeds nooit in UserPolicy; KidGuardians staat in de XML-pluginconfiguratie. Open
-(VERSIE 2): een deelnemer die ná de join van het kind naar VPN of extern wisselt, wordt pas bij een volgende join
-geweigerd; een oude open uitnodiging van een niet-verzorger blokkeert een nieuwe van de verzorger tot ze verloopt of is
+Gevolgen: de module schrijft nog steeds nooit in UserPolicy; KidGuardians staat in de XML-pluginconfiguratie. Een
+netwerkwissel ná de join wordt binnen een bewakingstik (30 s) opgemerkt, niet direct. Open (VERSIE 2): een oude open uitnodiging van een niet-verzorger blokkeert een nieuwe van de verzorger tot ze verloopt of is
 ingetrokken. NIET GEVALIDEERD (echte NAS): echte apparaten, echte accounts en echte Tailscale.

@@ -40,8 +40,9 @@ internal sealed class WatchHuishouden(IServiceProvider diensten, IModuleSwitches
         || (ander.IsBeheerder && !ander.IsKind && !ander.IsUitgeschakeld));
 
     /// <summary>
-    /// De netwerkklasse van een sessie: lan, vpn of extern. VPN (100.64.0.0/10) telt nooit als lokaal; een onleesbaar adres of
-    /// een ontbrekende netwerkdienst telt als extern (fail-closed, F1.4.4).
+    /// De netwerkklasse van een sessie: lan, vpn of extern. VPN (100.64.0.0/10 en het Tailscale-bereik fd7a:115c:a1e0::/48) telt
+    /// nooit als lokaal; een ander ULA-adres (fc00::/7), een onleesbaar adres of een ontbrekende netwerkdienst telt als extern
+    /// (fail-closed, F1.4.4, besluit regisseur S-G3-18).
     /// </summary>
     /// <param name="adres">SessionInfo.RemoteEndPoint.</param>
     /// <returns>lan, vpn of extern.</returns>
@@ -58,9 +59,14 @@ internal sealed class WatchHuishouden(IServiceProvider diensten, IModuleSwitches
         }
 
         ip = ip.IsIPv4MappedToIPv6 ? ip.MapToIPv4() : ip;
-        if (Vpn.Contains(ip))
+        if (Vpn.Contains(ip) || VpnV6.Contains(ip))
         {
             return "vpn";
+        }
+
+        if (Ula.Contains(ip))
+        {
+            return "extern";
         }
 
         try
@@ -165,8 +171,13 @@ internal sealed class WatchHuishouden(IServiceProvider diensten, IModuleSwitches
     // Gedeelde adresruimte uit RFC 6598 (o.a. Tailscale): VPN mag nooit als lokaal netwerk tellen.
     private static readonly IPNetwork Vpn = new(new IPAddress([100, 64, 0, 0]), 10);
 
+    // Het IPv6-bereik van Tailscale; de rest van fc00::/7 (ULA) is voor een kind nooit lokaal.
+    private static readonly IPNetwork VpnV6 = IPNetwork.Parse("fd7a:115c:a1e0::/48");
+
+    private static readonly IPNetwork Ula = IPNetwork.Parse("fc00::/7");
+
     private static bool OverlaptVpn(string subnet) =>
-        IPNetwork.TryParse(subnet, out var net) && (Vpn.Contains(net.BaseAddress) || net.Contains(Vpn.BaseAddress));
+        IPNetwork.TryParse(subnet, out var net) && new[] { Vpn, VpnV6 }.Any(v => v.Contains(net.BaseAddress) || net.Contains(v.BaseAddress));
 
     private WatchAccount Maak(Jellyfin.Database.Implementations.Entities.User gebruiker)
     {

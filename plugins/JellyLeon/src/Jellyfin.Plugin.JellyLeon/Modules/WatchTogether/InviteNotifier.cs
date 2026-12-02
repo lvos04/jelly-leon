@@ -23,15 +23,26 @@ internal sealed class InviteNotifier(ISessionManager sessies, ILogger<InviteNoti
 
     /// <summary>B03-023: zegt een kind dat het buiten zijn toegangstijden uit de groep is gehaald. Zonder titel of groepsnaam.</summary>
     /// <param name="kind">Gebruikers-ID van het kind.</param>
+    /// <param name="stop">Stopt het wachten op de sessies (de bewaking stopt).</param>
     /// <returns>Het aantal sessies dat het bericht kreeg.</returns>
-    public Task<int> MeldBuitenToegangstijd(Guid kind) =>
-        Stuur(kind, "Je kijktijd is voorbij. Je bent uit de Watch Together-groep gehaald.");
+    public Task<int> MeldBuitenToegangstijd(Guid kind, CancellationToken stop = default) =>
+        Stuur(kind, "Je kijktijd is voorbij. Je bent uit de Watch Together-groep gehaald.", stop);
 
-    private async Task<int> Stuur(Guid gebruiker, string tekst)
+    /// <summary>B03-023: zegt een kind dat het uit de groep is gehaald omdat de groep niet meer veilig is. Zonder titel, groep of namen.</summary>
+    /// <param name="kind">Gebruikers-ID van het kind.</param>
+    /// <param name="stop">Stopt het wachten op de sessies (de bewaking stopt).</param>
+    /// <returns>Het aantal sessies dat het bericht kreeg.</returns>
+    public Task<int> MeldUitGroep(Guid kind, CancellationToken stop = default) =>
+        Stuur(kind, "Je bent uit de Watch Together-groep gehaald.", stop);
+
+    private async Task<int> Stuur(Guid gebruiker, string tekst, CancellationToken stop = default)
     {
         var aantal = 0;
         foreach (var id in sessies.Sessions.Where(s => s.UserId == gebruiker).Select(s => s.Id).ToArray())
         {
+            // Een hangende sessie (websocket) mag de bewaking niet ophouden: hooguit 10 s per sessie, en direct bij stop.
+            using var tijd = CancellationTokenSource.CreateLinkedTokenSource(stop);
+            tijd.CancelAfter(TimeSpan.FromSeconds(10));
             try
             {
                 await sessies.SendMessageCommand(string.Empty, id, new MessageCommand
@@ -39,13 +50,15 @@ internal sealed class InviteNotifier(ISessionManager sessies, ILogger<InviteNoti
                     Header = "Watch Together",
                     Text = tekst,
                     TimeoutMs = 15000,
-                }, CancellationToken.None).ConfigureAwait(false);
+                }, tijd.Token).WaitAsync(tijd.Token).ConfigureAwait(false);
                 aantal++;
             }
-            catch (Exception fout) when (fout is InvalidOperationException or ArgumentException or ObjectDisposedException)
+#pragma warning disable CA1031 // Elke fout van één sessie (ook ResourceNotFound, WebSocket, time-out) is alleen een gemiste melding.
+            catch (Exception fout)
+#pragma warning restore CA1031
             {
                 // Een sessie zonder melding is geen fout: de uitnodiging staat in de lijst en in SyncPlay.
-                log.LogInformation("Watch Together kon een melding niet aan een sessie sturen.");
+                log.LogInformation("Watch Together kon een melding niet aan een sessie sturen ({Soort}).", fout.GetType().Name);
             }
         }
 

@@ -33,6 +33,16 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
 
         lock (_slot)
         {
+            // B03-023: een kind (of niet te beoordelen account) maakt alleen een groep via het lokale netwerk en binnen zijn
+            // toegangstijden, dezelfde voorwaarde als bij een join. Geweigerd: geen groep, de oude groep blijft.
+            var account = huishouden.Lees(session.UserId);
+            if ((account is null || account.IsKind)
+                && (huishouden.Netwerk(session.RemoteEndPoint) != "lan" || huishouden.BuitenToegangstijd(session.UserId)))
+            {
+                log.LogInformation("Watch Together weigerde een nieuwe groep van een kind buiten het lokale netwerk of de toegangstijd.");
+                return null!;
+            }
+
             var groep = inner.NewGroup(session, request, cancellationToken);
             _leden[session.Id] = (groep.GroupId, session.UserId);
             Bewaar(() =>
@@ -168,11 +178,14 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
     }
 
     /// <summary>
-    /// B03-023: haalt elke sessie van een kind dat buiten zijn toegangstijden valt via upstream-LeaveGroup uit de groep. De
-    /// bewaking roept dit elke 30 s aan (eis: elke 60 s, uit de groep binnen 90 s).
+    /// B03-023: toetst elke sessie van een kind (of niet te beoordelen account) in een groep opnieuw met KindVeilig: binnen de
+    /// toegangstijden, zelf op het lokale netwerk, en elke deelnemer bekend, bij het kind toegestaan en lokaal. Zit het kind
+    /// niet meer veilig (toegangstijd voorbij, iemand wisselt naar VPN of extern, een volwassene werd kind, een onbekende
+    /// deelnemer), dan gaat het via upstream-LeaveGroup uit de groep. De bewaking roept dit elke 30 s aan (eis: elke 60 s,
+    /// uit de groep binnen 90 s).
     /// </summary>
-    /// <returns>De accounts die uit een groep zijn gehaald, voor de melding.</returns>
-    public IReadOnlyList<Guid> BewaakToegangstijden()
+    /// <returns>Per verwijderd account of de toegangstijd de reden was, voor de melding.</returns>
+    public IReadOnlyList<(Guid Kind, bool Kijktijd)> BewaakKinderen()
     {
         if (!schakelaars.IsAan(WatchTogetherModule.ModuleSlug))
         {
@@ -181,18 +194,25 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
 
         lock (_slot)
         {
-            var weg = new List<Guid>();
-            foreach (var (id, (_, gebruiker)) in _leden.ToArray())
+            var weg = new List<(Guid Kind, bool Kijktijd)>();
+            foreach (var (id, (groep, gebruiker)) in _leden.ToArray())
             {
-                if (huishouden.Lees(gebruiker)?.IsKind == false || !huishouden.BuitenToegangstijd(gebruiker))
+                var account = huishouden.Lees(gebruiker);
+                if (account?.IsKind == false)
                 {
                     continue;
                 }
 
-                if (sessies.Sessions.FirstOrDefault(s => string.Equals(s.Id, id, StringComparison.OrdinalIgnoreCase)) is { } sessie)
+                var sessie = sessies.Sessions.FirstOrDefault(s => string.Equals(s.Id, id, StringComparison.OrdinalIgnoreCase));
+                if (sessie is not null && KindVeilig(sessie, account, groep, inner.GetGroup(sessie, groep)))
+                {
+                    continue;
+                }
+
+                if (sessie is not null)
                 {
                     DeelnemerVerwijderaar.Verwijder(inner, sessie);
-                    weg.Add(gebruiker);
+                    weg.Add((gebruiker, huishouden.BuitenToegangstijd(gebruiker)));
                 }
 
                 _leden.Remove(id);
@@ -200,7 +220,7 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
 
             if (weg.Count > 0)
             {
-                log.LogInformation("Watch Together haalde {Aantal} sessie(s) buiten de toegangstijd uit een groep.", weg.Count);
+                log.LogInformation("Watch Together haalde {Aantal} sessie(s) van een kind uit een groep.", weg.Count);
                 Bewaar(() => Controleer("reconcile", null));
             }
 
@@ -298,9 +318,10 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
     }
 
     /// <summary>
-    /// B03-023, voor wie nog geen lid is: een kind komt alleen in een groep waarin elke deelnemer bekend is, bij hem mag
-    /// (verzorger of volwassen beheerder) en via het lokale netwerk meedoet, en alleen binnen zijn toegangstijden; een ander komt alleen bij een kind als hij bij
-    /// dat kind mag en zelf lokaal is. VPN en extern nooit samen met een kind.
+    /// B03-023: een kind zit alleen in een groep waarin elke deelnemer bekend is, bij hem mag (verzorger of volwassen
+    /// beheerder) en via het lokale netwerk meedoet, en alleen binnen zijn toegangstijden. Een ander komt alleen bij een kind
+    /// als hij bij dat kind mag en hij en het kind lokaal zijn. Een deelnemer buiten de eigen boekhouding (bijvoorbeeld na
+    /// module uit en weer aan) telt als kind, tenzij een live sessie hem als volwassene aanwijst. VPN en extern nooit samen met een kind.
     /// </summary>
     private bool KindVeilig(SessionInfo sessie, WatchAccount? account, Guid groep, GroupInfoDto? info)
     {
@@ -312,17 +333,26 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
         var live = sessies.Sessions.ToArray();
         var leden = _leden.Where(p => p.Value.Groep == groep)
             .Select(p => (Sessie: live.FirstOrDefault(s => string.Equals(s.Id, p.Key, StringComparison.OrdinalIgnoreCase)), p.Value.Gebruiker)).ToList();
+        var bekend = leden.Where(l => l.Sessie is not null).Select(l => l.Sessie!.UserName).ToHashSet(StringComparer.Ordinal);
+        var vreemd = (info?.Participants ?? []).Where(n => !bekend.Contains(n)).ToList();
         var lokaal = huishouden.Netwerk(sessie.RemoteEndPoint) == "lan";
         if (account.IsKind)
         {
-            var bekend = leden.Where(l => l.Sessie is not null).Select(l => l.Sessie!.UserName).ToHashSet(StringComparer.Ordinal);
-            return lokaal && !huishouden.BuitenToegangstijd(account.Id) && (info?.Participants ?? []).All(bekend.Contains)
+            // Zonder groepsinformatie (upstream weigert de wachtrij, of de groep is weg) is de groep niet te beoordelen.
+            return info is not null && lokaal && !huishouden.BuitenToegangstijd(account.Id) && vreemd.Count == 0
                 && leden.All(l => l.Sessie is not null && huishouden.MagBijKind(account.Id, huishouden.Lees(l.Gebruiker))
                     && huishouden.Netwerk(l.Sessie.RemoteEndPoint) == "lan");
         }
 
-        var kinderen = leden.Select(l => l.Gebruiker).Distinct().Where(g => huishouden.Lees(g)?.IsKind != false).ToList();
-        return kinderen.Count == 0 || (lokaal && kinderen.All(k => huishouden.MagBijKind(k, account)));
+        if (vreemd.Any(n => live.FirstOrDefault(s => string.Equals(s.UserName, n, StringComparison.Ordinal)) is not { } s
+            || huishouden.Lees(s.UserId)?.IsKind != false))
+        {
+            return false;
+        }
+
+        var kinderen = leden.Where(l => huishouden.Lees(l.Gebruiker)?.IsKind != false).ToList();
+        return kinderen.Count == 0 || (lokaal && kinderen.All(k => k.Sessie is not null
+            && huishouden.Netwerk(k.Sessie.RemoteEndPoint) == "lan" && huishouden.MagBijKind(k.Gebruiker, account)));
     }
 
     private void Controleer(string reden, SessionInfo? aanleiding)
