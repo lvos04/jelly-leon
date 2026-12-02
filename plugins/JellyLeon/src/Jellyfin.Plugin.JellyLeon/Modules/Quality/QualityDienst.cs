@@ -52,7 +52,16 @@ internal sealed class QualityDienst : IHostedService, IDisposable
     private readonly ConcurrentDictionary<string, Verificatie> _verificatie = new(StringComparer.Ordinal);
 
     /// <summary>Een lopende verificatie: de bevindingen van de eerste run, de vingerafdruk daarvan, de vensters die nog moeten (de eerste is de lopende) en wat de tweede run al terugvond.</summary>
-    private sealed record Verificatie(IReadOnlyList<Bevinding> Eerste, string? Vingerafdruk, Queue<double> Vensters, HashSet<string> Gezien);
+    private sealed record Verificatie(IReadOnlyList<Bevinding> Eerste, string? Vingerafdruk, Queue<double> Vensters, HashSet<string> Gezien)
+    {
+        /// <summary>Bevindingen van een latere run op hetzelfde bestand: ze wachten tot deze verificatie klaar is en krijgen dan een eigen.</summary>
+        public List<Bevinding> Later { get; } = [];
+
+        public DateTimeOffset Sinds { get; set; }
+    }
+
+    // Een verify-taak kan wegvallen zonder melding (module uit, item weg); zo lang laten we de markering staan voor ze wordt opgeruimd.
+    private static readonly TimeSpan _verificatieTtl = TimeSpan.FromMinutes(30);
     private ITimer? _timer;
     private MediaGuardClient? _mg;
     private readonly ConcurrentDictionary<string, byte> _vervangen = new(StringComparer.Ordinal);
@@ -281,6 +290,14 @@ internal sealed class QualityDienst : IHostedService, IDisposable
             }
 
             VerwerkNiveau3();
+            var nuTik = _klok.GetUtcNow();
+            foreach (var (bron, verificatie) in _verificatie)
+            {
+                if (nuTik - verificatie.Sinds > _verificatieTtl)
+                {
+                    _verificatie.TryRemove(bron, out _); // de taak viel weg zonder melding; de bevindingen blijven open
+                }
+            }
         }
 #pragma warning disable CA1031 // Een mislukte ronde mag de server nooit laten stoppen; de volgende tik probeert het opnieuw.
         catch (Exception fout)
@@ -399,6 +416,11 @@ internal sealed class QualityDienst : IHostedService, IDisposable
 
         if (taak.Module != QualityModule.ModuleSlug || PlannerRegels.KwaliteitNiveau(taak.JobType) is not string niveau || _bron.ItemVanPad(taak.Bron) is not { } item)
         {
+            if (taak.Module == QualityModule.ModuleSlug && taak.JobType == QualityModule.VerifyJob)
+            {
+                _verificatie.TryRemove(taak.Bron, out _); // het item bestaat niet meer: de markering mag niet blijven hangen
+            }
+
             return;
         }
 
@@ -455,14 +477,30 @@ internal sealed class QualityDienst : IHostedService, IDisposable
 
         var info = new FileInfo(taak.Bron);
         var nieuw = _module.BewaarUitkomst(item.Id, item.Bibliotheek, taak.Bron, afdruk["grootte"]!.GetValue<long>(), Mtime(info), vinger, niveau, gevonden, nu, klaar, item.Serie);
-        if (nieuw.Count > 0)
+        StartVerificatie(taak.Bron, vinger, nieuw, nu);
+    }
+
+    private void StartVerificatie(string bron, string vinger, IReadOnlyList<Bevinding> nieuw, DateTimeOffset nu)
+    {
+        if (nieuw.Count == 0)
         {
-            // Hoog of middel moet in een tweede, onafhankelijke run terugkomen (BOUWPLAN F4.3.3 punt 2): per bereik een venster van plus en min 10 s, één thread.
-            var vensters = Detectie.VerificatieVensters(nieuw);
-            if (_verificatie.TryAdd(taak.Bron, new Verificatie(nieuw, vinger, new Queue<double>(vensters), new HashSet<string>(StringComparer.Ordinal)))
-                && !_rij.Voeg(QualityModule.ModuleSlug, QualityModule.VerifyJob, 1, taak.Bron, vensters[0]))
+            return;
+        }
+
+        // Hoog of middel moet in een tweede, onafhankelijke run terugkomen (BOUWPLAN F4.3.3 punt 2): per bereik een venster van plus en min 10 s, één thread.
+        var vensters = Detectie.VerificatieVensters(nieuw);
+        if (_verificatie.TryAdd(bron, new Verificatie(nieuw, vinger, new Queue<double>(vensters), new HashSet<string>(StringComparer.Ordinal)) { Sinds = nu }))
+        {
+            if (!_rij.Voeg(QualityModule.ModuleSlug, QualityModule.VerifyJob, 1, bron, vensters[0]))
             {
-                _verificatie.TryRemove(taak.Bron, out _);
+                _verificatie.TryRemove(bron, out _);
+            }
+        }
+        else if (_verificatie.TryGetValue(bron, out var lopend))
+        {
+            lock (lopend.Later)
+            {
+                lopend.Later.AddRange(nieuw); // een lopende verificatie van dit bestand: deze bevindingen volgen erna
             }
         }
     }
@@ -556,8 +594,17 @@ internal sealed class QualityDienst : IHostedService, IDisposable
             return;
         }
 
+        if (tweede.Any(b => b.Type == "storage_read_error"))
+        {
+            // De opslag gaf een leesfout in de tweede run: dat is zelf een bevinding en de oorspronkelijke blijft open (niet "niet reproduceerbaar").
+            _verificatie.TryRemove(pad, out _);
+            _module.BewaarOnbekend(item.Id, item.Bibliotheek, tweede.First(b => b.Type == "storage_read_error"), nu);
+            return;
+        }
+
         v.Gezien.UnionWith(tweede.Select(b => b.Sleutel));
         v.Vensters.Dequeue();
+        v.Sinds = nu;
         if (v.Vensters.Count > 0)
         {
             if (!_rij.Voeg(QualityModule.ModuleSlug, QualityModule.VerifyJob, 1, pad, v.Vensters.Peek()))
@@ -573,6 +620,8 @@ internal sealed class QualityDienst : IHostedService, IDisposable
         {
             _module.Verifieer(item.Id, b, v.Gezien.Contains(b.Sleutel), nu);
         }
+
+        StartVerificatie(pad, vinger, [.. v.Later], nu);
     }
 
     /// <summary>Zet een item in de rij voor niveau 3; de metingen komen van de F3-toolkit en worden elke tik hervat tot ze er zijn.</summary>

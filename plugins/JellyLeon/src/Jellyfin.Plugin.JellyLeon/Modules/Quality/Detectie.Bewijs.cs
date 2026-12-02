@@ -24,8 +24,13 @@ internal static partial class Detectie
     private const int MaxLogRegels = 40;
     private const int MaxLogLengte = 300;
 
-    [GeneratedRegex(@"(?:[A-Za-z]:)?[/\\][^\s'""/\\]+[/\\][^'""\r\n]*")]
+    // Elk token met een / of \ (pad, UNC, URL) en alles erna op de regel: een pad kan spaties, haakjes en een apostrof bevatten.
+    [GeneratedRegex(@"[^\s'""]*[/\\][^\r\n]*")]
     private static partial Regex PadVorm();
+
+    // Een kale bestandsnaam met een media- of ondertitelextensie, met de woorden ervoor tot een scheidingsteken (: [ ] of aanhalingsteken).
+    [GeneratedRegex(@"(?:[^\s:\[\]'""]+\s)*[^\s:\[\]'""]*\.(?:mkv|mp4|m4v|avi|mov|ts|m2ts|webm|wmv|mpg|mpeg|srt|ass|ssa|sub|vtt|idx|sup)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex BestandsnaamVorm();
 
     /// <summary>De drempels die de detectoren gebruiken, voor in het bewijs (zodat een bevinding later te herleiden is).</summary>
     public static JsonObject Drempels() => new()
@@ -41,7 +46,7 @@ internal static partial class Detectie
     /// <summary>Haalt elk pad uit een logregel en kort af: de werker doet dit al, dit is de tweede grendel vóór het bewaren.</summary>
     internal static string Schoon(string regel)
     {
-        var tekst = PadVorm().Replace(regel, "<media>");
+        var tekst = BestandsnaamVorm().Replace(PadVorm().Replace(regel, "<media>"), "<media>");
         return tekst.Length > MaxLogLengte ? tekst[..MaxLogLengte] : tekst;
     }
 
@@ -98,7 +103,7 @@ internal static partial class Detectie
     }
 
     // De metingen blijven wat de detector erin zette, maar de logregels erin gaan nog eens door de padgrendel.
-    private static JsonObject Veilig(JsonObject metingen)
+    internal static JsonObject Veilig(JsonObject metingen)
     {
         var kopie = (JsonObject)metingen.DeepClone();
         if (kopie["regels"] is JsonArray r)

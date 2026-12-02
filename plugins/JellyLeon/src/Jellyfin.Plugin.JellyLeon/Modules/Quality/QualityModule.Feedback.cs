@@ -52,7 +52,7 @@ internal sealed partial class QualityModule
             ?? throw Fouten.NietGevonden();
         var type = (string)vondst[0]!;
         var tijd = nu.ToUnixTimeSeconds();
-        var oud = JlDatabase.Rijen(v, "SELECT uitkomst FROM qc_feedback WHERE finding_id = $f", ("$f", finding.ToString())).FirstOrDefault();
+        var oud = JlDatabase.Rijen(v, "SELECT uitkomst, bereik FROM qc_feedback WHERE finding_id = $f", ("$f", finding.ToString())).FirstOrDefault();
         var vorig = (string?)oud?[0];
         if (vorig != oordeel)
         {
@@ -66,6 +66,15 @@ internal sealed partial class QualityModule
 
             JlDatabase.Voer(v, $"UPDATE qc_detector SET {Teller(oordeel)} = {Teller(oordeel)} + 1, bijgewerkt = $nu WHERE detector = $d", ("$d", type), ("$nu", tijd));
             JlDatabase.Voer(v, "UPDATE qc_findings SET status = $s, bijgewerkt = $nu WHERE finding_id = $f", ("$s", oordeel), ("$nu", tijd), ("$f", finding.ToString()));
+            if (vorig == "onterecht" && oordeel == "bevestigd")
+            {
+                // Het eerdere "onterecht" is herzien: de regel die daaruit kwam verdwijnt, anders bleef de bevestigde bevinding verborgen.
+                JlDatabase.Voer(
+                    v,
+                    "DELETE FROM qc_regels WHERE detector = $t AND bereik = $b AND doel = (SELECT CASE $b WHEN 'bestand' THEN item_id WHEN 'serie' THEN serie ELSE bibliotheek END FROM qc_findings WHERE finding_id = $f)",
+                    ("$t", type), ("$b", (string)oud![1]!), ("$f", finding.ToString()));
+            }
+
             VerlaagBijLagePrecisie(v, type, tijd);
         }
 
@@ -116,7 +125,13 @@ internal sealed partial class QualityModule
             return false;
         }
 
-        JlDatabase.Voer(v, "UPDATE qc_findings SET ernst = ernst_oorspronkelijk, ernst_oorspronkelijk = NULL, bijgewerkt = $nu WHERE type = $d AND ernst_oorspronkelijk IS NOT NULL", ("$nu", tijd), ("$d", type));
+        // Alleen wat in twee runs terugkwam krijgt zijn ernst terug. Wat tijdens de verlaging binnenkwam zonder tweede run verdwijnt en wordt bij een
+        // nieuwe scan (de dekking van het bestand is leeg) opnieuw gevonden, nu met verificatie. Een niet-reproduceerbare blijft een aanwijzing.
+        const string Onbevestigd = "type = $d AND ernst_oorspronkelijk IS NOT NULL AND gereproduceerd = 0 AND status IN ('open', 'heropend') AND COALESCE(reden, '') <> 'not_reproducible'";
+        JlDatabase.Voer(v, "UPDATE qc_findings SET ernst = ernst_oorspronkelijk, ernst_oorspronkelijk = NULL, bijgewerkt = $nu WHERE type = $d AND ernst_oorspronkelijk IS NOT NULL AND gereproduceerd = 1 AND COALESCE(reden, '') <> 'not_reproducible'", ("$nu", tijd), ("$d", type));
+        JlDatabase.Voer(v, "DELETE FROM qc_file WHERE item_id IN (SELECT item_id FROM qc_findings WHERE " + Onbevestigd + ")", ("$d", type));
+        JlDatabase.Voer(v, "DELETE FROM qc_findings WHERE " + Onbevestigd, ("$d", type));
+        JlDatabase.Voer(v, "UPDATE qc_findings SET ernst_oorspronkelijk = NULL, bijgewerkt = $nu WHERE type = $d AND ernst_oorspronkelijk IS NOT NULL", ("$nu", tijd), ("$d", type));
         JlDatabase.Voer(v, "UPDATE qc_detector SET verlaagd = 0, bevestigd = 0, onterecht = 0, bijgewerkt = $nu WHERE detector = $d", ("$nu", tijd), ("$d", type));
         JlDatabase.Voer(v, "DELETE FROM qc_feedback WHERE detector = $d", ("$d", type));
         return true;

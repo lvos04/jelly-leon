@@ -19,8 +19,10 @@
 
 ## Keuzes en grenzen
 
-- Het logfragment gaat twee keer door `Detectie.Schoon`: een pad (ook met spaties of haakjes) wordt vanaf de eerste padscheiding
-  tot het einde van de regel `<media>`. Liever te veel weg dan een titel lekken.
+- Het logfragment (en de `measurements` van Q2 tot en met Q5) gaat twee keer door een padgrendel: de werker vervangt het exacte
+  bronpad, en `Detectie.Schoon` haalt daarna elk token met een `/` of `\` (pad, UNC, URL) en alles erna op de regel weg, plus een kale
+  bestandsnaam met een media- of ondertitelextensie (met de woorden ervoor tot een `:`, `[`, `]` of aanhalingsteken). Liever te veel weg
+  dan een titel lekken. Grens: een titel zonder separator en zonder bekende extensie in een foutregel wordt niet herkend.
 - Gebeurtenissen (`media.quality_finding.confirmed`, `.dismissed`, `media.quality_suppression.changed`) dragen alleen ondoorzichtige
   verwijzingen (`finding_ref`, `suppression_ref`); de outbox weigert ruwe ID's.
 - Onderdrukking geldt per detector en bereik. Niet-lege `params` geven 422 (ze worden nog niet toegepast).

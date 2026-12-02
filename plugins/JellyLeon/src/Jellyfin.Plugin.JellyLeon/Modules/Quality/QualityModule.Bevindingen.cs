@@ -52,7 +52,7 @@ internal sealed partial class QualityModule
                         "INSERT INTO qc_findings(finding_id, item_id, bibliotheek, sleutel, type, categorie, ernst, status, niveau, log_bron, reden, bereiken, metingen, vingerafdruk, runs, gereproduceerd, gemaakt, bijgewerkt, bewijs_id, bewijs, ernst_oorspronkelijk, serie)"
                         + " VALUES($f, $i, $b, $s, $t, $c, $e, 'open', $n, $l, $r, $br, $m, $v, 1, 0, $nu, $nu, $bi, $bw, $eo, $se)",
                         ("$f", finding), ("$i", itemTekst), ("$b", bibliotheek.ToString("N")), ("$s", b.Sleutel), ("$t", b.Type), ("$c", b.Categorie), ("$e", verlaagd ? "aanwijzing" : b.Ernst),
-                        ("$n", b.Niveau), ("$l", b.LogBron), ("$r", b.Reden), ("$br", Bereiken(b)), ("$m", b.Metingen.ToJsonString()), ("$v", vingerafdruk), ("$nu", tijd),
+                        ("$n", b.Niveau), ("$l", b.LogBron), ("$r", b.Reden), ("$br", Bereiken(b)), ("$m", Detectie.Veilig(b.Metingen).ToJsonString()), ("$v", vingerafdruk), ("$nu", tijd),
                         ("$bi", bewijs is null ? null : Detectie.BewijsId(finding).ToString("D")), ("$bw", bewijs), ("$eo", verlaagd ? b.Ernst : null), ("$se", serie?.ToString("N")));
                     if (b.VraagtVerificatie && !verlaagd)
                     {
@@ -66,7 +66,7 @@ internal sealed partial class QualityModule
                         v,
                         "UPDATE qc_findings SET status = $st, bereiken = $br, metingen = $m, vingerafdruk = $v, log_bron = $l, bijgewerkt = $nu, bewijs = COALESCE($bw, bewijs),"
                         + " bewijs_id = CASE WHEN $bw IS NULL THEN bewijs_id ELSE COALESCE(bewijs_id, $bi) END, serie = COALESCE($se, serie) WHERE item_id = $i AND sleutel = $s",
-                        ("$st", status), ("$br", Bereiken(b)), ("$m", b.Metingen.ToJsonString()), ("$v", vingerafdruk), ("$l", b.LogBron), ("$nu", tijd), ("$i", itemTekst), ("$s", b.Sleutel),
+                        ("$st", status), ("$br", Bereiken(b)), ("$m", Detectie.Veilig(b.Metingen).ToJsonString()), ("$v", vingerafdruk), ("$l", b.LogBron), ("$nu", tijd), ("$i", itemTekst), ("$s", b.Sleutel),
                         ("$bw", bewijs), ("$bi", Guid.NewGuid().ToString("D")), ("$se", serie?.ToString("N")));
                 }
             }

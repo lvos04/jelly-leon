@@ -11,6 +11,7 @@ using Jellyfin.Plugin.JellyLeon.Core.Planner;
 using Jellyfin.Plugin.JellyLeon.Core.Storage;
 using Jellyfin.Plugin.JellyLeon.Modules.Quality;
 using Jellyfin.Plugin.JellyLeon.Tests.Hulp;
+using JlOutbox = Jellyfin.Plugin.JellyLeon.Core.Outbox.Outbox;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -50,6 +51,16 @@ public sealed class KwaliteitBewijsTests : IDisposable
         f["vingerafdruk"]!["grootte"] = new FileInfo(taak.Bron).Length;
         return f;
     }
+
+    private static JsonObject VoorMet(BatchTaak taak, string naam, Func<string, string> pas)
+    {
+        var f = JsonNode.Parse(pas(Fixture(naam).ToJsonString()))!.AsObject();
+        f["vingerafdruk"]!["grootte"] = new FileInfo(taak.Bron).Length;
+        return f;
+    }
+
+    // Een werkeruitkomst waarin ffmpeg het pad (met spaties en haakjes) en de titel in de foutregels noemt, zoals een echte uitkomst kan doen.
+    private static string MetPad(string json) => json.Replace("error while decoding MB 0 28, bytestream 86789", "error while decoding MB 0 28 in /srv/Mijn Films/Geheime Titel (2019)/Geheime Titel (2019).mkv", StringComparison.Ordinal);
 
     private KwaliteitItem Maak(string naam = "film.mkv", Guid? serie = null)
     {
@@ -361,7 +372,7 @@ public sealed class KwaliteitBewijsTests : IDisposable
     {
         var module = _h.Dienst<QualityModule>();
         var vondsten = new List<JsonObject>();
-        for (var i = 0; i < 20; i++)
+        for (var i = 0; i < 21; i++)
         {
             vondsten.Add(await GeverifieerdeBevinding(Maak($"f{i}.mkv")));
         }
@@ -386,13 +397,112 @@ public sealed class KwaliteitBewijsTests : IDisposable
         var aanwijzing = await Vondst(nieuw);
         Assert.Equal(("aanwijzing", "hoog"), ((string)aanwijzing["severity"]!, (string)aanwijzing["severity_original"]!));
         Assert.False(_h.Dienst<BatchWachtrij>().ProbeerNeem(out _)); // een verlaagde detector vraagt geen verificatie meer
+        var ongelabeld = vondsten[20]; // in twee runs gereproduceerd, nog zonder label: zakte mee
+        Assert.Equal("aanwijzing", (string)(await Vondst(Item(ongelabeld)))["severity"]!);
 
         var terug = await _h.Roep("quality.detector.reset", null, ["Idempotency-Key: " + Guid.NewGuid()], new() { ["detector"] = "truncated" });
 
         Assert.Equal(200, terug.Status);
-        Assert.Equal("hoog", (string)(await Vondst(nieuw))["severity"]!);
+        Assert.Equal("hoog", (string)(await Vondst(Item(ongelabeld)))["severity"]!); // wel geverifieerd, dus terug
+        // Wat tijdens de verlaging zonder tweede run binnenkwam wordt niet zomaar hoog: het verdwijnt en komt bij de nieuwe scan opnieuw, met verificatie.
+        Assert.DoesNotContain((await _h.Roep("quality.item", pad: new() { ["itemId"] = nieuw.Id.ToString("N") })).Json!["findings"]!.AsArray(), b => (string)b!["type"]! == "truncated");
+        await Scan(nieuw);
+        Klaar(Neem(), "afgekapt-70pct");
+        Assert.Equal(QualityModule.VerifyJob, Neem().JobType);
         Assert.Equal(404, (await _h.Roep("quality.detector.reset", null, ["Idempotency-Key: " + Guid.NewGuid()], new() { ["detector"] = "truncated" })).Status);
     }
+
+    private KwaliteitItem Item(JsonObject vondst) => _bron.Items.First(i => i.Id.ToString("N") == (string)vondst["item_id"]!);
+
+    [Fact]
+    public async Task EenBevindingDieTijdensDeVerlagingNietReproduceerbaarWerd_BlijftEenAanwijzing()
+    {
+        var module = _h.Dienst<QualityModule>();
+        var vondsten = new List<JsonObject>();
+        for (var i = 0; i < 20; i++)
+        {
+            vondsten.Add(await GeverifieerdeBevinding(Maak($"n{i}.mkv")));
+        }
+
+        var item = Maak("loopt.mkv");
+        await Scan(item);
+        Klaar(Neem(), "afgekapt-70pct"); // eerste run: hoog, verificatie loopt
+        for (var i = 0; i < 20; i++)
+        {
+            module.Beoordeel(Guid.Parse((string)vondsten[i]["finding_id"]!), i < 5 ? "bevestigd" : "onterecht", "bestand", (string)vondsten[i]["item_id"]!, Guid.NewGuid(), DateTimeOffset.UtcNow);
+        }
+
+        var tweede = Neem(); // de tweede run vindt niets terug (zelfde bestand, dus dezelfde vingerafdruk): not_reproducible, terwijl de detector verlaagd is
+        var sha = (string)Fixture("afgekapt-70pct")["vingerafdruk"]!["sha256"]!;
+        _h.Dienst<BatchWachtrij>().MeldAfgerond(tweede, VoorMet(tweede, "referentie", j => j.Replace((string)Fixture("referentie")["vingerafdruk"]!["sha256"]!, sha, StringComparison.Ordinal)), null);
+
+        await _h.Roep("quality.detector.reset", null, ["Idempotency-Key: " + Guid.NewGuid()], new() { ["detector"] = "truncated" });
+
+        var vondst = (await _h.Roep("quality.item", pad: new() { ["itemId"] = item.Id.ToString("N") })).Json!["findings"]!.AsArray().Select(b => b!.AsObject()).First();
+        Assert.Equal("aanwijzing", (string)vondst["severity"]!);
+        Assert.Equal("not_reproducible", (string)vondst["reason_code"]!);
+    }
+
+    [Fact]
+    public void Schoon_HaaltElkPadElkeBestandsnaamEnElkeUrlWeg()
+    {
+        string[] invoer =
+        [
+            "Error opening input file '/srv/Mijn Films/Geheime Titel.mkv': Invalid data",
+            "x /Geheime Titel.mkv: Invalid data",
+            "/film.mkv",
+            "Movies/Geheime Titel (2020)/x.mkv",
+            "Geheime Titel (2020).mkv",
+            "geheim.mkv",
+            "[mov] cannot open Geheime Titel (2020).mp4: No such file",
+            @"C:\Users\Jan\Video's\geheim.mkv",
+            @"\\nas\share\Geheime Titel (2019).mkv",
+            "http://nas.local/Mijn Films/geheim.mkv",
+            "subtitle Geheime Titel.nl.srt failed",
+        ];
+
+        foreach (var regel in invoer)
+        {
+            var schoon = Detectie.Schoon(regel);
+            foreach (var woord in new[] { "Geheime", "geheim", "Mijn", "Films", "film", "Jan", "nas", "srv", "http", ".mkv", ".mp4", ".srt", "Titel" })
+            {
+                Assert.False(schoon.Contains(woord, StringComparison.OrdinalIgnoreCase), $"'{regel}' werd '{schoon}' en bevat nog '{woord}'");
+            }
+        }
+
+        Assert.Equal("[mov] moov atom not found in <media>", Detectie.Schoon("[mov] moov atom not found in /media/films/Film (2020)/film.mkv"));
+        Assert.Equal("[matroska,webm @ 0x55f1269cd0c0] File ended prematurely", Detectie.Schoon("[matroska,webm @ 0x55f1269cd0c0] File ended prematurely"));
+    }
+
+    [Fact]
+    public async Task Bewijs_Metingen_Outbox_EnExport_BevattenGeenPadEnGeenTitel_OokAlNoemtDeWerkerHetPad()
+    {
+        var module = _h.Dienst<QualityModule>();
+        var item = Maak("Geheime Titel (2019).mkv");
+        await Scan(item);
+        var eerste = Neem();
+        _h.Dienst<BatchWachtrij>().MeldAfgerond(eerste, VoorMet(eerste, "beschadigd-midden", MetPad), null);
+        var verificatie = Neem();
+        _h.Dienst<BatchWachtrij>().MeldAfgerond(verificatie, VoorMet(verificatie, "beschadigd-midden", MetPad), null);
+        var vondst = (await _h.Roep("quality.item", pad: new() { ["itemId"] = item.Id.ToString("N") })).Json!["findings"]!.AsArray().Select(b => b!.AsObject()).First(b => (string)b["type"]! == "decode_error");
+        await Feedback(vondst, "onterecht", "bestand", (string)vondst["etag"]!);
+
+        var q5 = await _h.Roep("quality.evidence", pad: new() { ["evidenceId"] = (string)vondst["evidence_id"]! });
+        var q3 = await _h.Roep("quality.findings", query: "type=decode_error&include_suppressed=true");
+        var q4 = await _h.Roep("quality.finding", pad: new() { ["findingId"] = (string)vondst["finding_id"]! });
+        var events = string.Concat(_h.Dienst<JlOutbox>().Lees(0, 100).Events.Select(e => e.ToJsonString()));
+        var export = module.Exporteer().ToJsonString();
+
+        Assert.Contains("error while decoding", q5.Json!.ToJsonString(), StringComparison.Ordinal); // het bewijs is er wel
+        foreach (var (naam, tekst) in new[] { ("q2", vondst.ToJsonString()), ("q3", q3.Json!.ToJsonString()), ("q4", q4.Json!.ToJsonString()), ("q5", q5.Json.ToJsonString()), ("outbox", events), ("export", export) })
+        {
+            foreach (var woord in new[] { "Geheime", "Mijn Films", "/srv", ".mkv" })
+            {
+                Assert.False(tekst.Contains(woord, StringComparison.Ordinal), $"{naam} bevat '{woord}'");
+            }
+        }
+    }
+
 
     [Fact]
     public async Task PrecisieBlijftBoven08_ZakkenDeBevindingenNiet()
@@ -459,5 +569,138 @@ public sealed class KwaliteitBewijsTests : IDisposable
 
         Assert.Equal(0, module.TelGebruiker(beheerder));
         Assert.Single((await _h.Roep("quality.suppressions")).Json!["items"]!.AsArray()); // de regel blijft
+    }
+
+    [Fact]
+    public async Task EenLeesfoutInDeTweedeRun_WordtStorageReadError_EnDeOorspronkelijkeBevindingBlijftHoog()
+    {
+        var item = Maak();
+        await Scan(item);
+        Klaar(Neem(), "afgekapt-70pct");
+        var verificatie = Neem();
+
+        _h.Dienst<BatchWachtrij>().MeldAfgerond(verificatie, VoorMet(verificatie, "afgekapt-70pct", j => j.Replace("[matroska,webm @ 0x5b6b386c2fc0] [error] File ended prematurely", "[matroska,webm @ 0x5b6b386c2fc0] [error] Input/output error", StringComparison.Ordinal)), null);
+
+        var fout = Assert.Single((await _h.Roep("quality.findings", query: "type=storage_read_error")).Json!["items"]!.AsArray())!;
+        Assert.Equal("hoog", (string)fout["severity"]!);
+        var oorspronkelijk = await Vondst(item);
+        Assert.Equal("hoog", (string)oorspronkelijk["severity"]!);
+        Assert.NotEqual("not_reproducible", (string?)oorspronkelijk["reason_code"]);
+        Assert.Equal(0, _h.Dienst<QualityDienst>().VerificatieOpen);
+    }
+
+    [Fact]
+    public async Task NieuweBevindingenOpEenBestandMetEenLopendeVerificatie_KrijgenDaarnaAlsnog_EenEigenVerificatie()
+    {
+        var item = Maak();
+        await Scan(item);
+        Klaar(Neem(), "afgekapt-70pct"); // de verificatie van de eerste bevinding staat in de rij
+        await Scan(item);
+        BatchTaak? lopend = null;
+        for (var i = 0; i < 2; i++)
+        {
+            var taak = Neem();
+            if (taak.JobType == QualityModule.VerifyJob)
+            {
+                lopend = taak;
+            }
+            else
+            {
+                Klaar(taak, "beschadigd-midden"); // een tweede run op hetzelfde bestand levert nieuwe bevindingen terwijl de verificatie nog loopt
+            }
+        }
+
+        Assert.NotNull(lopend);
+        Klaar(lopend, "afgekapt-70pct");
+
+        Assert.Equal(QualityModule.VerifyJob, Neem().JobType);
+        Assert.Equal(1, _h.Dienst<QualityDienst>().VerificatieOpen);
+    }
+
+    [Fact]
+    public async Task EenVerifyTaakVoorEenItemDatNietMeerBestaat_LaatGeenMarkeringAchter()
+    {
+        var item = Maak();
+        await Scan(item);
+        Klaar(Neem(), "afgekapt-70pct");
+        Assert.Equal(1, _h.Dienst<QualityDienst>().VerificatieOpen);
+        var verificatie = Neem();
+        _bron.Items.Clear();
+
+        _h.Dienst<BatchWachtrij>().MeldAfgerond(verificatie, null, null);
+
+        Assert.Equal(0, _h.Dienst<QualityDienst>().VerificatieOpen);
+    }
+
+    [Fact]
+    public async Task OnterechtDatBevestigdWordt_VerwijdertDeOnderdrukkingsregel()
+    {
+        var item = Maak();
+        var vondst = await GeverifieerdeBevinding(item);
+        var onterecht = await Feedback(vondst, "onterecht", "bestand", (string)vondst["etag"]!);
+        Assert.Equal(200, onterecht.Status);
+        Assert.Single((await _h.Roep("quality.suppressions")).Json!["items"]!.AsArray());
+        var etag = (string)onterecht.Json!["etag"]!;
+
+        Assert.Equal(200, (await Feedback(vondst, "bevestigd", "bestand", etag)).Status);
+
+        Assert.Empty((await _h.Roep("quality.suppressions")).Json!["items"]!.AsArray());
+        Assert.Single((await _h.Roep("quality.findings", query: "type=truncated")).Json!["items"]!.AsArray()); // weer zichtbaar
+    }
+
+    [Fact]
+    public async Task Gebeurtenissen_DragenAlleenOndoorzichtigeVerwijzingen_ZonderRuweGuidOfNotitie()
+    {
+        var item = Maak();
+        var vondst = await GeverifieerdeBevinding(item);
+        var antwoord = await _h.Roep("quality.feedback", "{\"verdict\":\"onterecht\",\"scope\":\"bestand\",\"note\":\"geheime notitie\"}", ["Idempotency-Key: " + Guid.NewGuid(), "If-Match: " + (string)vondst["etag"]!], new() { ["findingId"] = (string)vondst["finding_id"]! });
+        Assert.Equal(200, antwoord.Status);
+        var regel = Guid.Parse((string)antwoord.Json!["suppression_id"]!);
+        await _h.Roep("quality.suppression.delete", null, ["Idempotency-Key: " + Guid.NewGuid()], new() { ["suppressionId"] = regel.ToString() });
+
+        var events = _h.Dienst<JlOutbox>().Lees(0, 100).Events.Where(e => ((string)e["entity"]!["type"]!).StartsWith("quality_finding", StringComparison.Ordinal) || ((string)e["entity"]!["type"]!).StartsWith("quality_suppression", StringComparison.Ordinal)).ToList();
+
+        Assert.Equal(3, events.Count); // dismissed, suppression created, suppression deleted
+        foreach (var e in events)
+        {
+            Assert.Matches("^o_[0-9a-f]{32}$", (string)e["entity"]!["id"]!);
+            foreach (var (_, waarde) in e["payload"]!.AsObject().Where(p => p.Key.EndsWith("_ref", StringComparison.Ordinal)))
+            {
+                Assert.Matches("^o_[0-9a-f]{32}$", (string)waarde!);
+            }
+
+            var tekst = e["payload"]!.ToJsonString() + e["entity"]!.ToJsonString();
+            Assert.DoesNotMatch("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", tekst);
+            Assert.DoesNotContain("notitie", tekst, StringComparison.Ordinal);
+            Assert.DoesNotContain((string)vondst["finding_id"]!, tekst, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task OnterechtVoorEenSerie_BlijftNaEenHerscanVerborgen_EnSchoneBestandenBlijvenZonderHogeOfMiddelBevindingen()
+    {
+        var serie = Guid.NewGuid();
+        var kwaad = Maak("a.mkv", serie);
+        var schoneSerieAfl = Maak("b.mkv", serie);
+        var schoon = new[] { Maak("s1.mkv"), Maak("s2.mkv"), Maak("s3.mkv") };
+        var vondst = await GeverifieerdeBevinding(kwaad);
+        Assert.Equal(200, (await Feedback(vondst, "onterecht", "serie", (string)vondst["etag"]!)).Status);
+
+        foreach (var f in schoon.Append(schoneSerieAfl))
+        {
+            await Scan(f);
+            Klaar(Neem(), "referentie");
+        }
+
+        await Scan(kwaad); // een herscan na het oordeel: dezelfde bevinding komt terug, maar blijft onderdrukt
+        Klaar(Neem(), "afgekapt-70pct");
+
+        Assert.Empty((await _h.Roep("quality.findings", query: "type=truncated")).Json!["items"]!.AsArray());
+        Assert.Empty((await _h.Roep("quality.findings", query: "severity=hoog")).Json!["items"]!.AsArray());
+        Assert.Empty((await _h.Roep("quality.findings", query: "severity=middel")).Json!["items"]!.AsArray());
+        foreach (var f in schoon.Append(schoneSerieAfl))
+        {
+            Assert.DoesNotContain((await _h.Roep("quality.item", pad: new() { ["itemId"] = f.Id.ToString("N") })).Json!["findings"]!.AsArray(), b => (string)b!["severity"]! is "hoog" or "middel");
+        }
     }
 }
