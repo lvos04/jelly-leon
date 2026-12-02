@@ -477,6 +477,7 @@ internal static partial class Detectie
         "media_changed" => Onbekend("file_changed", "opslag", "1"),
         "media_read_failed" => Onbekend("media_read_failed", "opslag", "1"),
         "dependency_unavailable" => Onbekend("toolkit_unavailable", "video", "1"),
+        "media_decode_failed" => Onbekend("media_decode_failed", "video", "1"),
         _ => Onbekend("worker_failed", "video", "1"),
     };
 

@@ -423,6 +423,40 @@ public sealed class KwaliteitControleTests : IDisposable
     }
 
     [Fact]
+    public async Task Niveau2_BrokZonderFoutregelMetExitcode_IsNietTeControleren_NooitGroen()
+    {
+        var item = Maak();
+        await Scan(item, "{\"level\":\"2\"}");
+        KlaarV2(Neem(), "v2-referentie", f => f["volledig"]!["exitcode"] = 137); // ffmpeg gedood (OOM/SIGKILL) zonder foutregel
+
+        Assert.Null(_h.Dienst<QualityModule>().Checkpoint(item.Id, item.Pad));
+        var onbekend = Assert.Single(await Bevindingen(item), b => (string)b!["type"]! == "not_checkable")!;
+        Assert.Equal("media_decode_failed", (string)onbekend["reason_code"]!);
+        var dekking = (await _h.Roep("quality.item", pad: new() { ["itemId"] = item.Id.ToString("N") })).Json!["coverage"]!;
+        Assert.False(dekking["level2"]!.GetValue<bool>());
+        Assert.Equal(0, _h.Dienst<BatchWachtrij>().Aantal);
+    }
+
+    [Fact]
+    public async Task Niveau2_GeweigerdVolgendBrok_WordtDeVolgendeTikOpnieuwGepland()
+    {
+        var item = Maak();
+        await Scan(item, "{\"level\":\"2\"}");
+        var eerste = Neem();
+        _h.Dienst<QualityDienst>().Verwerk(); // de eenmalige hervatting na de start is voorbij
+
+        _h.Schakelaars.Zet(QualityModule.ModuleSlug, false); // de rij weigert het volgende brok (module inactief)
+        KlaarV2(eerste, "v2-beschadigd-midden", EersteBrok);
+        Assert.Equal(0, _h.Dienst<BatchWachtrij>().Aantal);
+        Assert.Equal(600.0, _h.Dienst<QualityModule>().Checkpoint(item.Id, item.Pad)!.Value.Van);
+
+        _h.Schakelaars.Zet(QualityModule.ModuleSlug, true);
+        _h.Dienst<QualityDienst>().Verwerk();
+        var tweede = Neem();
+        Assert.Equal((QualityModule.FullJob, 600.0), (tweede.JobType, tweede.Van));
+    }
+
+    [Fact]
     public void TriggerToegevoegd_NieuwBestand_KrijgtOokNiveau2_OudBestandNiet()
     {
         var dienst = _h.Dienst<QualityDienst>();

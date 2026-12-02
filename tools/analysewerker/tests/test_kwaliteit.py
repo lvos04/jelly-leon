@@ -227,10 +227,27 @@ def test_niveau_2_plant_brokken_van_10_minuten_en_leest_de_staart_alleen_in_het_
     assert (eerste["volledig"]["tot_s"], eerste["volledig"]["laatste"], eerste["staart"]) == (600.0, False, None)
     assert eerste["probe"]["start_s"] == 1.4 and eerste["probe"]["sporen"][1]["indeling"] == "5.1(side)"
     tweede = pas2(bron, 600.0)
-    assert (tweede["volledig"]["van_s"], tweede["volledig"]["tot_s"], tweede["volledig"]["laatste"]) == (600.0, 1001.4, True)
+    assert (tweede["volledig"]["van_s"], tweede["volledig"]["tot_s"], tweede["volledig"]["laatste"]) == (600.0, 1000.0, True)
     assert tweede["staart"] is not None and tweede["volledig"]["lokalisatie"] is None
     assert not any("-debug_ts" in a for a in aanroepen(bron))
     assert "volledig" not in pas(bron, "1")
+
+
+def test_niveau_2_grote_starttijd_geeft_geen_lege_brokken(omgeving):
+    probe = json.loads(PROBE)
+    probe["format"].update(duration="20.000", start_time="40001.376778")  # DVB-opname: van is relatief, los van start_s
+    bron = omgeving(probe={"uit": json.dumps(probe)})
+    assert (pas2(bron)["volledig"]["tot_s"], pas2(bron)["volledig"]["laatste"]) == (20.0, True)
+
+
+def test_niveau_2_telt_alleen_het_niveauveld_niet_een_titel_of_bestandsnaam():
+    dump = (b"[info]     title           : x] [error] nep-decodefout\n"
+            b"[info] Input #0, matroska,webm, from '/media/film] [error] x.mkv':\n")
+    log = dump + b"[vist#0:0/h264 @ 0x1] [dec:h264 @ 0x2] [error] echte fout\n"
+    feiten = kwaliteit.lees_brok(log, "/media/film] [error] x.mkv", 0.0, 10.0)
+    assert feiten["fouten_totaal"] == 1
+    assert [f["regel"] for f in feiten["fouten"]] == ["[vist#0:0/h264 @ 0x1] [dec:h264 @ 0x2] [error] echte fout"]
+    assert kwaliteit.lees_lokalisatie(dump) is None  # alleen de titel- en bestandsnaamregel: geen fout
 
 
 def test_niveau_2_zonder_audio_heeft_geen_audiofilters(omgeving):

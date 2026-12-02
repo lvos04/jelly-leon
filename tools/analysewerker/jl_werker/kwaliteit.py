@@ -91,7 +91,9 @@ def lees_probe(uit: bytes) -> dict:
 
 
 _TIJD = re.compile(rb"time=(-?)(\d+):(\d+):(\d+(?:\.\d+)?)")
-_FOUT = re.compile(rb"\] \[(?:error|fatal)\] |^\[(?:error|fatal)\] ")
+# Alleen het niveauveld zelf, direct na de bronvoorvoegsels (ffmpeg 8 zet er tot twee): "] [error] " in een titeltag of
+# bestandsnaam (een [info]-regel van de inputdump) telt niet.
+_FOUT = re.compile(rb"^(?:\[[^\]]*\] ){0,3}\[(?:error|fatal)\] ")
 _FILTER = re.compile(rb"^\[(silencedetect@hard|silencedetect@zacht|astats@kanalen|ametadata@secp|blackdetect@zwart|freezedetect@stil)"
                      rb" @ 0x[0-9a-f]+\] \[info\] (.*)$")
 _PAKKET = re.compile(rb"demuxer -> ist_index:\d+:\d+ type:(video|audio) pkt_pts:\S+ pkt_pts_time:(\S+) pkt_dts:\S+ pkt_dts_time:(\S+)")
@@ -205,11 +207,11 @@ def voer_uit(taken, verzoek: dict, draai=bestandspas.draai) -> dict:
     duur = probe["duur_s"]
     if niveau == "2" and meting["exitcode"] == 0 and duur:
         van = float(verzoek.get("van_s", 0.0))
-        tot = min(van + opdrachten.KWALITEIT_BROK_S, duur + probe["start_s"])
+        tot = min(van + opdrachten.KWALITEIT_BROK_S, duur)  # van is relatief aan het begin (-ss), los van start_s
         soorten = {s["soort"] for s in probe["sporen"]}
         meting, _, fouten = loop(opdrachten.bouw_kwaliteit_volledig(bron, van, "video" in soorten, "audio" in soorten))
-        volledig = {"van_s": van, "tot_s": round(tot, 3), "laatste": van + opdrachten.KWALITEIT_BROK_S >= duur + probe["start_s"],
-                    "exitcode": meting["exitcode"], **lees_brok(fouten, bron, van, tot), "lokalisatie": None}
+        volledig = {"van_s": van, "tot_s": round(tot, 3), "laatste": van + opdrachten.KWALITEIT_BROK_S >= duur,
+                    "exitcode": meting["exitcode"], **lees_brok(fouten, bron, van, tot + probe["start_s"]), "lokalisatie": None}
         if volledig["fouten"]:
             # De decoder loopt vóór op de uitvoer (de stats-tijd is een ondergrens): zoek vooruit in vensters van 20 s.
             lok_van = max(van, volledig["fouten"][0]["t_s"] - 2.0)

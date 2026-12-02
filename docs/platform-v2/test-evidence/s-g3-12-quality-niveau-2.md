@@ -108,3 +108,17 @@ de test alleen gaf 3 keer 7/7 en de volgende volledige runs 1050/1050 en na de r
 - Bekende missers: opus in mp4 verbergt fouten (0 logregels); sommige TS- en hevc8-beschadigingen geven geen fout; afkapping van TS wordt niet gezien; een beschadiging in het eerste beeld lijkt op instap.
 - De lokalisatie van audio (flac, aac) via `aist#` ligt vaak meer dan 1 s te laat.
 - Echte bibliotheek, NAS-mount, echte MediaGuard met viewerrol: niet gedraaid (JLT-39).
+
+## Ronde 2 (herstel na review)
+
+- Een brok met exitcode ≠ 0 zonder foutregel (ffmpeg gedood, OOM) geeft `not_checkable`/`media_decode_failed` op niveau 2 en wist het
+  checkpoint; nooit "gedekt, 0 bevindingen". Met foutregels blijven het bevindingen. Test `Niveau2_BrokZonderFoutregelMetExitcode_…`.
+- Weigert de rij het volgende brok (vol of module inactief), dan plant de volgende tik het opnieuw vanaf het checkpoint.
+  Test `Niveau2_GeweigerdVolgendBrok_WordtDeVolgendeTikOpnieuwGepland`.
+- De werker telt alleen het niveauveld (`[error]`/`[fatal]` direct na de bronvoorvoegsels); een titeltag of bestandsnaam met
+  `] [error] ` geeft geen fout en komt dus niet in de brokken. Test `test_niveau_2_telt_alleen_het_niveauveld_…`.
+- `laatste` en `tot_s` zijn relatief aan het begin, los van `start_s`: een TS met start 40001 s en 20 s media geeft één brok in plaats
+  van 67. Test `test_niveau_2_grote_starttijd_geeft_geen_lege_brokken`.
+- De recall is niet opnieuw gedraaid: alle 5856 foutregels uit de T-QC-run voldoen ook aan het nieuwe patroon; de wijziging van `tot_s`
+  raakt alleen bestanden met `start_s` ≠ 0 in het laatste brok.
+- Plugintests 1070/1070 (als 568), werkertests 192 (21 overgeslagen), harnas 198, ruff schoon.

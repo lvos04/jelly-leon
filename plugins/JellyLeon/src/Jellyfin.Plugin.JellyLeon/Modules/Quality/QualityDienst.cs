@@ -46,6 +46,7 @@ internal sealed class QualityDienst : IHostedService, IDisposable
     private ITimer? _timer;
     private MediaGuardClient? _mg;
     private readonly ConcurrentDictionary<string, byte> _vervangen = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<Guid, int> _brokOpnieuw = new(); // volgend brok dat de rij weigerde (vol of module inactief): elke tik opnieuw
     private int _bezig;
     private int _vervangBezig;
     private int _hervat;
@@ -219,6 +220,15 @@ internal sealed class QualityDienst : IHostedService, IDisposable
                     {
                         _module.WisCheckpoint(id);
                     }
+                }
+            }
+
+            foreach (var (id, prioriteit) in _brokOpnieuw.ToList())
+            {
+                _brokOpnieuw.TryRemove(id, out _);
+                if (_bron.Item(id) is { } item && Plan(item, "2", prioriteit).Stand == "geweigerd")
+                {
+                    _brokOpnieuw[id] = prioriteit;
                 }
             }
 
@@ -421,6 +431,14 @@ internal sealed class QualityDienst : IHostedService, IDisposable
     /// Eén brok van niveau 2 is klaar: bij een volgend brok het checkpoint bijwerken en het volgende brok in de rij; na het laatste brok de
     /// bevindingen over het hele bestand. Veranderde het bestand tussen twee brokken, dan begint de controle opnieuw.
     /// </summary>
+    private void VolgendBrok(KwaliteitItem item, BatchTaak taak, double van)
+    {
+        if (!_rij.Voeg(QualityModule.ModuleSlug, QualityModule.FullJob, taak.Prioriteit, taak.Bron, van))
+        {
+            _brokOpnieuw[item.Id] = taak.Prioriteit; // de volgende tik plant het brok opnieuw vanaf het checkpoint
+        }
+    }
+
     private void Volledig(KwaliteitItem item, BatchTaak taak, JsonObject klaar, DateTimeOffset nu)
     {
         var afdruk = klaar["vingerafdruk"]!.AsObject();
@@ -431,12 +449,21 @@ internal sealed class QualityDienst : IHostedService, IDisposable
         if (van > 0 && (checkpoint is not { } c || c.Vingerafdruk != vinger || c.Van != van))
         {
             _module.WisCheckpoint(item.Id);
-            _rij.Voeg(QualityModule.ModuleSlug, QualityModule.FullJob, taak.Prioriteit, taak.Bron, 0);
+            VolgendBrok(item, taak, 0);
+            return;
+        }
+
+        var deel = klaar["volledig"] as JsonObject;
+        if (deel?["exitcode"]?.GetValue<int>() is int code && code != 0 && deel["fouten"] is JsonArray { Count: 0 })
+        {
+            // ffmpeg stopte zonder foutregel (OOM, SIGKILL, crash): het brok is niet helemaal gedecodeerd, dus nooit groen.
+            // Met foutregels verklaren die de exitcode en blijven het bevindingen.
+            _module.WisCheckpoint(item.Id);
+            _module.BewaarOnbekend(item.Id, item.Bibliotheek, Detectie.Niet("media_decode_failed") with { Niveau = "2" }, nu);
             return;
         }
 
         var brokken = van > 0 ? checkpoint!.Value.Brokken : [];
-        var deel = klaar["volledig"] as JsonObject;
         if (deel is not null)
         {
             brokken.Add(deel.DeepClone());
@@ -446,7 +473,7 @@ internal sealed class QualityDienst : IHostedService, IDisposable
         {
             var volgende = deel["tot_s"]!.GetValue<double>();
             _module.BewaarCheckpoint(item.Id, taak.Bron, grootte, Mtime(new FileInfo(taak.Bron)), vinger, volgende, brokken, nu);
-            _rij.Voeg(QualityModule.ModuleSlug, QualityModule.FullJob, taak.Prioriteit, taak.Bron, volgende); // vol: na een herstart of de volgende tik
+            VolgendBrok(item, taak, volgende);
             return;
         }
 

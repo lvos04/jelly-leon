@@ -115,6 +115,7 @@ public sealed class DetectieTests
     [InlineData("media_changed", "file_changed")]
     [InlineData("media_read_failed", "media_read_failed")]
     [InlineData("dependency_unavailable", "toolkit_unavailable")]
+    [InlineData("media_decode_failed", "media_decode_failed")]
     [InlineData("iets_anders", "worker_failed")]
     public void MislukteWerker_IsOnbekendMetReden_NooitGroen(string code, string reden)
     {
