@@ -752,6 +752,35 @@ public sealed class PlannerTests : IDisposable
     }
 
     [Fact]
+    public void BatchPlanner_SyncStuurtVideoEnOndertitel_EnGeeftDeUitkomstAanDeModule()
+    {
+        var schakelaars = new NepSchakelaars();
+        schakelaars.Zet("subtitles", true);
+        var module = _h.Dienst<SubtitlesModule>();
+        var rij = new BatchWachtrij(new ModuleRegistry([module], schakelaars));
+        var video = Path.Combine(_h.Map, "film.mkv");
+        var pad = Path.Combine(_h.Map, "film.nl.srt");
+        File.WriteAllText(video, "video");
+        File.WriteAllText(pad, "1\n00:00:01,000 --> 00:00:02,000\nHallo\n");
+        Assert.Contains(module.BatchTaken([_h.Map]), t => t.JobType == SubtitlesModule.SyncJob && t.Bron == pad);
+        var werker = new RijWerker();
+        using var planner = Vrij(werker, rij, opDeNas: false);
+        Assert.True(rij.Voeg("subtitles", SubtitlesModule.SyncJob, 0, pad));
+        for (var i = 0; i < 3; i++)
+        {
+            planner.Tik();
+        }
+
+        var verzoek = Assert.Single(werker.Verzoeken);
+        Assert.Equal(new JsonObject { ["taak"] = SubtitlesModule.SyncJob, ["bron"] = video, ["ondertitel"] = pad }.ToJsonString(), verzoek.ToJsonString());
+
+        werker.Rond(new JsonObject { ["klaar"] = new JsonObject { ["uitkomst"] = "andere_versie", ["reden"] = "vensters_wijken_af", ["rest_ms"] = 900 } });
+        planner.Tik();
+        planner.Tik();
+        Assert.DoesNotContain(module.BatchTaken([_h.Map]), t => t.JobType == SubtitlesModule.SyncJob);
+    }
+
+    [Fact]
     public void BatchPlanner_BeeldpasStuurtAlleenDeVasteVormMetStaartbegin()
     {
         var (rij, _) = TweeModules();

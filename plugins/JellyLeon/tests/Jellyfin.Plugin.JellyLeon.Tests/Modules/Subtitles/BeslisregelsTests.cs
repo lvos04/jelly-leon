@@ -204,8 +204,8 @@ public sealed class BeslisregelsTests : IDisposable
         var aan_de_beurt = Beslis(nu, [Eng()], Meting(nu, bron: null));
         Assert.True(aan_de_beurt.AanDeBeurt);
         Assert.False(aan_de_beurt.StartVertaling);
-        // Alleen de taaldetectie uit tekst (S-G3-05); geen vertaaltaak, ook niet na de inventaris.
-        Assert.Equal([SubtitlesModule.InventarisJob], _h.Dienst<SubtitlesModule>().JobTypes);
+        // Alleen de taaldetectie uit tekst (S-G3-05) en de sync (S-G3-06); geen vertaaltaak, ook niet na de inventaris.
+        Assert.Equal([SubtitlesModule.InventarisJob, SubtitlesModule.SyncJob], _h.Dienst<SubtitlesModule>().JobTypes);
     }
 
     [Fact]

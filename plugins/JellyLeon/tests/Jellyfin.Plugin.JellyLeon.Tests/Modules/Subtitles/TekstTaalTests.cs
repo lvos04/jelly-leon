@@ -148,11 +148,11 @@ public sealed class TekstTaalTests : IDisposable
     [Fact]
     public void Kosten_BlijvenBinnenDeGrenzenVanDePlanner()
     {
-        var kosten = Assert.Single(Module.Kosten);
-        Assert.Equal(SubtitlesModule.InventarisJob, kosten.JobType);
-        Assert.Null(PlannerRegels.KostenAfwijking(kosten));
-        Assert.Equal([SubtitlesModule.InventarisJob], Module.JobTypes);
+        Assert.Equal(Module.JobTypes, Module.Kosten.Select(k => k.JobType));
+        Assert.All(Module.Kosten, k => Assert.Null(PlannerRegels.KostenAfwijking(k)));
+        Assert.Equal([SubtitlesModule.InventarisJob, SubtitlesModule.SyncJob], Module.JobTypes);
         Assert.True(PlannerRegels.IsTekstTaak(SubtitlesModule.InventarisJob));
+        Assert.True(PlannerRegels.IsTekstTaak(SubtitlesModule.SyncJob));
         Assert.False(PlannerRegels.IsTekstTaak("quality.scan"));
     }
 }

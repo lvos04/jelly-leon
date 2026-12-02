@@ -49,6 +49,9 @@ internal interface IBatchUitkomst
 {
     /// <summary>Neemt het <c>klaar</c>-antwoord van de werker over; gooit nooit voor een ongeldig antwoord (dat valt weg).</summary>
     void NeemOp(BatchTaak taak, System.Text.Json.Nodes.JsonObject klaar, DateTimeOffset nu);
+
+    /// <summary>Het verzoek aan de werker voor deze taak, of null voor het standaardverzoek <c>{taak, bron}</c> (S-G3-06: de sync heeft ook de video nodig).</summary>
+    System.Text.Json.Nodes.JsonObject? Verzoek(BatchTaak taak) => null;
 }
 
 /// <summary>

@@ -177,8 +177,11 @@ internal static class PlannerRegels
     /// </summary>
     public static readonly bool MgAuthKlaar = false;
 
-    /// <summary>Een jobtype dat zelf een tekstbestand leest (werkertaak met hetzelfde woord, geen bestandspas): <c>subtitle.inventory</c> (B03-041).</summary>
-    public static bool IsTekstTaak(string jobType) => jobType == "subtitle.inventory";
+    /// <summary>
+    /// Een jobtype met een eigen werkertaak van hetzelfde woord (geen bestandspas) waarvan de module het antwoord overneemt:
+    /// <c>subtitle.inventory</c> (B03-041) en <c>subtitle.sync</c> (B03-042).
+    /// </summary>
+    public static bool IsTekstTaak(string jobType) => jobType is "subtitle.inventory" or "subtitle.sync";
 
     /// <summary>
     /// Het niveau van de kwaliteitspas (werkertaak <c>kwaliteit</c>) van een jobtype, of null: <c>quality.structure</c> is niveau 1,

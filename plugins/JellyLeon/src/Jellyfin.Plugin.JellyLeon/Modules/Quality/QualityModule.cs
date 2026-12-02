@@ -166,6 +166,9 @@ internal sealed partial class QualityModule : ModuleBasis, IBatchBron, ITaakKost
     private static bool Onder(string pad, string map) =>
         pad == map || pad.StartsWith(map.TrimEnd('/') + "/", StringComparison.Ordinal);
 
+    /// <summary>Is dit pad een videobestand (op extensie)? Ook voor de koppeling van een ondertitel aan zijn video (S-G3-06).</summary>
+    internal static bool IsVideo(string pad) => _video.Contains(Path.GetExtension(pad));
+
     internal static IEnumerable<string> Bestanden(string map, int diepte)
     {
         List<string> bestanden, mappen;
