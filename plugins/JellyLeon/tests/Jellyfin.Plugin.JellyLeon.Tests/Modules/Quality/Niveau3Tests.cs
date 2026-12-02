@@ -25,7 +25,7 @@ public sealed class DetectieNiveau3Tests
         => new(new KwaliteitOndertitel("emb:0:subrip:" + tag, tag, forced, standaard, "text", null), gemeten is null ? null : new TekstTaal(gemeten, zekerheid, gemeten == "nl" ? 1 : 0, 30, tekens), null);
 
     private static OndertitelFeit Extern(int? offsetMs, double? factor = 1.0, string uitkomst = "gesynchroniseerd", string? reden = null, bool standaard = false) => new(
-        new KwaliteitOndertitel("ext:x", "nld", false, standaard, "text", "/m/film.nl.srt"), null,
+        new KwaliteitOndertitel("ext:x", "nld", false, standaard, "text", "/m/film.nl.srt"), new TekstTaal("nl", 0.98, 1, 30, 900),
         new SyncMeting(uitkomst, reden, 40, offsetMs, 100.0, null, factor, 0.4));
 
     private static IReadOnlyList<Bevinding> Maak(params OndertitelFeit[] feiten) => Detectie.Niveau3(_video, feiten);
@@ -123,7 +123,7 @@ public sealed class DetectieNiveau3Tests
     public void Sync_Geweigerd_OfNietGemeten_IsOnbekendMetReden()
     {
         Assert.Equal([("not_checkable", "onbekend", "te_weinig_cues")], Samenvatting(Maak(Extern(null, null, "geweigerd", "te_weinig_cues"))));
-        var zonder = new OndertitelFeit(new KwaliteitOndertitel("ext:x", "nld", false, false, "text", "/m/film.nl.srt"), null, null);
+        var zonder = new OndertitelFeit(new KwaliteitOndertitel("ext:x", "nld", false, false, "text", "/m/film.nl.srt"), new TekstTaal("nl", 0.98, 1, 30, 900), null);
         Assert.Equal([("not_checkable", "onbekend", "sync_not_measured")], Samenvatting(Maak(zonder)));
     }
 
@@ -160,9 +160,37 @@ public sealed class DetectieNiveau3Tests
     [InlineData("NLD", "nl")]
     [InlineData("nl_NL", "nl")]
     [InlineData("fre", "fr")]
-    [InlineData("zxx", "zxx")]
-    [InlineData(null, "")]
-    public void Taalcode_Normaliseert(string? invoer, string verwacht) => Assert.Equal(verwacht, Detectie.Taalcode(invoer));
+    [InlineData("vie", "vi")]
+    [InlineData("ind", "id")]
+    [InlineData("tha", "th")]
+    [InlineData("est", "et")]
+    [InlineData("slv", "sl")]
+    [InlineData("isl", "is")]
+    [InlineData("ice", "is")]
+    [InlineData("fas", "fa")]
+    [InlineData("per", "fa")]
+    [InlineData("msa", "ms")]
+    [InlineData("vi", "vi")]
+    [InlineData("zxx", null)]
+    [InlineData("qqq", null)]
+    [InlineData(null, null)]
+    public void Taalcode_Normaliseert(string? invoer, string? verwacht) => Assert.Equal(verwacht, Detectie.Taalcode(invoer));
+
+    [Fact]
+    public void Vietnamees_MetDrieletterigeTag_IsGeenMismatch_EnEenOnherleidbareTagGeeftGeenUitspraak()
+    {
+        Assert.DoesNotContain(Maak(Tekst("vie", "vi")), b => b.Type == "subtitle_language_mismatch");
+        Assert.DoesNotContain(Maak(Tekst("qqq", "nl")), b => b.Type == "subtitle_language_mismatch");
+        Assert.Contains(Maak(Tekst("vie", "nl")), b => b.Type == "subtitle_language_mismatch");
+    }
+
+    [Fact]
+    public void TekstspoorZonderMeting_IsOnbekend_NooitStilInOrde()
+    {
+        var geen = Tekst("eng");
+        var leeg = new OndertitelFeit(geen.Spoor, new TekstTaal("nl", 1, 0, 0, 0), null);
+        Assert.Equal([("not_checkable", "onbekend", "subtitle_not_measured")], Samenvatting(Maak(geen, leeg)));
+    }
 }
 
 /// <summary>S-G3-13: de aanvraag en verwerking van de metingen van niveau 3 door <see cref="QualityDienst"/> met een nagebouwde bibliotheek en opgenomen werkeruitkomsten.</summary>
@@ -304,6 +332,8 @@ public sealed class Niveau3DienstTests : IDisposable
         Assert.Contains(("not_checkable", "onbekend", "toolkit_unavailable"), uit);
         Assert.DoesNotContain(uit, b => b.Item1 != "not_checkable");
         Assert.Empty(Neem());
+        Assert.False(_h.Dienst<QualityModule>().Dekking(item.Id)["level3"]!.GetValue<bool>()); // na het aanzetten van de module opnieuw aanvragen
+        Assert.False(_h.Dienst<QualityModule>().Gecontroleerd(item.Pad, 4, 0, "3"));
     }
 
     [Fact]
@@ -321,6 +351,47 @@ public sealed class Niveau3DienstTests : IDisposable
         var uit = await Bevindingen(item);
         Assert.Contains(("not_checkable", "onbekend", "toolkit_unavailable"), uit);
         Assert.DoesNotContain(uit, b => b.Item1 is "subtitle_offset" or "subtitle_language_mismatch");
+        Assert.False(_h.Dienst<QualityModule>().Dekking(item.Id)["level3"]!.GetValue<bool>());
+    }
+
+    [Fact]
+    public async Task ItemBuitenDeEersteTweehonderd_KrijgtNietDirectWorkerFailed()
+    {
+        _h.Schakelaars.Zet(SubtitlesModule.ModuleSlug, true);
+        var items = Enumerable.Range(0, QualityDienst.BatchPerTik + 50).Select(i => new KwaliteitItem(Guid.NewGuid(), _bib, Path.Combine(_map, $"f{i}.mkv"), [new("video", "h264", "eng")], [])).ToList();
+        foreach (var i in items)
+        {
+            _bron.Items.Add(i);
+            File.WriteAllBytes(i.Pad, [1]);
+            Dienst.Aanvragen3(i.Id);
+        }
+
+        _h.Klok.Nu += QualityDienst.Niveau3Wacht + TimeSpan.FromHours(1); // lang in de rij gestaan, nog nooit aan de beurt geweest
+        Dienst.Verwerk();
+        Dienst.Verwerk();
+        var laatste = items[^1];
+        Assert.DoesNotContain(("not_checkable", "onbekend", "worker_failed"), await Bevindingen(laatste));
+    }
+
+    [Fact]
+    public async Task TekstspoorZonderTaalmeting_IsOnbekendSubtitleNotMeasured()
+    {
+        _h.Schakelaars.Zet(SubtitlesModule.ModuleSlug, true);
+        var (item, _) = Maak(false, true);
+        Assert.False(Dienst.Niveau3Stap(item, _h.Klok.Nu));
+        foreach (var t in Neem())
+        {
+            // een geweigerde of lege inventaris: er komt geen tekst_taal, maar de sync wel
+            if (t.JobType == SubtitlesModule.SyncJob)
+            {
+                _h.Dienst<SubtitlesModule>().NeemOp(t, Sync(30, 1.0), _h.Klok.Nu);
+            }
+
+            Rij.MeldAfgerond(t, new JsonObject(), null);
+        }
+
+        Assert.True(Dienst.Niveau3Stap(item, _h.Klok.Nu));
+        Assert.Contains(("not_checkable", "onbekend", "subtitle_not_measured"), await Bevindingen(item));
     }
 
     [Fact]

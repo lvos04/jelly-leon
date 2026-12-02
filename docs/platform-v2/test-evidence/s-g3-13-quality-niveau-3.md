@@ -26,7 +26,12 @@ WebVTT `webvtt_not_supported`, toolkit weg `toolkit_unavailable`. Dialoogcontras
 
 `Niveau3Tests.cs` (`DetectieNiveau3Tests` en `Niveau3DienstTests`): mismatch, offsetgrenzen, factor, korte tekst (geen taaluitspraak),
 Engelse audio met tag nld (onbekend `stt_disabled`, geen bevinding), toolkit uit (geen crash), WebVTT, beeld, forced, taalcodes.
-`test_ondertitel_niveau3.py` (werker, 7 tests). Hele pluginsuite: 1160 geslaagd, 0 mislukt.
+`test_ondertitel_niveau3.py` (werker, 6 tests; 3 daarvan slaan over zonder `py3langid`, dus buiten de werker-runtime draaien er 3).
+Ronde 2 voegt toe: taalcodes via de ISO 639-2-tabel van Jellyfin (`vie`/`vi`, onherleidbare tag geeft geen uitspraak), een tekstspoor zonder
+meting is `not_checkable` met `subtitle_not_measured`, de wachttijd begint bij de eerste echte stap (item buiten de eerste 200), en
+`toolkit_unavailable` telt niet als gedekt (het item wordt opnieuw aangevraagd).
+Uitvoer: hele pluginsuite (uid 568) "Passed!  - Failed:     0, Passed:  1176, Skipped:     0, Total:  1176"; Quality-filter 148 bij de eerste commit;
+werkersuite 240 passed, 26 skipped; log `.lokaal/ketens/S-G3-13/meting/plugin-volledig-r2.log`.
 
 ## Meting op het corpus (smoke, geen recall-gate: n=1 per klasse)
 
@@ -39,12 +44,15 @@ Engelse audio met tag nld (onbekend `stt_disabled`, geen bevinding), toolkit uit
 | REFIX en VODO.C bij E01, vier cues, M&E-spoor | negatief zoals in S-G3-06 (geen kopie) |
 | Sintel | `geen_dialoog_bij_cues` (niet gepubliceerd, zoals in S-G3-06) |
 
-Bewijsbestanden: `.lokaal/ketens/S-G3-13/meting/` (sync-meting.json, n3-meting.json).
+Bewijsbestanden: `.lokaal/ketens/S-G3-13/meting/`. `sync-meting.json` is een nieuwe run van `sync_meting.py` met het image en de bevroren
+testset van S-G3-06 (zelfde uitkomst als de S-G3-06-meting); `n3-meting.json` is de inventaris-, pas- en driftmeting hierboven.
+De corpusgevallen zijn een eenmalige smoke-meting; een geautomatiseerde corpustest aan de poort is VERSIE 2, net als de drift die via het dekkingsgat een aanwijzing wordt.
 
 ## Niet gedaan of niet gemeten
 
 - Geen recall per klasse met Wilson-interval: te weinig gevallen (n=1), dus smoke-gate.
 - Het dekkingsgat `ondertitelsync.py:231` (knip in vensters met minder dan 5 cues) is relevant: het drift-bestand komt daardoor als
   `te_beoordelen` terug en wordt een aanwijzing.
+- Niveau 3 vraagt `subtitle.sync` aan. Een kopie in de cache van de werker is geen gecorrigeerde kopie volgens BG-25: ze wordt niet gepubliceerd en niets komt naast het medium.
 - Verificatierun (S-G3-14), BG-25 (gecorrigeerde kopie) en WebVTT zijn niet gebouwd. Ingebedde ondertitels krijgen alleen de taalcontrole, geen sync.
 - Niet getoetst op de echte NAS.

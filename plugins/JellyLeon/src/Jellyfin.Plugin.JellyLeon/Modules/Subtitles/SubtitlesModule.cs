@@ -57,11 +57,12 @@ internal sealed class SubtitlesModule : ModuleBasis, ITaakKosten, IBatchBron, IB
             score REAL, kopie_sha256 TEXT, gemeten INTEGER NOT NULL);
         """;
 
-    // B03-054 (F4 niveau 3): het aantal tekens (taaluitspraak pas vanaf 100) en de framerate-factor en het dialoogcontrast van de sync.
+    // B03-054 (F4 niveau 3): het aantal tekens (taaluitspraak pas vanaf 100; oude rijen zonder tekens vervallen en worden opnieuw gemeten) en de framerate-factor en het dialoogcontrast van de sync.
     private const string Niveau3Schema = """
         ALTER TABLE tekst_taal ADD COLUMN tekens INTEGER NOT NULL DEFAULT 0;
         ALTER TABLE sync ADD COLUMN factor REAL;
         ALTER TABLE sync ADD COLUMN contrast REAL;
+        DELETE FROM tekst_taal WHERE tekens = 0;
         """;
 
     public SubtitlesModule(JlPaths paden, SecretStore geheimen)

@@ -54,7 +54,8 @@ internal sealed class QualityDienst : IHostedService, IDisposable
     private MediaGuardClient? _mg;
     private readonly ConcurrentDictionary<string, byte> _vervangen = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<Guid, int> _brokOpnieuw = new(); // volgend brok dat de rij weigerde (vol of module inactief): elke tik opnieuw
-    private readonly ConcurrentDictionary<Guid, DateTimeOffset> _niveau3 = new(); // items die op de metingen van niveau 3 wachten, met het moment van de aanvraag
+    private readonly ConcurrentDictionary<Guid, DateTimeOffset?> _niveau3 = new(); // items die op de metingen van niveau 3 wachten; de wachttijd begint bij de eerste echte stap (null = nog niet begonnen)
+    private int _niveau3Cursor; // de tikken draaien rond over de rij, zodat een lange rij niet steeds dezelfde eerste items krijgt
     private readonly ConcurrentDictionary<(string JobType, string Bron), string?> _n3Taken = new(); // null = aangevraagd, anders het resultaat ("" = klaar, of de foutcode)
     private int _bezig;
     private int _vervangBezig;
@@ -219,6 +220,11 @@ internal sealed class QualityDienst : IHostedService, IDisposable
         {
             if (!Gezond)
             {
+                foreach (var wachtend in _niveau3.Keys)
+                {
+                    _niveau3[wachtend] = null; // een ongezonde tik telt niet mee in de wachttijd van niveau 3
+                }
+
                 return; // de gebundelde items blijven staan tot de module weer gezond is
             }
 
@@ -547,7 +553,7 @@ internal sealed class QualityDienst : IHostedService, IDisposable
     }
 
     /// <summary>Zet een item in de rij voor niveau 3; de metingen komen van de F3-toolkit en worden elke tik hervat tot ze er zijn.</summary>
-    internal void Aanvragen3(Guid id) => _niveau3.TryAdd(id, _klok.GetUtcNow());
+    internal void Aanvragen3(Guid id) => _niveau3.TryAdd(id, null);
 
     internal int Niveau3Open => _niveau3.Count;
 
@@ -564,13 +570,16 @@ internal sealed class QualityDienst : IHostedService, IDisposable
         {
             foreach (var id in _niveau3.Keys)
             {
-                _niveau3[id] = nu; // een gesloten poort telt niet mee in de wachttijd
+                _niveau3[id] = null; // een gesloten poort of een ongezonde module telt niet mee in de wachttijd
             }
 
             return;
         }
 
-        foreach (var (id, sinds) in _niveau3.Take(BatchPerTik).ToList())
+        var rij = _niveau3.Keys.ToList();
+        var begin = rij.Count == 0 ? 0 : _niveau3Cursor % rij.Count;
+        _niveau3Cursor = begin + BatchPerTik;
+        foreach (var id in rij.Skip(begin).Concat(rij.Take(begin)).Take(BatchPerTik))
         {
             if (_bron.Item(id) is not { } item)
             {
@@ -582,7 +591,11 @@ internal sealed class QualityDienst : IHostedService, IDisposable
             {
                 _niveau3.TryRemove(id, out _);
             }
-            else if (nu - sinds > Niveau3Wacht)
+            else if (_niveau3.TryGetValue(id, out var sinds) && sinds is null)
+            {
+                _niveau3[id] = nu;
+            }
+            else if (sinds is { } s && nu - s > Niveau3Wacht)
             {
                 _module.BewaarOnbekend(item.Id, item.Bibliotheek, Detectie.Niet("worker_failed") with { Niveau = "3" }, nu);
                 Opruimen3(item);
@@ -607,7 +620,7 @@ internal sealed class QualityDienst : IHostedService, IDisposable
         var grootte = info.Exists ? info.Length : 0L;
         if (_modules.Actief.OfType<SubtitlesModule>().FirstOrDefault() is not { } ondertitels)
         {
-            _module.BewaarUitkomst(item.Id, item.Bibliotheek, item.Pad, grootte, Mtime(info), null, "3", Detectie.Niveau3(item.Sporen, [], true), nu);
+            ToolkitWeg(item, nu); // niet als gedekt bewaard: na het aanzetten van de module wordt het item opnieuw aangevraagd
             return true;
         }
 
@@ -683,8 +696,15 @@ internal sealed class QualityDienst : IHostedService, IDisposable
         }
 
         var feiten = (item.Ondertitels ?? []).Select(o => new OndertitelFeit(o, ondertitels.TekstTaalVan(o.Sleutel), o.Pad is null ? null : ondertitels.SyncVan(o.Sleutel, videoSleutel))).ToList();
-        var gevonden = Detectie.Niveau3(item.Sporen, feiten, fouten.Contains("dependency_unavailable")).ToList();
-        foreach (var code in fouten.Where(f => f != "dependency_unavailable").Distinct(StringComparer.Ordinal))
+        if (fouten.Contains("dependency_unavailable"))
+        {
+            ToolkitWeg(item, nu);
+            Opruimen3(item);
+            return true;
+        }
+
+        var gevonden = Detectie.Niveau3(item.Sporen, feiten).ToList();
+        foreach (var code in fouten.Distinct(StringComparer.Ordinal))
         {
             gevonden.Add(Detectie.Niet(code) with { Niveau = "3" });
         }
@@ -693,6 +713,8 @@ internal sealed class QualityDienst : IHostedService, IDisposable
         Opruimen3(item);
         return true;
     }
+
+    private void ToolkitWeg(KwaliteitItem item, DateTimeOffset nu) => _module.BewaarOnbekend(item.Id, item.Bibliotheek, Detectie.Niet("dependency_unavailable") with { Niveau = "3" }, nu);
 
     /// <summary>Vraagt een meting van de F3-toolkit één keer aan en meldt of ze er is (<c>Klaar</c>) en hoe ze afliep (<c>Fout</c>, een werkercode).</summary>
     private (bool Klaar, string? Fout) Aanvraag(string jobType, string bron, Func<bool>? beschikbaar = null)
