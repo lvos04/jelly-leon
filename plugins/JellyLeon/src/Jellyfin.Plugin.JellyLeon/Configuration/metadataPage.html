@@ -124,13 +124,15 @@
             }
 
             function afhandelen(kaart, knoppen, melding, aanroep) {
+                knoppen = knoppen.filter(Boolean);
                 knoppen.forEach(function (k) { k.disabled = true; });
                 meld('');
                 aanroep().then(function () {
                     meld(melding);
                     laad();
                 }, function (f) {
-                    if (f.status === 403 || f.status === 404) { toonFout(f); return; }
+                    if (f.status === 403) { toonFout(f); return; }
+                    if (f.status === 404) { meld('Deze suggestie is al afgehandeld of niet gevonden. De lijst wordt opnieuw opgehaald.'); laad(); return; }
                     meld(f.message);
                     knoppen.forEach(function (k) { k.disabled = false; });
                 });
@@ -155,23 +157,33 @@
                 var af = el('button', 'Afwijzen');
                 af.type = 'button';
                 af.className = 'raised';
-                var uitleg = el('p', eigen
-                    ? 'Aannemen vervangt uw eigen wijziging in Jelly Leon door de suggestie. Afwijzen houdt uw eigen wijziging.'
-                    : 'Afwijzen legt de huidige waarde vast als uw eigen wijziging, zodat een volgende verversing hem niet meer verandert.');
+                // Zonder geladen item is onbekend of er een eigen wijziging is: dan vragen we dezelfde bevestiging.
+                var bevestig = !!(eigen || !item);
+                var uitleg = el('p', !item
+                    ? 'Het item kon niet worden geladen, dus of er een eigen wijziging is, is onbekend. Aannemen vraagt daarom eerst bevestiging.'
+                    : eigen
+                        ? 'Aannemen vervangt uw eigen wijziging in Jelly Leon door de suggestie. Afwijzen houdt uw eigen wijziging.'
+                        : 'Afwijzen legt de huidige waarde vast als uw eigen wijziging, zodat een volgende verversing hem niet meer verandert.');
                 uitleg.className = 'fieldDescription';
-                var zeker = false;
-                aan.addEventListener('click', function () {
-                    if (eigen && !zeker) {
-                        zeker = true;
-                        aan.textContent = 'Bevestig: eigen wijziging vervalt';
-                        return;
-                    }
-                    afhandelen(doos, [aan, af], 'De suggestie is aangenomen.', function () {
+                var bev = null;
+                function aannemen() {
+                    afhandelen(doos, [aan, af, bev], 'De suggestie is aangenomen.', function () {
                         return vraag('POST', 'media/v1/metadata/conflicts/' + c.id + '/resolve', { decision: 'accept_observed' });
                     });
+                }
+                aan.addEventListener('click', function () {
+                    if (!bevestig) { aannemen(); return; }
+                    // Een aparte knop: een dubbelklik op Aannemen kan de bevestiging niet overslaan.
+                    if (bev) { return; }
+                    aan.disabled = true;
+                    bev = el('button', 'Bevestig: eigen wijziging vervalt');
+                    bev.type = 'button';
+                    bev.className = 'raised button-submit';
+                    bev.addEventListener('click', aannemen);
+                    doos.appendChild(bev);
                 });
                 af.addEventListener('click', function () {
-                    afhandelen(doos, [aan, af], 'De suggestie is afgewezen.', function () {
+                    afhandelen(doos, [aan, af, bev], 'De suggestie is afgewezen.', function () {
                         return eigen
                             ? vraag('POST', 'media/v1/metadata/conflicts/' + c.id + '/resolve', { decision: 'keep_correction' })
                             : vraag('POST', 'media/v1/metadata/items/' + c.item_id + '/corrections', { field: c.field, value: c.current, reason: 'Suggestie afgewezen op de pluginpagina.' });

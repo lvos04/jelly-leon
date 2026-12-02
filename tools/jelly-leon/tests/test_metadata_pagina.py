@@ -65,10 +65,10 @@ const status = () => ({ toestand: vast['#jlmStatus'].attrs['data-toestand'], tek
   pagina.handlers.pageshow();
   await wacht();
   const uit = { na_laden: status(), kaarten: alle(vast['#jlmLijst']).filter((k) => k.attrs['data-conflict']).length };
-  const knoppen = alle(vast['#jlmLijst']).filter((k) => k.soort === 'button');
   const kaartTekst = alle(vast['#jlmLijst']).filter((k) => k.attrs['data-conflict']).map((k) => k.textContent);
   uit.kaartTekst = kaartTekst;
   for (const klik of invoer.kliks || []) {
+    const knoppen = alle(vast['#jlmLijst']).filter((k) => k.soort === 'button');
     const knop = knoppen.filter((k) => k.textContent.startsWith(klik.tekst))[klik.nummer || 0];
     knop.handlers.click();
     await wacht();
@@ -206,3 +206,30 @@ def test_fout_bij_afhandelen_blijft_zichtbaar_en_laat_de_lijst_staan():
 def test_alleen_eigen_routes_worden_gevraagd():
     uit = draai(routes(False), [{"tekst": "Aannemen"}])
     assert all(re.match(r"^(GET|POST) media/v1/(modules|metadata/[a-z0-9/-]+)$", s) for s in sleutels(uit))
+
+
+def posts_van(uit):
+    return [v for v in uit["verzoeken"] if v["sleutel"].startswith("POST")]
+
+
+def test_dubbelklik_op_aannemen_omzeilt_de_bevestiging_niet():
+    uit = draai(routes(True), [{"tekst": "Aannemen", "dubbel": True}])
+    assert posts_van(uit) == []
+
+
+def test_zonder_geladen_item_wordt_ook_bevestiging_gevraagd():
+    for status in (500, 404):
+        r = routes(True)
+        r[f"GET media/v1/metadata/items/{ITEM}"] = {"status": status, "json": {"message": "tijdelijk"}}
+        een = draai(r, [{"tekst": "Aannemen"}])
+        assert posts_van(een) == [] and "onbekend" in een["kaartTekst"][0]
+        twee = draai(r, [{"tekst": "Aannemen"}, {"tekst": "Bevestig"}])
+        assert [p["body"] for p in posts_van(twee)] == [{"decision": "accept_observed"}]
+
+
+def test_resolve_404_meldt_al_afgehandeld_en_laadt_de_lijst_opnieuw():
+    r = routes(False)
+    r["POST media/v1/metadata/conflicts/7/resolve"] = {"status": 404, "json": {"message": "Niet gevonden."}}
+    uit = draai(r, [{"tekst": "Aannemen"}])
+    assert uit["na_acties"]["toestand"] != "module-uit" and "al afgehandeld" in uit["na_acties"]["melding"]
+    assert sleutels(uit).count("GET media/v1/metadata/conflicts") == 2
