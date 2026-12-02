@@ -483,7 +483,7 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
             var verzoek = PlannerRegels.IsTekstTaak(taak.JobType)
                 ? (_rij.Modules.FirstOrDefault(m => m.Slug == taak.Module) as IBatchUitkomst)?.Verzoek(taak) ?? new JsonObject { ["taak"] = taak.JobType, ["bron"] = taak.Bron }
                 : PlannerRegels.KwaliteitNiveau(taak.JobType) is string niveau
-                    ? niveau == "2"
+                    ? niveau is "2" or "verify"
                         ? new JsonObject { ["taak"] = "kwaliteit", ["bron"] = taak.Bron, ["niveau"] = niveau, ["van_s"] = taak.Van ?? 0 }
                         : new JsonObject { ["taak"] = "kwaliteit", ["bron"] = taak.Bron, ["niveau"] = niveau }
                 : taak.Van is double van

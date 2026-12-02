@@ -169,12 +169,15 @@ def bouw_kwaliteit_staart(bron: str, van: float) -> list[str]:
             "-show_entries", "packet=stream_index,pts_time", "-of", "csv=p=0", bron]
 
 
-def bouw_kwaliteit_venster(bron: str, van: float) -> list[str]:
-    """CPU-decode van één venster van 10 s met één thread, alle video- en audiosporen; alleen foutregels (met bronvoorvoegsel) op stderr."""
+def bouw_kwaliteit_venster(bron: str, van: float, duur: float = KWALITEIT_VENSTER_S) -> list[str]:
+    """CPU-decode van één venster (standaard 10 s; de verificatierun 20 s) met één thread, alle video- en audiosporen.
+
+    Alleen foutregels (met bronvoorvoegsel) op stderr.
+    """
     if not Path(bron).is_absolute():
         raise ValueError("opdracht of uitvoer geweigerd")
     return [str(FFMPEG_MAP / "ffmpeg"), "-nostdin", "-hide_banner", "-nostats", "-loglevel", "level+error",
-            "-protocol_whitelist", "file,pipe", "-threads", "1", "-ss", _tijd(van), "-t", _tijd(KWALITEIT_VENSTER_S),
+            "-protocol_whitelist", "file,pipe", "-threads", "1", "-ss", _tijd(van), "-t", _tijd(duur),
             "-i", bron, "-map", "0:v?", "-map", "0:a?", "-f", "null", "-"]
 
 

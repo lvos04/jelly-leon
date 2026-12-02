@@ -621,6 +621,7 @@ internal static class Regels
         new ServerWit("MediaBrowser.Controller.Entities.BaseItem", "Id", PluginNamespace + ".Core.Media.KwaliteitBron"),
         new ServerWit("MediaBrowser.Controller.Entities.BaseItem", "Path", PluginNamespace + ".Core.Media.KwaliteitBron"),
         new ServerWit("MediaBrowser.Controller.Entities.BaseItem", "IsVirtualItem", PluginNamespace + ".Core.Media.KwaliteitBron"),
+        new ServerWit("MediaBrowser.Controller.Entities.TV.Episode", "SeriesId", PluginNamespace + ".Core.Media.KwaliteitBron"),
         new ServerWit("MediaBrowser.Controller.Entities.CollectionFolder", "CollectionType", PluginNamespace + ".Core.Media.KwaliteitBron"),
         new ServerWit("MediaBrowser.Controller.Library.IMediaSourceManager", "GetMediaStreams", PluginNamespace + ".Core.Media.KwaliteitBron"),
         new ServerWit("MediaBrowser.Controller.Library.ItemChangeEventArgs", "Item", PluginNamespace + ".Core.Media.KwaliteitBron"),

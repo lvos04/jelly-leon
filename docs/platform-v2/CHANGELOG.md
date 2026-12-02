@@ -2,6 +2,7 @@
 
 ## Onuitgebracht
 
+- Kwaliteitscontrole: bewijs, verificatie, feedback en onderdrukkingen (B03-055, JLT-34): bewijs per bevinding (route Q5, alleen beheerders, zonder paden, titels of ondertiteltekst), een verificatierun met een venster van plus en min 10 s en één thread (`not_reproducible`, `storage_read_error`), feedback bevestigd of onterecht per bestand, serie of bibliotheek (Q6) en onderdrukkingen (Q9), automatische verlaging van een detector naar aanwijzing bij een precisie onder 0,8 na 20 labels, en export en import van de regels (Q12). Miniaturen (Q5b) en "Meld een probleem" (Q8) geven 501 (BG-24). Migratie 6 van `quality.db` is alleen toevoegend. Zie `docs/platform-v2/test-evidence/s-g3-14-quality-bewijs-feedback.md`.
 - Kwaliteitscontrole niveau 3 (B03-054, JLT-32, JLT-33): taal van de ondertiteltekst tegen de tag en ondertitelsync via de F3-toolkit (`subtitle.inventory` en `subtitle.sync`), zonder eigen meter. Bevindingen `subtitle_language_mismatch`, `subtitle_offset`, `subtitle_framerate_drift`, `subtitle_wrong_version`, `dialogue_missing_in_default_track`; wat niet te meten is (audiotaal zonder STT, beeld- en WebVTT-ondertitels, toolkit weg) is `onbekend` met reden. Zie `docs/platform-v2/test-evidence/s-g3-13-quality-niveau-3.md`.
 
 - S-G3-18 (B03-023) voegt kinderregels toe aan Watch Together: een kind (gemeenschappelijke `IsKid`) ziet en joint alleen

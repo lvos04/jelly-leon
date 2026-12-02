@@ -105,7 +105,7 @@ internal sealed class BatchWachtrij : IBestandspasAanvragen
         var eigenaar = _modules.Actief.FirstOrDefault(m => m.Slug == module && m.JobTypes.Contains(jobType, StringComparer.Ordinal));
         if (PlannerRegels.Kosten(jobType) != Kostenklasse.Zwaar || PlannerRegels.Afnemer(jobType) is not string afnemer
             || !Path.IsPathFullyQualified(bron) || bron.Contains('\0', StringComparison.Ordinal)
-            || (van.HasValue ? PlannerRegels.BeeldFase(jobType) is null && PlannerRegels.KwaliteitNiveau(jobType) != "2" : PlannerRegels.BeeldFase(jobType) is not null)
+            || (van.HasValue ? PlannerRegels.BeeldFase(jobType) is null && PlannerRegels.KwaliteitNiveau(jobType) is not ("2" or "verify") : PlannerRegels.BeeldFase(jobType) is not null)
             || van is < 0 or >= 1e6 || (van.HasValue && !double.IsFinite(van.Value))
             || eigenaar is null || (Schatting(eigenaar, jobType) is { } kosten && PlannerRegels.KostenAfwijking(kosten) is not null))
         {

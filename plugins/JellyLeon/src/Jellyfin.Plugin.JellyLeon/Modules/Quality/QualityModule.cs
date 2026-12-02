@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.Json.Nodes;
 using Jellyfin.Plugin.JellyLeon.Core.Connector;
 using Jellyfin.Plugin.JellyLeon.Core.Errors;
+using Jellyfin.Plugin.JellyLeon.Core.Http;
 using Jellyfin.Plugin.JellyLeon.Core.Media;
 using Jellyfin.Plugin.JellyLeon.Core.Modules;
 using Jellyfin.Plugin.JellyLeon.Core.Planner;
@@ -58,6 +59,16 @@ internal sealed partial class QualityModule : ModuleBasis, IBatchBron, ITaakKost
         "CREATE TABLE qc_checkpoint(item_id TEXT PRIMARY KEY, pad_sleutel TEXT NOT NULL, grootte INTEGER NOT NULL, mtime INTEGER NOT NULL, vingerafdruk TEXT NOT NULL,"
         + " van REAL NOT NULL, brokken TEXT NOT NULL, bijgewerkt INTEGER NOT NULL);"
         + "INSERT INTO qc_schema(versie, toegepast) VALUES(5, CAST(strftime('%s', 'now') AS INTEGER));",
+
+        // Versie 6 (B03-055): bewijs per bevinding (zonder pad of titel), feedback, onderdrukkingsregels (bestand, serie of bibliotheek) en de precisie per detector.
+        "ALTER TABLE qc_findings ADD COLUMN bewijs_id TEXT;"
+        + "ALTER TABLE qc_findings ADD COLUMN bewijs TEXT;"
+        + "ALTER TABLE qc_findings ADD COLUMN ernst_oorspronkelijk TEXT;"
+        + "ALTER TABLE qc_findings ADD COLUMN serie TEXT;"
+        + "CREATE TABLE qc_regels(regel_id TEXT PRIMARY KEY, bereik TEXT NOT NULL, doel TEXT NOT NULL, detector TEXT NOT NULL, params TEXT NOT NULL, gebruiker TEXT NOT NULL, gemaakt INTEGER NOT NULL, UNIQUE(bereik, doel, detector));"
+        + "CREATE TABLE qc_feedback(finding_id TEXT PRIMARY KEY, detector TEXT NOT NULL, uitkomst TEXT NOT NULL, bereik TEXT NOT NULL, gebruiker TEXT NOT NULL, gemaakt INTEGER NOT NULL);"
+        + "CREATE TABLE qc_detector(detector TEXT PRIMARY KEY, bevestigd INTEGER NOT NULL, onterecht INTEGER NOT NULL, verlaagd INTEGER NOT NULL, bijgewerkt INTEGER NOT NULL);"
+        + "INSERT INTO qc_schema(versie, toegepast) VALUES(6, CAST(strftime('%s', 'now') AS INTEGER));",
     ];
 
     private static readonly string[] _ernst = ["info", "waarschuwing", "fout"];
@@ -74,10 +85,13 @@ internal sealed partial class QualityModule : ModuleBasis, IBatchBron, ITaakKost
                 new("findings", "id", "item", "code", "ernst", "gemaakt"),
                 new("suppressions", "item", "code", "gebruiker", "gemaakt"),
                 new("scans", "id", "klaar", "bestanden", "bevindingen"),
-                new("qc_findings", "id", "finding_id", "item_id", "bibliotheek", "sleutel", "type", "categorie", "ernst", "status", "niveau", "log_bron", "reden", "bereiken", "metingen", "vingerafdruk", "runs", "gereproduceerd", "gemaakt", "bijgewerkt"),
+                new("qc_findings", "id", "finding_id", "item_id", "bibliotheek", "sleutel", "type", "categorie", "ernst", "status", "niveau", "log_bron", "reden", "bereiken", "metingen", "vingerafdruk", "runs", "gereproduceerd", "gemaakt", "bijgewerkt", "bewijs_id", "bewijs", "ernst_oorspronkelijk", "serie"),
                 new("qc_file", "item_id", "pad_sleutel", "grootte", "mtime", "vingerafdruk", "niveaus", "laatst"),
                 new("qc_aanvragen", "id", "gemaakt"),
                 new("qc_checkpoint", "item_id", "pad_sleutel", "grootte", "mtime", "vingerafdruk", "van", "brokken", "bijgewerkt"),
+                new("qc_regels", "regel_id", "bereik", "doel", "detector", "params", "gebruiker", "gemaakt"),
+                new("qc_feedback", "finding_id", "detector", "uitkomst", "bereik", "gebruiker", "gemaakt"),
+                new("qc_detector", "detector", "bevestigd", "onterecht", "verlaagd", "bijgewerkt"),
             ])
     {
         _geheimen = geheimen;
@@ -95,7 +109,10 @@ internal sealed partial class QualityModule : ModuleBasis, IBatchBron, ITaakKost
 
     public override IReadOnlyList<string> ItemTypes { get; } = ["quality_summary", "quality_finding"];
 
-    public override IReadOnlyList<string> EventTypes { get; } = ["media.quality_scan.completed"];
+    public override IReadOnlyList<string> EventTypes { get; } =
+    [
+        "media.quality_scan.completed", "media.quality_finding.confirmed", "media.quality_finding.dismissed", "media.quality_suppression.changed",
+    ];
 
     /// <summary>Het prototype-jobtype <see cref="ScanJob"/> eerst (de kenmerkendienst vraagt het eerste zware jobtype van de afnemer F4), dan de jobtypes van B03-053.</summary>
     public override IReadOnlyList<string> JobTypes => [ScanJob, .. Kosten.Select(k => k.JobType)];
@@ -126,6 +143,12 @@ internal sealed partial class QualityModule : ModuleBasis, IBatchBron, ITaakKost
         new(ModuleSlug, "suppressions", "account-ID van wie een bevinding heeft onderdrukt", "handmatige onderdrukking toepassen en verantwoorden",
             "regel blijft bewaard, auteur tot accountverwijdering",
             "auteur pseudonimiseren, de onderdrukking behouden en een lokale beheerexport met diens pseudoniem intrekken"),
+        new(ModuleSlug, "qc_regels", "account-ID van de beheerder die een onderdrukkingsregel maakte", "regel verantwoorden",
+            "regel blijft bewaard, auteur tot accountverwijdering",
+            "auteur pseudonimiseren, de regel behouden en een lokale beheerexport met diens pseudoniem intrekken"),
+        new(ModuleSlug, "qc_feedback", "account-ID van de beheerder die een bevinding bevestigde of onterecht noemde", "precisie per detector verantwoorden",
+            "label blijft bewaard, auteur tot accountverwijdering",
+            "auteur pseudonimiseren, het label behouden en een lokale beheerexport met diens pseudoniem intrekken"),
     ];
 
     /// <summary>
@@ -315,10 +338,15 @@ internal sealed partial class QualityModule : ModuleBasis, IBatchBron, ITaakKost
     }
 
     public override int VerwijderGebruiker(Guid gebruiker) =>
-        Db.VerwijderModuleGebruiker(Gegevensbeheer, gebruiker, "suppressions", "UPDATE suppressions SET gebruiker='verwijderd' WHERE gebruiker=$g");
+        Db.VerwijderModuleGebruiker(Gegevensbeheer, gebruiker, "suppressions", "UPDATE suppressions SET gebruiker='verwijderd' WHERE gebruiker=$g")
+        + Db.VerwijderModuleGebruiker(Gegevensbeheer, gebruiker, "qc_regels", "UPDATE qc_regels SET gebruiker='verwijderd' WHERE gebruiker=$g")
+        + Db.VerwijderModuleGebruiker(Gegevensbeheer, gebruiker, "qc_feedback", "UPDATE qc_feedback SET gebruiker='verwijderd' WHERE gebruiker=$g");
 
     public override int TelGebruiker(Guid gebruiker) =>
-        (int)Db.Met(v => JlDatabase.Getal(v, "SELECT COUNT(*) FROM suppressions WHERE gebruiker = $g", ("$g", gebruiker.ToString("N"))));
+        (int)Db.Met(v => JlDatabase.Getal(
+            v,
+            "SELECT (SELECT COUNT(*) FROM suppressions WHERE gebruiker = $g) + (SELECT COUNT(*) FROM qc_regels WHERE gebruiker = $g) + (SELECT COUNT(*) FROM qc_feedback WHERE gebruiker = $g)",
+            ("$g", gebruiker.ToString("N"))));
 
     protected override IReadOnlyList<string> ExportTellingen => ["bevindingen", "onderdrukt"];
 
@@ -327,7 +355,22 @@ internal sealed partial class QualityModule : ModuleBasis, IBatchBron, ITaakKost
         var export = base.ExportInhoud();
         export["bevindingen"] = Db.Met(v => JlDatabase.Getal(v, "SELECT COUNT(*) FROM findings"));
         export["onderdrukt"] = Db.Met(v => JlDatabase.Getal(v, "SELECT COUNT(*) FROM suppressions"));
+        export["regels"] = ExportRegels();
         return export;
+    }
+
+    /// <summary>Herstel van instellingen en onderdrukkingsregels (Q12); alleen toevoegend en met een databasekopie vooraf.</summary>
+    protected override Herstelplan LeesHerstel(BodyLezer lezer)
+    {
+        var regels = LeesImportRegels(lezer);
+        var basis = base.LeesHerstel(lezer);
+        var aantallen = (JsonObject)basis.Aantallen.DeepClone();
+        aantallen["regels"] = regels.Count;
+        return new Herstelplan(aantallen, () =>
+        {
+            basis.PasToe();
+            Db.Transactioneel(v => ZetImportRegels(v, regels, DateTimeOffset.UtcNow.ToUnixTimeSeconds()));
+        });
     }
 
     private JsonObject Samenvatting(DateTimeOffset nu, string id) => Db.Met(v =>

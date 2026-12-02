@@ -191,7 +191,9 @@ internal static partial class Detectie
         var afgekapt = Getal(staart["exitcode"]) == 0 && (laatste is null ? duur > 10 : laatste < duur - StaartMarge);
         if (Getal(staart["exitcode"]) != 0)
         {
-            uit.Add(new Bevinding("container_error", "video", "hoog", "1", staartRegels.Count > 0 ? LogBron(staartRegels[0], true) : "demuxer", null, [], Meting(staartRegels)));
+            uit.Add(staartRegels.Any(r => r.Contains("Input/output error", StringComparison.OrdinalIgnoreCase))
+                ? new Bevinding("storage_read_error", "opslag", "hoog", "1", "demuxer", null, [], Meting(staartRegels))
+                : new Bevinding("container_error", "video", "hoog", "1", staartRegels.Count > 0 ? LogBron(staartRegels[0], true) : "demuxer", null, [], Meting(staartRegels)));
         }
         else if (afgekapt)
         {
@@ -489,16 +491,22 @@ internal static partial class Detectie
         var decode = new List<(double, double)>();
         var container = new List<(double, double)>();
         var uitvoer = new List<(double, double)>();
+        var opslag = new List<(double, double)>();
         string? decodeBron = null, containerBron = null;
         var regels = new List<string>();
         foreach (var venster in resultaat["vensters"]!.AsArray().Select(v => v!.AsObject()))
         {
             var van = venster["van_s"]!.GetValue<double>();
-            var bereik = (van, van + 10.0);
+            var bereik = (van, van + (venster["duur_s"]?.GetValue<double>() ?? 10.0)); // de verificatierun decodeert een venster van 20 s
             foreach (var regel in Regels(venster))
             {
                 var bron = LogBron(regel, false);
-                if (bron == "output")
+                if (regel.Contains("Input/output error", StringComparison.OrdinalIgnoreCase))
+                {
+                    // Een leesfout van de opslag is geen beschadigd beeld: aparte bevinding, ook als de decoder erover klaagt (S-G3-14).
+                    opslag.Add(bereik);
+                }
+                else if (bron == "output")
                 {
                     uitvoer.Add(bereik);
                 }
@@ -524,6 +532,11 @@ internal static partial class Detectie
 
                 regels.Add(regel);
             }
+        }
+
+        if (opslag.Count > 0)
+        {
+            yield return new Bevinding("storage_read_error", "opslag", "hoog", "1.5", "demuxer", null, Samen(opslag), Meting(regels));
         }
 
         if (decode.Count > 0)

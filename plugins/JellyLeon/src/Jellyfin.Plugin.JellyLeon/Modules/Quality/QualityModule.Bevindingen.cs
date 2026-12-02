@@ -15,7 +15,13 @@ internal sealed partial class QualityModule
 {
     public const int AanvraagLimiet = 50;
 
-    private const string Kolommen = "id, finding_id, item_id, bibliotheek, sleutel, type, categorie, ernst, status, niveau, log_bron, reden, bereiken, metingen, vingerafdruk, runs, gereproduceerd, gemaakt, bijgewerkt";
+    private const string Kolommen = "id, finding_id, item_id, bibliotheek, sleutel, type, categorie, ernst, status, niveau, log_bron, reden, bereiken, metingen, vingerafdruk, runs, gereproduceerd, gemaakt, bijgewerkt, bewijs_id, bewijs, ernst_oorspronkelijk, serie, " + OnderdruktUitdrukking;
+
+    private const string NietOnderdrukt = " AND NOT " + OnderdruktUitdrukking;
+
+    private const string OnderdruktUitdrukking =
+        "EXISTS(SELECT 1 FROM qc_regels r WHERE r.detector = qc_findings.type AND ((r.bereik = 'bestand' AND r.doel = qc_findings.item_id) OR (r.bereik = 'serie' AND r.doel = qc_findings.serie)"
+        + " OR (r.bereik = 'bibliotheek' AND r.doel = qc_findings.bibliotheek)))";
 
     private static readonly string[] _niveauVolgorde = ["0", "1", "1.5", "2", "3"];
 
@@ -23,7 +29,7 @@ internal sealed partial class QualityModule
     /// Bewaart de uitkomst van een run voor één item: nieuwe bevindingen erbij, bekende bijwerken, en een open bevinding van een
     /// niveau dat deze run controleerde maar niet meer terugkwam wordt <c>vervallen</c>. Geeft de bevindingen die nog verificatie vragen.
     /// </summary>
-    public IReadOnlyList<Bevinding> BewaarUitkomst(Guid item, Guid bibliotheek, string pad, long grootte, long mtime, string? vingerafdruk, string niveau, IReadOnlyList<Bevinding> gevonden, DateTimeOffset nu)
+    public IReadOnlyList<Bevinding> BewaarUitkomst(Guid item, Guid bibliotheek, string pad, long grootte, long mtime, string? vingerafdruk, string niveau, IReadOnlyList<Bevinding> gevonden, DateTimeOffset nu, JsonObject? klaar = null, Guid? serie = null)
     {
         var tijd = nu.ToUnixTimeSeconds();
         // Niveau 2 en 3 dekken alleen zichzelf: de structuur- en steekproefbevindingen van niveau 1 en 1,5 blijven van hun eigen runs.
@@ -35,15 +41,20 @@ internal sealed partial class QualityModule
             foreach (var b in gevonden)
             {
                 var bestaand = JlDatabase.Rijen(v, "SELECT status FROM qc_findings WHERE item_id = $i AND sleutel = $s", ("$i", itemTekst), ("$s", b.Sleutel));
+                var bewijs = klaar is null ? null : Detectie.Bewijs(b, klaar, vingerafdruk).ToJsonString();
                 if (bestaand.Count == 0)
                 {
+                    // Een detector die automatisch naar "aanwijzing" is gezakt (precisie < 0,8 na 20 labels) levert geen hoog of middel meer.
+                    var verlaagd = b.VraagtVerificatie && JlDatabase.Getal(v, "SELECT COUNT(*) FROM qc_detector WHERE detector = $t AND verlaagd = 1", ("$t", b.Type)) > 0;
+                    var finding = Guid.NewGuid().ToString();
                     JlDatabase.Voer(
                         v,
-                        "INSERT INTO qc_findings(finding_id, item_id, bibliotheek, sleutel, type, categorie, ernst, status, niveau, log_bron, reden, bereiken, metingen, vingerafdruk, runs, gereproduceerd, gemaakt, bijgewerkt)"
-                        + " VALUES($f, $i, $b, $s, $t, $c, $e, 'open', $n, $l, $r, $br, $m, $v, 1, 0, $nu, $nu)",
-                        ("$f", Guid.NewGuid().ToString()), ("$i", itemTekst), ("$b", bibliotheek.ToString("N")), ("$s", b.Sleutel), ("$t", b.Type), ("$c", b.Categorie), ("$e", b.Ernst),
-                        ("$n", b.Niveau), ("$l", b.LogBron), ("$r", b.Reden), ("$br", Bereiken(b)), ("$m", b.Metingen.ToJsonString()), ("$v", vingerafdruk), ("$nu", tijd));
-                    if (b.VraagtVerificatie)
+                        "INSERT INTO qc_findings(finding_id, item_id, bibliotheek, sleutel, type, categorie, ernst, status, niveau, log_bron, reden, bereiken, metingen, vingerafdruk, runs, gereproduceerd, gemaakt, bijgewerkt, bewijs_id, bewijs, ernst_oorspronkelijk, serie)"
+                        + " VALUES($f, $i, $b, $s, $t, $c, $e, 'open', $n, $l, $r, $br, $m, $v, 1, 0, $nu, $nu, $bi, $bw, $eo, $se)",
+                        ("$f", finding), ("$i", itemTekst), ("$b", bibliotheek.ToString("N")), ("$s", b.Sleutel), ("$t", b.Type), ("$c", b.Categorie), ("$e", verlaagd ? "aanwijzing" : b.Ernst),
+                        ("$n", b.Niveau), ("$l", b.LogBron), ("$r", b.Reden), ("$br", Bereiken(b)), ("$m", b.Metingen.ToJsonString()), ("$v", vingerafdruk), ("$nu", tijd),
+                        ("$bi", bewijs is null ? null : Detectie.BewijsId(finding).ToString("D")), ("$bw", bewijs), ("$eo", verlaagd ? b.Ernst : null), ("$se", serie?.ToString("N")));
+                    if (b.VraagtVerificatie && !verlaagd)
                     {
                         nieuw.Add(b);
                     }
@@ -53,8 +64,10 @@ internal sealed partial class QualityModule
                     var status = (string)bestaand[0][0]! is "vervallen" or "opgelost" ? "heropend" : (string)bestaand[0][0]!;
                     JlDatabase.Voer(
                         v,
-                        "UPDATE qc_findings SET status = $st, bereiken = $br, metingen = $m, vingerafdruk = $v, log_bron = $l, bijgewerkt = $nu WHERE item_id = $i AND sleutel = $s",
-                        ("$st", status), ("$br", Bereiken(b)), ("$m", b.Metingen.ToJsonString()), ("$v", vingerafdruk), ("$l", b.LogBron), ("$nu", tijd), ("$i", itemTekst), ("$s", b.Sleutel));
+                        "UPDATE qc_findings SET status = $st, bereiken = $br, metingen = $m, vingerafdruk = $v, log_bron = $l, bijgewerkt = $nu, bewijs = COALESCE($bw, bewijs),"
+                        + " bewijs_id = CASE WHEN $bw IS NULL THEN bewijs_id ELSE COALESCE(bewijs_id, $bi) END, serie = COALESCE($se, serie) WHERE item_id = $i AND sleutel = $s",
+                        ("$st", status), ("$br", Bereiken(b)), ("$m", b.Metingen.ToJsonString()), ("$v", vingerafdruk), ("$l", b.LogBron), ("$nu", tijd), ("$i", itemTekst), ("$s", b.Sleutel),
+                        ("$bw", bewijs), ("$bi", Guid.NewGuid().ToString("D")), ("$se", serie?.ToString("N")));
                 }
             }
 
@@ -83,10 +96,10 @@ internal sealed partial class QualityModule
     public void BewaarOnbekend(Guid item, Guid bibliotheek, Bevinding onbekend, DateTimeOffset nu) => Db.Met(v => JlDatabase.Voer(
         v,
         "INSERT INTO qc_findings(finding_id, item_id, bibliotheek, sleutel, type, categorie, ernst, status, niveau, log_bron, reden, bereiken, metingen, vingerafdruk, runs, gereproduceerd, gemaakt, bijgewerkt)"
-        + " VALUES($f, $i, $b, $s, $t, $c, 'onbekend', 'open', $n, NULL, $r, '[]', '{}', NULL, 1, 0, $nu, $nu)"
+        + " VALUES($f, $i, $b, $s, $t, $c, $e, 'open', $n, NULL, $r, '[]', '{}', NULL, 1, 0, $nu, $nu)"
         + " ON CONFLICT(item_id, sleutel) DO UPDATE SET bijgewerkt = $nu, status = CASE WHEN status IN ('vervallen', 'opgelost') THEN 'heropend' ELSE status END",
         ("$f", Guid.NewGuid().ToString()), ("$i", item.ToString("N")), ("$b", bibliotheek.ToString("N")), ("$s", onbekend.Sleutel), ("$t", onbekend.Type), ("$c", onbekend.Categorie),
-        ("$n", onbekend.Niveau), ("$r", onbekend.Reden), ("$nu", nu.ToUnixTimeSeconds())));
+        ("$n", onbekend.Niveau), ("$r", onbekend.Reden), ("$e", onbekend.Ernst), ("$nu", nu.ToUnixTimeSeconds())));
 
     /// <summary>De uitkomst van de tweede run: teruggekomen is <c>geverifieerd</c>, anders een aanwijzing met reden <c>not_reproducible</c>.</summary>
     public void Verifieer(Guid item, Bevinding eerste, bool teruggekomen, DateTimeOffset nu)
@@ -165,19 +178,20 @@ internal sealed partial class QualityModule
 
     /// <summary>Alle bevindingen van één item, oudste eerst.</summary>
     public JsonArray BevindingenVan(Guid item) => Db.Met(v =>
-        new JsonArray([.. JlDatabase.Rijen(v, $"SELECT {Kolommen} FROM qc_findings WHERE item_id = $i ORDER BY id", ("$i", item.ToString("N"))).Select(r => (JsonNode)Json(r))]));
+        new JsonArray([.. JlDatabase.Rijen(v, $"SELECT {Kolommen} FROM qc_findings WHERE item_id = $i{NietOnderdrukt} ORDER BY id", ("$i", item.ToString("N"))).Select(r => (JsonNode)Json(r))]));
 
     /// <summary>Eén bevinding, of null.</summary>
     public JsonObject? VindBevinding(Guid finding) => Db.Met(v =>
         JlDatabase.Rijen(v, $"SELECT {Kolommen} FROM qc_findings WHERE finding_id = $f", ("$f", finding.ToString())).Select(Json).FirstOrDefault());
 
     /// <summary>Een pagina bevindingen (<paramref name="na"/> is het laatste ID van de vorige pagina); null-filters tellen niet.</summary>
-    public (JsonArray Items, string? Volgende) Lijst(string? ernst, string? type, string? status, string? categorie, Guid? bibliotheek, long na, int limiet) => Db.Met(v =>
+    public (JsonArray Items, string? Volgende) Lijst(string? ernst, string? type, string? status, string? categorie, Guid? bibliotheek, long na, int limiet, bool metOnderdrukte = false) => Db.Met(v =>
     {
         var rijen = JlDatabase.Rijen(
             v,
             $"SELECT {Kolommen} FROM qc_findings WHERE id > $na AND ($e IS NULL OR ernst = $e) AND ($t IS NULL OR type = $t) AND ($s IS NULL OR status = $s)"
-            + " AND ($c IS NULL OR categorie = $c) AND ($b IS NULL OR bibliotheek = $b) ORDER BY id LIMIT $l",
+            + " AND ($c IS NULL OR categorie = $c) AND ($b IS NULL OR bibliotheek = $b)"
+            + (metOnderdrukte ? string.Empty : NietOnderdrukt) + " ORDER BY id LIMIT $l",
             ("$na", na), ("$e", ernst), ("$t", type), ("$s", status), ("$c", categorie), ("$b", bibliotheek?.ToString("N")), ("$l", limiet + 1));
         var pagina = rijen.Take(limiet).ToList();
         return (new JsonArray([.. pagina.Select(r => (JsonNode)Json(r))]), rijen.Count > limiet ? Convert.ToInt64(pagina[^1][0], CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture) : null);
@@ -226,7 +240,10 @@ internal sealed partial class QualityModule
             ["measurements"] = JsonNode.Parse((string)r[13]!),
             ["log_source"] = (string?)r[10],
             ["reason_code"] = (string?)r[11],
-            ["detector"] = new JsonObject { ["name"] = "quality." + ((string)r[9]! switch { "0" => "inventory", "1" => "structure", "2" => "full", "3" => "subtitles", _ => "sample" }), ["version"] = Detectie.Versie },
+            ["detector"] = new JsonObject { ["name"] = "quality." + ((string)r[9]! switch { "0" => "inventory", "1" => "structure", "2" => "full", "3" => "subtitles", _ => "sample" }), ["version"] = Detectie.Versie, ["thresholds"] = Detectie.Drempels() },
+            ["evidence_id"] = (string?)r[19],
+            ["severity_original"] = (string?)r[21],
+            ["suppressed"] = Convert.ToInt64(r[23], CultureInfo.InvariantCulture) == 1,
             ["verification"] = new JsonObject { ["reproduced"] = Convert.ToInt64(r[16], CultureInfo.InvariantCulture) == 1, ["runs"] = Convert.ToInt64(r[15], CultureInfo.InvariantCulture), ["last_run_at"] = JlOutbox.Iso(bijgewerkt) },
             ["file"] = new JsonObject { ["fingerprint"] = (string?)r[14] },
             ["created_at"] = JlOutbox.Iso(DateTimeOffset.FromUnixTimeSeconds(Convert.ToInt64(r[17], CultureInfo.InvariantCulture))),

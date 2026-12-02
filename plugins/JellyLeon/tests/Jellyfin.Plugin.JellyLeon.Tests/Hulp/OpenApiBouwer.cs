@@ -535,7 +535,7 @@ internal static partial class OpenApiBouwer
       },
       "QualityFinding": {
         "type": "object", "additionalProperties": false,
-        "required": ["finding_id", "item_id", "type", "category", "severity", "status", "coverage_level", "ranges", "measurements", "log_source", "reason_code", "detector", "verification", "file", "created_at", "updated_at", "etag"],
+        "required": ["finding_id", "item_id", "type", "category", "severity", "status", "coverage_level", "ranges", "measurements", "log_source", "reason_code", "detector", "verification", "file", "created_at", "updated_at", "etag", "evidence_id", "severity_original", "suppressed"],
         "description": "Q4 (B03-051): een bevinding met ernst en status; geen paden of titels",
         "properties": {
           "finding_id": { "type": "string", "format": "uuid" },
@@ -549,7 +549,11 @@ internal static partial class OpenApiBouwer
           "measurements": { "type": "object" },
           "log_source": { "type": "string", "nullable": true, "enum": ["demuxer", "decoder", "output", null] },
           "reason_code": { "type": "string", "nullable": true },
-          "detector": { "type": "object", "additionalProperties": false, "required": ["name", "version"], "properties": { "name": { "type": "string" }, "version": { "type": "string" } } },
+          "detector": { "type": "object", "additionalProperties": false, "required": ["name", "version"], "properties": { "name": { "type": "string" }, "version": { "type": "string" }, "thresholds": { "type": "object" } } },
+          "evidence_id": { "type": "string", "format": "uuid", "nullable": true },
+          "severity_original": { "type": "string", "nullable": true, "description": "de ernst vóór een automatische verlaging naar aanwijzing" },
+          "suppressed": { "type": "boolean" },
+          "suppression_id": { "type": "string", "format": "uuid", "nullable": true, "description": "alleen in het antwoord op feedback onterecht (Q6)" },
           "verification": { "type": "object", "additionalProperties": false, "required": ["reproduced", "runs", "last_run_at"], "properties": { "reproduced": { "type": "boolean" }, "runs": { "type": "integer", "minimum": 0 }, "last_run_at": { "type": "string", "format": "date-time" } } },
           "file": { "type": "object", "additionalProperties": false, "required": ["fingerprint"], "properties": { "fingerprint": { "type": "string", "nullable": true } } },
           "created_at": { "type": "string", "format": "date-time" },
@@ -571,6 +575,60 @@ internal static partial class OpenApiBouwer
       "QualityBevindingen": {
         "type": "object", "additionalProperties": false, "required": ["items", "next_cursor"], "description": "Q3 (B03-051): een pagina bevindingen met cursor",
         "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/QualityFinding" } }, "next_cursor": { "type": "string", "nullable": true } }
+      },
+      "QualityEvidence": {
+        "type": "object", "additionalProperties": false, "required": ["evidence_id", "finding_id", "created_at"],
+        "description": "Q5 (B03-055): bewijs per bevinding; nooit een pad, titel of ondertiteltekst",
+        "properties": {
+          "evidence_id": { "type": "string", "format": "uuid" }, "finding_id": { "type": "string", "format": "uuid" }, "created_at": { "type": "string", "format": "date-time" },
+          "windows": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["start_s", "end_s"], "properties": { "start_s": { "type": "number" }, "end_s": { "type": "number" } } } },
+          "measurements": { "type": "object" },
+          "log_excerpt": { "type": "array", "maxItems": 40, "items": { "type": "object", "additionalProperties": false, "properties": { "t_s": { "type": "number", "nullable": true }, "source": { "type": "string" }, "line": { "type": "string", "maxLength": 300 } } } },
+          "ffmpeg_version": { "type": "string", "nullable": true }, "tool_versions": { "type": "object", "nullable": true },
+          "detector": { "type": "object" }, "probe_sha256": { "type": "string" }, "file_fingerprint": { "type": "string", "nullable": true },
+          "track_keys": { "type": "array", "items": { "type": "string" } }, "bytes_read": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "QualityFeedbackVerzoek": {
+        "type": "object", "additionalProperties": false, "required": ["verdict", "scope"], "description": "Q6: oordeel met bereik; de notitie wordt gecontroleerd en niet bewaard",
+        "properties": { "verdict": { "type": "string", "enum": ["bevestigd", "onterecht"] }, "scope": { "type": "string", "enum": ["bestand", "serie", "bibliotheek"] }, "note": { "type": "string", "maxLength": 500 } }
+      },
+      "QualityMiniaturenVerzoek": {
+        "type": "object", "additionalProperties": false, "required": ["count"], "description": "Q5b: geeft 501 zolang BG-24 geen miniaturen toestaat",
+        "properties": { "count": { "type": "integer", "minimum": 1, "maximum": 3 } }
+      },
+      "QualityMeldVerzoek": {
+        "type": "object", "additionalProperties": false, "required": ["kind"], "description": "Q8: geeft 501 zolang Quality.UserReports uit staat",
+        "properties": { "kind": { "type": "string", "enum": ["beeld_hapert", "geluid_valt_weg", "verkeerde_taal", "ondertitel_loopt_niet_gelijk", "anders"] }, "position_s": { "type": "number", "nullable": true } }
+      },
+      "QualityMeldAntwoord": { "type": "object", "description": "Q8: wordt nooit geleverd zolang de functie uit staat (501)" },
+      "QualityMiniaturen": { "type": "object", "description": "Q5b: wordt nooit geleverd zolang de functie uit staat (501)" },
+      "QualityRegel": {
+        "type": "object", "additionalProperties": false, "required": ["suppression_id", "scope", "detector", "params", "created_at"],
+        "properties": {
+          "suppression_id": { "type": "string", "format": "uuid" },
+          "scope": { "type": "object", "additionalProperties": false, "required": ["kind", "id"], "properties": { "kind": { "type": "string", "enum": ["bestand", "serie", "bibliotheek"] }, "id": { "type": "string" } } },
+          "detector": { "type": "string" }, "params": { "type": "object" }, "created_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "QualityRegels": {
+        "type": "object", "additionalProperties": false, "required": ["items"], "description": "Q9: de onderdrukkingsregels (zonder auteur)",
+        "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/QualityRegel" } } }
+      },
+      "QualityRegelVerzoek": {
+        "type": "object", "additionalProperties": false, "required": ["scope", "detector"], "description": "Q9: een onderdrukking voor een detector op een bestand, serie of bibliotheek",
+        "properties": {
+          "scope": { "type": "object", "additionalProperties": false, "required": ["kind", "id"], "properties": { "kind": { "type": "string", "enum": ["bestand", "serie", "bibliotheek"] }, "id": { "type": "string" } } },
+          "detector": { "type": "string" }, "params": { "type": "object" }
+        }
+      },
+      "QualityDetectoren": {
+        "type": "object", "additionalProperties": false, "required": ["items"], "description": "Precisie per detector en of ze automatisch naar aanwijzing is gezakt",
+        "properties": { "items": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["detector", "confirmed", "dismissed", "precision", "lowered"],
+          "properties": { "detector": { "type": "string" }, "confirmed": { "type": "integer" }, "dismissed": { "type": "integer" }, "precision": { "type": "number", "nullable": true }, "lowered": { "type": "boolean" } } } } }
+      },
+      "QualityDetectorTerug": {
+        "type": "object", "additionalProperties": false, "required": ["detector", "lowered"], "properties": { "detector": { "type": "string" }, "lowered": { "type": "boolean" } }
       },
       "QualityScanVerzoek": {
         "type": "object", "additionalProperties": false, "required": ["level"], "description": "Q7: niveau 0, 1 of 1.5; 2 en 3 volgen in S-G3-12 en geven 501",
@@ -1562,7 +1620,7 @@ internal static partial class OpenApiBouwer
         }
         else
         {
-            codes.Add(route.Id switch { "watch.purge" or "watch.participants.remove" => 202, "recommendations.feedback.post" or "watch.invites.create" => 201, "recommendations.feedback.delete" or "watch.telemetry" => 204, "recommendations.rebuild" or "recommendations.evaluate" or "recommendations.export.create" or "playback.outcomes" or "devices.self.probe" => 202, _ => 200 });
+            codes.Add(route.Id switch { "watch.purge" or "watch.participants.remove" => 202, "recommendations.feedback.post" or "watch.invites.create" or "quality.suppression.create" => 201, "recommendations.feedback.delete" or "watch.telemetry" or "quality.suppression.delete" => 204, "recommendations.rebuild" or "recommendations.evaluate" or "recommendations.export.create" or "playback.outcomes" or "devices.self.probe" => 202, _ => 200 });
         }
 
         if (route.Id == "transcode.plan")

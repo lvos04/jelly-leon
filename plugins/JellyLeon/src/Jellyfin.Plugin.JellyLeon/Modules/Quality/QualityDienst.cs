@@ -49,7 +49,10 @@ internal sealed class QualityDienst : IHostedService, IDisposable
     private readonly TimeProvider _klok;
     private readonly ILogger<QualityDienst> _log;
     private readonly ConcurrentDictionary<Guid, int> _wacht = new();
-    private readonly ConcurrentDictionary<string, (IReadOnlyList<Bevinding> Eerste, string? Vingerafdruk)> _verificatie = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, Verificatie> _verificatie = new(StringComparer.Ordinal);
+
+    /// <summary>Een lopende verificatie: de bevindingen van de eerste run, de vingerafdruk daarvan, de vensters die nog moeten (de eerste is de lopende) en wat de tweede run al terugvond.</summary>
+    private sealed record Verificatie(IReadOnlyList<Bevinding> Eerste, string? Vingerafdruk, Queue<double> Vensters, HashSet<string> Gezien);
     private ITimer? _timer;
     private MediaGuardClient? _mg;
     private readonly ConcurrentDictionary<string, byte> _vervangen = new(StringComparer.Ordinal);
@@ -160,7 +163,7 @@ internal sealed class QualityDienst : IHostedService, IDisposable
     public void Inventariseer(KwaliteitItem item)
     {
         var info = new FileInfo(item.Pad);
-        _module.BewaarUitkomst(item.Id, item.Bibliotheek, item.Pad, info.Exists ? info.Length : 0, Mtime(info), null, "0", Detectie.Niveau0(item.Sporen), _klok.GetUtcNow());
+        _module.BewaarUitkomst(item.Id, item.Bibliotheek, item.Pad, info.Exists ? info.Length : 0, Mtime(info), null, "0", Detectie.Niveau0(item.Sporen), _klok.GetUtcNow(), null, item.Serie);
     }
 
     /// <summary>Na een bibliotheekscan: de bestanden die nog geen steekproef kregen in de rij, en niveau 0 voor items zonder dekking.</summary>
@@ -403,6 +406,12 @@ internal sealed class QualityDienst : IHostedService, IDisposable
         if (taak.JobType == QualityModule.VerifyJob && (fout is not null || klaar is null))
         {
             _verificatie.TryRemove(taak.Bron, out _); // een mislukte verificatierun laat geen wees achter
+            if (fout == "media_read_failed")
+            {
+                // De opslag gaf een leesfout tijdens de tweede run: dat is zelf een bevinding (storage_read_error), geen "niet te controleren".
+                _module.BewaarOnbekend(item.Id, item.Bibliotheek, new Bevinding("storage_read_error", "opslag", "hoog", "1", "demuxer", null, [], []), nu);
+                return;
+            }
         }
 
         if (fout is not null || klaar is null)
@@ -445,12 +454,13 @@ internal sealed class QualityDienst : IHostedService, IDisposable
         }
 
         var info = new FileInfo(taak.Bron);
-        var nieuw = _module.BewaarUitkomst(item.Id, item.Bibliotheek, taak.Bron, afdruk["grootte"]!.GetValue<long>(), Mtime(info), vinger, niveau, gevonden, nu);
+        var nieuw = _module.BewaarUitkomst(item.Id, item.Bibliotheek, taak.Bron, afdruk["grootte"]!.GetValue<long>(), Mtime(info), vinger, niveau, gevonden, nu, klaar, item.Serie);
         if (nieuw.Count > 0)
         {
-            // Hoog of middel moet in een tweede, onafhankelijke run terugkomen (BOUWPLAN F4.3.3 punt 2).
-            _verificatie[taak.Bron] = (nieuw, vinger);
-            if (!_rij.Voeg(QualityModule.ModuleSlug, QualityModule.VerifyJob, 1, taak.Bron))
+            // Hoog of middel moet in een tweede, onafhankelijke run terugkomen (BOUWPLAN F4.3.3 punt 2): per bereik een venster van plus en min 10 s, één thread.
+            var vensters = Detectie.VerificatieVensters(nieuw);
+            if (_verificatie.TryAdd(taak.Bron, new Verificatie(nieuw, vinger, new Queue<double>(vensters), new HashSet<string>(StringComparer.Ordinal)))
+                && !_rij.Voeg(QualityModule.ModuleSlug, QualityModule.VerifyJob, 1, taak.Bron, vensters[0]))
             {
                 _verificatie.TryRemove(taak.Bron, out _);
             }
@@ -520,7 +530,7 @@ internal sealed class QualityDienst : IHostedService, IDisposable
             return;
         }
 
-        var nieuw = _module.BewaarUitkomst(item.Id, item.Bibliotheek, taak.Bron, grootte, Mtime(new FileInfo(taak.Bron)), vinger, "2", gevonden, nu);
+        var nieuw = _module.BewaarUitkomst(item.Id, item.Bibliotheek, taak.Bron, grootte, Mtime(new FileInfo(taak.Bron)), vinger, "2", gevonden, nu, klaar, item.Serie);
 
         // De lokalisatie is een tweede, onafhankelijke decode die de fout terugvond: daarmee is een gelokaliseerde decodeerfout geverifieerd.
         // Andere bevindingen van niveau 2 blijven open (de metingen zijn deterministisch; een tweede run voegt niets toe).
@@ -532,23 +542,36 @@ internal sealed class QualityDienst : IHostedService, IDisposable
 
     private void Verifieer(KwaliteitItem item, string pad, string vinger, IReadOnlyList<Bevinding> tweede, DateTimeOffset nu)
     {
-        if (!_verificatie.TryRemove(pad, out var eerste))
+        if (!_verificatie.TryGetValue(pad, out var v))
         {
             return;
         }
 
-        if (eerste.Vingerafdruk != vinger)
+        if (v.Vingerafdruk != vinger)
         {
             // Het bestand veranderde tussen de runs (bijvoorbeeld een MediaGuard-vervanging): de bevinding vervalt en een nieuwe scan volgt.
+            _verificatie.TryRemove(pad, out _);
             _module.Vervallen(item.Id, nu);
             Plan(item, "1.5", PrioriteitNieuw);
             return;
         }
 
-        var sleutels = tweede.Select(b => b.Sleutel).ToHashSet(StringComparer.Ordinal);
-        foreach (var b in eerste.Eerste)
+        v.Gezien.UnionWith(tweede.Select(b => b.Sleutel));
+        v.Vensters.Dequeue();
+        if (v.Vensters.Count > 0)
         {
-            _module.Verifieer(item.Id, b, sleutels.Contains(b.Sleutel), nu);
+            if (!_rij.Voeg(QualityModule.ModuleSlug, QualityModule.VerifyJob, 1, pad, v.Vensters.Peek()))
+            {
+                _verificatie.TryRemove(pad, out _); // de bevindingen blijven open; er komt geen onterecht "niet reproduceerbaar"
+            }
+
+            return;
+        }
+
+        _verificatie.TryRemove(pad, out _);
+        foreach (var b in v.Eerste)
+        {
+            _module.Verifieer(item.Id, b, v.Gezien.Contains(b.Sleutel), nu);
         }
     }
 
@@ -709,7 +732,7 @@ internal sealed class QualityDienst : IHostedService, IDisposable
             gevonden.Add(Detectie.Niet(code) with { Niveau = "3" });
         }
 
-        _module.BewaarUitkomst(item.Id, item.Bibliotheek, item.Pad, grootte, Mtime(info), null, "3", gevonden, nu);
+        _module.BewaarUitkomst(item.Id, item.Bibliotheek, item.Pad, grootte, Mtime(info), null, "3", gevonden, nu, null, item.Serie);
         Opruimen3(item);
         return true;
     }

@@ -6,6 +6,9 @@ sporen, en de staartcontrole (de laatste pakkettijden tegen de containerduur). N
 bronvoorvoegsel, laatste pakkettijden) en de plugin (`Modules/Quality/Detectie`) maakt er bevindingen van. Het bestand wordt
 alleen gelezen; er is geen cache en geen uitvoerbestand, en foutregels bevatten nooit het pad.
 
+De verificatierun (S-G3-14, niveau `verify`) herhaalt de probe en de staartcontrole en decodeert één venster van plus en min 10 s
+(`van_s` is het begin, 20 s lang) met één thread; de plugin vergelijkt de uitkomst met de eerste run.
+
 Niveau 2 decodeert één brok van 10 min (`van_s`) helemaal, met audio- en beeldmetingen als logregels; de plugin plant de
 brokken achter elkaar en bewaart het checkpoint. Bij foutregels zoekt een tweede, korte decode het eerste foutpakket.
 """
@@ -15,13 +18,15 @@ import json
 import math
 import os
 import re
+import subprocess
 import time
 
 from . import bestandspas, opdrachten
 from .bestandspas import PasFout
 
 VERSIE = 1
-NIVEAUS = frozenset({"1", "1.5", "2"})
+NIVEAUS = frozenset({"1", "1.5", "2", "verify"})
+VERIFICATIE_VENSTER_S = 20.0  # plus en min 10 s rond de grove tijd van de bevinding
 MAX_LIJST = 200
 LUID_DB = -1.0  # seconden met een piek vanaf deze waarde gaan mee als ruwe feiten (de plugin beslist over clipping)
 BLOK = 4 * 1024 * 1024
@@ -178,6 +183,20 @@ def lees_lokalisatie(tekst: bytes) -> dict | None:
     return None
 
 
+_gereedschap_cache: dict[str, str] | None = None
+
+
+def gereedschap() -> dict[str, str] | None:
+    """De versies van ffmpeg en ffprobe voor het bewijs van een bevinding (één keer opgevraagd); None als ze niet te lezen zijn."""
+    global _gereedschap_cache
+    if _gereedschap_cache is None:
+        try:
+            _gereedschap_cache = {k: v for k, v in opdrachten.versies().items() if k in ("ffmpeg", "ffprobe")}
+        except (OSError, ValueError, subprocess.SubprocessError):
+            return None
+    return _gereedschap_cache
+
+
 def voer_uit(taken, verzoek: dict, draai=bestandspas.draai) -> dict:
     """De taak `kwaliteit`: ruwe feiten voor niveau 1 of 1,5. Gooit PasFout met een vaste code."""
     bron, niveau = verzoek["bron"], verzoek["niveau"]
@@ -229,6 +248,10 @@ def voer_uit(taken, verzoek: dict, draai=bestandspas.draai) -> dict:
             for van in venster_starts(duur):
                 meting, _, fouten = loop(opdrachten.bouw_kwaliteit_venster(bron, van))
                 vensters.append({"van_s": van, "exitcode": meting["exitcode"], "regels": regels(fouten, bron)})
+        elif niveau == "verify":
+            van = float(verzoek.get("van_s", 0.0))
+            meting, _, fouten = loop(opdrachten.bouw_kwaliteit_venster(bron, van, VERIFICATIE_VENSTER_S))
+            vensters.append({"van_s": van, "duur_s": VERIFICATIE_VENSTER_S, "exitcode": meting["exitcode"], "regels": regels(fouten, bron)})
     try:
         na = bestandspas.vingerafdruk(bron)
     except OSError as fout:
@@ -238,4 +261,5 @@ def voer_uit(taken, verzoek: dict, draai=bestandspas.draai) -> dict:
     gelezen["totaal"] = sum(gelezen.values())
     return {"sleutel": bestandspas.sleutel(bron), "versie": VERSIE, "niveau": niveau, "vingerafdruk": vinger, "probe": probe,
             "staart": staart, "vensters": vensters, **({"volledig": volledig} if niveau == "2" else {}), "gelezen_bytes": gelezen,
+            "gereedschap": gereedschap(),
             "duur_s": round(time.monotonic() - begin, 3)}

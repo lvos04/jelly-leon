@@ -1138,5 +1138,25 @@
     "opmerking": "Deel: teksttaal en sync; Sim-getest.",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-12-02"
+  },
+  {
+    "id": "B03-055",
+    "status": "Bezig",
+    "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "S-G3-14: bewijs per bevinding (Q5: tijdvensters, meetwaarden, logfragment zonder paden, versies van ffmpeg en ffprobe, drempels, probe-hash, vingerafdruk, spoorsleutels; alleen beheerders, nooit naar de Hub), verificatierun met een venster van plus en min 10 s en een thread (niveau verify; uitkomsten not_reproducible en storage_read_error), feedback Q6 (bevestigd of onterecht, bereik bestand, serie of bibliotheek, Idempotency-Key en If-Match), onderdrukkingen Q9 (verbergen en terugdraaien), automatische verlaging naar aanwijzing bij precisie < 0,8 na 20 labels met terugzetten door de beheerder, Q5b en Q8 geven 501 (BG-24), export en import Q12 met de regels. Zie docs/platform-v2/test-evidence/s-g3-14-quality-bewijs-feedback.md.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS). Niet gebouwd (VERSIE 2): miniaturen (Q5b, BG-24), Q8 en de instelling Quality.UserReports, args_redacted in het bewijs, een tweede run voor niveau-2-meetbevindingen en ondertitelbevindingen.",
+    "opmerking": "Deel; Unit-getest.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-02"
+  },
+  {
+    "id": "JLT-34",
+    "status": "Bezig",
+    "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "S-G3-14: bewijs per bevinding (Q5: tijdvensters, meetwaarden, logfragment zonder paden, versies van ffmpeg en ffprobe, drempels, probe-hash, vingerafdruk, spoorsleutels; alleen beheerders, nooit naar de Hub), verificatierun met een venster van plus en min 10 s en een thread (niveau verify; uitkomsten not_reproducible en storage_read_error), feedback Q6 (bevestigd of onterecht, bereik bestand, serie of bibliotheek, Idempotency-Key en If-Match), onderdrukkingen Q9 (verbergen en terugdraaien), automatische verlaging naar aanwijzing bij precisie < 0,8 na 20 labels met terugzetten door de beheerder, Q5b en Q8 geven 501 (BG-24), export en import Q12 met de regels. Zie docs/platform-v2/test-evidence/s-g3-14-quality-bewijs-feedback.md.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS). Niet gebouwd (VERSIE 2): miniaturen (Q5b, BG-24), Q8 en de instelling Quality.UserReports, args_redacted in het bewijs, een tweede run voor niveau-2-meetbevindingen en ondertitelbevindingen.",
+    "opmerking": "Deel; Unit-getest.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-02"
   }
 ]

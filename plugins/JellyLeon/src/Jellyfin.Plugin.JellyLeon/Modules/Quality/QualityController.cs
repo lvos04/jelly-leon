@@ -73,7 +73,7 @@ public sealed class QualityController : ControllerBase
     private static readonly string[] _ernsten = ["hoog", "middel", "aanwijzing", "onbekend"];
     private static readonly string[] _statussen = ["open", "geverifieerd", "bevestigd", "onterecht", "herstel_aangevraagd", "opgelost", "vervallen", "heropend"];
     private static readonly string[] _categorieen = ["video", "audio", "taal", "ondertitel", "opslag"];
-    private static readonly string[] _types =
+    internal static readonly string[] Types =
     [
         "decode_error", "truncated", "container_error", "no_audio_track", "silent_track", "audio_dropout", "audio_clipping", "channel_silent", "audio_shorter_than_video",
         "subtitle_language_mismatch", "audio_language_mismatch", "dialogue_missing_in_default_track", "subtitle_offset", "subtitle_framerate_drift", "subtitle_wrong_version",
@@ -107,9 +107,9 @@ public sealed class QualityController : ControllerBase
     {
         var bib = Optioneel("libraryId", null);
         var (items, volgende) = Module.Lijst(
-            Optioneel("severity", _ernsten), Optioneel("type", _types), Optioneel("status", _statussen), Optioneel("category", _categorieen),
+            Optioneel("severity", _ernsten), Optioneel("type", Types), Optioneel("status", _statussen), Optioneel("category", _categorieen),
             bib is null ? null : Guid.TryParse(bib, out var g) ? g : throw Fouten.Validatie(("libraryId", "uuid", "Verwacht een bibliotheek-ID.")),
-            Geheel("cursor", 0, int.MaxValue, 0), Geheel("limit", 1, 200, 50));
+            Geheel("cursor", 0, int.MaxValue, 0), Geheel("limit", 1, 200, 50), Request.Query.TryGetValue("include_suppressed", out var onderdrukt) && onderdrukt == "true");
         return JlResult.Ok(new JsonObject { ["items"] = items, ["next_cursor"] = volgende });
     }
 
@@ -179,6 +179,186 @@ public sealed class QualityController : ControllerBase
             ["eta_s"] = uitkomst.Stand == "direct" ? 0 : null,
         });
     }
+
+    /// <summary>Het bewijs van een bevinding (Q5, alleen beheerders): tijdvensters, meetwaarden, geschoond logfragment, versies, drempels, hashes en spoorsleutels.</summary>
+    /// <param name="evidenceId">Het bewijs.</param>
+    /// <returns>Het bewijs.</returns>
+    [HttpGet("evidence/{evidenceId}")]
+    [JlRoute("quality.evidence")]
+    public IActionResult Bewijs([FromRoute] string evidenceId) =>
+        (Guid.TryParse(evidenceId, out var id) ? Module.Bewijs(id) : null) is { } bewijs ? JlResult.Ok(bewijs) : throw Fouten.NietGevonden();
+
+    /// <summary>Miniaturen bij een bevinding (Q5b): uit zolang BG-24 ze niet toestaat; voor een uitgesloten bibliotheek (home video's) geweigerd.</summary>
+    /// <param name="findingId">De bevinding.</param>
+    /// <returns>Nooit een succes: 403 of 501.</returns>
+    [HttpPost("findings/{findingId}/thumbnails")]
+    [JlRoute("quality.thumbnails")]
+    public IActionResult Miniaturen([FromRoute] string findingId)
+    {
+        var herkomst = Guid.TryParse(findingId, out var id) ? Module.Herkomst(id) : null;
+        var lezer = new BodyLezer(JlContext.Van(HttpContext).Body);
+        lezer.Geheel("count", true, 1, 3);
+        lezer.Klaar();
+        if (herkomst is not { } h)
+        {
+            throw Fouten.NietGevonden();
+        }
+
+        if (!_diensten.GetRequiredService<IKwaliteitBron>().Toegestaan(Guid.ParseExact(h.Bibliotheek, "N")))
+        {
+            throw Fouten.Verboden("library_excluded");
+        }
+
+        throw Fouten.NietBeschikbaar("quality.thumbnails");
+    }
+
+    /// <summary>Een probleem melden (Q8): uit zolang <c>Quality.UserReports</c> niet bestaat (BG-24).</summary>
+    /// <param name="itemId">Het item.</param>
+    /// <returns>Nooit een succes: 501.</returns>
+    [HttpPost("items/{itemId}/report")]
+    [JlRoute("quality.report")]
+    public IActionResult Meld([FromRoute] string itemId)
+    {
+        _ = ItemId(itemId);
+        var lezer = new BodyLezer(JlContext.Van(HttpContext).Body);
+        var soort = lezer.Tekst("kind", true, 32);
+        lezer.Node("position_s", false);
+        lezer.Klaar();
+        if (soort is not ("beeld_hapert" or "geluid_valt_weg" or "verkeerde_taal" or "ondertitel_loopt_niet_gelijk" or "anders"))
+        {
+            throw Fouten.Validatie(("kind", "enum", "Verwacht een bekende soort."));
+        }
+
+        throw Fouten.NietBeschikbaar("quality.user_reports");
+    }
+
+    /// <summary>Bevestigd of onterecht met bereik (Q6, alleen beheerders; If-Match en Idempotency-Key verplicht). Onterecht maakt een onderdrukking.</summary>
+    /// <param name="findingId">De bevinding.</param>
+    /// <returns>De bevinding, met <c>suppression_id</c> bij onterecht.</returns>
+    [HttpPost("findings/{findingId}/feedback")]
+    [JlRoute("quality.feedback")]
+    public IActionResult Feedback([FromRoute] string findingId)
+    {
+        var context = JlContext.Van(HttpContext);
+        var lezer = new BodyLezer(context.Body);
+        var oordeel = lezer.Tekst("verdict", true, 16);
+        var bereik = lezer.Tekst("scope", true, 16);
+        lezer.Tekst("note", false, 500); // gecontroleerd en niet bewaard: een vrije notitie kan een titel of naam bevatten
+        lezer.Klaar();
+        if (oordeel is not ("bevestigd" or "onterecht"))
+        {
+            throw Fouten.Validatie(("verdict", "enum", "Verwacht bevestigd of onterecht."));
+        }
+
+        if (bereik is null || !QualityModule.BereikSoorten.Contains(bereik))
+        {
+            throw Fouten.Validatie(("scope", "enum", "Verwacht bestand, serie of bibliotheek."));
+        }
+
+        var id = Guid.TryParse(findingId, out var g) ? g : throw Fouten.NietGevonden();
+        var vondst = Module.VindBevinding(id) ?? throw Fouten.NietGevonden();
+        if (!string.Equals(context.IfMatch, (string)vondst["etag"]!, StringComparison.Ordinal))
+        {
+            throw Fouten.PreconditieMislukt((string)vondst["etag"]!);
+        }
+
+        var h = Module.Herkomst(id)!.Value;
+        var doel = bereik switch
+        {
+            "bestand" => h.Item,
+            "serie" => h.Serie ?? throw Fouten.Validatie(("scope", "serie", "Dit bestand hoort niet bij een serie.")),
+            _ => _diensten.GetRequiredService<IKwaliteitBron>().Toegestaan(Guid.ParseExact(h.Bibliotheek, "N")) ? h.Bibliotheek : throw Fouten.Verboden("library_excluded"),
+        };
+        var regel = Module.Beoordeel(id, oordeel, bereik, doel, context.Sessie?.GebruikerId ?? Guid.Empty, Nu);
+        Module.MeldGebeurtenis(oordeel == "bevestigd" ? "media.quality_finding.confirmed" : "media.quality_finding.dismissed", "quality_finding", id.ToString("D"),
+            new JsonObject { ["finding_ref"] = Module.Opaak("quality_finding", id.ToString("D")), ["scope"] = bereik });
+        if (regel is not null)
+        {
+            Module.MeldGebeurtenis("media.quality_suppression.changed", "quality_suppression", regel, new JsonObject { ["suppression_ref"] = Module.Opaak("quality_suppression", regel), ["op"] = "created" });
+        }
+
+        var nieuw = Module.VindBevinding(id)!;
+        nieuw["suppression_id"] = regel;
+        return JlResult.Ok(nieuw, (string)nieuw["etag"]!);
+    }
+
+    /// <summary>De onderdrukkingsregels (Q9, alleen beheerders).</summary>
+    /// <returns>De regels, zonder auteur.</returns>
+    [HttpGet("suppressions")]
+    [JlRoute("quality.suppressions")]
+    public IActionResult Regels() => JlResult.Ok(new JsonObject { ["items"] = Module.Regels() });
+
+    /// <summary>Maakt een onderdrukking (Q9, alleen beheerders).</summary>
+    /// <returns>201 met de regel; dezelfde regel nog eens geeft de bestaande.</returns>
+    [HttpPost("suppressions")]
+    [JlRoute("quality.suppression.create")]
+    public IActionResult RegelMaken()
+    {
+        var context = JlContext.Van(HttpContext);
+        var lezer = new BodyLezer(context.Body);
+        var scope = lezer.Node("scope", true) as JsonObject;
+        var detector = lezer.Tekst("detector", true, 64);
+        var parameters = lezer.Node("params", false) as JsonObject ?? [];
+        lezer.Klaar();
+        var s = new BodyLezer(scope);
+        var soort = s.Tekst("kind", true, 16);
+        var doel = s.Tekst("id", true, 64);
+        s.Klaar();
+        if (soort is null || !QualityModule.BereikSoorten.Contains(soort))
+        {
+            throw Fouten.Validatie(("scope.kind", "enum", "Verwacht bestand, serie of bibliotheek."));
+        }
+
+        if (!Guid.TryParse(doel, out var doelId) || doelId == Guid.Empty || detector is null || !Types.Contains(detector) || parameters.Count > 0)
+        {
+            throw Fouten.Validatie(("scope.id", "uuid", "Verwacht een ID, een bekende detector en lege params (parameters worden nog niet toegepast)."));
+        }
+
+        var bron = _diensten.GetRequiredService<IKwaliteitBron>();
+        if (soort == "bibliotheek" && !bron.Toegestaan(doelId))
+        {
+            throw Fouten.Verboden("library_excluded");
+        }
+
+        if (soort == "bestand" && Module.BevindingenVan(doelId).Count == 0 && bron.Item(doelId) is null)
+        {
+            throw Fouten.NietGevonden();
+        }
+
+        var regel = Module.MaakRegel(soort, doelId.ToString("N"), detector, parameters, context.Sessie?.GebruikerId ?? Guid.Empty, Nu);
+        Module.MeldGebeurtenis("media.quality_suppression.changed", "quality_suppression", (string)regel["suppression_id"]!, new JsonObject { ["suppression_ref"] = Module.Opaak("quality_suppression", (string)regel["suppression_id"]!), ["op"] = "created" });
+        return new JlResult(201, regel);
+    }
+
+    /// <summary>Draait een onderdrukking terug (Q9, alleen beheerders).</summary>
+    /// <param name="suppressionId">De regel.</param>
+    /// <returns>204.</returns>
+    [HttpDelete("suppressions/{suppressionId}")]
+    [JlRoute("quality.suppression.delete")]
+    public IActionResult RegelWissen([FromRoute] string suppressionId)
+    {
+        if (!Guid.TryParse(suppressionId, out var id) || !Module.VerwijderRegel(id))
+        {
+            throw Fouten.NietGevonden();
+        }
+
+        Module.MeldGebeurtenis("media.quality_suppression.changed", "quality_suppression", id.ToString("D"), new JsonObject { ["suppression_ref"] = Module.Opaak("quality_suppression", id.ToString("D")), ["op"] = "deleted" });
+        return new JlResult(204, (string?)null);
+    }
+
+    /// <summary>De precisie per detector (alleen beheerders).</summary>
+    /// <returns>Per detector de tellers, de precisie en of ze is verlaagd.</returns>
+    [HttpGet("detectors")]
+    [JlRoute("quality.detectors")]
+    public IActionResult Detectoren() => JlResult.Ok(new JsonObject { ["items"] = Module.Detectoren() });
+
+    /// <summary>Zet een automatisch verlaagde detector terug (alleen beheerders).</summary>
+    /// <param name="detector">De detector.</param>
+    /// <returns>De nieuwe stand.</returns>
+    [HttpPost("detectors/{detector}/reset")]
+    [JlRoute("quality.detector.reset")]
+    public IActionResult DetectorTerug([FromRoute] string detector) =>
+        Types.Contains(detector) && Module.ZetDetectorTerug(detector, Nu) ? JlResult.Ok(new JsonObject { ["detector"] = detector, ["lowered"] = false }) : throw Fouten.NietGevonden();
 
     private static Guid ItemId(string tekst) => Guid.TryParse(tekst, out var id) && id != Guid.Empty ? id : throw Fouten.NietGevonden();
 

@@ -251,6 +251,7 @@ elke regel in deze tabel staat):
 | `ChapterInfo` | `StartPositionTicks`, `Name` | `Modules.Segments.SegmentBibliotheek` | F6-S1, ADR-0037. |
 | `ILibraryManager` | `GetItemById`, `FindByPath`, `GetItemList`, `GetVirtualFolders`, `GetCollectionFolders`, `ItemAdded`, `ItemRemoved`, `ItemUpdated` | `Core.Media.KwaliteitBron` | S-G3-11 (B03-051): de bibliotheeklezer van Kwaliteit; alleen lezen, achter `IKwaliteitBron`. |
 | `BaseItem` | `Id`, `Path`, `IsVirtualItem` | `Core.Media.KwaliteitBron` | S-G3-11: het mediapad en de sleutel van een item. |
+| `Episode` | `SeriesId` | `Core.Media.KwaliteitBron` | S-G3-14 (B03-055): de serie van een aflevering, voor het bereik serie van feedback en onderdrukkingen. Alleen lezen. |
 | `VirtualFolderInfo` | `ItemId`, `Locations`, `CollectionType` | `Core.Media.KwaliteitBron` | S-G3-11: alleen movies, tvshows, musicvideos en boxsets worden gecontroleerd (BG-24). |
 | `CollectionFolder` | `CollectionType` | `Core.Media.KwaliteitBron` | S-G3-11: bibliotheektype van het item. |
 | `IMediaSourceManager` | `GetMediaStreams` | `Core.Media.KwaliteitBron` | S-G3-11: de sporen voor niveau 0 zonder het bestand te openen. |

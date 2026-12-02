@@ -19,7 +19,7 @@ internal sealed record KwaliteitSpoor(string Soort, string? Codec, string? Taal)
 internal sealed record KwaliteitOndertitel(string Sleutel, string? Taal, bool Forced, bool Standaard, string Soort, string? Pad);
 
 /// <summary>Een videobestand in een bibliotheek die gescand mag worden; <c>Pad</c> verlaat de module nooit (alleen naar de werker).</summary>
-internal sealed record KwaliteitItem(Guid Id, Guid Bibliotheek, string Pad, IReadOnlyList<KwaliteitSpoor> Sporen, IReadOnlyList<KwaliteitOndertitel>? Ondertitels = null);
+internal sealed record KwaliteitItem(Guid Id, Guid Bibliotheek, string Pad, IReadOnlyList<KwaliteitSpoor> Sporen, IReadOnlyList<KwaliteitOndertitel>? Ondertitels = null, Guid? Serie = null);
 
 /// <summary>Wat er met een item gebeurde, voor de triggers van module Quality.</summary>
 internal enum KwaliteitGebeurtenis
@@ -196,7 +196,8 @@ internal sealed class KwaliteitBron(ILibraryManager bibliotheek, IMediaSourceMan
             .Select(s => new KwaliteitSpoor(s.Type.ToString().ToLowerInvariant(), s.Codec, s.Language))
             .ToList();
 
-        return new KwaliteitItem(video.Id, bib.Id, video.Path, sporen, Jellyfin.Plugin.JellyLeon.Modules.Subtitles.OndertitelInventaris.KwaliteitOndertitels(stromen));
+        return new KwaliteitItem(video.Id, bib.Id, video.Path, sporen, Jellyfin.Plugin.JellyLeon.Modules.Subtitles.OndertitelInventaris.KwaliteitOndertitels(stromen),
+            video is MediaBrowser.Controller.Entities.TV.Episode { SeriesId: var serie } && serie != Guid.Empty ? serie : null);
     }
 
     private static CollectionTypeOptions? Naar(CollectionType type) => type switch

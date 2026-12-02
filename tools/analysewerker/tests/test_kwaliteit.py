@@ -51,6 +51,7 @@ def omgeving(tmp_path, monkeypatch):
     media.mkdir()
     monkeypatch.setattr(bestandspas, "MEDIA", media)
     monkeypatch.setattr(bewaking, "INVOER", (media,))
+    monkeypatch.setattr(kwaliteit, "gereedschap", lambda: {"ffmpeg": "8.0.1", "ffprobe": "8.0.1"})
 
     def maak(grootte=50_000, **gedrag) -> str:
         pad = media / "film.mkv"
@@ -107,6 +108,41 @@ def test_niveau_1_5_decodeert_drie_vensters_en_rapporteert_ruwe_feiten(omgeving)
     ff = [a for a in aanroepen(bron) if a[0] == "ffmpeg"]
     assert len(ff) == 3 and all("-threads" in a and "-f" in a and a[-1] == "-" and "-y" not in a for a in ff)
     assert uit["gelezen_bytes"]["totaal"] > 0
+
+
+def test_de_uitkomst_noemt_de_versies_van_ffmpeg_en_ffprobe_voor_het_bewijs(omgeving):
+    assert pas(omgeving())["gereedschap"] == {"ffmpeg": "8.0.1", "ffprobe": "8.0.1"}
+
+
+def test_gereedschap_leest_de_versies_een_keer_en_geeft_none_zonder_gereedschap(monkeypatch):
+    monkeypatch.setattr(kwaliteit, "_gereedschap_cache", None)
+    aantal = []
+
+    def versies():
+        aantal.append(1)
+        return {"ffmpeg": "8", "ffprobe": "8", "python": "3"}
+
+    monkeypatch.setattr(opdrachten, "versies", versies)
+    assert kwaliteit.gereedschap() == kwaliteit.gereedschap() == {"ffmpeg": "8", "ffprobe": "8"} and len(aantal) == 1
+    monkeypatch.setattr(kwaliteit, "_gereedschap_cache", None)
+    monkeypatch.setattr(opdrachten, "versies", lambda: (_ for _ in ()).throw(OSError("weg")))
+    assert kwaliteit.gereedschap() is None
+
+
+def test_verificatierun_decodeert_een_venster_van_20_s_met_een_thread_rond_de_grove_tijd(omgeving):
+    kapot = "[h264 @ 0x2] error while decoding MB\n"
+    bron = omgeving(vensters={"40.000": {"exit": 1, "fout": kapot}})
+    uit = kwaliteit.voer_uit(bewaking.Taken(), {"bron": bron, "niveau": "verify", "van_s": 40.0})
+    assert uit["niveau"] == "verify" and uit["staart"]["exitcode"] == 0
+    assert [(v["van_s"], v["duur_s"], v["exitcode"]) for v in uit["vensters"]] == [(40.0, 20.0, 1)]
+    assert uit["vensters"][0]["regels"][0].startswith("[h264 @")
+    ff = [a for a in aanroepen(bron) if a[0] == "ffmpeg"]
+    assert len(ff) == 1 and ff[0][ff[0].index("-t") + 1] == "20.000" and ff[0][ff[0].index("-threads") + 1] == "1"
+
+
+def test_verificatierun_zonder_van_begint_aan_het_begin(omgeving):
+    bron = omgeving()
+    assert kwaliteit.voer_uit(bewaking.Taken(), {"bron": bron, "niveau": "verify"})["vensters"][0]["van_s"] == 0.0
 
 
 def test_niveau_1_decodeert_niet_en_leest_de_staart_vanaf_10_s_voor_het_einde(omgeving):
@@ -272,9 +308,11 @@ def test_niveau_2_opdrachten_lezen_alleen():
             fout()
 
 
-def test_socket_accepteert_van_s_alleen_bij_niveau_2(omgeving):
+def test_socket_accepteert_van_s_alleen_bij_niveau_2_en_verify(omgeving):
     bron = omgeving()
     taken = bewaking.Taken()
+    assert "klaar" in bewaking.antwoord({"taak": "kwaliteit", "bron": bron, "niveau": "verify", "van_s": 12.5}, taken)
+    assert bewaking.antwoord({"taak": "kwaliteit", "bron": bron, "niveau": "verify", "van_s": -1}, taken) == {"fout": "validation_error"}
     assert "klaar" in bewaking.antwoord({"taak": "kwaliteit", "bron": bron, "niveau": "2"}, taken)
     assert "klaar" in bewaking.antwoord({"taak": "kwaliteit", "bron": bron, "niveau": "2", "van_s": 0}, taken)
     k = {"taak": "kwaliteit", "bron": bron}
