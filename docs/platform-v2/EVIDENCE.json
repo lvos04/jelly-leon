@@ -930,6 +930,26 @@
     "bijgewerkt": "2026-12-01"
   },
   {
+    "id": "B03-042",
+    "status": "Bezig",
+    "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "S-G3-06: werkertaak subtitle.sync (tools/analysewerker/jl_werker/ondertitelsync.py) met ffsubsync 0.5.1 (lock, --no-deps, hashes) altijd op een eigen webrtcvad-spraakreeks (.npz in /cache/jelly-leon/speech, hergebruikt: tweede sync 0 bytes media); vaste vormen spraakpas en ffsubsync (alleen --max-offset-seconds 60 en --no-fix-framerate). Toetsen vóór de start (zxx/M&E/commentaar geweigerd, >= 20 cues, >= 60 s spraak, WebVTT geweigerd) en na afloop (score <= 0, contrast, vensters van 5 min, kruiscontrole 100 ms); alleen gesynchroniseerd geeft een nieuwe kopie in de eigen cache, het origineel blijft byte-gelijk. Plugin: jobtype subtitle.sync in module Subtitles, tabel sync in subtitles.db, sync_verdict en sync_residual_ms op GET /media/v1/subtitles/items/{itemId}. Tests: analysewerker 253 groen (test_ondertitelsync 31), plugin-tests SyncTests, planner-dispatch en Privacy; imageproef.sh met de syncproef (synthetisch, -2490 ms bij +2500 ms, vijandige 1 MB-vormen max 0,002 s) exit 0. Meting in de image jelly-leon:s-g3-06 (tools/jelly-leon/e2e/sync_meting.py, zonder netwerk, uid 568, corpus alleen-lezen; rapport docs/platform-v2/test-evidence/b03-042-sync-s-g3-06.json, testset bevroren met sha256-manifest in dat rapport): restfout op de gepubliceerde kopieën n = 3 gevallen / 1530 cues, mediaan 40 ms, p95 40 ms (drempels 100 en 250 ms); 3 van de 6 testsetgevallen (Sintel dut origineel, +2500, -1200) niet gepubliceerd: niet_te_synchroniseren/geen_dialoog_bij_cues (contrast 0,010-0,016, valse verschuiving rond 55 s, dus terecht niet gepubliceerd). Negatief: REFIX en VODO.C niet_te_synchroniseren/score_niet_positief zonder kopie; fragment van 4 cues niet_te_synchroniseren/te_weinig_cues; M&E-spoor (zxx) van de multi-audio-ToS geweigerd vóór de start (alleen ffprobe gelezen); sha256 van de 6 gebruikte corpusbestanden en de lijst van 161 corpusbestanden voor en na gelijk.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): sync op de echte bibliotheek niet uitgevoerd; drempel niet gehaald op dekking: 3/6 testsetgevallen gepubliceerd (Sintel niet).",
+    "opmerking": "Alleen lokaal en in de image gemeten; publicatie van de kopie (hoofdkopie in de datamap) is S-G3-08. Sintel (5.1, veel muziek) wordt niet gesynchroniseerd; zie VERVOLGPUNTEN.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-02"
+  },
+  {
+    "id": "JLT-22",
+    "status": "Bezig",
+    "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "S-G3-06 (subtitle.sync, B03-042). Meting in de image jelly-leon:s-g3-06 (tools/jelly-leon/e2e/sync_meting.py, zonder netwerk, uid 568, corpus alleen-lezen; rapport docs/platform-v2/test-evidence/b03-042-sync-s-g3-06.json, testset bevroren met sha256-manifest in dat rapport): restfout op de gepubliceerde kopieën n = 3 gevallen / 1530 cues, mediaan 40 ms, p95 40 ms (drempels 100 en 250 ms); 3 van de 6 testsetgevallen (Sintel dut origineel, +2500, -1200) niet gepubliceerd: niet_te_synchroniseren/geen_dialoog_bij_cues (contrast 0,010-0,016, valse verschuiving rond 55 s, dus terecht niet gepubliceerd). Negatief: REFIX en VODO.C niet_te_synchroniseren/score_niet_positief zonder kopie; fragment van 4 cues niet_te_synchroniseren/te_weinig_cues; M&E-spoor (zxx) van de multi-audio-ToS geweigerd vóór de start (alleen ffprobe gelezen); sha256 van de 6 gebruikte corpusbestanden en de lijst van 161 corpusbestanden voor en na gelijk.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): meting op de echte bibliotheek nodig; drempel niet gehaald op dekking: 3/6 testsetgevallen gepubliceerd (Sintel niet).",
+    "opmerking": "Sim-getest op de bevroren lokale testset in de image; de echte bibliotheek is niet gemeten.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-02"
+  },
+  {
     "id": "JLT-24",
     "status": "Bezig",
     "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",

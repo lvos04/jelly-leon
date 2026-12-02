@@ -1,0 +1,149 @@
+{
+ "stap": "S-G3-06",
+ "eis": "B03-042 / JLT-22",
+ "image": "jelly-leon:s-g3-06",
+ "drempels_ms": {
+  "mediaan": 100,
+  "p95": 250
+ },
+ "volledig": true,
+ "loadavg": [
+  2.08447265625,
+  2.7509765625,
+  2.1826171875
+ ],
+ "testset_sha256": {
+  "pioneer/E01.redux+2500.srt": "95603b787d9adb80acab0c77d7ba857c979031a4457533f0809fde89c05f6261",
+  "pioneer/E01.redux-1200.srt": "2503d973d72581f48291665a380b96f1a8e43a5663ae36994b9a61aeb924d28c",
+  "pioneer/E01.redux.srt": "dfc7e834815b04a3239e61584fe491a4261af4afc028d69518a4e0be5bee3fac",
+  "pioneer/E01.vier-cues.srt": "6851096d40fbea7fdc120238e37acd0c3aad8692c9a53334aaf672dc9a61a31a",
+  "sintel/dut+2500.srt": "448a5fd8fed11b2395dd9f33c69f3e61dfb5197e61d90f71b1dda4a00c5668cf",
+  "sintel/dut-1200.srt": "1a4950e83614d29b16100a16e9929e952045ceea15b16b3f90dbe0a3061e2f9f",
+  "sintel/dut.srt": "d77147f8e02e41c984f57661f67afc5a8a28ce927af40df8f7e7dcfed826357b"
+ },
+ "image_id": "sha256:9b84c24d300640f9d8a243604badb9665e9285b0fb7f68ce8a8ce315c873e2a3",
+ "samenvatting": {
+  "n_gevallen": 6,
+  "n_gepubliceerd": 3,
+  "n_cues": 1530,
+  "mediaan_ms": 40.0,
+  "p95_ms": 40.0,
+  "niet_gepubliceerd": {
+   "sintel": [
+    "niet_te_synchroniseren",
+    "geen_dialoog_bij_cues"
+   ],
+   "sintel+2500": [
+    "niet_te_synchroniseren",
+    "geen_dialoog_bij_cues"
+   ],
+   "sintel-1200": [
+    "niet_te_synchroniseren",
+    "geen_dialoog_bij_cues"
+   ]
+  },
+  "drempel_gehaald": true,
+  "alle_gevallen_gepubliceerd": false
+ },
+ "gevallen": {
+  "pioneer": {
+   "uitkomst": "gesynchroniseerd",
+   "reden": null,
+   "offset_ms": 40,
+   "score": 56439.0,
+   "contrast": 0.416,
+   "rest_ms_werker": 100,
+   "fout": null,
+   "cues": 510,
+   "mediaan_ms": 40.0,
+   "p95_ms": 40.0
+  },
+  "pioneer+2500": {
+   "uitkomst": "gesynchroniseerd",
+   "reden": null,
+   "offset_ms": -2460,
+   "score": 56443.0,
+   "contrast": 0.416,
+   "rest_ms_werker": 100,
+   "fout": null,
+   "cues": 510,
+   "mediaan_ms": 40.0,
+   "p95_ms": 40.0
+  },
+  "pioneer-1200": {
+   "uitkomst": "gesynchroniseerd",
+   "reden": null,
+   "offset_ms": 1240,
+   "score": 56549.0,
+   "contrast": 0.416,
+   "rest_ms_werker": 100,
+   "fout": null,
+   "cues": 510,
+   "mediaan_ms": 40.0,
+   "p95_ms": 40.0
+  },
+  "sintel": {
+   "uitkomst": "niet_te_synchroniseren",
+   "reden": "geen_dialoog_bij_cues",
+   "offset_ms": 54950,
+   "score": 32739.0,
+   "contrast": 0.016,
+   "rest_ms_werker": null,
+   "fout": null
+  },
+  "sintel+2500": {
+   "uitkomst": "niet_te_synchroniseren",
+   "reden": "geen_dialoog_bij_cues",
+   "offset_ms": 53610,
+   "score": 32615.0,
+   "contrast": 0.01,
+   "rest_ms_werker": null,
+   "fout": null
+  },
+  "sintel-1200": {
+   "uitkomst": "niet_te_synchroniseren",
+   "reden": "geen_dialoog_bij_cues",
+   "offset_ms": 56290,
+   "score": 32772.0,
+   "contrast": 0.016,
+   "rest_ms_werker": null,
+   "fout": null
+  }
+ },
+ "negatief": {
+  "a_andere_montage": {
+   "a_refix": [
+    "niet_te_synchroniseren",
+    "score_niet_positief",
+    false
+   ],
+   "a_vodo_c": [
+    "niet_te_synchroniseren",
+    "score_niet_positief",
+    false
+   ]
+  },
+  "a_in_orde": true,
+  "b_vier_cues": [
+   "niet_te_synchroniseren",
+   "te_weinig_cues"
+  ],
+  "b_in_orde": true,
+  "c_me_zxx": [
+   "geweigerd",
+   "spoor_zonder_spraak",
+   {
+    "ffprobe": 78519,
+    "totaal": 78519
+   }
+  ],
+  "c_in_orde": true,
+  "d_corpus": {
+   "bestanden_gehasht": 6,
+   "sha256_gelijk": true,
+   "bestanden_onder_corpus": 161,
+   "lijst_gelijk": true
+  },
+  "d_in_orde": true
+ }
+}
