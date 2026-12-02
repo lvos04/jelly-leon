@@ -1606,6 +1606,8 @@ def main(argv: list[str] | None = None) -> int:
                 status, voorbeeld, _ = plugin.sessie_vraag(beheer, "POST", basis + "/import/preview", bundel)
                 hash_ = bundel.get("preview_hash")
                 tellingen = {"instellingen": 1} if "instellingen" in bundel else {}
+                if slug == "quality":  # B03-055: de bundel draagt onderdrukkingsregels; het voorbeeld telt ze altijd
+                    tellingen["regels"] = len(bundel.get("regels") or [])
                 v.test("JLT-68", f"importvoorbeeld van {slug}", status == 200 and isinstance(hash_, str) and
                        len(hash_) == 64 and voorbeeld.get("preview_hash") == hash_ and voorbeeld.get("counts") == tellingen)
                 for verwacht, bevestigd in ((409, "0" * 64), (200, hash_)):
