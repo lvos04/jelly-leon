@@ -171,6 +171,14 @@ public sealed class DetectieNiveau3Tests
     [InlineData("per", "fa")]
     [InlineData("msa", "ms")]
     [InlineData("vi", "vi")]
+    [InlineData("nob", "no")]
+    [InlineData("nb", "no")]
+    [InlineData("nno", "no")]
+    [InlineData("nn", "no")]
+    [InlineData("iw", "he")]
+    [InlineData("in", "id")]
+    [InlineData("ji", "yi")]
+    [InlineData("zz", null)]
     [InlineData("zxx", null)]
     [InlineData("qqq", null)]
     [InlineData(null, null)]
@@ -182,6 +190,9 @@ public sealed class DetectieNiveau3Tests
         Assert.DoesNotContain(Maak(Tekst("vie", "vi")), b => b.Type == "subtitle_language_mismatch");
         Assert.DoesNotContain(Maak(Tekst("qqq", "nl")), b => b.Type == "subtitle_language_mismatch");
         Assert.Contains(Maak(Tekst("vie", "nl")), b => b.Type == "subtitle_language_mismatch");
+        Assert.DoesNotContain(Maak(Tekst("nob", "no")), b => b.Type == "subtitle_language_mismatch");
+        Assert.DoesNotContain(Maak(Tekst("nno", "nn")), b => b.Type == "subtitle_language_mismatch");
+        Assert.DoesNotContain(Maak(Tekst("zz", "nl")), b => b.Type == "subtitle_language_mismatch");
     }
 
     [Fact]

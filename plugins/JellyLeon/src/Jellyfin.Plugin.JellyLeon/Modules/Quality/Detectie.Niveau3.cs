@@ -65,6 +65,8 @@ internal static partial class Detectie
         ["zha"] = "za", ["zho"] = "zh", ["chi"] = "zh", ["zul"] = "zu",
     };
 
+    private static readonly HashSet<string> _bekend = new(_taalcodes.Values.Append("no"), StringComparer.Ordinal);
+
     /// <summary>
     /// Brengt een taalcode (ISO 639-1, 639-2/B of /T, met regio-suffix) terug tot de tweeletterige code, zoals de taaldetector ze geeft.
     /// <c>null</c> als de code niet te herleiden is (bijvoorbeeld <c>und</c>, <c>zxx</c>): dan volgt geen taaluitspraak.
@@ -72,7 +74,9 @@ internal static partial class Detectie
     public static string? Taalcode(string? taal)
     {
         var code = (taal ?? string.Empty).Trim().ToLowerInvariant().Split('-', '_')[0];
-        return code.Length == 2 && code.All(char.IsAsciiLetterLower) ? code : _taalcodes.GetValueOrDefault(code);
+        code = code.Length == 2 ? code : _taalcodes.GetValueOrDefault(code) ?? string.Empty;
+        code = code switch { "nb" or "nn" => "no", "iw" => "he", "in" => "id", "ji" => "yi", _ => code }; // py3langid geeft Bokmål en Nynorsk als no; oude codes naar de nieuwe
+        return _bekend.Contains(code) ? code : null;
     }
 
     /// <summary>Maakt de bevindingen van niveau 3 voor één video; <paramref name="toolkitWeg"/>: de toolkit meldde <c>dependency_unavailable</c> (of is uit).</summary>
