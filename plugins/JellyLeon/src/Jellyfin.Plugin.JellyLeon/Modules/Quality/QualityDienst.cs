@@ -293,9 +293,13 @@ internal sealed class QualityDienst : IHostedService, IDisposable
             var nuTik = _klok.GetUtcNow();
             foreach (var (bron, verificatie) in _verificatie)
             {
-                if (nuTik - verificatie.Sinds > _verificatieTtl)
+                if (_rij.Bevat(QualityModule.VerifyJob, bron))
                 {
-                    _verificatie.TryRemove(bron, out _); // de taak viel weg zonder melding; de bevindingen blijven open
+                    verificatie.Sinds = nuTik; // wachtende taken tellen niet: de TTL loopt pas vanaf het moment dat de taak uit de rij is
+                }
+                else if (nuTik - verificatie.Sinds > _verificatieTtl)
+                {
+                    Beeindig(bron, nuTik); // de taak viel weg zonder melding; geen oude taak mag aan een nieuwe markering blijven hangen
                 }
             }
         }
@@ -427,7 +431,7 @@ internal sealed class QualityDienst : IHostedService, IDisposable
         var nu = _klok.GetUtcNow();
         if (taak.JobType == QualityModule.VerifyJob && (fout is not null || klaar is null))
         {
-            _verificatie.TryRemove(taak.Bron, out _); // een mislukte verificatierun laat geen wees achter
+            Beeindig(taak.Bron, nu); // een mislukte verificatierun laat geen wees achter
             if (fout == "media_read_failed")
             {
                 // De opslag gaf een leesfout tijdens de tweede run: dat is zelf een bevinding (storage_read_error), geen "niet te controleren".
@@ -462,7 +466,7 @@ internal sealed class QualityDienst : IHostedService, IDisposable
         catch (OnbekendVoorvoegselException)
         {
             _log.LogWarning("Jelly Leon kwaliteit: onbekend voorvoegsel in de foutregels; het item blijft onbekend.");
-            _verificatie.TryRemove(taak.Bron, out _);
+            Beeindig(taak.Bron, nu);
             _module.BewaarOnbekend(item.Id, item.Bibliotheek, Detectie.OnbekendLog(), nu);
             return;
         }
@@ -478,6 +482,21 @@ internal sealed class QualityDienst : IHostedService, IDisposable
         var info = new FileInfo(taak.Bron);
         var nieuw = _module.BewaarUitkomst(item.Id, item.Bibliotheek, taak.Bron, afdruk["grootte"]!.GetValue<long>(), Mtime(info), vinger, niveau, gevonden, nu, klaar, item.Serie);
         StartVerificatie(taak.Bron, vinger, nieuw, nu);
+    }
+
+    /// <summary>Sluit een verificatie vroegtijdig af; bevindingen die erbij kwamen (Later) gaan opnieuw de rij in en gaan niet verloren.</summary>
+    private void Beeindig(string bron, DateTimeOffset nu)
+    {
+        if (_verificatie.TryRemove(bron, out var v) && v.Vingerafdruk is not null)
+        {
+            Bevinding[] later;
+            lock (v.Later)
+            {
+                later = [.. v.Later];
+            }
+
+            StartVerificatie(bron, v.Vingerafdruk, later, nu);
+        }
     }
 
     private void StartVerificatie(string bron, string vinger, IReadOnlyList<Bevinding> nieuw, DateTimeOffset nu)
@@ -597,7 +616,7 @@ internal sealed class QualityDienst : IHostedService, IDisposable
         if (tweede.Any(b => b.Type == "storage_read_error"))
         {
             // De opslag gaf een leesfout in de tweede run: dat is zelf een bevinding en de oorspronkelijke blijft open (niet "niet reproduceerbaar").
-            _verificatie.TryRemove(pad, out _);
+            Beeindig(pad, nu);
             _module.BewaarOnbekend(item.Id, item.Bibliotheek, tweede.First(b => b.Type == "storage_read_error"), nu);
             return;
         }
@@ -609,7 +628,7 @@ internal sealed class QualityDienst : IHostedService, IDisposable
         {
             if (!_rij.Voeg(QualityModule.ModuleSlug, QualityModule.VerifyJob, 1, pad, v.Vensters.Peek()))
             {
-                _verificatie.TryRemove(pad, out _); // de bevindingen blijven open; er komt geen onterecht "niet reproduceerbaar"
+                Beeindig(pad, nu); // de bevindingen blijven open; er komt geen onterecht "niet reproduceerbaar"
             }
 
             return;

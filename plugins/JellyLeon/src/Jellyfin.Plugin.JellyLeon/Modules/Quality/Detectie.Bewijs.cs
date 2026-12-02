@@ -21,6 +21,8 @@ internal static partial class Detectie
     /// <summary>Hoeveel vensters één verificatie hooguit decodeert (kosten: elk venster is één werkertaak met één thread).</summary>
     public const int MaxVerificatieVensters = 3;
 
+    private static readonly string[] FfmpegWoorden = ["Input/output", "N/A", "I/O"];
+
     private const int MaxLogRegels = 40;
     private const int MaxLogLengte = 300;
 
@@ -46,7 +48,13 @@ internal static partial class Detectie
     /// <summary>Haalt elk pad uit een logregel en kort af: de werker doet dit al, dit is de tweede grendel vóór het bewaren.</summary>
     internal static string Schoon(string regel)
     {
-        var tekst = BestandsnaamVorm().Replace(PadVorm().Replace(regel, "<media>"), "<media>");
+        // Bekende ffmpeg-woorden met een / zijn geen pad; ze krijgen een tijdelijk teken zodat PadVorm ze laat staan.
+        foreach (var woord in FfmpegWoorden)
+        {
+            regel = regel.Replace(woord, woord.Replace('/', '\u0001'), StringComparison.Ordinal);
+        }
+
+        var tekst = BestandsnaamVorm().Replace(PadVorm().Replace(regel, "<media>"), "<media>").Replace('\u0001', '/');
         return tekst.Length > MaxLogLengte ? tekst[..MaxLogLengte] : tekst;
     }
 

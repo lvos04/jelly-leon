@@ -269,12 +269,17 @@ public sealed class QualityController : ControllerBase
             "serie" => h.Serie ?? throw Fouten.Validatie(("scope", "serie", "Dit bestand hoort niet bij een serie.")),
             _ => _diensten.GetRequiredService<IKwaliteitBron>().Toegestaan(Guid.ParseExact(h.Bibliotheek, "N")) ? h.Bibliotheek : throw Fouten.Verboden("library_excluded"),
         };
-        var regel = Module.Beoordeel(id, oordeel, bereik, doel, context.Sessie?.GebruikerId ?? Guid.Empty, Nu);
+        var (regel, verwijderd) = Module.Beoordeel(id, oordeel, bereik, doel, context.Sessie?.GebruikerId ?? Guid.Empty, Nu);
         Module.MeldGebeurtenis(oordeel == "bevestigd" ? "media.quality_finding.confirmed" : "media.quality_finding.dismissed", "quality_finding", id.ToString("D"),
             new JsonObject { ["finding_ref"] = Module.Opaak("quality_finding", id.ToString("D")), ["scope"] = bereik });
         if (regel is not null)
         {
             Module.MeldGebeurtenis("media.quality_suppression.changed", "quality_suppression", regel, new JsonObject { ["suppression_ref"] = Module.Opaak("quality_suppression", regel), ["op"] = "created" });
+        }
+
+        if (verwijderd is not null)
+        {
+            Module.MeldGebeurtenis("media.quality_suppression.changed", "quality_suppression", verwijderd, new JsonObject { ["suppression_ref"] = Module.Opaak("quality_suppression", verwijderd), ["op"] = "deleted" });
         }
 
         var nieuw = Module.VindBevinding(id)!;

@@ -380,17 +380,22 @@ public sealed class KwaliteitBewijsTests : IDisposable
         for (var i = 0; i < 19; i++)
         {
             var oordeel = i < 5 ? "bevestigd" : "onterecht";
-            module.Beoordeel(Guid.Parse((string)vondsten[i]["finding_id"]!), oordeel, "bestand", (string)vondsten[i]["item_id"]!, Guid.NewGuid(), DateTimeOffset.UtcNow);
+            module.Beoordeel(Guid.Parse((string)vondsten[i]["finding_id"]!), oordeel, "bestand", (string)vondsten[i]["item_id"]!, Guid.NewGuid(), _h.Klok.Nu);
         }
 
+        var vroeg = Maak("vroeg.mkv"); // vóór de verlaging, nog zonder tweede run: blijft staan en krijgt zijn ernst terug
+        await Scan(vroeg);
+        Klaar(Neem(), "afgekapt-70pct");
+        Neem();
         var voor = Assert.Single((await _h.Roep("quality.detectors")).Json!["items"]!.AsArray())!;
         Assert.False(voor["lowered"]!.GetValue<bool>()); // 19 labels: nog geen oordeel
 
-        module.Beoordeel(Guid.Parse((string)vondsten[19]["finding_id"]!), "onterecht", "bestand", (string)vondsten[19]["item_id"]!, Guid.NewGuid(), DateTimeOffset.UtcNow);
+        module.Beoordeel(Guid.Parse((string)vondsten[19]["finding_id"]!), "onterecht", "bestand", (string)vondsten[19]["item_id"]!, Guid.NewGuid(), _h.Klok.Nu);
 
         var na = Assert.Single((await _h.Roep("quality.detectors")).Json!["items"]!.AsArray())!;
         Assert.True(na["lowered"]!.GetValue<bool>());
         Assert.Equal(0.25, na["precision"]!.GetValue<double>());
+        _h.Klok.Nu = _h.Klok.Nu.AddMinutes(1);
         var nieuw = Maak("nieuw.mkv");
         await Scan(nieuw);
         Klaar(Neem(), "afgekapt-70pct");
@@ -404,8 +409,11 @@ public sealed class KwaliteitBewijsTests : IDisposable
 
         Assert.Equal(200, terug.Status);
         Assert.Equal("hoog", (string)(await Vondst(Item(ongelabeld)))["severity"]!); // wel geverifieerd, dus terug
+        Assert.Equal("hoog", (string)(await Vondst(vroeg))["severity"]!); // van vóór de verlaging: niet verwijderd, ernst terug
+        Assert.True(module.Dekking(vroeg.Id)["level1_5"]!.GetValue<bool>());
         // Wat tijdens de verlaging zonder tweede run binnenkwam wordt niet zomaar hoog: het verdwijnt en komt bij de nieuwe scan opnieuw, met verificatie.
         Assert.DoesNotContain((await _h.Roep("quality.item", pad: new() { ["itemId"] = nieuw.Id.ToString("N") })).Json!["findings"]!.AsArray(), b => (string)b!["type"]! == "truncated");
+        Assert.False(module.Dekking(nieuw.Id)["level1_5"]!.GetValue<bool>()); // alleen de dekking van niveau 1 en 1,5 verviel
         await Scan(nieuw);
         Klaar(Neem(), "afgekapt-70pct");
         Assert.Equal(QualityModule.VerifyJob, Neem().JobType);
@@ -429,7 +437,7 @@ public sealed class KwaliteitBewijsTests : IDisposable
         Klaar(Neem(), "afgekapt-70pct"); // eerste run: hoog, verificatie loopt
         for (var i = 0; i < 20; i++)
         {
-            module.Beoordeel(Guid.Parse((string)vondsten[i]["finding_id"]!), i < 5 ? "bevestigd" : "onterecht", "bestand", (string)vondsten[i]["item_id"]!, Guid.NewGuid(), DateTimeOffset.UtcNow);
+            module.Beoordeel(Guid.Parse((string)vondsten[i]["finding_id"]!), i < 5 ? "bevestigd" : "onterecht", "bestand", (string)vondsten[i]["item_id"]!, Guid.NewGuid(), _h.Klok.Nu);
         }
 
         var tweede = Neem(); // de tweede run vindt niets terug (zelfde bestand, dus dezelfde vingerafdruk): not_reproducible, terwijl de detector verlaagd is
@@ -511,7 +519,7 @@ public sealed class KwaliteitBewijsTests : IDisposable
         for (var i = 0; i < 20; i++)
         {
             var v = await GeverifieerdeBevinding(Maak($"g{i}.mkv"));
-            module.Beoordeel(Guid.Parse((string)v["finding_id"]!), i < 17 ? "bevestigd" : "onterecht", "bestand", (string)v["item_id"]!, Guid.NewGuid(), DateTimeOffset.UtcNow);
+            module.Beoordeel(Guid.Parse((string)v["finding_id"]!), i < 17 ? "bevestigd" : "onterecht", "bestand", (string)v["item_id"]!, Guid.NewGuid(), _h.Klok.Nu);
         }
 
         var detector = Assert.Single((await _h.Roep("quality.detectors")).Json!["items"]!.AsArray())!;
@@ -702,5 +710,102 @@ public sealed class KwaliteitBewijsTests : IDisposable
         {
             Assert.DoesNotContain((await _h.Roep("quality.item", pad: new() { ["itemId"] = f.Id.ToString("N") })).Json!["findings"]!.AsArray(), b => (string)b!["severity"]! is "hoog" or "middel");
         }
+    }
+
+    [Fact]
+    public async Task EenVerifyTaakDieInDeRijWacht_BlijftNaLangerDanDeTtlGeverifieerd()
+    {
+        var item = Maak();
+        await Scan(item);
+        Klaar(Neem(), "afgekapt-70pct");
+        var dienst = _h.Dienst<QualityDienst>();
+
+        _h.Klok.Nu = _h.Klok.Nu.AddHours(2); // de taak wacht in de rij (nachtvenster, last): de TTL telt dan niet
+        dienst.Verwerk();
+        Assert.Equal(1, dienst.VerificatieOpen);
+        Assert.True(_h.Dienst<BatchWachtrij>().Bevat(QualityModule.VerifyJob, item.Pad));
+
+        var verificatie = Neem();
+        _h.Klok.Nu = _h.Klok.Nu.AddMinutes(10); // de TTL telt pas vanaf het moment dat de taak uit de rij is
+        dienst.Verwerk();
+        Assert.Equal(1, dienst.VerificatieOpen);
+        Klaar(verificatie, "afgekapt-70pct");
+
+        Assert.Equal(0, dienst.VerificatieOpen);
+        Assert.Equal("hoog", (string)(await Vondst(item))["severity"]!);
+    }
+
+    [Fact]
+    public async Task EenVerificatieDieVroegEindigt_ZetDeLaterBevindingenOpnieuwInDeRij()
+    {
+        var item = Maak();
+        await Scan(item);
+        Klaar(Neem(), "afgekapt-70pct");
+        await Scan(item);
+        BatchTaak? lopend = null;
+        for (var i = 0; i < 2; i++)
+        {
+            var taak = Neem();
+            if (taak.JobType == QualityModule.VerifyJob)
+            {
+                lopend = taak;
+            }
+            else
+            {
+                Klaar(taak, "beschadigd-midden");
+            }
+        }
+
+        _h.Dienst<BatchWachtrij>().MeldAfgerond(lopend!, null, "media_read_failed"); // de tweede run strandt op een leesfout
+
+        Assert.True(_h.Dienst<BatchWachtrij>().Bevat(QualityModule.VerifyJob, item.Pad));
+        Assert.Equal(1, _h.Dienst<QualityDienst>().VerificatieOpen);
+    }
+
+    private int Gebeurtenissen(string op) => _h.Dienst<JlOutbox>().Lees(0, 100).Events.Count(e => (string)e["entity"]!["type"]! == "quality_suppression" && (string?)e["payload"]!["op"] == op);
+
+    [Fact]
+    public async Task OnterechtIntrekken_VerwijdertDeRegelPasBijHetLaatsteLabel_EnMeldtDeleted()
+    {
+        var serie = Guid.NewGuid();
+        var a = Maak("a.mkv", serie);
+        var b = Maak("b.mkv", serie);
+        var va = await GeverifieerdeBevinding(a);
+        var vb = await GeverifieerdeBevinding(b);
+        var ea = (string)(await Feedback(va, "onterecht", "serie", (string)va["etag"]!)).Json!["etag"]!;
+        var eb = (string)(await Feedback(vb, "onterecht", "serie", (string)vb["etag"]!)).Json!["etag"]!;
+        Assert.Single((await _h.Roep("quality.suppressions")).Json!["items"]!.AsArray());
+
+        var terugA = await Feedback(va, "bevestigd", "serie", ea);
+
+        Assert.Equal(200, terugA.Status);
+        Assert.Single((await _h.Roep("quality.suppressions")).Json!["items"]!.AsArray()); // b is nog onterecht
+        Assert.Equal(0, Gebeurtenissen("deleted"));
+        Assert.Equal(200, (await Feedback(vb, "bevestigd", "serie", eb)).Status);
+        Assert.Empty((await _h.Roep("quality.suppressions")).Json!["items"]!.AsArray());
+        Assert.Equal(1, Gebeurtenissen("deleted"));
+    }
+
+    [Fact]
+    public async Task OnterechtIntrekken_LaatEenRegelUitQ9StaanEnMeldtNiets()
+    {
+        var item = Maak();
+        var vondst = await GeverifieerdeBevinding(item);
+        var body = $"{{\"scope\":{{\"kind\":\"bestand\",\"id\":\"{item.Id:N}\"}},\"detector\":\"truncated\",\"params\":{{}}}}";
+        Assert.Equal(201, (await _h.Roep("quality.suppression.create", body, ["Idempotency-Key: " + Guid.NewGuid()])).Status);
+        var etag = (string)(await Feedback(vondst, "onterecht", "bestand", (string)vondst["etag"]!)).Json!["etag"]!;
+
+        Assert.Equal(200, (await Feedback(vondst, "bevestigd", "bestand", etag)).Status);
+
+        Assert.Single((await _h.Roep("quality.suppressions")).Json!["items"]!.AsArray());
+        Assert.Equal(0, Gebeurtenissen("deleted"));
+    }
+
+    [Fact]
+    public void Schoon_LaatBekendeFfmpegWoordenMetEenSlashStaan_EnWistNogsteedsHetPad()
+    {
+        Assert.Equal("Read error at pos. 1234 (0x4d2): Input/output error", Detectie.Schoon("Read error at pos. 1234 (0x4d2): Input/output error"));
+        Assert.Equal("[aac] pts N/A, frame size 1024", Detectie.Schoon("[aac] pts N/A, frame size 1024"));
+        Assert.Equal("<media>", Detectie.Schoon("/srv/Mijn Films/Geheime Titel.mkv: Input/output error"));
     }
 }

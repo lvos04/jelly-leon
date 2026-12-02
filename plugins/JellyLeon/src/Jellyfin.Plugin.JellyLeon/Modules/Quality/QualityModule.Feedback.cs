@@ -44,9 +44,9 @@ internal sealed partial class QualityModule
 
     /// <summary>
     /// Legt het oordeel van een beheerder vast. Bevestigd of onterecht, met bereik bestand, serie of bibliotheek (<paramref name="doel"/> is het ID
-    /// daarvan). Onterecht maakt een onderdrukkingsregel. Hetzelfde oordeel nog eens is geen tweede label. Geeft het ID van de regel bij onterecht.
+    /// daarvan). Onterecht maakt een onderdrukkingsregel. Hetzelfde oordeel nog eens is geen tweede label. Geeft het ID van de regel bij onterecht en het ID van een regel die door het intrekken van het laatste onterecht verdween.
     /// </summary>
-    public string? Beoordeel(Guid finding, string oordeel, string bereik, string doel, Guid gebruiker, DateTimeOffset nu) => Db.Transactioneel(v =>
+    public (string? Regel, string? Verwijderd) Beoordeel(Guid finding, string oordeel, string bereik, string doel, Guid gebruiker, DateTimeOffset nu) => Db.Transactioneel<(string? Regel, string? Verwijderd)>(v =>
     {
         var vondst = JlDatabase.Rijen(v, "SELECT type FROM qc_findings WHERE finding_id = $f", ("$f", finding.ToString())).FirstOrDefault()
             ?? throw Fouten.NietGevonden();
@@ -54,6 +54,7 @@ internal sealed partial class QualityModule
         var tijd = nu.ToUnixTimeSeconds();
         var oud = JlDatabase.Rijen(v, "SELECT uitkomst, bereik FROM qc_feedback WHERE finding_id = $f", ("$f", finding.ToString())).FirstOrDefault();
         var vorig = (string?)oud?[0];
+        string? verwijderd = null;
         if (vorig != oordeel)
         {
             JlDatabase.Voer(v, "INSERT OR REPLACE INTO qc_feedback(finding_id, detector, uitkomst, bereik, gebruiker, gemaakt) VALUES($f, $d, $u, $b, $g, $nu)",
@@ -68,11 +69,20 @@ internal sealed partial class QualityModule
             JlDatabase.Voer(v, "UPDATE qc_findings SET status = $s, bijgewerkt = $nu WHERE finding_id = $f", ("$s", oordeel), ("$nu", tijd), ("$f", finding.ToString()));
             if (vorig == "onterecht" && oordeel == "bevestigd")
             {
-                // Het eerdere "onterecht" is herzien: de regel die daaruit kwam verdwijnt, anders bleef de bevestigde bevinding verborgen.
-                JlDatabase.Voer(
+                // Het eerdere "onterecht" is herzien. De regel verdwijnt alleen als hij uit feedback kwam (niet uit Q9 of Q12) en geen ander
+                // "onterecht"-label op hetzelfde doel hem nog nodig heeft.
+                const string Doel = "CASE $b WHEN 'bestand' THEN f.item_id WHEN 'serie' THEN f.serie ELSE f.bibliotheek END";
+                var weg = JlDatabase.Rijen(
                     v,
-                    "DELETE FROM qc_regels WHERE detector = $t AND bereik = $b AND doel = (SELECT CASE $b WHEN 'bestand' THEN item_id WHEN 'serie' THEN serie ELSE bibliotheek END FROM qc_findings WHERE finding_id = $f)",
-                    ("$t", type), ("$b", (string)oud![1]!), ("$f", finding.ToString()));
+                    $"SELECT r.regel_id FROM qc_regels r, qc_findings f WHERE f.finding_id = $f AND r.detector = $t AND r.bereik = $b AND r.bron = 'feedback' AND r.doel = {Doel} "
+                    + $"AND NOT EXISTS(SELECT 1 FROM qc_feedback fb JOIN qc_findings f2 ON f2.finding_id = fb.finding_id WHERE fb.detector = $t AND fb.uitkomst = 'onterecht' AND fb.bereik = $b AND f2.finding_id <> $f "
+                    + "AND (CASE $b WHEN 'bestand' THEN f2.item_id WHEN 'serie' THEN f2.serie ELSE f2.bibliotheek END) = r.doel)",
+                    ("$t", type), ("$b", (string)oud![1]!), ("$f", finding.ToString())).FirstOrDefault();
+                if (weg is not null)
+                {
+                    verwijderd = (string)weg[0]!;
+                    JlDatabase.Voer(v, "DELETE FROM qc_regels WHERE regel_id = $r", ("$r", verwijderd));
+                }
             }
 
             VerlaagBijLagePrecisie(v, type, tijd);
@@ -80,12 +90,12 @@ internal sealed partial class QualityModule
 
         if (oordeel != "onterecht")
         {
-            return null;
+            return (null, verwijderd);
         }
 
-        JlDatabase.Voer(v, "INSERT OR IGNORE INTO qc_regels(regel_id, bereik, doel, detector, params, gebruiker, gemaakt) VALUES($r, $b, $d, $t, '{}', $g, $nu)",
+        JlDatabase.Voer(v, "INSERT OR IGNORE INTO qc_regels(regel_id, bereik, doel, detector, params, gebruiker, gemaakt, bron) VALUES($r, $b, $d, $t, '{}', $g, $nu, 'feedback')",
             ("$r", Guid.NewGuid().ToString("D")), ("$b", bereik), ("$d", doel), ("$t", type), ("$g", gebruiker.ToString("N")), ("$nu", tijd));
-        return (string)JlDatabase.Rijen(v, "SELECT regel_id FROM qc_regels WHERE bereik = $b AND doel = $d AND detector = $t", ("$b", bereik), ("$d", doel), ("$t", type))[0][0]!;
+        return ((string)JlDatabase.Rijen(v, "SELECT regel_id FROM qc_regels WHERE bereik = $b AND doel = $d AND detector = $t", ("$b", bereik), ("$d", doel), ("$t", type))[0][0]!, verwijderd);
     });
 
     private static string Teller(string oordeel) => oordeel == "bevestigd" ? "bevestigd" : "onterecht";
@@ -97,7 +107,7 @@ internal sealed partial class QualityModule
         var (b, o, verlaagd) = (Convert.ToInt64(rij[0], CultureInfo.InvariantCulture), Convert.ToInt64(rij[1], CultureInfo.InvariantCulture), Convert.ToInt64(rij[2], CultureInfo.InvariantCulture));
         if (verlaagd == 0 && b + o >= MinLabels && (double)b / (b + o) < MinPrecisie)
         {
-            JlDatabase.Voer(v, "UPDATE qc_detector SET verlaagd = 1, bijgewerkt = $nu WHERE detector = $d", ("$nu", tijd), ("$d", type));
+            JlDatabase.Voer(v, "UPDATE qc_detector SET verlaagd = 1, verlaagd_op = $nu, bijgewerkt = $nu WHERE detector = $d", ("$nu", tijd), ("$d", type));
             JlDatabase.Voer(
                 v,
                 "UPDATE qc_findings SET ernst_oorspronkelijk = ernst, ernst = 'aanwijzing', bijgewerkt = $nu WHERE type = $d AND ernst IN ('hoog', 'middel') AND status IN ('open', 'geverifieerd', 'heropend')",
@@ -125,12 +135,18 @@ internal sealed partial class QualityModule
             return false;
         }
 
-        // Alleen wat in twee runs terugkwam krijgt zijn ernst terug. Wat tijdens de verlaging binnenkwam zonder tweede run verdwijnt en wordt bij een
-        // nieuwe scan (de dekking van het bestand is leeg) opnieuw gevonden, nu met verificatie. Een niet-reproduceerbare blijft een aanwijzing.
-        const string Onbevestigd = "type = $d AND ernst_oorspronkelijk IS NOT NULL AND gereproduceerd = 0 AND status IN ('open', 'heropend') AND COALESCE(reden, '') <> 'not_reproducible'";
-        JlDatabase.Voer(v, "UPDATE qc_findings SET ernst = ernst_oorspronkelijk, ernst_oorspronkelijk = NULL, bijgewerkt = $nu WHERE type = $d AND ernst_oorspronkelijk IS NOT NULL AND gereproduceerd = 1 AND COALESCE(reden, '') <> 'not_reproducible'", ("$nu", tijd), ("$d", type));
-        JlDatabase.Voer(v, "DELETE FROM qc_file WHERE item_id IN (SELECT item_id FROM qc_findings WHERE " + Onbevestigd + ")", ("$d", type));
+        // Alleen wat ná de verlaging op niveau 1 of 1,5 binnenkwam, zonder tweede run, verdwijnt; van die items vervalt alleen de dekking van niveau 1 en 1,5,
+        // zodat een nieuwe scan het met verificatie opnieuw vindt. Al het andere (ook niveau 2) krijgt zijn ernst terug; een niet-reproduceerbare blijft een aanwijzing.
+        const string Onbevestigd = "type = $d AND ernst_oorspronkelijk IS NOT NULL AND gereproduceerd = 0 AND niveau IN ('1', '1.5') AND status IN ('open', 'heropend') AND COALESCE(reden, '') <> 'not_reproducible' "
+            + "AND gemaakt > (SELECT COALESCE(verlaagd_op, bijgewerkt) FROM qc_detector WHERE detector = $d)";
+        foreach (var rij in JlDatabase.Rijen(v, "SELECT item_id, niveaus FROM qc_file WHERE item_id IN (SELECT item_id FROM qc_findings WHERE " + Onbevestigd + ")", ("$d", type)))
+        {
+            var rest = string.Join(',', ((string)rij[1]!).Split(',', StringSplitOptions.RemoveEmptyEntries).Where(n => n is not ("1" or "1.5")));
+            JlDatabase.Voer(v, "UPDATE qc_file SET niveaus = $n WHERE item_id = $i", ("$n", rest), ("$i", (string)rij[0]!));
+        }
+
         JlDatabase.Voer(v, "DELETE FROM qc_findings WHERE " + Onbevestigd, ("$d", type));
+        JlDatabase.Voer(v, "UPDATE qc_findings SET ernst = ernst_oorspronkelijk, ernst_oorspronkelijk = NULL, bijgewerkt = $nu WHERE type = $d AND ernst_oorspronkelijk IS NOT NULL AND COALESCE(reden, '') <> 'not_reproducible'", ("$nu", tijd), ("$d", type));
         JlDatabase.Voer(v, "UPDATE qc_findings SET ernst_oorspronkelijk = NULL, bijgewerkt = $nu WHERE type = $d AND ernst_oorspronkelijk IS NOT NULL", ("$nu", tijd), ("$d", type));
         JlDatabase.Voer(v, "UPDATE qc_detector SET verlaagd = 0, bevestigd = 0, onterecht = 0, bijgewerkt = $nu WHERE detector = $d", ("$nu", tijd), ("$d", type));
         JlDatabase.Voer(v, "DELETE FROM qc_feedback WHERE detector = $d", ("$d", type));
@@ -145,6 +161,7 @@ internal sealed partial class QualityModule
     {
         JlDatabase.Voer(v, "INSERT OR IGNORE INTO qc_regels(regel_id, bereik, doel, detector, params, gebruiker, gemaakt) VALUES($r, $b, $d, $t, $p, $g, $nu)",
             ("$r", Guid.NewGuid().ToString("D")), ("$b", bereik), ("$d", doel), ("$t", detector), ("$p", parameters.ToJsonString()), ("$g", gebruiker.ToString("N")), ("$nu", nu.ToUnixTimeSeconds()));
+        JlDatabase.Voer(v, "UPDATE qc_regels SET bron = 'handmatig' WHERE bereik = $b AND doel = $d AND detector = $t", ("$b", bereik), ("$d", doel), ("$t", detector));
         return RegelJson(JlDatabase.Rijen(v, "SELECT regel_id, bereik, doel, detector, params, gemaakt FROM qc_regels WHERE bereik = $b AND doel = $d AND detector = $t", ("$b", bereik), ("$d", doel), ("$t", detector))[0]);
     });
 
@@ -214,6 +231,7 @@ internal sealed partial class QualityModule
         {
             JlDatabase.Voer(v, "INSERT OR IGNORE INTO qc_regels(regel_id, bereik, doel, detector, params, gebruiker, gemaakt) VALUES($r, $b, $d, $t, $p, 'import', $nu)",
                 ("$r", Guid.NewGuid().ToString("D")), ("$b", bereik), ("$d", doel), ("$t", detector), ("$p", parameters.ToJsonString()), ("$nu", tijd));
+            JlDatabase.Voer(v, "UPDATE qc_regels SET bron = 'handmatig' WHERE bereik = $b AND doel = $d AND detector = $t", ("$b", bereik), ("$d", doel), ("$t", detector));
         }
     }
 }

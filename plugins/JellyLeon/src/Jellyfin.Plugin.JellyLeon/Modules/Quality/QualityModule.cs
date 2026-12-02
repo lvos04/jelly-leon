@@ -69,6 +69,11 @@ internal sealed partial class QualityModule : ModuleBasis, IBatchBron, ITaakKost
         + "CREATE TABLE qc_feedback(finding_id TEXT PRIMARY KEY, detector TEXT NOT NULL, uitkomst TEXT NOT NULL, bereik TEXT NOT NULL, gebruiker TEXT NOT NULL, gemaakt INTEGER NOT NULL);"
         + "CREATE TABLE qc_detector(detector TEXT PRIMARY KEY, bevestigd INTEGER NOT NULL, onterecht INTEGER NOT NULL, verlaagd INTEGER NOT NULL, bijgewerkt INTEGER NOT NULL);"
         + "INSERT INTO qc_schema(versie, toegepast) VALUES(6, CAST(strftime('%s', 'now') AS INTEGER));",
+
+        // Versie 7 (B03-055 ronde 2b): waar een onderdrukkingsregel vandaan komt en wanneer een detector verlaagd werd; alleen een regel uit feedback verdwijnt als het laatste "onterecht" wordt ingetrokken.
+        "ALTER TABLE qc_regels ADD COLUMN bron TEXT NOT NULL DEFAULT 'handmatig';"
+        + "ALTER TABLE qc_detector ADD COLUMN verlaagd_op INTEGER;"
+        + "INSERT INTO qc_schema(versie, toegepast) VALUES(7, CAST(strftime('%s', 'now') AS INTEGER));",
     ];
 
     private static readonly string[] _ernst = ["info", "waarschuwing", "fout"];
@@ -89,9 +94,9 @@ internal sealed partial class QualityModule : ModuleBasis, IBatchBron, ITaakKost
                 new("qc_file", "item_id", "pad_sleutel", "grootte", "mtime", "vingerafdruk", "niveaus", "laatst"),
                 new("qc_aanvragen", "id", "gemaakt"),
                 new("qc_checkpoint", "item_id", "pad_sleutel", "grootte", "mtime", "vingerafdruk", "van", "brokken", "bijgewerkt"),
-                new("qc_regels", "regel_id", "bereik", "doel", "detector", "params", "gebruiker", "gemaakt"),
+                new("qc_regels", "regel_id", "bereik", "doel", "detector", "params", "gebruiker", "gemaakt", "bron"),
                 new("qc_feedback", "finding_id", "detector", "uitkomst", "bereik", "gebruiker", "gemaakt"),
-                new("qc_detector", "detector", "bevestigd", "onterecht", "verlaagd", "bijgewerkt"),
+                new("qc_detector", "detector", "bevestigd", "onterecht", "verlaagd", "bijgewerkt", "verlaagd_op"),
             ])
     {
         _geheimen = geheimen;
