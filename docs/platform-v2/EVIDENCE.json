@@ -1233,7 +1233,7 @@
     "id": "EX36",
     "status": "Bezig",
     "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS)",
-    "bewijs": "S-G3-16 (deel Jelly Leon): het item-label (Q2) is alleen voor beheerders (403 voor een gebruiker, bewezen op de echte server); een onbekend of onzichtbaar item geeft 404 en geen label; de pagina Mediakwaliteit toont geen paden of titels en gebruikt Q2 niet. Het gebruikerslabel (Quality.ShowLabelToUsers) staat standaard uit en bestaat nog niet in de server (BG-24).",
+    "bewijs": "S-G3-16 (deel Jelly Leon): het item-label (Q2) is alleen voor beheerders: een gebruiker krijgt 403 en een onbekend item 404 (bewezen in de browserproef tegen stock Jellyfin 12.4 in de proefcontainer met testgegevens, niet op een echte server); de pagina Mediakwaliteit toont geen paden of titels en gebruikt Q2 niet. Het gebruikerslabel (Quality.ShowLabelToUsers) staat standaard uit en bestaat nog niet in de server (BG-24).",
     "blokkade": "NIET GEVALIDEERD (echte NAS).",
     "opmerking": "Deel Jelly Leon; het webdeel staat in jelly-leon-web (S-G3-25).",
     "repo": "jelly-leon",

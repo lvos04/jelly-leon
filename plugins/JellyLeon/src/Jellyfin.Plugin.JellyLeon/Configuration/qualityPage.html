@@ -148,15 +148,20 @@
             function veilig(tabelNaam, sleutel) { return Object.prototype.hasOwnProperty.call(tabelNaam, sleutel) ? tabelNaam[sleutel] : String(sleutel); }
 
             // ---------------------------------------------------------------- tabbladen
-            function overzicht() {
+            function overzicht(nummer) {
                 return Promise.all([
                     vraag('GET', 'media/v1/quality/status'),
                     vraag('GET', 'media/v1/planner').then(function (r) { return r.data; }, function () { return null; })
                 ]).then(function (r) {
+                    if (nummer !== lopend) { return; }
                     var s = r[0].data;
                     var p = r[1];
                     var inhoud = pagina.querySelector('#jlqInhoud');
                     inhoud.textContent = '';
+                    if (s.state === 'degraded') {
+                        toestand('fout', 'Toestand van de module: ' + veilig(STAAT, s.state) + (s.reason_code ? ' (' + veilig(REDEN, s.reason_code) + ')' : '') + '. Er zijn nu geen gegevens beschikbaar.');
+                        return;
+                    }
                     var d = doos();
                     d.setAttribute('data-blok', 'status');
                     d.appendChild(el('h3', 'Toestand'));
@@ -229,8 +234,9 @@
                 kaart.appendChild(vak);
             }
 
-            function bevindingen(cursor) {
+            function bevindingen(cursor, nummer) {
                 return vraag('GET', 'media/v1/quality/findings', null, null, { limit: 25, cursor: cursor }).then(function (r) {
+                    if (nummer !== lopend) { return; }
                     var a = r.data;
                     var inhoud = pagina.querySelector('#jlqInhoud');
                     inhoud.textContent = '';
@@ -268,8 +274,9 @@
                 });
             }
 
-            function wachtrij() {
+            function wachtrij(nummer) {
                 return vraag('GET', 'media/v1/planner').then(function (r) {
+                    if (nummer !== lopend) { return; }
                     var p = r.data;
                     var q = p.wachtrij || {};
                     var inhoud = pagina.querySelector('#jlqInhoud');
@@ -301,8 +308,9 @@
                 });
             }
 
-            function onderdrukkingen() {
+            function onderdrukkingen(nummer) {
                 return Promise.all([vraag('GET', 'media/v1/quality/suppressions'), vraag('GET', 'media/v1/quality/detectors')]).then(function (r) {
+                    if (nummer !== lopend) { return; }
                     var regels = r[0].data.items;
                     var det = r[1].data.items;
                     var inhoud = pagina.querySelector('#jlqInhoud');
@@ -348,8 +356,9 @@
                 });
             }
 
-            function instellingen() {
+            function instellingen(nummer) {
                 return vraag('GET', 'media/v1/quality/config').then(function (r) {
+                    if (nummer !== lopend) { return; }
                     var etag = r.etag;
                     var c = r.data;
                     var inhoud = pagina.querySelector('#jlqInhoud');
@@ -409,7 +418,7 @@
             }
 
             // ---------------------------------------------------------------- laden
-            var BLADEN = { overzicht: overzicht, bevindingen: function () { return bevindingen(cursors.bevindingen[cursors.bevindingen.length - 1]); }, wachtrij: wachtrij, onderdrukkingen: onderdrukkingen, instellingen: instellingen, over: over };
+            var BLADEN = { overzicht: overzicht, bevindingen: function (n) { return bevindingen(cursors.bevindingen[cursors.bevindingen.length - 1], n); }, wachtrij: wachtrij, onderdrukkingen: onderdrukkingen, instellingen: instellingen, over: over };
 
             function laad() {
                 var nummer = ++lopend;
@@ -422,7 +431,7 @@
                     module = { aan: !!(eigen && eigen.enabled) };
                     if (!module.aan) { throw mislukt(404); }
                     if (nummer !== lopend) { return null; }
-                    return BLADEN[actief]();
+                    return BLADEN[actief](nummer);
                 }).catch(function (f) { if (nummer === lopend) { toonFout(f); } });
             }
 

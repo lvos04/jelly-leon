@@ -31,8 +31,9 @@ const ApiClient = {
   getUrl(pad) { return 'http://server/' + pad; },
   fetch(o) {
     const sleutel = o.type + ' ' + o.url.replace('http://server/', '');
-    verzoeken.push({ sleutel, body: o.data ? JSON.parse(o.data) : null, koppen: o.headers });
+    if (!o._na) { verzoeken.push({ sleutel, body: o.data ? JSON.parse(o.data) : null, koppen: o.headers }); }
     const a = antwoorden[sleutel] || { status: 599, json: { message: 'onverwacht verzoek' } };
+    if (a.vertraag && !o._na) { return new Promise((r) => setTimeout(r, a.vertraag)).then(() => ApiClient.fetch({ ...o, _na: 1 })); }
     if (a.status === 0) { return Promise.reject(new TypeError('netwerk')); }
     if (a.status >= 400) { return Promise.reject({ status: a.status, json: () => Promise.resolve(a.json) }); }
     return Promise.resolve({ status: a.status, headers: { get: (n) => (n === 'ETag' ? (a.etag || null) : null) },
@@ -77,6 +78,7 @@ const status = () => ({ toestand: vast['#jlqStatus'].attrs['data-toestand'], tek
     await wacht();
     uit.na_klik = status();
   }
+  await new Promise((r) => setTimeout(r, invoer.rust || 0));
   uit.tekst = vast['#jlqInhoud'].textContent;
   uit.blokken = alle(vast['#jlqInhoud']).filter((k) => k.attrs['data-blok']).map((k) => k.attrs['data-blok']);
   uit.attrs = alle(vast['#jlqInhoud']).map((k) => k.attrs);
@@ -94,9 +96,9 @@ def script() -> str:
     return blokken[0]
 
 
-def draai(routes: dict, kliks: list | None = None) -> dict:
+def draai(routes: dict, kliks: list | None = None, rust: int = 0) -> dict:
     uitkomst = subprocess.run(
-        [NODE, "-e", NEP], input=json.dumps({"script": script(), "routes": routes, "kliks": kliks or []}),
+        [NODE, "-e", NEP], input=json.dumps({"script": script(), "routes": routes, "kliks": kliks or [], "rust": rust}),
         capture_output=True, text=True, check=False, timeout=60,
     )
     assert uitkomst.returncode == 0, uitkomst.stderr
@@ -233,3 +235,20 @@ def test_laden_is_zichtbaar_en_er_is_geen_verzoeklus():
 def test_alleen_eigen_routes_worden_gevraagd():
     uit = draai(ROUTES, [{"tab": t} for t in ("bevindingen", "wachtrij", "onderdrukkingen", "instellingen")])
     assert all(re.match(r"^(GET|PUT|DELETE) media/v1/(modules|planner|quality/[a-z0-9/-]+(\?limit=25&cursor=[0-9]+)?)$", s) for s in sleutels(uit))
+
+
+def test_laat_antwoord_van_een_vorig_tabblad_overschrijft_niets():
+    uit = draai({**ROUTES, "GET media/v1/quality/findings?limit=25&cursor=0": {**ROUTES["GET media/v1/quality/findings?limit=25&cursor=0"], "vertraag": 150}},
+                [{"tab": "bevindingen"}, {"tab": "instellingen"}], rust=400)
+    assert "ewaar" in uit["tekst"]
+    assert FID not in json.dumps(uit["attrs"]) and uit["status"]["toestand"] == "klaar" and "bevinding" not in uit["status"]["tekst"]
+    assert "GET media/v1/quality/findings?limit=25&cursor=0" in sleutels(uit)
+
+
+def test_overzicht_degraded_toont_alleen_toestand_en_reden_als_fout():
+    degraded = {**STATUS, "state": "degraded", "reason_code": "storage_unavailable"}
+    for sleutel in ("bevindingen", "per_code", "scans", "laatste_scan"):
+        degraded.pop(sleutel, None)
+    uit = draai({**ROUTES, "GET media/v1/quality/status": {"status": 200, "json": degraded}})
+    assert uit["na_laden"]["toestand"] == "fout" and "verminderd" in uit["na_laden"]["tekst"] and "de eigen opslag opent niet" in uit["na_laden"]["tekst"]
+    assert uit["tekst"] == "" and "undefined" not in uit["status"]["tekst"] and "geen bevindingen" not in uit["status"]["tekst"].lower()
