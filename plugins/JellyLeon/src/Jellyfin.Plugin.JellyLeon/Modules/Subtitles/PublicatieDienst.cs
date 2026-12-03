@@ -44,6 +44,8 @@ internal sealed class PublicatieDienst(IServiceProvider diensten, SubtitlesModul
     public const string Markering = ".Gesynchroniseerd.";
     private const string Bevroren = "bevroren";
     private const string Incident = "incident";
+    private const string Vervangen = "vervangen";
+    private const string VervangenVrij = "vervangen_vrijgegeven";
     private readonly SemaphoreSlim _slot = new(1, 1);
     private readonly Channel<bool> _wakker = Channel.CreateBounded<bool>(1);
     private readonly ConcurrentQueue<string> _vervangen = new();
@@ -79,7 +81,8 @@ internal sealed class PublicatieDienst(IServiceProvider diensten, SubtitlesModul
             foreach (var kopie in module.Kopieen())
             {
                 stop.ThrowIfCancellationRequested();
-                if (kopie.Status == "gepubliceerd" && kopie.Item is { } id && Server.Item(kopie.Video) is { } item && item.Id == id && item.MenselijkeNl > kopie.NlBijPublicatie)
+                // Gepubliceerd = er staat een bestand (Map), ook als er intussen een nieuwe revisie wacht.
+                if (kopie.Map is not null && kopie.Item is { } id && Server.Item(kopie.Video) is { } item && item.Id == id && item.MenselijkeNl > kopie.NlBijPublicatie)
                 {
                     // F3.4.3, BG-19c: verbergen; de hoofdkopie blijft en is herstelbaar.
                     Depubliceer(kopie, "vervangen_door_menselijk", null);
@@ -102,15 +105,19 @@ internal sealed class PublicatieDienst(IServiceProvider diensten, SubtitlesModul
     /// </summary>
     private bool Koppel(CancellationToken stop)
     {
-        var sleutels = new HashSet<string>(StringComparer.Ordinal);
+        // Vervangsignalen van een eerdere, bevroren ronde staan in publicatie_staat tot ze verwerkt zijn.
+        var sleutels = new HashSet<string>((module.Staat(Vervangen) ?? string.Empty).Split('\n', StringSplitOptions.RemoveEmptyEntries), StringComparer.Ordinal);
         while (_vervangen.TryDequeue(out var sleutel))
         {
             sleutels.Add(sleutel);
         }
 
-        var gepubliceerd = module.Kopieen().Where(k => k.Status == "gepubliceerd").ToList();
+        module.ZetStaat(Vervangen, sleutels.Count == 0 ? null : string.Join('\n', sleutels.Order(StringComparer.Ordinal)));
+        var gepubliceerd = module.Kopieen().Where(k => k.Map is not null).ToList();
         var los = gepubliceerd.Where(k => k.Item is not { } id || !Server.Bestaat(id) || sleutels.Contains(MediaGuardClient.BestandSleutel(k.Video))).ToList();
-        if (OrphanBreaker.MoetBevriezen(gepubliceerd.Count, los.Count))
+        // Vervangsignalen die de beheerder bij het ontdooien heeft gezien, tellen niet opnieuw mee (anders blijven ze eeuwig bevroren).
+        var vrij = (module.Staat(VervangenVrij) ?? string.Empty).Split('\n', StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.Ordinal);
+        if (OrphanBreaker.MoetBevriezen(gepubliceerd.Count, los.Count(k => !vrij.Contains(MediaGuardClient.BestandSleutel(k.Video)))))
         {
             module.ZetStaat(Bevroren, "wezen");
             MeldIncident("stroomonderbreker_wezen");
@@ -129,6 +136,8 @@ internal sealed class PublicatieDienst(IServiceProvider diensten, SubtitlesModul
             }
         }
 
+        module.ZetStaat(Vervangen, null);
+        module.ZetStaat(VervangenVrij, null);
         return true;
     }
 
@@ -142,7 +151,8 @@ internal sealed class PublicatieDienst(IServiceProvider diensten, SubtitlesModul
 
         var bibliotheken = media.Paden();
         var naam = Naam(item.VideoNaam, kopie.Taal);
-        if (!JlPaths.Binnen(item.MetadataMap, Server.MetadataWortel) || MetadataPublicatie.Doel(item.MetadataMap, naam, bibliotheken) is null)
+        if (!JlPaths.Binnen(item.MetadataMap, Server.MetadataWortel) || MetadataPublicatie.InBibliotheek(Server.MetadataWortel, bibliotheken)
+            || MetadataPublicatie.Doel(item.MetadataMap, naam, bibliotheken) is null)
         {
             module.ZetStatus(kopie.Id, "storage_blocked", "metadatapad", Nu);
             return;
@@ -158,6 +168,12 @@ internal sealed class PublicatieDienst(IServiceProvider diensten, SubtitlesModul
         {
             module.ZetStatus(kopie.Id, "te_publiceren", "hoofdkopie_beschadigd", Nu);
             MeldIncident("hoofdkopie_beschadigd");
+            return;
+        }
+
+        // Nieuwe revisie van een gepubliceerde kopie: eerst de oude publicatie veilig weg (pad, token, sha256), dan de nieuwe.
+        if (kopie.Map is not null && !Depubliceer(kopie, "te_publiceren", "nieuwe_revisie"))
+        {
             return;
         }
 
@@ -276,24 +292,15 @@ internal sealed class PublicatieDienst(IServiceProvider diensten, SubtitlesModul
     /// <summary>Heft de stroomonderbreker en het incident op na controle door de beheerder.</summary>
     public JsonObject Ontdooi()
     {
+        module.ZetStaat(VervangenVrij, module.Staat(Vervangen));
         module.ZetStaat(Bevroren, null);
         module.ZetStaat(Incident, null);
         Wek();
         return Status();
     }
 
-    public JsonObject Status()
-    {
-        _slot.Wait();
-        try
-        {
-            return StatusZonderSlot();
-        }
-        finally
-        {
-            _slot.Release();
-        }
-    }
+    /// <summary>Momentopname zonder het slot: een lopende ronde houdt een requestthread niet vast.</summary>
+    public JsonObject Status() => StatusZonderSlot();
 
     private JsonObject StatusZonderSlot()
     {

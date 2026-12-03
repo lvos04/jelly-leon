@@ -47,22 +47,38 @@ internal static class MetadataPublicatie
             return null;
         }
 
+        return InBibliotheek(map, bibliotheken) ? null : doel;
+    }
+
+    /// <summary>
+    /// Of <paramref name="map"/> gelijk is aan of ligt onder een bibliotheeklocatie (zoals geschreven of na het volgen van
+    /// koppelingen). Fail-closed: een lege lijst (bibliotheek nog niet geladen) of een onleesbare locatie telt als binnen.
+    /// </summary>
+    public static bool InBibliotheek(string map, IReadOnlyList<string> bibliotheken)
+    {
+        ArgumentNullException.ThrowIfNull(bibliotheken);
+        if (bibliotheken.Count == 0)
+        {
+            return true;
+        }
+
+        map = Path.GetFullPath(map).TrimEnd(Path.DirectorySeparatorChar);
         foreach (var bibliotheek in bibliotheken)
         {
             if (string.IsNullOrEmpty(bibliotheek) || !Path.IsPathRooted(bibliotheek))
             {
-                return null; // een onleesbare locatie maakt de grens onbekend: niet publiceren
+                return true;
             }
 
             var tekst = Path.GetFullPath(bibliotheek).TrimEnd(Path.DirectorySeparatorChar);
             var echt = JlPaths.EchtPad(tekst) ?? tekst;
-            if (map == tekst || map == echt || JlPaths.Binnen(doel, tekst) || JlPaths.Binnen(doel, echt))
+            if (map == tekst || map == echt || JlPaths.Binnen(map, tekst) || JlPaths.Binnen(map, echt))
             {
-                return null;
+                return true;
             }
         }
 
-        return doel;
+        return false;
     }
 
     /// <summary>Schrijft een nieuw bestand; een bestaand bestand blijft altijd staan (<see cref="Uitkomst.BestaatAl"/>).</summary>

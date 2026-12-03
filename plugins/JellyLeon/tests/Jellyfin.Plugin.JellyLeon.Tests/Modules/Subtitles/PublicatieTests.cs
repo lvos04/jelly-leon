@@ -450,6 +450,132 @@ public sealed class PublicatieTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task R2_LegeBibliotheeklijstOfMetadatawortelInMediamap_StorageBlocked()
+    {
+        // De bibliotheek is nog niet geladen (lege lijst) en de metadatawortel ligt in de mediamap: fail-closed.
+        _server.MetadataWortel = Path.Combine(_media, "metadata");
+        _h.Media.Mappen.Clear();
+        var video = Video("Film");
+        var id = Kopie(video, "Film.en.srt");
+        var voor = BestandenInMedia();
+
+        await Ronde();
+
+        Assert.Equal(("storage_blocked", "metadatapad"), (Module.KopieVan(id)!.Status, Module.KopieVan(id)!.Reden));
+        Assert.Equal(voor, BestandenInMedia());
+        Assert.Null(MetadataPublicatie.Doel(Path.Combine(_h.Map, "elders"), "Film.Gesynchroniseerd.nl.srt", []));
+        Assert.True(MetadataPublicatie.InBibliotheek(_media, [_media]));
+        Assert.True(MetadataPublicatie.InBibliotheek(Path.Combine(_media, "metadata"), [_media]));
+        Assert.True(MetadataPublicatie.InBibliotheek(Path.Combine(_h.Map, "elders"), []));
+        Assert.False(MetadataPublicatie.InBibliotheek(Path.Combine(_h.Map, "elders"), [_media]));
+
+        // Ook met een bekende bibliotheek blijft een metadatawortel in de mediamap geblokkeerd.
+        _h.Media.Mappen.Add(_media);
+        module_ZetTePubliceren(id);
+        await Ronde();
+        Assert.Equal("storage_blocked", Module.KopieVan(id)!.Status);
+        Assert.Equal(voor, BestandenInMedia());
+    }
+
+    private void module_ZetTePubliceren(string id) => Module.ZetStatus(id, "te_publiceren", null, _h.Klok.Nu);
+
+    [Fact]
+    public async Task R2_NieuweRevisieVervangtDePublicatie_EnOntloopt19cNiet()
+    {
+        var video = Video("Film");
+        var ondertitel = Path.Combine(_media, "Film.en.srt");
+        var id = Kopie(video, "Film.en.srt");
+        await Ronde();
+        var doel = Gepubliceerd(video);
+        var cache = Path.Combine(_h.Map, "cache", "jelly-leon", "sync", SubtitlesModule.CacheSleutel(video), SubtitlesModule.CacheSleutel(ondertitel) + ".srt");
+
+        // Revisie 2: de oude publicatie gaat veilig weg (sha = gepubliceerd) en r2 komt ervoor in de plaats.
+        var r2 = Srt + "\n2\n00:00:03,000 --> 00:00:04,000\nTwee\n";
+        await File.WriteAllTextAsync(cache, r2, TestContext.Current.CancellationToken);
+        Assert.True(Module.NeemKopieOp(video, ondertitel, Sha(r2), _h.Klok.Nu));
+        await Ronde();
+        Assert.Equal(r2, await File.ReadAllTextAsync(doel, TestContext.Current.CancellationToken));
+        Assert.Equal(("gepubliceerd", 2, Sha(r2)), (Module.KopieVan(id)!.Status, Module.KopieVan(id)!.Revisie, Module.KopieVan(id)!.GepubliceerdSha));
+
+        // Revisie 3 terwijl de spoorkeuze zou verschuiven: r2 blijft staan, maar BG-19c verbergt haar nog steeds.
+        var r3 = r2 + "\n3\n00:00:05,000 --> 00:00:06,000\nDrie\n";
+        await File.WriteAllTextAsync(cache, r3, TestContext.Current.CancellationToken);
+        Assert.True(Module.NeemKopieOp(video, ondertitel, Sha(r3), _h.Klok.Nu));
+        _server.Keuzes[_server.Items[video].Id] = [1];
+        await Ronde();
+        Assert.Equal("wacht_op_beheerder", Module.KopieVan(id)!.Status);
+        Assert.Equal(r2, await File.ReadAllTextAsync(doel, TestContext.Current.CancellationToken));
+        _server.Items[video] = _server.Items[video] with { MenselijkeNl = 1 };
+        await Ronde();
+        Assert.False(File.Exists(doel));
+        Assert.Equal("vervangen_door_menselijk", Module.KopieVan(id)!.Status);
+        Assert.Null(Module.KopieVan(id)!.Map);
+    }
+
+    [Fact]
+    public async Task R2_VervangsignalenBijDeStroomonderbreker_NaOntdooienVerwerkt()
+    {
+        var videos = Enumerable.Range(0, 20).Select(i => Video("Film" + i)).ToList();
+        foreach (var video in videos)
+        {
+            Kopie(video, Path.GetFileNameWithoutExtension(video) + ".en.srt");
+        }
+
+        await Ronde();
+
+        // MediaGuard vervangt 2 van de 20 op hetzelfde pad (zelfde item, andere inhoud): 10 % > 5 %, bevriezen.
+        foreach (var video in videos.Take(2))
+        {
+            await File.WriteAllTextAsync(video, "vervangen video", TestContext.Current.CancellationToken);
+        }
+
+        Dienst.OpVervangen(Jellyfin.Plugin.JellyLeon.Core.MediaGuard.MediaGuardClient.BestandSleutel(videos[0]));
+        Dienst.OpVervangen(Jellyfin.Plugin.JellyLeon.Core.MediaGuard.MediaGuardClient.BestandSleutel(videos[1]));
+        await Ronde();
+        Assert.True(Dienst.Stand.Bevroren);
+        Assert.All(videos, v => Assert.True(File.Exists(Gepubliceerd(v))));
+
+        Assert.Equal(200, (await _h.Roep("subtitles.publication.action", "{\"action\":\"unfreeze\"}", Sleutel())).Status);
+        await Ronde();
+
+        Assert.Equal((false, null), Dienst.Stand);
+        Assert.All(videos.Take(2), v => Assert.False(File.Exists(Gepubliceerd(v))));
+        Assert.All(videos.Take(2), v => Assert.Equal(("opnieuw_synchroniseren", "opnieuw_koppelen"), (Module.Kopieen().Single(k => k.Video == v).Status, Module.Kopieen().Single(k => k.Video == v).Reden)));
+        Assert.All(videos.Skip(2), v => Assert.True(File.Exists(Gepubliceerd(v))));
+        Assert.Null(Module.Staat("vervangen"));
+    }
+
+    [Fact]
+    public void R2_VerversBouwtAlleenValidationOnlyZonderVervangen()
+    {
+        MediaBrowser.Controller.Providers.MetadataRefreshOptions? opties = null;
+        var providers = new Moq.Mock<MediaBrowser.Controller.Providers.IProviderManager>();
+        providers.Setup(p => p.QueueRefresh(Moq.It.IsAny<Guid>(), Moq.It.IsAny<MediaBrowser.Controller.Providers.MetadataRefreshOptions>(), Moq.It.IsAny<MediaBrowser.Controller.Providers.RefreshPriority>()))
+            .Callback<Guid, MediaBrowser.Controller.Providers.MetadataRefreshOptions, MediaBrowser.Controller.Providers.RefreshPriority>((_, o, _) => opties = o);
+        var server = new JellyfinPublicatieServer(Moq.Mock.Of<MediaBrowser.Controller.Library.ILibraryManager>(), Moq.Mock.Of<MediaBrowser.Controller.Library.IMediaSourceManager>(),
+            Moq.Mock.Of<MediaBrowser.Controller.Library.IUserManager>(), Moq.Mock.Of<MediaBrowser.Controller.Library.IUserDataManager>(), providers.Object,
+            Moq.Mock.Of<MediaBrowser.Model.IO.IFileSystem>(), Moq.Mock.Of<MediaBrowser.Controller.IServerApplicationPaths>());
+
+        server.Ververs(Guid.NewGuid());
+
+        Assert.NotNull(opties);
+        Assert.Equal(MediaBrowser.Controller.Providers.MetadataRefreshMode.ValidationOnly, opties.MetadataRefreshMode);
+        Assert.Equal(MediaBrowser.Controller.Providers.MetadataRefreshMode.ValidationOnly, opties.ImageRefreshMode);
+        Assert.False(opties.ReplaceAllMetadata);
+        Assert.False(opties.ReplaceAllImages);
+        providers.Verify(p => p.QueueRefresh(Moq.It.IsAny<Guid>(), Moq.It.IsAny<MediaBrowser.Controller.Providers.MetadataRefreshOptions>(), Moq.It.IsAny<MediaBrowser.Controller.Providers.RefreshPriority>()), Moq.Times.Once);
+    }
+
+    [Fact]
+    public void R2_ConverterSchrijftAltijdHold()
+    {
+        var oud = new PluginConfiguration { RememberedSelectionPolicy = "remap" };
+        var json = JsonSerializer.Serialize(oud);
+        Assert.Contains("\"RememberedSelectionPolicy\":\"hold\"", json, StringComparison.Ordinal);
+        Assert.Equal("hold", JsonSerializer.Deserialize<PluginConfiguration>(json)!.RememberedSelectionPolicy);
+    }
+
     internal sealed record Rij(Guid Item, long Positie, bool Gezien, int KeerAfgespeeld);
 
     private sealed class NepServer : IPublicatieServer

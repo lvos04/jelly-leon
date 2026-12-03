@@ -196,6 +196,6 @@ public sealed class AlleenHold : System.Text.Json.Serialization.JsonConverter<st
     public override void Write(System.Text.Json.Utf8JsonWriter writer, string value, System.Text.Json.JsonSerializerOptions options)
     {
         System.ArgumentNullException.ThrowIfNull(writer);
-        writer.WriteStringValue(value);
+        writer.WriteStringValue("hold"); // ook als een oude XML iets anders bevat: de volgende JSON-POST blijft geldig
     }
 }

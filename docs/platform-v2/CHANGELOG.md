@@ -15,6 +15,10 @@
   een incident; bij module uit en bij verwijderen van de plugin; een later menselijk NL-spoor verbergt de kopie; na een
   MediaGuard-vervanging opnieuw koppelen met een stroomonderbreker (> 5 % of > 50 wezen). Diffrun `--publicatie` met
   `toegestaan-subtitles.json` (alleen MediaStreamInfos en BaseItems.Data). Echte NAS NIET GEVALIDEERD.
+- S-G3-08 ronde 2 (B03-047): lege bibliotheeklijst of metadatawortel in een mediamap geeft storage_blocked
+  (fail-closed); een nieuwe revisie depubliceert eerst de oude publicatie (sha-controle) en ontloopt BG-19c en opnieuw
+  koppelen niet meer; vervangsignalen blijven bij de stroomonderbreker bewaard in publicatie_staat en worden na
+  ontdooien verwerkt; Status wacht niet op het slot; de configuratie schrijft altijd hold terug.
 - S-G3-20 (B03-026, JLT-07 unitdeel) voegt de volgmodus toe voor clients zonder SyncPlay (Android TV, Swiftfin; BG-10 optie 1,
   geen clientpatch): `GET /media/v1/watch/sessions/followable`, `POST /media/v1/watch/groups/{id}/followers` en `DELETE /media/v1/watch/groups/{id}/followers/{sessionId}`.
   Een eigen sessie van de gebruiker volgt de groep: Play, Pause, Unpause, Seek en volgende aflevering worden gespiegeld met de
