@@ -383,7 +383,10 @@ internal sealed class SubtitlesModule : ModuleBasis, ITaakKosten, IBatchBron, IB
             JlDatabase.Voer(v, "INSERT INTO kopie_revisie(id, revisie, sha256, bytes, gemaakt) VALUES($i, $r, $h, $n, $t)",
                 ("$i", id), ("$r", revisie), ("$h", sha), ("$n", inhoud.Length), ("$t", nu.ToUnixTimeSeconds()));
             JlDatabase.Voer(v, "INSERT INTO kopie(id, video, ondertitel, bron, taal, revisie, sha256, status, gewijzigd) VALUES($i, $v, $o, $b, $l, $r, $h, 'te_publiceren', $t) "
-                + "ON CONFLICT(id) DO UPDATE SET bron = $b, taal = $l, revisie = $r, sha256 = $h, status = 'te_publiceren', reden = NULL, vrijgegeven = 0, gewijzigd = $t",
+                + "ON CONFLICT(id) DO UPDATE SET bron = $b, taal = $l, revisie = $r, sha256 = $h, vrijgegeven = 0, gewijzigd = $t, "
+                // BG-19c en alles depubliceren: een nieuwe revisie maakt een verborgen kopie niet weer zichtbaar.
+                + "reden = CASE WHEN kopie.status IN ('vervangen_door_menselijk', 'gedepubliceerd') THEN kopie.reden ELSE NULL END, "
+                + "status = CASE WHEN kopie.status IN ('vervangen_door_menselijk', 'gedepubliceerd') THEN kopie.status ELSE 'te_publiceren' END",
                 ("$i", id), ("$v", video), ("$o", ondertitel), ("$b", bron), ("$l", taal), ("$r", revisie), ("$h", sha), ("$t", nu.ToUnixTimeSeconds()));
             return true;
         });

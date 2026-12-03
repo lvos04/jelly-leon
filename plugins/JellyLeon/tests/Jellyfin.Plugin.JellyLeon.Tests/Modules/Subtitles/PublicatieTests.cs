@@ -462,7 +462,7 @@ public sealed class PublicatieTests : IDisposable
 
         await Ronde();
 
-        Assert.Equal(("storage_blocked", "metadatapad"), (Module.KopieVan(id)!.Status, Module.KopieVan(id)!.Reden));
+        Assert.Equal(("te_publiceren", "bibliotheek_onbekend"), (Module.KopieVan(id)!.Status, Module.KopieVan(id)!.Reden));
         Assert.Equal(voor, BestandenInMedia());
         Assert.Null(MetadataPublicatie.Doel(Path.Combine(_h.Map, "elders"), "Film.Gesynchroniseerd.nl.srt", []));
         Assert.True(MetadataPublicatie.InBibliotheek(_media, [_media]));
@@ -472,13 +472,49 @@ public sealed class PublicatieTests : IDisposable
 
         // Ook met een bekende bibliotheek blijft een metadatawortel in de mediamap geblokkeerd.
         _h.Media.Mappen.Add(_media);
-        module_ZetTePubliceren(id);
         await Ronde();
-        Assert.Equal("storage_blocked", Module.KopieVan(id)!.Status);
+        Assert.Equal(("storage_blocked", "metadatapad"), (Module.KopieVan(id)!.Status, Module.KopieVan(id)!.Reden));
         Assert.Equal(voor, BestandenInMedia());
     }
 
-    private void module_ZetTePubliceren(string id) => Module.ZetStatus(id, "te_publiceren", null, _h.Klok.Nu);
+    [Fact]
+    public async Task RV2_LegeLijstBijStart_HerstelZichNiet()
+    {
+        // Eerste ronde vóór GetVirtualFolders: lege lijst. Daarna geladen: zonder handmatige reset gepubliceerd.
+        _h.Media.Mappen.Clear();
+        var video = Video("Film");
+        var id = Kopie(video, "Film.en.srt");
+        await Ronde();
+        Assert.Equal(("te_publiceren", "bibliotheek_onbekend"), (Module.KopieVan(id)!.Status, Module.KopieVan(id)!.Reden));
+
+        _h.Media.Mappen.Add(_media);
+        await Ronde();
+        await Ronde();
+        Assert.Equal("gepubliceerd", Module.KopieVan(id)!.Status);
+        Assert.True(File.Exists(Gepubliceerd(video)));
+    }
+
+    [Fact]
+    public async Task RV2_NaMenselijkeNl_NieuweRevisieWordtWeerGepubliceerd()
+    {
+        var video = Video("Film");
+        var ondertitel = Path.Combine(_media, "Film.en.srt");
+        var id = Kopie(video, "Film.en.srt");
+        await Ronde();
+        var doel = Gepubliceerd(video);
+        _server.Items[video] = _server.Items[video] with { MenselijkeNl = 1 };
+        await Ronde();
+        Assert.False(File.Exists(doel));
+
+        // De werker levert daarna een nieuwe revisie: BG-19c blijft gelden, geen bestand.
+        var cache = Path.Combine(_h.Map, "cache", "jelly-leon", "sync", SubtitlesModule.CacheSleutel(video), SubtitlesModule.CacheSleutel(ondertitel) + ".srt");
+        var r2 = Srt + "\n2\n00:00:03,000 --> 00:00:04,000\nTwee\n";
+        await File.WriteAllTextAsync(cache, r2, TestContext.Current.CancellationToken);
+        Assert.True(Module.NeemKopieOp(video, ondertitel, Sha(r2), _h.Klok.Nu));
+        await Ronde();
+        Assert.False(File.Exists(doel));
+        Assert.Equal(("vervangen_door_menselijk", 2), (Module.KopieVan(id)!.Status, Module.KopieVan(id)!.Revisie));
+    }
 
     [Fact]
     public async Task R2_NieuweRevisieVervangtDePublicatie_EnOntloopt19cNiet()

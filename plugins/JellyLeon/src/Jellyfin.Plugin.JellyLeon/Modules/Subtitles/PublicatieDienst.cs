@@ -150,6 +150,13 @@ internal sealed class PublicatieDienst(IServiceProvider diensten, SubtitlesModul
         }
 
         var bibliotheken = media.Paden();
+        if (bibliotheken.Count == 0)
+        {
+            // Bibliotheek nog niet geladen (start): niet publiceren, wel later opnieuw proberen.
+            module.ZetStatus(kopie.Id, "te_publiceren", "bibliotheek_onbekend", Nu);
+            return;
+        }
+
         var naam = Naam(item.VideoNaam, kopie.Taal);
         if (!JlPaths.Binnen(item.MetadataMap, Server.MetadataWortel) || MetadataPublicatie.InBibliotheek(Server.MetadataWortel, bibliotheken)
             || MetadataPublicatie.Doel(item.MetadataMap, naam, bibliotheken) is null)
@@ -292,7 +299,12 @@ internal sealed class PublicatieDienst(IServiceProvider diensten, SubtitlesModul
     /// <summary>Heft de stroomonderbreker en het incident op na controle door de beheerder.</summary>
     public JsonObject Ontdooi()
     {
-        module.ZetStaat(VervangenVrij, module.Staat(Vervangen));
+        // Alleen een echte bevriezing geeft signalen vrij; een ronde draait dan niet (Controleer stopt bij Bevroren).
+        if (module.Staat(Bevroren) is not null)
+        {
+            module.ZetStaat(VervangenVrij, module.Staat(Vervangen));
+        }
+
         module.ZetStaat(Bevroren, null);
         module.ZetStaat(Incident, null);
         Wek();
