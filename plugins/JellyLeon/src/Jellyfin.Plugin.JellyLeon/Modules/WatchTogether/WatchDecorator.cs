@@ -36,6 +36,7 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
     {
         if (!schakelaars.IsAan(WatchTogetherModule.ModuleSlug))
         {
+            Uit();
             return inner.NewGroup(session, request, cancellationToken);
         }
 
@@ -68,6 +69,7 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
     {
         if (!schakelaars.IsAan(WatchTogetherModule.ModuleSlug))
         {
+            Uit();
             inner.JoinGroup(session, request, cancellationToken);
             return;
         }
@@ -105,6 +107,7 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
     {
         if (!schakelaars.IsAan(WatchTogetherModule.ModuleSlug))
         {
+            Uit();
             inner.LeaveGroup(session, request, cancellationToken);
             return;
         }
@@ -153,11 +156,7 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
         if (!schakelaars.IsAan(WatchTogetherModule.ModuleSlug))
         {
             // Een verzoek tijdens "uit" loopt buiten het journaal: na weer aanzetten begint de afleiding opnieuw.
-            lock (_slot)
-            {
-                Wis();
-            }
-
+            Uit();
             inner.HandleRequest(session, request, cancellationToken);
             return;
         }
@@ -218,7 +217,7 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
                 }
                 else
                 {
-                    _haper[lid.Groep] = (false, null);
+                    Onzeker(); // de sessie wisselde intussen van groep: het verzoek kan elders zijn geland
                 }
             }
         }
@@ -238,6 +237,7 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
         {
             if (!schakelaars.IsAan(WatchTogetherModule.ModuleSlug))
             {
+                _leden.Clear();
                 Wis();
                 return 0;
             }
@@ -337,6 +337,17 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
     // shortcut: een slot per groep blijft bestaan na het einde van de groep (een paar bytes per groep); opruimen als groepen
     // ooit in grote aantallen komen en gaan.
     private Lock GroepSlot(Guid groep) => _groepSloten.GetOrAdd(groep, _ => new Lock());
+
+    // Module uit: wat er nu gebeurt, ziet het journaal niet (joins, vertrek, verzoeken); na weer aanzetten is elke sessie
+    // onbekend tot ze opnieuw via de decorator joint, zoals na ControleerSessies.
+    private void Uit()
+    {
+        lock (_slot)
+        {
+            _leden.Clear();
+            Wis();
+        }
+    }
 
     private void Wis()
     {

@@ -267,6 +267,28 @@ public sealed class WatchHaperTests : IDisposable
     }
 
     [Fact]
+    public void VertrekTerwijlDeModuleUitStaatGeeftGeenHervatting()
+    {
+        // Review r2 bevinding A: C vertrekt terwijl de module uit staat, de module gaat binnen 30 s weer aan (vóór
+        // ControleerSessies). Een Unpause van C mag dan niet op de oude groep worden gejournaliseerd.
+        var (a, b, c) = Start(("doorgaan_na_wachttijd", 3));
+        _h.Schakelaars.Zet("watch", false);
+        Decorator.LeaveGroup(c, new LeaveGroupRequest(), CancellationToken.None);
+        _h.Schakelaars.Zet("watch", true);
+        Client(b, Buffer());
+        Client(a, new PauseGroupRequest());
+        Client(c, new UnpauseGroupRequest());
+        Client(a, Ready());
+        for (var i = 0; i < 40; i++)
+        {
+            Tik(1);
+        }
+
+        Assert.Equal(0, _upstream.TegenPauze);
+        Assert.DoesNotContain(_upstream.Log, l => l.Module);
+    }
+
+    [Fact]
     public void WachttijdUitDeDatabaseWordtGeklemd()
     {
         // De nepschakelaars klemmen niet: in de database staat 1 s, de module gebruikt minstens 3 s.
