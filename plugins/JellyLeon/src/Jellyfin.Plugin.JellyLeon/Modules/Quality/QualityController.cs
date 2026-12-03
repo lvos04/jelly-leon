@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.Json.Nodes;
 using Jellyfin.Plugin.JellyLeon.Core.Errors;
 using Jellyfin.Plugin.JellyLeon.Core.Http;
+using Jellyfin.Plugin.JellyLeon.Core.MediaGuard;
 using Jellyfin.Plugin.JellyLeon.Core.Media;
 using Jellyfin.Plugin.JellyLeon.Core.Modules;
 using Microsoft.AspNetCore.Mvc;
@@ -152,6 +153,11 @@ public sealed class QualityController : ControllerBase
         }
 
         var item = _diensten.GetRequiredService<IKwaliteitBron>().Item(id) ?? throw Fouten.NietGevonden();
+        if (_diensten.GetRequiredService<MediaGuardClient>().Beeld.Noodstop == true)
+        {
+            throw Fouten.Conflict("emergency_stop_active"); // EX06: tijdens een MediaGuard-noodstop geen nieuwe controle
+        }
+
         var (aantal, oudste) = Module.AanvragenSinds(Nu);
         if (aantal >= QualityModule.AanvraagLimiet)
         {
@@ -178,6 +184,16 @@ public sealed class QualityController : ControllerBase
             ["position"] = uitkomst.Positie,
             ["eta_s"] = uitkomst.Stand == "direct" ? 0 : null,
         });
+    }
+
+    /// <summary>De herstelverzoeken, alleen lezen (Q11, alleen beheerders).</summary>
+    /// <returns>Een pagina verzoeken.</returns>
+    [HttpGet("repair-requests")]
+    [JlRoute("quality.repair_requests")]
+    public IActionResult Herstelverzoeken()
+    {
+        var (items, volgende) = Module.HerstelLijst(Optioneel("state", QualityModule.HerstelStanden), Geheel("cursor", 0, int.MaxValue, 0), Geheel("limit", 1, 200, 50));
+        return JlResult.Ok(new JsonObject { ["items"] = items, ["next_cursor"] = volgende });
     }
 
     /// <summary>Het bewijs van een bevinding (Q5, alleen beheerders): tijdvensters, meetwaarden, geschoond logfragment, versies, drempels, hashes en spoorsleutels.</summary>

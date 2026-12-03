@@ -45,6 +45,9 @@ internal interface IModuleSwitches
 
     /// <summary>Gets het ene vensterbeleid van de planner (S-G1-36); null geeft het standaardvenster.</summary>
     PlannerOptions? Planner => null;
+
+    /// <summary>Gets het webadres waarmee een deeplink naar MediaGuard begint (MediaGuard.DeeplinkBasis); alleen voor een link, nooit voor een aanroep.</summary>
+    string? MediaGuardDeeplink => null;
 }
 
 /// <summary>Schakelaars uit de pluginconfiguratie (alleen aan/uit; nooit een geheim).</summary>
@@ -94,6 +97,8 @@ internal sealed class PluginModuleSwitches : IModuleSwitches
     }
 
     public PlannerOptions? Planner => Config?.Planner;
+
+    public string? MediaGuardDeeplink => Config?.MediaGuard?.DeeplinkBasis;
 
     // Zonder leesbare configuratie zaait niemand: de webplugin draait gezaaide waarden dan terug.
     public bool SyncSeedAan => Config is { } config && (config.WatchTogether?.SyncSeed?.Enabled ?? true);

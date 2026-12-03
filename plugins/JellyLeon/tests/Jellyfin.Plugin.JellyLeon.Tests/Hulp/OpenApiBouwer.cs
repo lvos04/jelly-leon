@@ -622,6 +622,41 @@ internal static partial class OpenApiBouwer
           "detector": { "type": "string" }, "params": { "type": "object" }
         }
       },
+      "QualityHerstelverzoek": {
+        "type": "object", "additionalProperties": false, "required": ["request_id", "kind", "item_id", "finding_ids", "state", "route", "created_at", "updated_at"],
+        "description": "Q11: een herstelverzoek; in v1 altijd handmatig in MediaGuard, nooit uitgevoerd door Jelly Leon",
+        "properties": {
+          "request_id": { "type": "string", "format": "uuid" }, "kind": { "type": "string", "enum": ["quality_repair"] }, "item_id": { "type": "string" },
+          "finding_ids": { "type": "array", "items": { "type": "string", "format": "uuid" } },
+          "state": { "type": "string", "enum": ["handmatig_in_mediaguard", "bij_mediaguard", "vervangen", "readback_ok", "readback_mislukt"] },
+          "route": { "type": "object", "additionalProperties": false, "required": ["available", "reason_code"], "properties": { "available": { "type": "boolean" }, "reason_code": { "type": "string" } } },
+          "created_at": { "type": "string", "format": "date-time" }, "updated_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "QualityHerstelverzoeken": {
+        "type": "object", "additionalProperties": false, "required": ["items", "next_cursor"], "description": "Q11: een pagina herstelverzoeken",
+        "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/QualityHerstelverzoek" } }, "next_cursor": { "type": "string", "nullable": true } }
+      },
+      "MediaGuardVerzoek": {
+        "type": "object", "additionalProperties": false, "required": ["kind", "item_id", "finding_ids"], "description": "F4.5.4: herstel van een of meer bevindingen aanvragen; de notitie wordt gecontroleerd en niet bewaard",
+        "properties": {
+          "kind": { "type": "string", "enum": ["quality_repair"] }, "item_id": { "type": "string" },
+          "finding_ids": { "type": "array", "minItems": 1, "maxItems": 10, "items": { "type": "string", "format": "uuid" } }, "note": { "type": "string", "maxLength": 500 }
+        }
+      },
+      "MediaGuardVerzoekAntwoord": {
+        "type": "object", "additionalProperties": false, "required": ["request_id", "state", "route", "mediaguard_context", "suggestion", "deeplink"],
+        "description": "F4.5.4: in v1 altijd handmatig_in_mediaguard; er is nooit een gesimuleerd succes",
+        "properties": {
+          "request_id": { "type": "string", "format": "uuid" }, "state": { "type": "string", "enum": ["handmatig_in_mediaguard"] },
+          "route": { "type": "object", "additionalProperties": false, "required": ["available", "reason_code"], "properties": { "available": { "type": "boolean" }, "reason_code": { "type": "string", "enum": ["contract_not_allowed", "ambiguous_mg_item"] } } },
+          "mediaguard_context": { "type": "object", "additionalProperties": false, "required": ["mg_item", "wanted_id", "quarantine_id", "emergency_stop", "audio_verdict"],
+            "properties": { "mg_item": { "type": "object", "nullable": true }, "wanted_id": { "type": "integer", "nullable": true }, "quarantine_id": { "type": "integer", "nullable": true }, "emergency_stop": { "type": "boolean", "nullable": true }, "audio_verdict": { "type": "object", "nullable": true } } },
+          "suggestion": { "type": "object", "additionalProperties": false, "required": ["text_nl", "handling", "risk_hint", "ai_may_propose", "preselected"],
+            "properties": { "text_nl": { "type": "string" }, "handling": { "type": "string" }, "risk_hint": { "type": "string" }, "ai_may_propose": { "type": "boolean" }, "preselected": { "type": "boolean" } } },
+          "deeplink": { "type": "string", "nullable": true }
+        }
+      },
       "QualityDetectoren": {
         "type": "object", "additionalProperties": false, "required": ["items"], "description": "Precisie per detector en of ze automatisch naar aanwijzing is gezakt",
         "properties": { "items": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["detector", "confirmed", "dismissed", "precision", "lowered"],

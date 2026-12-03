@@ -135,6 +135,7 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
 
         // De ene MediaGuard-viewerclient (B03-009, ADR-0034). Standaard is er geen weg naar MediaGuard: status onbekend.
         serviceCollection.TryAddSingleton<IMediaGuardVervoer, GeenMediaGuardVervoer>();
+        serviceCollection.TryAddSingleton<IMgKandidaten, GeenMgKandidaten>();
         serviceCollection.AddSingleton<MediaGuardClient>();
         serviceCollection.AddSingleton<IHealthBron, MediaGuardHealthBron>();
         serviceCollection.AddSingleton(sp => new MediaGuardPoller(

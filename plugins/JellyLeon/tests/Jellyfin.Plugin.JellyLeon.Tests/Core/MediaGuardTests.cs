@@ -573,9 +573,9 @@ public sealed class MediaGuardTests : IDisposable
         Assert.Contains(typeof(TimeProvider), gebruikt);
         Assert.DoesNotContain(gebruikt, t => t.Namespace?.StartsWith("System.Net", StringComparison.Ordinal) == true);
 
-        // De instellingen van MediaGuard: alleen het ritme, geen sleutel, adres of token.
+        // De instellingen van MediaGuard: het ritme en het webadres voor een deeplink (nooit voor een aanroep, zie MediaGuardAdres); geen sleutel of token.
         Assert.Equal(
-            ["LinkCheckMinutes", "PollSeconds"],
+            ["DeeplinkBasis", "LinkCheckMinutes", "PollSeconds"],
             typeof(MediaGuardOptions).GetProperties().Select(p => p.Name).Order(StringComparer.Ordinal));
         var verdacht = new Regex("key|sleutel|secret|geheim|token|url|uri|adres|address|host|port|endpoint", RegexOptions.IgnoreCase);
         Assert.DoesNotContain(typeof(MediaGuardOptions).GetProperties(), p => verdacht.IsMatch(p.Name));

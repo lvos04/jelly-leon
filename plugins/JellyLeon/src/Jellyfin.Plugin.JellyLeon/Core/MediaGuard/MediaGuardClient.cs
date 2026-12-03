@@ -96,6 +96,7 @@ internal sealed class MediaGuardClient : IDisposable
     private readonly ConcurrentDictionary<string, long> _transacties = new(StringComparer.Ordinal);
     private DateTimeOffset _wachtTot = DateTimeOffset.MinValue;
     private volatile MgOndertitels? _ondertitels;
+    private volatile bool _sleutelAfgewezen;
 
     public MediaGuardClient(IMediaGuardVervoer vervoer, TimeProvider klok)
     {
@@ -155,7 +156,11 @@ internal sealed class MediaGuardClient : IDisposable
         await _slot.WaitAsync(annulering).ConfigureAwait(false);
         try
         {
-            _beeld = await MeetAsync(ondertitels, annulering).ConfigureAwait(false);
+            var beeld = await MeetAsync(ondertitels, annulering).ConfigureAwait(false);
+
+            // EX16: een 401 blijft "sleutel_geweigerd" tot een meting weer slaagt; de Hub maakt uit de status unknown het incident.
+            _sleutelAfgewezen &= beeld.Status != MgStatus.Ok;
+            _beeld = _sleutelAfgewezen ? beeld with { Reden = "sleutel_geweigerd" } : beeld;
         }
         finally
         {
@@ -298,6 +303,7 @@ internal sealed class MediaGuardClient : IDisposable
 
         if (antwoord.Status is 401 or 429)
         {
+            _sleutelAfgewezen |= antwoord.Status == 401;
             // Fail-closed: geen enkele route tot het einde van de wachttijd, ook niet de volgende pollronde.
             Wacht(nu, antwoord.RetryAfter);
             return null;

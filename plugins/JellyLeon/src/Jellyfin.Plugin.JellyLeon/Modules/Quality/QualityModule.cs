@@ -74,6 +74,11 @@ internal sealed partial class QualityModule : ModuleBasis, IBatchBron, ITaakKost
         "ALTER TABLE qc_regels ADD COLUMN bron TEXT NOT NULL DEFAULT 'handmatig';"
         + "ALTER TABLE qc_detector ADD COLUMN verlaagd_op INTEGER;"
         + "INSERT INTO qc_schema(versie, toegepast) VALUES(7, CAST(strftime('%s', 'now') AS INTEGER));",
+
+        // Versie 8 (B03-056): herstelverzoeken. Alleen ID's en een toestand; nooit een pad, een titel of een MediaGuard-ID.
+        "CREATE TABLE qc_herstel(id INTEGER PRIMARY KEY AUTOINCREMENT, request_id TEXT NOT NULL UNIQUE, item_id TEXT NOT NULL, finding_ids TEXT NOT NULL, state TEXT NOT NULL,"
+        + " reason_code TEXT NOT NULL, gemaakt INTEGER NOT NULL, bijgewerkt INTEGER NOT NULL);"
+        + "INSERT INTO qc_schema(versie, toegepast) VALUES(8, CAST(strftime('%s', 'now') AS INTEGER));",
     ];
 
     private static readonly string[] _ernst = ["info", "waarschuwing", "fout"];
@@ -97,6 +102,7 @@ internal sealed partial class QualityModule : ModuleBasis, IBatchBron, ITaakKost
                 new("qc_regels", "regel_id", "bereik", "doel", "detector", "params", "gebruiker", "gemaakt", "bron"),
                 new("qc_feedback", "finding_id", "detector", "uitkomst", "bereik", "gebruiker", "gemaakt"),
                 new("qc_detector", "detector", "bevestigd", "onterecht", "verlaagd", "bijgewerkt", "verlaagd_op"),
+                new("qc_herstel", "id", "request_id", "item_id", "finding_ids", "state", "reason_code", "gemaakt", "bijgewerkt"),
             ])
     {
         _geheimen = geheimen;
@@ -117,6 +123,7 @@ internal sealed partial class QualityModule : ModuleBasis, IBatchBron, ITaakKost
     public override IReadOnlyList<string> EventTypes { get; } =
     [
         "media.quality_scan.completed", "media.quality_finding.confirmed", "media.quality_finding.dismissed", "media.quality_suppression.changed",
+        "media.quality_repair.requested",
     ];
 
     /// <summary>Het prototype-jobtype <see cref="ScanJob"/> eerst (de kenmerkendienst vraagt het eerste zware jobtype van de afnemer F4), dan de jobtypes van B03-053.</summary>

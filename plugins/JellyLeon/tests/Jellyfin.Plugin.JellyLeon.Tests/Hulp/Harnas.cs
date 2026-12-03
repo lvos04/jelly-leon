@@ -56,6 +56,8 @@ internal sealed class NepSchakelaars : IModuleSwitches
 
     public Jellyfin.Plugin.JellyLeon.Configuration.PlannerOptions? Planner { get; set; }
 
+    public string? MediaGuardDeeplink { get; set; }
+
     public void VerwijderGast(Guid gebruiker) => Gasten.Remove(gebruiker);
 
     public bool IsGast(Guid gebruiker) => Gasten.Contains(gebruiker);

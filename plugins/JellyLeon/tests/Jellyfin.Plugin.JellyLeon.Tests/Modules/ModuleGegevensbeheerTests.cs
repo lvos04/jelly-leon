@@ -95,7 +95,7 @@ public sealed class ModuleGegevensbeheerTests : IDisposable
 
         var (export, sha256) = await Exporteer(slug);
         Assert.DoesNotContain(_gebruiker.ToString("N"), export.ToJsonString(), StringComparison.Ordinal);
-        var tabellen = slug == "devices" ? new[] { "instellingen", "playback_sessions" } : ["instellingen", "findings", "suppressions", "scans", "qc_findings", "qc_file", "qc_aanvragen", "qc_checkpoint", "qc_regels", "qc_feedback", "qc_detector"];
+        var tabellen = slug == "devices" ? new[] { "instellingen", "playback_sessions" } : ["instellingen", "findings", "suppressions", "scans", "qc_findings", "qc_file", "qc_aanvragen", "qc_checkpoint", "qc_regels", "qc_feedback", "qc_detector", "qc_herstel"];
         Assert.Equal(tabellen, export["tables"]!.AsObject().Select(t => t.Key));
         Assert.Equal(1, (int)export["counts"]!["instellingen"]!);
         var personen = export["tables"]![slug == "devices" ? "playback_sessions" : "suppressions"]!.AsArray();

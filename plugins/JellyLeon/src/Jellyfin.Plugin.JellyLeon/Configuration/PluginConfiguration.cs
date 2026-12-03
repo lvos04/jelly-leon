@@ -91,6 +91,9 @@ public class MediaGuardOptions
 
     /// <summary>Gets or sets het aantal minuten tussen twee controles van rol en koppeling.</summary>
     public int LinkCheckMinutes { get; set; } = 60;
+
+    /// <summary>Gets or sets het webadres van MediaGuard waarmee een deeplink naar de beheerder begint; leeg = geen deeplink. Alleen voor een link, nooit voor een aanroep.</summary>
+    public string? DeeplinkBasis { get; set; }
 }
 
 /// <summary>Instellingen van de batchplanner (ADR-0018). De pauze bij afspelen is niet uit te zetten.</summary>
