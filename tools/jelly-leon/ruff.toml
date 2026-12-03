@@ -11,6 +11,9 @@ ignore = ["S101", "S603", "S607"]
 # Testdata (nep-wachtwoorden/-tokens) en lokale HTTP-testservers.
 "**/tests/*.py" = ["S105", "S106", "S108", "S310"]
 "**/e2e/*.py" = ["S310"]
+# Dichte testdata (JSON-fixtures en selectors) in de pluginpaginatests.
+"**/tests/test_quality_pagina.py" = ["E501"]
+"**/e2e/qualitypagina_proef.py" = ["E501"]
 
 [lint.isort]
 known-first-party = [
