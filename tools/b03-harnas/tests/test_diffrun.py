@@ -135,3 +135,29 @@ def test_ontbrekende_of_lege_databases_leveren_geen_vergelijking(tmp_path: Path)
     b.touch()
     with pytest.raises(ValueError, match="geen tabellen"):
         vergelijk(a, b)
+
+
+def test_ondertitelpublicatie_lijst_laat_alleen_sporen_en_itemdata_vrij(tmp_path: Path):
+    """B03-047 (S-G3-08): MediaStreamInfos geheel en BaseItems.Data mogen wijzigen; UserData en de rest niet."""
+    lijst = json.loads((Path(__file__).resolve().parents[1] / "toegestaan-subtitles.json").read_text(encoding="utf-8"))
+    assert set(lijst) == {"MediaStreamInfos", "BaseItems"}
+    toegestaan = {t: set(k) for t, k in lijst.items()}
+    a = _db(tmp_path / "a/jellyfin.db", laatste_activiteit="t1")
+    b = _db(tmp_path / "b/jellyfin.db", laatste_activiteit="t1")
+    for pad, sporen in ((a, 2), (b, 3)):
+        with sqlite3.connect(pad) as db:
+            db.execute("CREATE TABLE MediaStreamInfos (ItemId TEXT, StreamIndex INTEGER, Path TEXT)")
+            db.executemany("INSERT INTO MediaStreamInfos VALUES ('i1', ?, NULL)", [(i,) for i in range(sporen)])
+            db.execute("CREATE TABLE Chapters (ItemId TEXT, ChapterIndex INTEGER)")
+    r = vergelijk(a, b, toegestaan)
+    assert r["verschillen_buiten_uitzonderingen"] == 0
+    assert r["tabellen"]["MediaStreamInfos"] == {"rijen_a": 2, "rijen_b": 3, "geheel_toegestaan": True}
+    assert r["uitzonderingen_geraakt"]["MediaStreamInfos"] == ["*"]
+    # Een hoofdstuk erbij of een gewijzigde kijkrij blijft een verschil.
+    with sqlite3.connect(b) as db:
+        db.execute("INSERT INTO Chapters VALUES ('i1', 0)")
+        db.execute("UPDATE UserData SET PlaybackPositionTicks = 0")
+    r = vergelijk(a, b, toegestaan)
+    assert r["tabellen"]["Chapters"]["verschil_rijen"] == 1
+    assert r["tabellen"]["UserData"]["verschil_rijen"] == 2
+    assert r["verschillen_buiten_uitzonderingen"] == 3

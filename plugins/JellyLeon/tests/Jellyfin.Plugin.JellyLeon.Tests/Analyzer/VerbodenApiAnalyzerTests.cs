@@ -1326,7 +1326,8 @@ public class VerbodenApiAnalyzerTests
             "JL0001 MediaBrowser.Controller.Session.ISessionManager.SendMessageCommand " + Modules + ".WatchTogether.InviteNotifier",
             "JL0001 MediaBrowser.Controller.Session.ISessionManager.SendSyncPlayGroupUpdate " + Modules + ".WatchTogether.WatchDecorator",
             "JL0001 MediaBrowser.Controller.Session.ISessionManager.SendPlayCommand " + Modules + ".WatchTogether.FollowController",
-            "JL0001 MediaBrowser.Controller.Session.ISessionManager.SendPlaystateCommand " + Modules + ".WatchTogether.FollowController"], regels);
+            "JL0001 MediaBrowser.Controller.Session.ISessionManager.SendPlaystateCommand " + Modules + ".WatchTogether.FollowController",
+            "JL0001 MediaBrowser.Controller.Providers.IProviderManager.QueueRefresh " + Modules + ".Subtitles.JellyfinPublicatieServer"], regels);
     }
 
     [Fact]

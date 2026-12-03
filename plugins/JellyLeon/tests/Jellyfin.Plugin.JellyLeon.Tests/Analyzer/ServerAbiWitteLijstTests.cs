@@ -569,7 +569,8 @@ public class ServerAbiWitteLijstTests
         {
             var type = compilatie.GetTypeByMetadataName(wit.Type)!;
             Assert.True(type.GetMembers(wit.Lid).Length > 0, "onbekend lid op de witte lijst: " + wit.Type + "." + wit.Lid);
-            Assert.All(wit.Initialisatie, e => Assert.True(type.GetMembers(e).Length > 0, "onbekende eigenschap: " + e));
+            // Een eigenschap mag ook van een basistype komen (ImageRefreshMode staat op ImageRefreshOptions).
+            Assert.All(wit.Initialisatie, e => Assert.True(Basistypen(type).Any(t => t.GetMembers(e).Length > 0), "onbekende eigenschap: " + e));
         }
     }
 
@@ -848,4 +849,12 @@ public class ServerAbiWitteLijstTests
         bron.Split('\n').Select((tekst, index) => (Regel: index + 1, tekst)).Where(r => r.tekst.Contains(merk, StringComparison.Ordinal)).Select(r => r.Regel).ToList();
 
     private static int Regel(string bron, string merk) => Regels(bron, merk).Single();
+
+    private static IEnumerable<Microsoft.CodeAnalysis.INamedTypeSymbol> Basistypen(Microsoft.CodeAnalysis.INamedTypeSymbol? type)
+    {
+        for (; type is not null; type = type.BaseType)
+        {
+            yield return type;
+        }
+    }
 }

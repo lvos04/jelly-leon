@@ -28,3 +28,6 @@ JL0001 MediaBrowser.Controller.Session.ISessionManager.SendSyncPlayGroupUpdate J
 # van dezelfde gebruiker, met de eigen sessie van de aanvrager als controllingSessionId (nooit leeg, nooit EnableRemoteControlOfOtherUsers).
 JL0001 MediaBrowser.Controller.Session.ISessionManager.SendPlayCommand Jellyfin.Plugin.JellyLeon.Modules.WatchTogether.FollowController
 JL0001 MediaBrowser.Controller.Session.ISessionManager.SendPlaystateCommand Jellyfin.Plugin.JellyLeon.Modules.WatchTogether.FollowController
+# B03-047 (F3.4.2, ADR-0032, S-G3-08). De enige schrijfactie van de ondertitelpublicatie op de server: een refresh van één item in
+# MetadataRefreshMode.ValidationOnly (geen online metadata, geen ondertiteldownloads; UG-GEM-21), na een eigen bestand in de metadatamap.
+JL0001 MediaBrowser.Controller.Providers.IProviderManager.QueueRefresh Jellyfin.Plugin.JellyLeon.Modules.Subtitles.JellyfinPublicatieServer

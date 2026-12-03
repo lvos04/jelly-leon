@@ -279,6 +279,16 @@ elke regel in deze tabel staat):
 | `ISessionManager` | `Sessions` | `Modules.Subtitles.OndertitelInventaris` | B03-043 (S-G3-07): regel 6 van F3.3.7 (geen actieve sessie op dit item); alleen de item-ID's van wat nu speelt, geen gebruiker. |
 | `SessionInfo` | `NowPlayingItem` | `Modules.Subtitles.OndertitelInventaris` | B03-043 (S-G3-07): zie hierboven; alleen lezen. |
 | `BaseItemDto` | `Id` | `Modules.Subtitles.OndertitelInventaris` | B03-043 (S-G3-07): het item-ID van de lopende sessie; alleen lezen. |
+| `IServerApplicationPaths` | `InternalMetadataPath` | `Modules.Subtitles.JellyfinPublicatieServer` | B03-047 (S-G3-08): ondertitelpublicatie in de interne metadatamap; alleen lezen: de wortel waarbinnen elke publicatie moet liggen (padbewaking). |
+| `ILibraryManager` | `FindByPath`, `GetItemById` | `Modules.Subtitles.JellyfinPublicatieServer` | B03-047 (S-G3-08): ondertitelpublicatie in de interne metadatamap; alleen lezen: het item van het videobestand en of het nog bestaat (opnieuw koppelen na een MediaGuard-vervanging). |
+| `BaseItem` | `GetInternalMetadataPath`, `Id` | `Modules.Subtitles.JellyfinPublicatieServer` | B03-047 (S-G3-08): ondertitelpublicatie in de interne metadatamap; alleen lezen: de enige plek waar een kopie mag landen (BG-19a); nooit naast de media. |
+| `IMediaSourceManager` | `GetMediaStreams` | `Modules.Subtitles.JellyfinPublicatieServer` | B03-047 (S-G3-08): ondertitelpublicatie in de interne metadatamap; alleen lezen: telt de sporen voor de spoorkeuzebewaking (UG-GEM-21: een nieuw extern spoor schuift de indexen). |
+| `MediaStream` | `Type`, `Path`, `IsExternal`, `Language` | `Modules.Subtitles.JellyfinPublicatieServer` | B03-047 (S-G3-08): ondertitelpublicatie in de interne metadatamap; alleen lezen: externe sporen buiten de metadatamap en menselijke NL-sporen (BG-19c). |
+| `IUserManager` | `GetUsers` | `Modules.Subtitles.JellyfinPublicatieServer` | B03-047 (S-G3-08): ondertitelpublicatie in de interne metadatamap; alleen lezen: de accounts waarvan de onthouden spoorkeuze wordt gelezen; niets bewaard. |
+| `IUserDataManager` | `GetUserData` | `Modules.Subtitles.JellyfinPublicatieServer` | B03-047 (S-G3-08): ondertitelpublicatie in de interne metadatamap; alleen lezen: leest de onthouden keuzes (beleid `hold`, BG-21); schrijft nooit gebruikersgegevens. |
+| `UserItemData` | `AudioStreamIndex`, `SubtitleStreamIndex` | `Modules.Subtitles.JellyfinPublicatieServer` | B03-047 (S-G3-08): ondertitelpublicatie in de interne metadatamap; alleen lezen: de onthouden indexen voor de schadecontrole; alleen lezen. |
+| `DirectoryService` | `new` | `Modules.Subtitles.JellyfinPublicatieServer` | B03-047: nodig voor de refreshopties; de refresh zelf (`IProviderManager.QueueRefresh`) staat als enige JL0001-uitzondering van de publicatie in `JellyLeon.AnalyzerUitzonderingen.txt`. |
+| `MetadataRefreshOptions` | `new` (met `MetadataRefreshMode`, `ImageRefreshMode`, `ReplaceAllMetadata`, `ReplaceAllImages`) | `Modules.Subtitles.JellyfinPublicatieServer` | B03-047: altijd `ValidationOnly` en nooit vervangen: geen online metadata, geen beelden, geen ondertiteldownloads (UG-GEM-21). |
 
 WT-1 voegt de volgende klassegebonden leden toe. De drie groepsmutaties en het afspeelverzoek geven de argumenten van upstream door. Alleen de server beheert de afspeelstatus.
 

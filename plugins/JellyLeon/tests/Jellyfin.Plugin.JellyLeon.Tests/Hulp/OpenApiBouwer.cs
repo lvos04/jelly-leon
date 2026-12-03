@@ -1070,6 +1070,27 @@ internal static partial class OpenApiBouwer
           "next_cursor": {"type": "string", "nullable": true}
         }
       },
+      "SubtitlePublicatie": {
+        "type": "object", "additionalProperties": false,
+        "required": ["remembered_selection_policy", "refresh_mode", "frozen", "incident", "counts", "waiting", "published_files"],
+        "properties": {
+          "remembered_selection_policy": {"type": "string", "enum": ["hold"], "description": "BG-21: niets schrijven in gebruikersgegevens"},
+          "refresh_mode": {"type": "string", "enum": ["ValidationOnly"]},
+          "frozen": {"type": "boolean", "description": "Stroomonderbreker bij massale wezen (meer dan 5 % of meer dan 50)"},
+          "incident": {"type": "string", "nullable": true},
+          "counts": {"type": "object", "additionalProperties": {"type": "integer"}},
+          "waiting": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["translation_id", "reason"],
+            "properties": {"translation_id": {"type": "string", "pattern": "^[0-9a-f]{32}$"}, "reason": {"type": "string", "nullable": true}}}},
+          "published_files": {"type": "integer"}
+        }
+      },
+      "SubtitlePublicatieVerzoek": {
+        "type": "object", "additionalProperties": false, "required": ["action"],
+        "properties": {
+          "action": {"type": "string", "enum": ["depublish_all", "release", "unfreeze"]},
+          "translation_id": {"type": "string", "pattern": "^[0-9a-f]{32}$", "description": "Alleen bij release"}
+        }
+      },
       "MetadataKoppeling": {
         "type": "object", "additionalProperties": false,
         "required": ["season", "episode", "absolute"],

@@ -142,6 +142,15 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets de schakelaar van module Subtitles (inventaris en NL-dekking, alleen lezen).</summary>
     public ModuleSwitch Subtitles { get; set; } = new();
 
+    /// <summary>
+    /// Gets or sets het beleid voor onthouden spoorkeuzes bij een ondertitelpublicatie (F3.4.4, BG-21). Alleen <c>hold</c> bestaat:
+    /// niets schrijven in gebruikersgegevens; een publicatie die een keuze zou laten verspringen wacht op de beheerder. De
+    /// configuratieroute (JSON) weigert <c>reset</c> en <c>remap</c> met een 400 (<see cref="AlleenHold"/>); een andere waarde in de
+    /// XML werkt als <c>hold</c> (de publicatie kent geen ander beleid).
+    /// </summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(AlleenHold))]
+    public string RememberedSelectionPolicy { get; set; } = "hold";
+
     /// <summary>Gets or sets de Watch Together-schakelaar en gastinstelling.</summary>
     public WatchTogetherOptions WatchTogether { get; set; } = new();
 
@@ -162,5 +171,31 @@ public class PluginConfiguration : BasePluginConfiguration
         yield return ("segments", Segments ??= new ModuleSwitch());
         yield return ("subtitles", Subtitles ??= new ModuleSwitch());
         yield return ("watch", WatchTogether ??= new WatchTogetherOptions());
+    }
+}
+
+/// <summary>
+/// BG-21: de configuratieroute van Jellyfin (JSON) accepteert voor <see cref="PluginConfiguration.RememberedSelectionPolicy"/> alleen
+/// <c>hold</c>. De <see cref="System.ArgumentException"/> wordt in de route een 400; de XML-lezer bij het starten gebruikt deze
+/// converter niet, zodat een afwijkende waarde daar nooit de hele configuratie terugzet.
+/// </summary>
+public sealed class AlleenHold : System.Text.Json.Serialization.JsonConverter<string>
+{
+    /// <summary>Gets a value indicating whether ook <c>null</c> langs <see cref="Read"/> gaat (anders zou null de policy leegmaken).</summary>
+    public override bool HandleNull => true;
+
+    /// <inheritdoc />
+    public override string Read(ref System.Text.Json.Utf8JsonReader reader, System.Type typeToConvert, System.Text.Json.JsonSerializerOptions options)
+    {
+        var waarde = reader.TokenType == System.Text.Json.JsonTokenType.String ? reader.GetString() : null;
+        return waarde == "hold" ? waarde
+            : throw new System.ArgumentException("RememberedSelectionPolicy kent alleen 'hold' (BG-21); reset en remap zijn niet toegestaan.", nameof(reader));
+    }
+
+    /// <inheritdoc />
+    public override void Write(System.Text.Json.Utf8JsonWriter writer, string value, System.Text.Json.JsonSerializerOptions options)
+    {
+        System.ArgumentNullException.ThrowIfNull(writer);
+        writer.WriteStringValue(value);
     }
 }

@@ -207,6 +207,9 @@ internal sealed class OndertitelInventaris(
         _ => mediaGuard.HeeftVervoer ? "onbekend" : "niet_gekoppeld",
     };
 
+    /// <summary>Of een bestandsnaam de markering van een eigen kopie draagt (<c>.Gesynchroniseerd.</c> of <c>.Machinevertaling.</c>).</summary>
+    internal static bool IsEigen(string naam) => _eigen.Any(e => naam.Contains(e.Markering, StringComparison.Ordinal));
+
     internal static string ExternSleutel(string? pad)
     {
         if (string.IsNullOrEmpty(pad))

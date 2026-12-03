@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json.Nodes;
 using Jellyfin.Plugin.JellyLeon.Core.Connector;
 using Jellyfin.Plugin.JellyLeon.Core.Media;
@@ -65,10 +67,37 @@ internal sealed class SubtitlesModule : ModuleBasis, ITaakKosten, IBatchBron, IB
         DELETE FROM tekst_taal WHERE tekens = 0;
         """;
 
+    // B03-047 (F3.4.1): hoofdkopieën met revisies (de bestanden zelf onder <DataRoot>/subtitles/kopieen, elk met sha256) en de
+    // publicatiestand per kopie; publicatie_staat bewaart de stroomonderbreker en het laatste incident. Vóór deze migratie maakt
+    // JlDatabase een gecontroleerde kopie van subtitles.db (F3.4.7).
+    private const string PublicatieSchema = """
+        CREATE TABLE kopie(id TEXT PRIMARY KEY, video TEXT NOT NULL, ondertitel TEXT NOT NULL, bron TEXT NOT NULL, taal TEXT NOT NULL,
+            revisie INTEGER NOT NULL, sha256 TEXT NOT NULL, status TEXT NOT NULL, reden TEXT, item TEXT, map TEXT, naam TEXT, gepubliceerd_sha TEXT,
+            nl_bij_publicatie INTEGER NOT NULL DEFAULT 0, vrijgegeven INTEGER NOT NULL DEFAULT 0, gewijzigd INTEGER NOT NULL);
+        CREATE TABLE kopie_revisie(id TEXT NOT NULL, revisie INTEGER NOT NULL, sha256 TEXT NOT NULL, bytes INTEGER NOT NULL, gemaakt INTEGER NOT NULL,
+            PRIMARY KEY(id, revisie));
+        CREATE TABLE publicatie_staat(sleutel TEXT PRIMARY KEY, waarde TEXT NOT NULL);
+        """;
+
+    /// <summary>De schemamigraties van subtitles.db, in volgorde (voor de terugzetproef).</summary>
+    internal static readonly string[] Migraties = [Schema, TekstTaalSchema, SyncSchema, Niveau3Schema, PublicatieSchema];
+
+    private const string KopieKolommen = "id, video, bron, taal, revisie, sha256, status, reden, item, map, naam, gepubliceerd_sha, nl_bij_publicatie, vrijgegeven";
+    private readonly JlPaths _paden;
+
     public SubtitlesModule(JlPaths paden, SecretStore geheimen)
-        : base(paden, ModuleSlug, 90, [Schema, TekstTaalSchema, SyncSchema, Niveau3Schema], geheimen, [])
+        : base(paden, ModuleSlug, 90, Migraties, geheimen, [])
     {
+        _paden = paden;
     }
+
+    /// <summary>Na een nieuwe hoofdkopie of revisie: de publicatiedienst wekken.</summary>
+    internal event Action? KopieNieuw;
+
+    internal bool HeeftDatabase => File.Exists(_paden.ModuleDb(ModuleSlug));
+
+    /// <summary>Gets de map met de hoofdkopieën (eigen opslag, BG-19a).</summary>
+    internal string KopieMap => Path.Combine(_paden.ModuleDir(ModuleSlug), "kopieen");
 
     public override string Naam => "Ondertitels";
 
@@ -90,7 +119,7 @@ internal sealed class SubtitlesModule : ModuleBasis, ITaakKosten, IBatchBron, IB
     // Het register noemt elke module; deze tabellen bevatten geen account en geen sessie.
     public override IReadOnlyList<PersoonsgegevenRegel> Persoonsgegevens { get; } =
     [
-        new(ModuleSlug, "items en sporen", "geen: alleen item-ID's, ondertitelsporen, NL-status, de taal uit de tekst en de sync-uitkomst", "NL-dekking per item tonen",
+        new(ModuleSlug, "items en sporen", "geen: alleen item-ID's, ondertitelsporen, NL-status, de taal uit de tekst, de sync-uitkomst en de eigen ondertitelkopieën", "NL-dekking per item tonen",
             "tot het item bij een volledige inventaris niet meer gezien wordt", "niets te wissen: geen account"),
     ];
 
@@ -294,7 +323,118 @@ internal sealed class SubtitlesModule : ModuleBasis, ITaakKosten, IBatchBron, IB
                 ("$k", sleutel), ("$b", OndertitelInventaris.ExternSleutel(video)), ("$u", meting.Uitkomst), ("$r", meting.Reden), ("$rest", meting.RestMs),
                 ("$o", meting.OffsetMs), ("$s", meting.Score), ("$f", meting.Factor), ("$c", meting.Contrast), ("$h", meting.KopieSha256), ("$m", nu.ToUnixTimeSeconds()));
         });
+        if (meting.KopieSha256 is { } sha && NeemKopieOp(video, taak.Bron, sha, nu))
+        {
+            KopieNieuw?.Invoke();
+        }
     }
+
+    /// <summary>De naam van een cache-invoer van de werker: sha256 van het pad (zoals <c>bestandspas.sleutel</c>).</summary>
+    internal static string CacheSleutel(string pad) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(pad)));
+
+    internal static string KopieId(string video, string ondertitel) => CacheSleutel(video + "\n" + ondertitel)[..32];
+
+    internal string HoofdkopiePad(string id, int revisie) => Path.Combine(KopieMap, id, string.Create(CultureInfo.InvariantCulture, $"r{revisie:D3}.srt"));
+
+    /// <summary>
+    /// B03-047: neemt de gesynchroniseerde kopie van de werker (<c>/cache/jelly-leon/sync/…</c>) over als hoofdkopie in de eigen opslag,
+    /// alleen als de sha256 gelijk is aan het antwoord. Een andere inhoud dan de laatste revisie wordt een nieuwe revisie en moet
+    /// (opnieuw) gepubliceerd worden; dezelfde inhoud verandert niets. Onwaar: niets overgenomen.
+    /// </summary>
+    internal bool NeemKopieOp(string video, string ondertitel, string sha, DateTimeOffset nu)
+    {
+        var cache = Path.Combine(_paden.CacheRoot, "sync", CacheSleutel(video), CacheSleutel(ondertitel) + ".srt");
+        byte[] inhoud;
+        try
+        {
+            var info = new FileInfo(cache);
+            if (!info.Exists || info.Length > 16 * MiB || info.LinkTarget is not null)
+            {
+                return false;
+            }
+
+            inhoud = File.ReadAllBytes(cache);
+        }
+        catch (Exception fout) when (fout is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+
+        if (!string.Equals(Convert.ToHexStringLower(SHA256.HashData(inhoud)), sha, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var id = KopieId(video, ondertitel);
+        var taal = TekstTaalVan(OndertitelInventaris.ExternSleutel(ondertitel))?.Taal ?? "und";
+        var bron = OndertitelInventaris.ExternSleutel(video);
+        return Db.Transactioneel(v =>
+        {
+            var vorige = JlDatabase.Rijen(v, "SELECT revisie, sha256 FROM kopie WHERE id = $i", ("$i", id)).FirstOrDefault();
+            if (vorige is not null && (string)vorige[1]! == sha)
+            {
+                JlDatabase.Voer(v, "UPDATE kopie SET bron = $b, status = 'te_publiceren', reden = NULL, gewijzigd = $t WHERE id = $i AND status = 'opnieuw_synchroniseren'",
+                    ("$i", id), ("$b", bron), ("$t", nu.ToUnixTimeSeconds()));
+                return false;
+            }
+
+            var revisie = (vorige is null ? 0 : (int)(long)vorige[0]!) + 1;
+            new InternalWriteScope(_paden).SchrijfAtomisch(HoofdkopiePad(id, revisie), inhoud);
+            JlDatabase.Voer(v, "INSERT INTO kopie_revisie(id, revisie, sha256, bytes, gemaakt) VALUES($i, $r, $h, $n, $t)",
+                ("$i", id), ("$r", revisie), ("$h", sha), ("$n", inhoud.Length), ("$t", nu.ToUnixTimeSeconds()));
+            JlDatabase.Voer(v, "INSERT INTO kopie(id, video, ondertitel, bron, taal, revisie, sha256, status, gewijzigd) VALUES($i, $v, $o, $b, $l, $r, $h, 'te_publiceren', $t) "
+                + "ON CONFLICT(id) DO UPDATE SET bron = $b, taal = $l, revisie = $r, sha256 = $h, status = 'te_publiceren', reden = NULL, vrijgegeven = 0, gewijzigd = $t",
+                ("$i", id), ("$v", video), ("$o", ondertitel), ("$b", bron), ("$l", taal), ("$r", revisie), ("$h", sha), ("$t", nu.ToUnixTimeSeconds()));
+            return true;
+        });
+    }
+
+    /// <summary>Alle kopieën met hun publicatiestand.</summary>
+    public IReadOnlyList<Kopie> Kopieen() => Db.Met(v => JlDatabase.Rijen(v, $"SELECT {KopieKolommen} FROM kopie ORDER BY id").Select(Kopie.Uit).ToList());
+
+    public Kopie? KopieVan(string id) => Db.Met(v => JlDatabase.Rijen(v, $"SELECT {KopieKolommen} FROM kopie WHERE id = $i", ("$i", id)).Select(Kopie.Uit).FirstOrDefault());
+
+    /// <summary>De inhoud van de huidige hoofdkopie, of null als het bestand ontbreekt of de sha256 niet klopt.</summary>
+    public byte[]? Hoofdkopie(Kopie kopie)
+    {
+        ArgumentNullException.ThrowIfNull(kopie);
+        try
+        {
+            var inhoud = File.ReadAllBytes(HoofdkopiePad(kopie.Id, kopie.Revisie));
+            return string.Equals(Convert.ToHexStringLower(SHA256.HashData(inhoud)), kopie.Sha256, StringComparison.Ordinal) ? inhoud : null;
+        }
+        catch (Exception fout) when (fout is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Of <paramref name="sha"/> een bewaarde revisie van deze kopie is (voorwaarde om een gepubliceerd bestand te verwijderen).</summary>
+    public bool IsRevisie(string id, string sha) =>
+        Db.Met(v => JlDatabase.Getal(v, "SELECT EXISTS(SELECT 1 FROM kopie_revisie WHERE id = $i AND sha256 = $h)", ("$i", id), ("$h", sha))) != 0;
+
+    public void ZetStatus(string id, string status, string? reden, DateTimeOffset nu) => Db.Met(v =>
+        JlDatabase.Voer(v, "UPDATE kopie SET status = $s, reden = $r, gewijzigd = $t WHERE id = $i", ("$i", id), ("$s", status), ("$r", reden), ("$t", nu.ToUnixTimeSeconds())));
+
+    public void ZetGepubliceerd(string id, Guid item, string map, string naam, string sha, int nl, DateTimeOffset nu) => Db.Met(v =>
+        JlDatabase.Voer(v, "UPDATE kopie SET status = 'gepubliceerd', reden = NULL, item = $it, map = $m, naam = $n, gepubliceerd_sha = $h, nl_bij_publicatie = $nl, gewijzigd = $t WHERE id = $i",
+            ("$i", id), ("$it", item.ToString("N")), ("$m", map), ("$n", naam), ("$h", sha), ("$nl", nl), ("$t", nu.ToUnixTimeSeconds())));
+
+    /// <summary>Na een bevestigde verwijdering (readback leeg): de kopie staat nergens meer gepubliceerd; de hoofdkopie blijft.</summary>
+    public void ZetGedepubliceerd(string id, string status, string? reden, DateTimeOffset nu) => Db.Met(v =>
+        JlDatabase.Voer(v, "UPDATE kopie SET status = $s, reden = $r, item = NULL, map = NULL, naam = NULL, gepubliceerd_sha = NULL, gewijzigd = $t WHERE id = $i",
+            ("$i", id), ("$s", status), ("$r", reden), ("$t", nu.ToUnixTimeSeconds())));
+
+    /// <summary>De beheerder geeft één kopie die op de spoorkeuze wacht vrij (stock-gedrag geaccepteerd). Onwaar: niet in die stand.</summary>
+    public bool GeefVrij(string id, DateTimeOffset nu) => Db.Met(v => JlDatabase.Voer(v,
+        "UPDATE kopie SET vrijgegeven = 1, status = 'te_publiceren', reden = NULL, gewijzigd = $t WHERE id = $i AND status = 'wacht_op_beheerder'",
+        ("$i", id), ("$t", nu.ToUnixTimeSeconds()))) == 1;
+
+    public string? Staat(string sleutel) => Db.Met(v => JlDatabase.Scalar(v, "SELECT waarde FROM publicatie_staat WHERE sleutel = $s", ("$s", sleutel)) as string);
+
+    public void ZetStaat(string sleutel, string? waarde) => Db.Met(v => waarde is null
+        ? JlDatabase.Voer(v, "DELETE FROM publicatie_staat WHERE sleutel = $s", ("$s", sleutel))
+        : JlDatabase.Voer(v, "INSERT INTO publicatie_staat(sleutel, waarde) VALUES($s, $w) ON CONFLICT(sleutel) DO UPDATE SET waarde = $w", ("$s", sleutel), ("$w", waarde)));
 
     /// <summary>Voegt de bewaarde sync-uitkomst toe aan de sporen (alleen externe sporen hebben er een).</summary>
     public IReadOnlyList<Spoor> MetSync(IReadOnlyList<Spoor> sporen) => sporen.Count == 0 ? sporen : Db.Met(v => sporen.Select(s =>
@@ -322,10 +462,10 @@ internal sealed class SubtitlesModule : ModuleBasis, ITaakKosten, IBatchBron, IB
 }
 
 /// <summary>
-/// Health-checks <c>subtitles.media_readonly</c> (F3.5.6: <c>down</c> zodra een bibliotheekmount schrijfbaar is, onbekend is nooit
+/// Health-checks <c>subtitles.store</c> (B03-047), <c>subtitles.media_readonly</c> (F3.5.6: <c>down</c> zodra een bibliotheekmount schrijfbaar is, onbekend is nooit
 /// groen) en <c>subtitles.mediaguard</c> (S-G3-07). Alleen zolang de module aan staat.
 /// </summary>
-internal sealed class SubtitlesHealthBron(IModuleSwitches schakelaars, IMediaMappen media, MediaGuardClient mediaGuard) : IHealthBron
+internal sealed class SubtitlesHealthBron(IModuleSwitches schakelaars, IMediaMappen media, MediaGuardClient mediaGuard, PublicatieDienst publicatie) : IHealthBron
 {
     public IEnumerable<JsonObject> Checks(DateTimeOffset nu)
     {
@@ -346,7 +486,20 @@ internal sealed class SubtitlesHealthBron(IModuleSwitches schakelaars, IMediaMap
         var detail = new JsonObject { ["koppeling"] = gemeten ? mg.Status.ToString().ToLowerInvariant() : "niet_gekoppeld", ["reden"] = gemeten ? mg.Reden : "geen_route_via_hub" };
 #pragma warning restore CA1308
         yield return ConnectorService.Check("subtitles.mediaguard", !gemeten || mg.Status == MgStatus.Ok ? "healthy" : "unknown", gemeten ? mg.GemetenOp ?? nu : nu, detail);
+
+        // B03-047: degraded bij een bevroren publicatie (stroomonderbreker) of een incident (geweigerde verwijdering, afwijkende readback).
+        var (bevroren, incident) = publicatie.Stand;
+        yield return ConnectorService.Check("subtitles.store", bevroren || incident is not null ? "degraded" : "healthy", nu,
+            new JsonObject { ["frozen"] = bevroren, ["reason"] = incident });
     }
+}
+
+/// <summary>Eén hoofdkopie (B03-047) met haar publicatiestand. <see cref="Map"/> en <see cref="Naam"/> zijn er alleen zolang ze gepubliceerd is.</summary>
+internal sealed record Kopie(string Id, string Video, string Bron, string Taal, int Revisie, string Sha256, string Status, string? Reden, Guid? Item, string? Map,
+    string? Naam, string? GepubliceerdSha, int NlBijPublicatie, bool Vrijgegeven)
+{
+    internal static Kopie Uit(object?[] r) => new((string)r[0]!, (string)r[1]!, (string)r[2]!, (string)r[3]!, (int)(long)r[4]!, (string)r[5]!, (string)r[6]!,
+        r[7] as string, r[8] is string i ? Guid.ParseExact(i, "N") : null, r[9] as string, r[10] as string, r[11] as string, (int)(long)r[12]!, (long)r[13]! != 0);
 }
 
 /// <summary>Eén ondertitelspoor uit de inventaris. <see cref="StreamIndex"/> is alleen voor weergave.</summary>

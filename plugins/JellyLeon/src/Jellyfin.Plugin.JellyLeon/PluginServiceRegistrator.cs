@@ -110,6 +110,9 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<IJellyLeonModule>(sp => sp.GetRequiredService<SubtitlesModule>());
         serviceCollection.AddSingleton<OndertitelInventaris>();
         serviceCollection.AddSingleton<IHealthBron, SubtitlesHealthBron>();
+        serviceCollection.AddSingleton<IPublicatieServer, JellyfinPublicatieServer>();
+        serviceCollection.AddSingleton<PublicatieDienst>();
+        serviceCollection.AddHostedService<OpslagDienst<PublicatieDienst>>();
         serviceCollection.AddSingleton<WatchTogetherModule>();
         serviceCollection.AddSingleton<IJellyLeonModule>(sp => sp.GetRequiredService<WatchTogetherModule>());
         RegistreerWatchTogether(serviceCollection);

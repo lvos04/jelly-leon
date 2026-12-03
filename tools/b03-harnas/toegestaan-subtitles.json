@@ -1,0 +1,4 @@
+{
+ "MediaStreamInfos": ["*"],
+ "BaseItems": ["Data", "DateLastSaved", "DateLastRefreshed", "DateLastMediaAdded"]
+}

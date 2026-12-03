@@ -159,7 +159,7 @@ public sealed class SubtitlesTests : IDisposable
         Assert.Equal(422, (await _h.Roep("subtitles.coverage", query: query)).Status);
 
     [Fact]
-    public void Analyzer_KentGeenUitzonderingVoorSubtitles()
+    public void Analyzer_KentAlleenDeRefreshUitzonderingVoorSubtitles()
     {
         var map = AppContext.BaseDirectory;
         while (map is not null && !File.Exists(Path.Combine(map, "JellyLeon.AnalyzerUitzonderingen.txt")))
@@ -168,7 +168,9 @@ public sealed class SubtitlesTests : IDisposable
         }
 
         Assert.NotNull(map);
-        Assert.DoesNotContain(File.ReadAllLines(Path.Combine(map, "JellyLeon.AnalyzerUitzonderingen.txt")), r => r.Contains("Subtitles", StringComparison.Ordinal));
+        // Sinds B03-047 (S-G3-08) precies één: de refresh in ValidationOnly van de publicatie; verder niets.
+        var regels = File.ReadAllLines(Path.Combine(map, "JellyLeon.AnalyzerUitzonderingen.txt")).Where(r => !r.StartsWith('#') && r.Contains("Subtitles", StringComparison.Ordinal));
+        Assert.Equal(["JL0001 MediaBrowser.Controller.Providers.IProviderManager.QueueRefresh Jellyfin.Plugin.JellyLeon.Modules.Subtitles.JellyfinPublicatieServer"], regels);
     }
 
     // Alles onder de tijdelijke root (media, data, cache) met grootte en mtime, behalve de eigen datamap van de module.

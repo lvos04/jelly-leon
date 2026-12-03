@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Jellyfin.Plugin.JellyLeon.Modules.Recommendations;
 using Jellyfin.Plugin.JellyLeon.Modules.Segments;
+using Jellyfin.Plugin.JellyLeon.Modules.Subtitles;
 using Microsoft.Extensions.DependencyInjection;
 using System.Text.Json.Nodes;
 using Jellyfin.Plugin.JellyLeon.Core.Errors;
@@ -172,6 +173,11 @@ public sealed class BeheerController : ControllerBase
         if (slug == SegmentsModule.ModuleSlug && aan == false)
         {
             await _diensten.GetRequiredService<SegmentDienst>().Uitzetten(HttpContext.RequestAborted).ConfigureAwait(false);
+        }
+        else if (slug == SubtitlesModule.ModuleSlug && aan == false)
+        {
+            // BG-19d, F3.4.6: module uit via de beheerroute = alles depubliceren met readback; de hoofdkopieën blijven.
+            await _diensten.GetRequiredService<PublicatieDienst>().Uitzetten(HttpContext.RequestAborted).ConfigureAwait(false);
         }
         else
         {

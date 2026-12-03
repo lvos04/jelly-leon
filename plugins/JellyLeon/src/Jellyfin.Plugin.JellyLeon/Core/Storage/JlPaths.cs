@@ -417,7 +417,7 @@ internal sealed class JlPaths
         veld.Replace("\\040", " ", StringComparison.Ordinal).Replace("\\011", "\t", StringComparison.Ordinal)
             .Replace("\\012", "\n", StringComparison.Ordinal).Replace("\\134", "\\", StringComparison.Ordinal);
 
-    private static bool Binnen(string pad, string wortel)
+    internal static bool Binnen(string pad, string wortel)
     {
         var w = Path.GetFullPath(wortel).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
         return pad.StartsWith(w, StringComparison.Ordinal);

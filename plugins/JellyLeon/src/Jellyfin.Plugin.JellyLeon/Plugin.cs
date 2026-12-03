@@ -44,6 +44,13 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
     public override string Description =>
         "Jelly Leon-uitbreidingen op Jellyfin (GPL-2.0). Gebaseerd op Jellyfin; de technische identiteit blijft Jellyfin.";
 
+    /// <summary>F3.4.6 (U10): bij verwijderen via het dashboard de gepubliceerde ondertitelkopieën best effort depubliceren.</summary>
+    public override void OnUninstalling()
+    {
+        // BasePlugin.OnUninstalling is leeg; geen aanroep nodig.
+        Modules.Subtitles.PublicatieDienst.BijVerwijderen();
+    }
+
     /// <inheritdoc />
     public IEnumerable<PluginPageInfo> GetPages()
     {
