@@ -21,7 +21,7 @@
   eigen groepssessie als controllingSessionId (nooit leeg; de analyzer weigert een lege ID, `EnableRemoteControlOfOtherUsers`
   speelt geen rol). Pause en Unpause krijgen een toestandscontrole met één herhaling en dan `niet_synchroon`; een positiecorrectie
   boven 2 s komt hooguit één keer per 15 s; label "Volgen (±2 s)". Het volgen stopt bij een weggevallen controller, lidmaatschap
-  of kindregel. E2 en E9 tonen `followers_count`, `follow_mode` en `followers`. Zie ADR-0048. Emulatorbewijs volgt in S-G3-21;
+  of kindregel. E2 en E9 tonen `followers_count`, `follow_mode` en `followers`. Ronde 2: een Seek gaat nooit naar een volger in een andere titel (dan stopt het volgen met `andere_titel`; harde eis kijkvoortgang); Pause en Unpause die upstream negeerde worden niet gespiegeld; de analyzer zoekt de controllingSessionId op parameternaam. Zie ADR-0048. Emulatorbewijs volgt in S-G3-21;
   Swiftfin en echte tv's NIET GEVALIDEERD.
 - S-G3-19 (B03-025, JLT-03) voegt het haperbeleid per Watch Together-groep toe in E3: `wachten` (upstream, 30 s; standaard
   voor een nieuwe groep, BG-13) of `doorgaan_na_wachttijd` (instelling `WatchTogether.LaggardGraceSeconds`, standaard 10 s,

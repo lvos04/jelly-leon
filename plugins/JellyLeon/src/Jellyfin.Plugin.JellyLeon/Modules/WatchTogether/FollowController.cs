@@ -275,6 +275,18 @@ internal sealed class FollowController(ISessionManager sessies, TimeProvider klo
             return;
         }
 
+        // Harde eis: nooit een Seek (of ander commando) in een andere titel dan die van de groep; dat zou de hervatpositie van die titel
+        // overschrijven. Kort na een gespiegelde Play mag de volger nog de oude titel tonen (rustperiode); daarna stopt het volgen.
+        if (AndereTitel(volger, controller))
+        {
+            if (nu - v.LaatsteCorrectie >= CorrectieInterval)
+            {
+                Stop(v, "gestopt", "andere_titel");
+            }
+
+            return;
+        }
+
         if (nu - v.LaatsteCorrectie < CorrectieInterval || Positie(volger, nu) is not { } eigen || Positie(controller, nu) is not { } doel
             || volger.PlayState!.IsPaused != controller.PlayState!.IsPaused
             || Math.Abs(doel - eigen) <= Tolerantie.Ticks)
@@ -289,7 +301,7 @@ internal sealed class FollowController(ISessionManager sessies, TimeProvider klo
 
     private void Verstuur(Volger v, IGroupPlaybackRequest verzoek)
     {
-        if (!Geldig(v, out var volger, out _))
+        if (!Geldig(v, out var volger, out var controller))
         {
             Stop(v, "gestopt", "controller_weg");
             return;
@@ -307,6 +319,11 @@ internal sealed class FollowController(ISessionManager sessies, TimeProvider klo
                 }, CancellationToken.None));
                 break;
             case SeekGroupRequest s:
+                if (AndereTitel(volger, controller))
+                {
+                    break; // Bewaak stopt het volgen na de rustperiode
+                }
+
                 v.LaatsteCorrectie = nu;
                 Verzend(v, () => sessies.SendPlaystateCommand(v.Controller, v.Sessie,
                     new PlaystateRequest { Command = PlaystateCommand.Seek, SeekPositionTicks = s.PositionTicks }, CancellationToken.None));
@@ -385,8 +402,11 @@ internal sealed class FollowController(ISessionManager sessies, TimeProvider klo
         controller = live.FirstOrDefault(s => string.Equals(s.Id, v.Controller, StringComparison.OrdinalIgnoreCase))!;
         var id = controller?.Id;
         return !string.IsNullOrEmpty(v.Controller) && volger is not null && controller is not null && controller.UserId == v.Gebruiker
-            && volger.UserId == v.Gebruiker && _decorator?.Leden(v.Groep).Any(l => l.Sessie == id && l.Gebruiker == v.Gebruiker) == true;
+            && volger.UserId == v.Gebruiker && _decorator?.Leden(v.Groep).Any(l => string.Equals(l.Sessie, id, StringComparison.OrdinalIgnoreCase) && l.Gebruiker == v.Gebruiker) == true;
     }
+
+    private static bool AndereTitel(SessionInfo volger, SessionInfo controller) =>
+        volger.NowPlayingItem is { } eigen && controller.NowPlayingItem is { } doel && eigen.Id != doel.Id;
 
     private HashSet<string> LedenSessies() =>
         _decorator is null ? [] : sessies.Sessions.Select(s => s.Id).Where(_decorator.IsLidSessie).ToHashSet(StringComparer.OrdinalIgnoreCase);

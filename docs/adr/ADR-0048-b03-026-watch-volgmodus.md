@@ -26,11 +26,17 @@
    sessie, het groepslidmaatschap of de volger, dan stopt het volgen (`controller_weg`); er is geen terugval. Dat is de
    stopregel van de opdracht, getoetst in `VerdwijntDeControllerDanStoptHetVolgenZonderLegeControllingSessionId`.
 4. **Spiegelen.** De decorator meldt elk verwerkt clientverzoek (`VerzoekVerwerkt`, onder het groepsslot, na het journaal);
-   een weigering (kindregel, wachtrij) bereikt dus nooit een volger. Pause en Unpause: eerst de toestand van de volger
+   Een weigering door de kindregel (wachtrij) bereikt een volger nooit. Een Pause of Unpause die upstream stil negeerde
+   (groepstoestand ongewijzigd) wordt niet gespiegeld; Play, Seek en volgende aflevering wel, ook als upstream ze negeerde
+   (bijvoorbeeld een wachtrij die voor een volwassene geweigerd wordt): dat is VERSIE 2 (spiegelen alleen bij aantoonbare
+   wijziging van de wachtrij). Pause en Unpause: eerst de toestand van de volger
    lezen en alleen een commando sturen als die anders staat (androidtv zet beide om in één playPause). Na 5 s zonder de
    verwachte toestand één herhaling, daarna `niet_synchroon` zonder verder commando (wisselgevaar); Pause en Unpause
    zijn dan de enige commando's die de module nog zou sturen en ze stoppen.
-5. **Correctie.** Elke seconde vergelijkt de bewaking de positie van de volger met die van de controlerende sessie (laatste
+5. **Correctie, harde eis.** Een Seek (correctie of gespiegeld) gaat alleen naar een volger die dezelfde titel speelt als de
+   controlerende sessie (`NowPlayingItem.Id`); anders zou hij de hervatpositie van die andere titel overschrijven. Bij een
+   andere titel gaat er geen enkel commando uit; na de rustperiode van 15 s stopt het volgen met reden `andere_titel`.
+   **Correctie.** Elke seconde vergelijkt de bewaking de positie van de volger met die van de controlerende sessie (laatste
    voortgangsmelding, doorgetrokken tot nu, ouder dan 20 s telt niet). Boven 2 s verschil één Seek, hooguit één per 15 s per
    volger; een verschil in pauzestand wordt niet gecorrigeerd. Een nieuwe koppeling krijgt eerst 15 s rust.
 6. **Kinderen (B03-023).** Een kind volgt alleen als lid van een groep die de decorator voor hem toelaat. De wachtrijcontrole

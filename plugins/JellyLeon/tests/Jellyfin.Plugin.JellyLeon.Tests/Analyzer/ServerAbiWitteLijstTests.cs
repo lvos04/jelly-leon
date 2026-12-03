@@ -681,6 +681,7 @@ public class ServerAbiWitteLijstTests
                     public void Leeg(ISessionManager s) => s.SendPlaystateCommand(string.Empty, "tv", new PlaystateRequest { Command = PlaystateCommand.Pause }, CancellationToken.None); // JL0001
                     public void Letterlijk(ISessionManager s) => s.SendPlayCommand("", "tv", new PlayRequest { PlayCommand = PlayCommand.PlayNow }, CancellationToken.None); // JL0001
                     public void Null(ISessionManager s) => s.SendPlaystateCommand(null!, "tv", new PlaystateRequest { Command = PlaystateCommand.Pause }, CancellationToken.None); // JL0001
+                    public void Benoemd(ISessionManager s) => s.SendPlaystateCommand(sessionId: "tv", controllingSessionId: "", command: new PlaystateRequest { Command = PlaystateCommand.Pause }, cancellationToken: CancellationToken.None); // JL0001
                 }
 
                 internal sealed class WatchController

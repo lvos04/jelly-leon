@@ -501,7 +501,7 @@ public sealed class VerbodenApiAnalyzer : DiagnosticAnalyzer
                 {
                     context.ReportDiagnostic(Diagnostic.Create(Descriptor(regel), context.Operation.Syntax.GetLocation(), api));
                 }
-                else if (lid is "SendPlayCommand" or "SendPlaystateCommand" && context.Operation is IInvocationOperation { Arguments.Length: > 0 } oproep && IsLegeController(oproep.Arguments[0].Value))
+                else if (lid is "SendPlayCommand" or "SendPlaystateCommand" && context.Operation is IInvocationOperation oproep && oproep.Arguments.FirstOrDefault(a => a.Parameter?.Name == "controllingSessionId") is { } controller && IsLegeController(controller.Value))
                 {
                     // B03-026: een afspeelcommando zonder controlerende sessie wordt nooit vrijgegeven, ook niet in FollowController.
                     context.ReportDiagnostic(Diagnostic.Create(Descriptor(regel), context.Operation.Syntax.GetLocation(), api + " met een lege controllingSessionId"));

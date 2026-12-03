@@ -853,6 +853,7 @@ internal static class Regels
         new ServerWit("MediaBrowser.Controller.Session.SessionInfo", "Client", PluginNamespace + ".Modules.WatchTogether.FollowController"),
         new ServerWit("MediaBrowser.Controller.Session.SessionInfo", "SupportsMediaControl", PluginNamespace + ".Modules.WatchTogether.FollowController"),
         new ServerWit("MediaBrowser.Controller.Session.SessionInfo", "NowPlayingItem", PluginNamespace + ".Modules.WatchTogether.FollowController"),
+        new ServerWit("MediaBrowser.Model.Dto.BaseItemDto", "Id", PluginNamespace + ".Modules.WatchTogether.FollowController"),
         new ServerWit("MediaBrowser.Controller.Session.SessionInfo", "PlayState", PluginNamespace + ".Modules.WatchTogether.FollowController"),
         new ServerWit("MediaBrowser.Controller.Session.SessionInfo", "LastPlaybackCheckIn", PluginNamespace + ".Modules.WatchTogether.FollowController"),
         new ServerWit("MediaBrowser.Model.Session.PlayerStateInfo", "IsPaused", PluginNamespace + ".Modules.WatchTogether.FollowController"),

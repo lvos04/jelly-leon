@@ -224,7 +224,11 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
                 }
             }
 
-            VerzoekVerwerkt?.Invoke(lid.Groep, session, request);
+            // Pause en Unpause die upstream stil negeerde (toestand ongewijzigd) gaan niet naar de volgers.
+            if (request.Action is not (PlaybackRequestType.Pause or PlaybackRequestType.Unpause) || voor != na)
+            {
+                VerzoekVerwerkt?.Invoke(lid.Groep, session, request);
+            }
         }
     }
 

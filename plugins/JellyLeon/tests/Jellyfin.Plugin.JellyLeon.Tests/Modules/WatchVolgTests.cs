@@ -66,7 +66,12 @@ public sealed class WatchVolgTests : IDisposable
         _stock.Setup(m => m.GetGroup(It.IsAny<SessionInfo>(), It.IsAny<Guid>())).Returns((SessionInfo _, Guid id) => _groep?.GroupId == id ? _groep : null!);
         _stock.Setup(m => m.ListGroups(It.IsAny<SessionInfo>(), It.IsAny<ListGroupsRequest>())).Returns(() => _groep is null ? [] : [_groep]);
         _stock.Setup(m => m.IsUserActive(It.IsAny<Guid>())).Returns(true);
-        _stock.Setup(m => m.HandleRequest(It.IsAny<SessionInfo>(), It.IsAny<IGroupPlaybackRequest>(), It.IsAny<CancellationToken>()));
+        _stock.Setup(m => m.HandleRequest(It.IsAny<SessionInfo>(), It.IsAny<IGroupPlaybackRequest>(), It.IsAny<CancellationToken>()))
+            .Callback((SessionInfo _, IGroupPlaybackRequest r, CancellationToken _) =>
+            {
+                var staat = r is PauseGroupRequest ? GroupStateType.Paused : r is UnpauseGroupRequest ? GroupStateType.Playing : _groep!.State;
+                _groep = new GroupInfoDto(_groep!.GroupId, _groep.GroupName, staat, _groep.Participants, _groep.LastUpdatedAt);
+            });
         _stock.Setup(m => m.JoinGroup(It.IsAny<SessionInfo>(), It.IsAny<JoinGroupRequest>(), It.IsAny<CancellationToken>()))
             .Callback((SessionInfo s, JoinGroupRequest r, CancellationToken _) =>
                 _groep = new GroupInfoDto(_groep!.GroupId, _groep.GroupName, _groep.State, [.. _groep.Participants, s.UserName], _groep.LastUpdatedAt));
@@ -136,9 +141,11 @@ public sealed class WatchVolgTests : IDisposable
         return _h.Roep("watch.followers.add", "{\"session_id\":\"" + tv.Id + "\"}", ["Idempotency-Key: " + Guid.NewGuid()], new() { ["groupId"] = groep.ToString() });
     }
 
-    private void Zet(SessionInfo s, long seconden, bool pauze = false)
+    private static readonly Guid Titel = Guid.NewGuid();
+
+    private void Zet(SessionInfo s, long seconden, bool pauze = false, Guid? titel = null)
     {
-        s.NowPlayingItem = new BaseItemDto { Id = Guid.NewGuid() };
+        s.NowPlayingItem = new BaseItemDto { Id = titel ?? Titel };
         s.PlayState.PositionTicks = seconden * Seconde;
         s.PlayState.IsPaused = pauze;
         s.LastPlaybackCheckIn = _h.Klok.Nu.UtcDateTime;
@@ -235,6 +242,55 @@ public sealed class WatchVolgTests : IDisposable
         Volg.Tik();
         Assert.Equal(2, _verzonden.Count);
         ControleerControllers();
+    }
+
+    [Fact]
+    public async Task AdvCorrectieSeektNooitInEenAndereTitel()
+    {
+        // Harde eis: een volger in een andere titel krijgt geen Seek (dat overschrijft de hervatpositie van die titel).
+        var groep = Groep();
+        var tv = Tv("eigenaar");
+        await Koppel("eigenaar", groep.GroupId, tv);
+        Verloop(16);
+        Zet(_rol["eigenaar"], 2400);
+        Zet(tv, 300, titel: Guid.NewGuid());
+        Volg.Tik();
+        Assert.Empty(_verzonden);
+        var info = Assert.Single(Volg.Volgers(groep.GroupId));
+        Assert.Equal(("gestopt", "andere_titel"), (info.Status, info.Reden));
+    }
+
+    [Fact]
+    public async Task GespiegeldeSeekGaatNooitNaarEenVolgerInEenAndereTitel()
+    {
+        var groep = Groep();
+        var tv = Tv("eigenaar");
+        await Koppel("eigenaar", groep.GroupId, tv);
+        Zet(_rol["eigenaar"], 2400);
+        Zet(tv, 300, titel: Guid.NewGuid());
+        Manager.HandleRequest(_rol["eigenaar"], new SeekGroupRequest(2400 * Seconde), CancellationToken.None);
+        Assert.Empty(_verzonden);
+        Volg.Tik(); // binnen de rustperiode: nog niet stoppen
+        Assert.Empty(_verzonden);
+        Assert.Equal(1, Volg.Aantal(groep.GroupId));
+
+        // Dezelfde titel: de Seek gaat wel.
+        Zet(tv, 300);
+        Manager.HandleRequest(_rol["eigenaar"], new SeekGroupRequest(2400 * Seconde), CancellationToken.None);
+        Assert.Equal("Seek", Assert.Single(_verzonden).Opdracht);
+    }
+
+    [Fact]
+    public async Task PauzeDieUpstreamNegeertGaatNietNaarDeVolger()
+    {
+        var groep = Groep();
+        var tv = Tv("eigenaar");
+        await Koppel("eigenaar", groep.GroupId, tv);
+        Zet(tv, 10);
+        Manager.HandleRequest(_rol["eigenaar"], new PauseGroupRequest(), CancellationToken.None); // Idle -> Paused: gespiegeld
+        Assert.Single(_verzonden);
+        Manager.HandleRequest(_rol["eigenaar"], new PauseGroupRequest(), CancellationToken.None); // Paused -> Paused: genegeerd
+        Assert.Single(_verzonden);
     }
 
     [Fact]
