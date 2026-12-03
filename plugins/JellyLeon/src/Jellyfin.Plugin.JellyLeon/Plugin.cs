@@ -74,5 +74,12 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
             // Ook niet in het hoofdmenu (zelfde reden als de overnamepagina); bereikbaar via de pagina Jelly Leon.
             EmbeddedResourcePath = typeof(Plugin).Namespace + ".Configuration.metadataPage.html",
         };
+        yield return new PluginPageInfo
+        {
+            Name = "JellyLeonQuality",
+            DisplayName = "Mediakwaliteit",
+            // Ook niet in het hoofdmenu (zelfde reden); bereikbaar via de pagina Jelly Leon.
+            EmbeddedResourcePath = typeof(Plugin).Namespace + ".Configuration.qualityPage.html",
+        };
     }
 }

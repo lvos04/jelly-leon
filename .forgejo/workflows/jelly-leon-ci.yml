@@ -698,6 +698,14 @@ jobs:
           python3 tools/jelly-leon/e2e/metadatapagina_proef.py --image "$JL_RUNTIME_IMAGE" --plugin-map "$JL_PROEFMAP/plugin"
           --werkmap "$JL_PROEFMAP" --rapport "$RUNNER_TEMP/metadatapagina.json"
 
+      # S-G3-16 (B03-057 serverdeel): de pluginpagina Mediakwaliteit in Chromium, Firefox en WebKit, Modern en Legacy, op 360 en 1440 px,
+      # tegen stock 12.x met de plugin, synthetische afleveringen en testaccounts (module uit, geen rechten, zes tabbladen, acties).
+      - name: Pluginpagina Mediakwaliteit in Chromium, Firefox en WebKit
+        shell: bash .forgejo/proeven/proefomgeving.sh voer {0}
+        run: >
+          python3 tools/jelly-leon/e2e/qualitypagina_proef.py --image "$JL_RUNTIME_IMAGE" --plugin-map "$JL_PROEFMAP/plugin"
+          --werkmap "$JL_PROEFMAP" --rapport "$RUNNER_TEMP/qualitypagina.json"
+
       - name: Spike IStartupFilter op JL_RUNTIME_IMAGE (ADR-0033)
         shell: bash .forgejo/proeven/proefomgeving.sh voer {0}
         run: >

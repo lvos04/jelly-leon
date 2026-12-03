@@ -1218,5 +1218,35 @@
     "opmerking": "Alleen het unitdeel van JLT-07. Emulatorproef (S-G3-21), Swiftfin en echte tv's volgen of zijn NIET GEVALIDEERD.",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-12-03"
+  },
+  {
+    "id": "B03-057",
+    "status": "Bezig",
+    "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "S-G3-16 (serverdeel): pluginpagina Mediakwaliteit (JellyLeonQuality, ingebed, alleen beheerders, niet in het hoofdmenu; bereikbaar via de pagina Jelly Leon) met de tabbladen Overzicht (Q1 status plus de MediaGuard-stand uit de planner), Bevindingen (Q3 met cursor, Q4 per bevinding; elke bevinding toont de dekking, een steekproef heet 'steekproef, geen volledige controle'), Wachtrij (planner: wachtend, bezig, werker, achterstand), Onderdrukkingen (Q9 lijst en terugdraaien, precisie per detector), Instellingen (Q13 bewaartermijn met If-Match) en Over. Toestanden laden, leeg, fout, geen rechten, module uit (alleen GET /media/v1/modules, geen verzoek naar de eigen routes) en MediaGuard onbekend. Foutmeldingen zijn vaste Nederlandse teksten: nooit een tekst van de server, geen paden of titels. vraag() is fail-closed op eigen paden en geheeltallige queryparameters; de statische controle van de ingebedde webbronnen dekt de pagina. Tests: tools/jelly-leon/tests/test_quality_pagina.py (Node, 13 tests, met mutatieproef) en de browserproef tools/jelly-leon/e2e/qualitypagina_proef.py met tools/b03-harnas/playwright/pluginpagina.mjs in Chromium, Firefox en WebKit, Modern en Legacy, op 360 en 1440 px (96 controles) tegen stock Jellyfin 12.4 met de plugin: elk tabblad laadt en toont gegevens uit een gevulde testdatabase, geen horizontaal scrollen, module uit, niet-beheerder 403 op alle routes en geen gegevens in de pagina, onbekend item 404 zonder label. Besluit BG-24: miniaturen uit (Q5b geeft 501), kwaliteitslabel voor gewone gebruikers uit, 'Meld een probleem' uit (Q8 geeft 501); de pagina noemt dat en gebruikt die routes niet.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): echte bibliotheek en echte controles; de bevindingen in de proef zijn testgegevens in de eigen database van de module. Webdeel (kwaliteitslabel op de detailpagina) staat in jelly-leon-web (S-G3-25).",
+    "opmerking": "Serverdeel (pluginpagina). Pauzeren en hervatten van de controles (Q10) bestaat nog niet als route en staat dus niet op de pagina: VERSIE 2. Upstream /web/ConfigurationPage geeft de pagina-HTML aan iedereen (zoals bij Metadata-suggesties); een niet-beheerder krijgt 403 op alle routes.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-03"
+  },
+  {
+    "id": "EX36",
+    "status": "Bezig",
+    "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "S-G3-16 (deel Jelly Leon): het item-label (Q2) is alleen voor beheerders (403 voor een gebruiker, bewezen op de echte server); een onbekend of onzichtbaar item geeft 404 en geen label; de pagina Mediakwaliteit toont geen paden of titels en gebruikt Q2 niet. Het gebruikerslabel (Quality.ShowLabelToUsers) staat standaard uit en bestaat nog niet in de server (BG-24).",
+    "blokkade": "NIET GEVALIDEERD (echte NAS).",
+    "opmerking": "Deel Jelly Leon; het webdeel staat in jelly-leon-web (S-G3-25).",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-03"
+  },
+  {
+    "id": "JLT-38",
+    "status": "Bezig",
+    "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "S-G3-16 (deel pluginpagina): browserproef in Chromium, Firefox en WebKit, Modern en Legacy, 360 en 1440 px tegen stock 12.4 met de plugin; zie B03-057.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS). Clientmatrix en Hub-kaart volgen in golf 4.",
+    "opmerking": "Deel pluginpagina; clientmatrix en Hub-kaart volgen in golf 4.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-03"
   }
 ]

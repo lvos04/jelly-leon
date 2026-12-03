@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <title>Mediakwaliteit</title>
+</head>
+<body>
+<div id="JellyLeonQualityPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-button">
+    <div data-role="content">
+        <div class="content-primary">
+            <h2 class="sectionTitle">Mediakwaliteit</h2>
+            <p class="fieldDescription">
+                Overzicht voor beheerders van wat Jelly Leon bij de controle van uw mediabestanden vond. Een steekproef is nooit een volledige
+                controle: &ldquo;niets gevonden&rdquo; betekent dus niet dat een bestand in orde is. De pagina toont geen bestandspaden of titels
+                en wijzigt niets aan uw bibliotheek, de kijkgeschiedenis of MediaGuard.
+            </p>
+            <div id="jlqTabs" role="tablist" style="display:flex;flex-wrap:wrap;gap:.5em;margin:1em 0">
+                <button type="button" role="tab" class="raised" data-tab="overzicht" aria-selected="true">Overzicht</button>
+                <button type="button" role="tab" class="raised" data-tab="bevindingen" aria-selected="false">Bevindingen</button>
+                <button type="button" role="tab" class="raised" data-tab="wachtrij" aria-selected="false">Wachtrij</button>
+                <button type="button" role="tab" class="raised" data-tab="onderdrukkingen" aria-selected="false">Onderdrukkingen</button>
+                <button type="button" role="tab" class="raised" data-tab="instellingen" aria-selected="false">Instellingen</button>
+                <button type="button" role="tab" class="raised" data-tab="over" aria-selected="false">Over</button>
+            </div>
+            <div id="jlqStatus" role="status" aria-live="polite" data-toestand="laden" style="padding:1em;margin:1em 0;border-radius:.3em;background:rgba(128,128,128,.15)">Gegevens worden opgehaald…</div>
+            <p id="jlqMelding" role="alert" style="min-height:1.5em"></p>
+            <button type="button" class="raised" id="jlqVerversen"><span>Verversen</span></button>
+            <div id="jlqInhoud" role="tabpanel" style="overflow-x:auto"></div>
+        </div>
+    </div>
+    <script type="text/javascript">
+        (function () {
+            var pagina = document.querySelector('#JellyLeonQualityPage');
+            var lopend = 0;
+            var actief = 'overzicht';
+            var module = null; // null = nog onbekend, anders {aan: bool}
+            var cursors = { bevindingen: [0] };
+
+            function uuid() {
+                var b = new Uint8Array(16);
+                window.crypto.getRandomValues(b);
+                b[6] = (b[6] & 0x0f) | 0x40;
+                b[8] = (b[8] & 0x3f) | 0x80;
+                var h = Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+                return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+            }
+
+            // Fail-closed (R-HARDE-EIS-18, ADR-0032): alleen eigen paden van Jelly Leon; elk ander pad wordt geweigerd vóór er een verzoek
+            // vertrekt. Elke wijziging krijgt een nieuwe Idempotency-Key. Een query komt alleen als object met gehele getallen mee.
+            var EIGEN_PAD = /^(?:media|connector)\/v1\/[a-z0-9-]+(?:\/[a-z0-9-]+)*$/;
+            var METHODEN = ['GET', 'PUT', 'DELETE'];
+
+            function mislukt(status) {
+                var f = new Error('Het is niet gelukt.');
+                f.status = status;
+                return f;
+            }
+
+            // De foutteksten zijn vast: er komt nooit een tekst van de server in beeld (geen paden of titels in meldingen).
+            function foutTekst(f) {
+                if (f.status === 401 || f.status === 403) { return 'U hebt beheerdersrechten nodig voor deze pagina.'; }
+                if (f.status === 404) { return 'Dit onderdeel bestaat niet meer of de module staat uit.'; }
+                if (f.status === 412) { return 'De gegevens zijn intussen gewijzigd. Ze zijn opnieuw opgehaald; probeer het nog eens.'; }
+                if (f.status === 0) { return 'De server is niet bereikbaar.'; }
+                return 'De server gaf een fout (' + f.status + ').';
+            }
+
+            function vraag(methode, pad, body, koppen, query) {
+                if (typeof pad !== 'string' || !EIGEN_PAD.test(pad) || METHODEN.indexOf(methode) < 0) { throw new Error('Geweigerd: geen eigen pad van Jelly Leon.'); }
+                var zoek = Object.keys(query || {}).map(function (k) {
+                    if (!/^[a-z]+$/.test(k) || !/^[0-9]{1,9}$/.test(String(query[k]))) { throw new Error('Geweigerd: ongeldige query.'); }
+                    return k + '=' + query[k];
+                }).join('&');
+                var headers = { 'Accept': 'application/json' };
+                if (methode !== 'GET') { headers['Idempotency-Key'] = uuid(); }
+                if (body) { headers['Content-Type'] = 'application/json'; }
+                Object.keys(koppen || {}).forEach(function (k) { headers[k] = koppen[k]; });
+                return ApiClient.fetch({ type: methode, url: ApiClient.getUrl(pad + (zoek ? '?' + zoek : '')), headers: headers, data: body ? JSON.stringify(body) : undefined, dataType: 'none' })
+                    .then(function (antwoord) {
+                        var etag = antwoord.headers && antwoord.headers.get ? antwoord.headers.get('ETag') : null;
+                        return antwoord.text().then(function (tekst) {
+                            try { return { data: tekst ? JSON.parse(tekst) : null, etag: etag }; } catch (e) { throw mislukt(502); }
+                        });
+                    }, function (fout) {
+                        throw mislukt(fout && typeof fout.status === 'number' ? fout.status : 0);
+                    });
+            }
+
+            function el(soort, tekst) {
+                var e = document.createElement(soort);
+                if (tekst !== undefined && tekst !== null) { e.textContent = String(tekst); }
+                return e;
+            }
+
+            function meld(tekst) { pagina.querySelector('#jlqMelding').textContent = tekst; }
+
+            function toestand(naam, tekst) {
+                var status = pagina.querySelector('#jlqStatus');
+                status.setAttribute('data-toestand', naam);
+                status.textContent = tekst;
+                pagina.querySelector('#jlqVerversen').disabled = naam === 'laden';
+            }
+
+            function leeg() { pagina.querySelector('#jlqInhoud').textContent = ''; }
+
+            function toonFout(f) {
+                leeg();
+                if (f.status === 401 || f.status === 403) {
+                    toestand('geen-rechten', 'U hebt beheerdersrechten nodig voor deze pagina. Meld u aan als beheerder.');
+                } else if (f.status === 404) {
+                    toestand('module-uit', 'De module Quality staat uit. Zet hem aan op de pagina Jelly Leon om gegevens te zien.');
+                } else {
+                    toestand('fout', 'De gegevens konden niet worden opgehaald. ' + foutTekst(f));
+                }
+            }
+
+            function datum(t) { return t ? String(t).replace('T', ' ').replace(/\.\d+Z$/, 'Z') : 'nooit'; }
+
+            function tabel(kop, rijen) {
+                var t = el('table');
+                t.className = 'detailTable';
+                t.style.cssText = 'width:100%;border-collapse:collapse';
+                var k = el('tr');
+                kop.forEach(function (c) { k.appendChild(el('th', c)); });
+                t.appendChild(k);
+                rijen.forEach(function (rij) {
+                    var tr = el('tr');
+                    rij.forEach(function (c) { var td = el('td', c); td.style.cssText = 'padding:.3em .6em;text-align:left'; tr.appendChild(td); });
+                    t.appendChild(tr);
+                });
+                return t;
+            }
+
+            function doos() {
+                var d = el('div');
+                d.style.cssText = 'border:1px solid rgba(128,128,128,.4);border-radius:.3em;padding:1em;margin:1em 0';
+                return d;
+            }
+
+            var NIVEAUS = { '0': 'inventaris', '1': 'structuur', '1.5': 'steekproef, geen volledige controle', '2': 'volledig', '3': 'lichte tekstmetingen' };
+            var ERNST = { hoog: 'hoog', middel: 'middel', aanwijzing: 'aanwijzing', onbekend: 'onbekend' };
+            var STATUS = { open: 'open', geverifieerd: 'geverifieerd', bevestigd: 'bevestigd', onterecht: 'onterecht', herstel_aangevraagd: 'herstel aangevraagd', opgelost: 'opgelost', vervallen: 'vervallen', heropend: 'heropend' };
+            var CATEGORIE = { video: 'beeld', audio: 'geluid', taal: 'taal', ondertitel: 'ondertitel', opslag: 'opslag' };
+            var STAAT = { healthy: 'in orde', degraded: 'verminderd', down: 'uit (veiligheid)', unknown: 'onbekend' };
+            var REDEN = { media_mount_writable: 'de mediamap is schrijfbaar', media_mount_unknown: 'de mediamap is niet vast te stellen', storage_unavailable: 'de eigen opslag opent niet' };
+            var MG = { onbekend: 'onbekend', ok: 'bereikbaar', geweigerd: 'weigert de koppeling', onbereikbaar: 'niet bereikbaar' };
+
+            function veilig(tabelNaam, sleutel) { return Object.prototype.hasOwnProperty.call(tabelNaam, sleutel) ? tabelNaam[sleutel] : String(sleutel); }
+
+            // ---------------------------------------------------------------- tabbladen
+            function overzicht() {
+                return Promise.all([
+                    vraag('GET', 'media/v1/quality/status'),
+                    vraag('GET', 'media/v1/planner').then(function (r) { return r.data; }, function () { return null; })
+                ]).then(function (r) {
+                    var s = r[0].data;
+                    var p = r[1];
+                    var inhoud = pagina.querySelector('#jlqInhoud');
+                    inhoud.textContent = '';
+                    var d = doos();
+                    d.setAttribute('data-blok', 'status');
+                    d.appendChild(el('h3', 'Toestand'));
+                    d.appendChild(tabel(['Onderdeel', 'Waarde'], [
+                        ['Module', veilig(STAAT, s.state) + (s.reason_code ? ' (' + veilig(REDEN, s.reason_code) + ')' : '')],
+                        ['Mediamap alleen-lezen', s.media_mount && s.media_mount.read_only === true ? 'ja' : s.media_mount && s.media_mount.read_only === false ? 'nee' : 'onbekend'],
+                        ['Bevindingen', s.bevindingen],
+                        ['Onderdrukt', s.onderdrukt],
+                        ['Controles', s.scans],
+                        ['Laatste controle', datum(s.laatste_scan)],
+                        ['Bewaartermijn', s.bewaar_dagen + ' dagen']
+                    ]));
+                    inhoud.appendChild(d);
+                    var mg = el('div');
+                    mg.style.cssText = d.style.cssText;
+                    var stand = p && p.mediaguard ? p.mediaguard : 'onbekend';
+                    mg.setAttribute('data-mediaguard', stand);
+                    mg.appendChild(el('h3', 'MediaGuard: ' + veilig(MG, stand)));
+                    mg.appendChild(el('p', stand === 'ok'
+                        ? 'MediaGuard is bereikbaar; zware controles volgen het schema van de planner.'
+                        : 'De stand van MediaGuard is niet bevestigd. Zolang dat zo is, draait er geen zwaar controlewerk. Dit is geen teken dat de bestanden in orde zijn.'));
+                    inhoud.appendChild(mg);
+                    var codes = Object.keys(s.per_code || {}).sort();
+                    var c = doos();
+                    c.setAttribute('data-blok', 'per-code');
+                    c.appendChild(el('h3', 'Bevindingen per soort'));
+                    c.appendChild(codes.length
+                        ? tabel(['Soort', 'Aantal'], codes.map(function (k) { return [k, s.per_code[k]]; }))
+                        : el('p', 'Er zijn geen bevindingen. Een steekproef is geen volledige controle.'));
+                    inhoud.appendChild(c);
+                    if (s.warnings && s.warnings.jellyfin_writes_to_media && s.warnings.jellyfin_writes_to_media.length) {
+                        var w = doos();
+                        w.setAttribute('data-blok', 'waarschuwing');
+                        w.appendChild(el('p', 'Let op: Jellyfin staat ingesteld om naast de mediabestanden te schrijven (' + s.warnings.jellyfin_writes_to_media.join(', ') + ').'));
+                        inhoud.appendChild(w);
+                    }
+                    toestand('klaar', 'Toestand van de module: ' + veilig(STAAT, s.state) + '.');
+                });
+            }
+
+            function detailsKnop(f, kaart) {
+                var knop = el('button', 'Details');
+                knop.type = 'button';
+                knop.className = 'raised';
+                var vak = el('div');
+                knop.addEventListener('click', function () {
+                    knop.disabled = true;
+                    vraag('GET', 'media/v1/quality/findings/' + f.finding_id).then(function (r) {
+                        var b = r.data;
+                        vak.textContent = '';
+                        var rijen = [
+                            ['Detector', b.detector ? b.detector.name + ' ' + b.detector.version : '—'],
+                            ['Reden', b.reason_code || '—'],
+                            ['Bevestigd met', b.verification ? (b.verification.reproduced ? 'herhaald' : 'niet herhaald') + ' (' + b.verification.runs + ' ' + (b.verification.runs === 1 ? 'controle' : 'controles') + ')' : '—'],
+                            ['Bijgewerkt', datum(b.updated_at)]
+                        ];
+                        (b.ranges || []).forEach(function (rg, i) { rijen.push(['Tijdvenster ' + (i + 1), Math.round(rg.start_s) + ' tot ' + Math.round(rg.end_s) + ' s' + (rg.localized ? '' : ' (bij benadering)')]); });
+                        Object.keys(b.measurements || {}).sort().forEach(function (k) {
+                            var w = b.measurements[k];
+                            if (typeof w === 'number' || typeof w === 'boolean') { rijen.push(['Meting ' + k, String(w)]); }
+                        });
+                        vak.appendChild(tabel(['Onderdeel', 'Waarde'], rijen));
+                        knop.disabled = false;
+                    }, function (fout) {
+                        knop.disabled = false;
+                        meld(foutTekst(fout));
+                    });
+                });
+                kaart.appendChild(knop);
+                kaart.appendChild(vak);
+            }
+
+            function bevindingen(cursor) {
+                return vraag('GET', 'media/v1/quality/findings', null, null, { limit: 25, cursor: cursor }).then(function (r) {
+                    var a = r.data;
+                    var inhoud = pagina.querySelector('#jlqInhoud');
+                    inhoud.textContent = '';
+                    if (!a.items.length) {
+                        toestand('leeg', 'Er zijn geen bevindingen. Een steekproef is geen volledige controle.');
+                        return;
+                    }
+                    a.items.forEach(function (f) {
+                        var k = doos();
+                        k.setAttribute('data-finding', f.finding_id);
+                        k.appendChild(el('h3', f.type + ' (' + veilig(CATEGORIE, f.category) + ')'));
+                        var label = veilig(NIVEAUS, f.coverage_level);
+                        k.appendChild(el('p', 'Ernst: ' + veilig(ERNST, f.severity) + (f.suppressed ? ' (onderdrukt)' : '') + ' · status: ' + veilig(STATUS, f.status) + ' · gevonden ' + datum(f.created_at)));
+                        var dek = el('p', 'Dekking: ' + label);
+                        dek.setAttribute('data-dekking', f.coverage_level);
+                        k.appendChild(dek);
+                        detailsKnop(f, k);
+                        inhoud.appendChild(k);
+                    });
+                    var nav = el('div');
+                    var terug = el('button', 'Vorige pagina');
+                    terug.type = 'button';
+                    terug.className = 'raised';
+                    terug.disabled = cursors.bevindingen.length < 2;
+                    terug.addEventListener('click', function () { cursors.bevindingen.pop(); laad(); });
+                    nav.appendChild(terug);
+                    var volgende = el('button', 'Volgende pagina');
+                    volgende.type = 'button';
+                    volgende.className = 'raised';
+                    volgende.disabled = a.next_cursor === null || a.next_cursor === undefined;
+                    volgende.addEventListener('click', function () { cursors.bevindingen.push(a.next_cursor); laad(); });
+                    nav.appendChild(volgende);
+                    inhoud.appendChild(nav);
+                    toestand('klaar', a.items.length + ' ' + (a.items.length === 1 ? 'bevinding' : 'bevindingen') + ' getoond.');
+                });
+            }
+
+            function wachtrij() {
+                return vraag('GET', 'media/v1/planner').then(function (r) {
+                    var p = r.data;
+                    var q = p.wachtrij || {};
+                    var inhoud = pagina.querySelector('#jlqInhoud');
+                    inhoud.textContent = '';
+                    var d = doos();
+                    d.setAttribute('data-blok', 'wachtrij');
+                    d.appendChild(el('h3', 'Wachtrij van alle modules'));
+                    var rijen = [
+                        ['Wachtend', q.wachtend],
+                        ['Nu bezig', q.lopend ? q.lopend.module + ' (' + q.lopend.jobtype + ')' : 'niets'],
+                        ['Zwaar werk toegestaan', p.zwaar_toegestaan ? 'ja' : 'nee'],
+                        ['Reden', p.reden || '—'],
+                        ['Werker', p.werker + (p.werker_reden ? ' (' + p.werker_reden + ')' : '')],
+                        ['MediaGuard', veilig(MG, p.mediaguard)]
+                    ];
+                    d.appendChild(tabel(['Onderdeel', 'Waarde'], rijen));
+                    inhoud.appendChild(d);
+                    var a = doos();
+                    a.setAttribute('data-blok', 'achterstand');
+                    a.appendChild(el('h3', 'Achterstand (schatting)'));
+                    a.appendChild(p.achterstand && p.achterstand.length
+                        ? tabel(['Module', 'Wachtend', 'Geschatte duur'], p.achterstand.map(function (x) {
+                            return [x.module, x.wachtend, x.seconden === null ? 'onbekend' : Math.round(x.seconden / 60) + ' min'];
+                        }))
+                        : el('p', 'Er is geen achterstand.'));
+                    inhoud.appendChild(a);
+                    inhoud.appendChild(el('p', 'Pauzeren en hervatten van de controles is er nog niet; de planner pauzeert zelf bij kijken en bij een onbekende MediaGuard.'));
+                    toestand(q.wachtend === 0 && !q.lopend ? 'leeg' : 'klaar', q.wachtend === 0 && !q.lopend ? 'De wachtrij is leeg.' : q.wachtend + ' wachtend.');
+                });
+            }
+
+            function onderdrukkingen() {
+                return Promise.all([vraag('GET', 'media/v1/quality/suppressions'), vraag('GET', 'media/v1/quality/detectors')]).then(function (r) {
+                    var regels = r[0].data.items;
+                    var det = r[1].data.items;
+                    var inhoud = pagina.querySelector('#jlqInhoud');
+                    inhoud.textContent = '';
+                    var d = doos();
+                    d.setAttribute('data-blok', 'regels');
+                    d.appendChild(el('h3', 'Onderdrukkingen'));
+                    if (!regels.length) { d.appendChild(el('p', 'Er zijn geen onderdrukkingen.')); }
+                    regels.forEach(function (x) {
+                        var rij = el('div');
+                        rij.setAttribute('data-regel', x.suppression_id);
+                        rij.appendChild(el('p', x.detector + ' voor ' + x.scope.kind + ' · sinds ' + datum(x.created_at)));
+                        var knop = el('button', 'Terugdraaien');
+                        knop.type = 'button';
+                        knop.className = 'raised';
+                        knop.addEventListener('click', function () {
+                            knop.disabled = true;
+                            meld('');
+                            vraag('DELETE', 'media/v1/quality/suppressions/' + x.suppression_id).then(function () {
+                                meld('De onderdrukking is teruggedraaid.');
+                                laad();
+                            }, function (f) {
+                                if (f.status === 403) { toonFout(f); return; }
+                                if (f.status === 404) { meld('Deze onderdrukking bestaat niet meer. De lijst wordt opnieuw opgehaald.'); laad(); return; }
+                                knop.disabled = false;
+                                meld(foutTekst(f));
+                            });
+                        });
+                        rij.appendChild(knop);
+                        d.appendChild(rij);
+                    });
+                    inhoud.appendChild(d);
+                    var t = doos();
+                    t.setAttribute('data-blok', 'detectoren');
+                    t.appendChild(el('h3', 'Betrouwbaarheid per detector'));
+                    t.appendChild(det.length
+                        ? tabel(['Detector', 'Bevestigd', 'Onterecht', 'Precisie', 'Verlaagd'], det.map(function (x) {
+                            return [x.detector, x.confirmed, x.dismissed, x.precision === null ? 'onbekend' : Math.round(x.precision * 100) + '%', x.lowered ? 'ja' : 'nee'];
+                        }))
+                        : el('p', 'Er zijn nog geen beoordelingen.'));
+                    inhoud.appendChild(t);
+                    toestand(regels.length || det.length ? 'klaar' : 'leeg', regels.length ? regels.length + ' onderdrukkingen.' : 'Er zijn geen onderdrukkingen.');
+                });
+            }
+
+            function instellingen() {
+                return vraag('GET', 'media/v1/quality/config').then(function (r) {
+                    var etag = r.etag;
+                    var c = r.data;
+                    var inhoud = pagina.querySelector('#jlqInhoud');
+                    inhoud.textContent = '';
+                    var d = doos();
+                    d.setAttribute('data-blok', 'instellingen');
+                    d.appendChild(el('h3', 'Bewaartermijn'));
+                    var label = el('label', 'Dagen dat bevindingen bewaard blijven (1 tot 365) ');
+                    var veld = el('input');
+                    veld.type = 'number';
+                    veld.id = 'jlqBewaarDagen';
+                    veld.min = '1';
+                    veld.max = '365';
+                    veld.value = String(c.bewaar_dagen);
+                    label.appendChild(veld);
+                    d.appendChild(label);
+                    var knop = el('button', 'Opslaan');
+                    knop.type = 'button';
+                    knop.className = 'raised button-submit';
+                    knop.addEventListener('click', function () {
+                        var dagen = Number(veld.value);
+                        if (!(dagen >= 1 && dagen <= 365 && Math.floor(dagen) === dagen)) { meld('Vul een geheel getal van 1 tot 365 in.'); return; }
+                        knop.disabled = true;
+                        meld('');
+                        vraag('PUT', 'media/v1/quality/config', { bewaar_dagen: dagen }, { 'If-Match': etag || '' }).then(function () {
+                            meld('De instelling is opgeslagen.');
+                            laad();
+                        }, function (f) {
+                            if (f.status === 403) { toonFout(f); return; }
+                            knop.disabled = false;
+                            meld(foutTekst(f));
+                            if (f.status === 412) { laad(); }
+                        });
+                    });
+                    d.appendChild(knop);
+                    inhoud.appendChild(d);
+                    toestand('klaar', 'Instellingen van de module.');
+                });
+            }
+
+            function over() {
+                var inhoud = pagina.querySelector('#jlqInhoud');
+                inhoud.textContent = '';
+                var d = doos();
+                d.setAttribute('data-blok', 'over');
+                d.appendChild(el('h3', 'Over deze pagina'));
+                [
+                    'De module Quality controleert mediabestanden op leesbaarheid, beeld, geluid, taal en ondertitels. Ze wijzigt geen bestanden.',
+                    'Een steekproef is nooit een volledige controle. Een bestand zonder bevinding is daarom niet gegarandeerd in orde.',
+                    'Miniaturen bij een bevinding zijn uit. Het kwaliteitslabel voor gewone gebruikers is uit, en gebruikers kunnen geen probleem melden. Alleen beheerders zien de gegevens op deze pagina.',
+                    'Herstel gebeurt altijd handmatig in MediaGuard; deze pagina voert geen herstel uit.',
+                    'De kijkgeschiedenis, de voortgang in MediaGuard en Emby blijven onaangeraakt.'
+                ].forEach(function (t) { d.appendChild(el('p', t)); });
+                inhoud.appendChild(d);
+                toestand('klaar', 'Uitleg over de pagina.');
+                return Promise.resolve();
+            }
+
+            // ---------------------------------------------------------------- laden
+            var BLADEN = { overzicht: overzicht, bevindingen: function () { return bevindingen(cursors.bevindingen[cursors.bevindingen.length - 1]); }, wachtrij: wachtrij, onderdrukkingen: onderdrukkingen, instellingen: instellingen, over: over };
+
+            function laad() {
+                var nummer = ++lopend;
+                toestand('laden', 'Gegevens worden opgehaald…');
+                leeg();
+                if (actief === 'over') { over(); return; }
+                // Eerst de modulestand: een uitgeschakelde module krijgt geen verzoek naar zijn eigen routes (die geven 404).
+                vraag('GET', 'media/v1/modules').then(function (m) {
+                    var eigen = (m.data.items || []).filter(function (x) { return x.slug === 'quality'; })[0];
+                    module = { aan: !!(eigen && eigen.enabled) };
+                    if (!module.aan) { throw mislukt(404); }
+                    if (nummer !== lopend) { return null; }
+                    return BLADEN[actief]();
+                }).catch(function (f) { if (nummer === lopend) { toonFout(f); } });
+            }
+
+            function kies(naam) {
+                actief = naam;
+                Array.prototype.forEach.call(pagina.querySelectorAll('#jlqTabs [data-tab]'), function (t) {
+                    t.setAttribute('aria-selected', t.getAttribute('data-tab') === naam ? 'true' : 'false');
+                });
+                meld('');
+                laad();
+            }
+
+            Array.prototype.forEach.call(pagina.querySelectorAll('#jlqTabs [data-tab]'), function (t) {
+                t.addEventListener('click', function () { kies(t.getAttribute('data-tab')); });
+            });
+            pagina.querySelector('#jlqVerversen').addEventListener('click', function () { meld(''); laad(); });
+            pagina.addEventListener('pageshow', function () { cursors.bevindingen = [0]; meld(''); laad(); });
+        })();
+    </script>
+</div>
+</body>
+</html>

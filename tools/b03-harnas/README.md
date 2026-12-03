@@ -186,3 +186,11 @@ PYTHONPATH=tools/b03-harnas python -m b03h qc-recall tel --set "$S" --oordelen "
 Gates: per codecklasse ondergrens ≥ 0,80 bij n ≥ 30, audioklassen ≥ 0,70 bij n ≥ 20, anders smoke-gate. Een treffer voor
 `decode_error` is een bevinding `decode_error` of `container_error` met ernst hoog (`via_container_error` telt de tweede soort
 apart); tijden in de grondwaarheid zijn containertijden en worden met `start_s` van het bestand verschoven.
+
+## Pluginpagina Mediakwaliteit (S-G3-16)
+
+`playwright/pluginpagina.mjs` opent ook de pagina `JellyLeonQuality` (`"pagina": "JellyLeonQuality"`): met `layout` (`modern` of
+`desktop-legacy`), `breedte`, `tabs` (elk tabblad wordt geopend en uitgelezen) en `acties` (`{tab, knop, waarde?}`). Aangestuurd door
+`tools/jelly-leon/e2e/qualitypagina_proef.py` (Chromium, Firefox en WebKit, Modern en Legacy, 360 en 1440 px):
+`python tools/jelly-leon/e2e/qualitypagina_proef.py --image <runtime-image> --plugin-map <map met plugin> --werkmap <map> --rapport <json>`.
+Eenmalig `npm ci` in `playwright/`. Het onderdeel `legacy` van `b03h clientmatrix` is iets anders (een derden-client met oude auth-headers).

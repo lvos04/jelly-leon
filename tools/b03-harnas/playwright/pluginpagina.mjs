@@ -2,6 +2,9 @@
 //
 //   node pluginpagina.mjs '<json>'   (of '-' voor stdin)
 //
+// S-G3-16: voor de pagina Mediakwaliteit (pagina 'JellyLeonQuality') geeft u ook mee: tabs:['overzicht',…] (elk tabblad wordt geopend en
+// uitgelezen: toestand, tekst, verzoeken en of de pagina horizontaal scrolt), layout:'modern'|'desktop-legacy' (de weergave van de
+// webclient) en acties:[{tab, knop, waarde?}] (klik op een knop in het tabblad; waarde vult het eerste invoerveld).
 // Invoer: {browser, url, gebruiker, wachtwoord, pagina ('JellyLeonMetadata'), acties?:[{kaart:'<begin van het item-ID>', knop:'Aannemen'|'Afwijzen'|'Bevestig'}],
 //          schermfoto?:'<pad>', breedte?:1440}
 // Uitvoer: één JSON-object: toestand, tekst, kaarten (tekst per kaart), verzoeken naar /media/v1/ en hun status, paginastatus,
@@ -35,16 +38,32 @@ async function login(page) {
   }, null, { timeout: 30000 });
 }
 
-const stand = (page) => page.evaluate(() => {
-  const s = document.querySelector('#jlmStatus');
-  return s ? { toestand: s.getAttribute('data-toestand'), tekst: s.textContent, melding: document.querySelector('#jlmMelding')?.textContent ?? '' } : null;
-});
+const QUALITY = cfg.pagina === 'JellyLeonQuality';
+const STATUS = QUALITY ? '#jlqStatus' : '#jlmStatus';
+const stand = (page) => page.evaluate(([st, me]) => {
+  const s = document.querySelector(st);
+  return s ? { toestand: s.getAttribute('data-toestand'), tekst: s.textContent, melding: document.querySelector(me)?.textContent ?? '' } : null;
+}, [STATUS, QUALITY ? '#jlqMelding' : '#jlmMelding']);
+const klaarMet = (page) => page.waitForFunction((st) => {
+  const s = document.querySelector(st);
+  return !!s && s.getAttribute('data-toestand') && s.getAttribute('data-toestand') !== 'laden';
+}, STATUS, { timeout: 30000 }).catch(() => {});
+const inhoud = (page) => page.evaluate(() => ({
+  tekst: document.querySelector('#jlqInhoud')?.textContent ?? '',
+  blokken: [...document.querySelectorAll('#jlqInhoud [data-blok]')].map((b) => b.getAttribute('data-blok')),
+  dekking: [...document.querySelectorAll('#jlqInhoud [data-dekking]')].map((b) => b.getAttribute('data-dekking')),
+  mediaguard: document.querySelector('#jlqInhoud [data-mediaguard]')?.getAttribute('data-mediaguard') ?? null,
+  scrollt_horizontaal: document.documentElement.scrollWidth > window.innerWidth + 1,
+}));
 const kaarten = (page) => page.evaluate(() => [...document.querySelectorAll('#jlmLijst [data-conflict]')].map((k) => k.textContent));
 
 const browser = await BROWSERS[cfg.browser].launch({ headless: true });
 try {
   const context = await browser.newContext({ viewport: { width: cfg.breedte || 1440, height: 1000 }, locale: 'nl-NL' });
+  if (cfg.layout) await context.addInitScript((l) => { try { localStorage.setItem('layout', l); } catch { /* geen opslag */ } }, cfg.layout);
   const page = await context.newPage();
+  const paginafouten = [];
+  page.on('pageerror', (f) => paginafouten.push(String(f.message).slice(0, 200)));
   const verzoeken = [];
   let paginaStatus = null;
   page.on('response', (r) => {
@@ -56,19 +75,49 @@ try {
   // Wacht tot de webclient na het aanmelden zelf naar het startscherm is gegaan; een eerdere navigatie wordt overschreven.
   await page.waitForFunction(() => /#\/home/.test(document.location.hash), null, { timeout: 30000 }).catch(() => {});
   verzoeken.length = 0;
+  const fouten_voor = [...paginafouten];
+  if (QUALITY) { // ijkpunt: dezelfde navigatie naar een gewone pagina van de webclient; fouten die daar ook optreden zijn van de webclient zelf
+    await page.goto(`${base}/web/#/mypreferencesmenu`, { waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(3000);
+  }
+  const fouten_stock = [...paginafouten];
   await page.goto(`${base}/web/#/configurationpage?name=${cfg.pagina || 'JellyLeonMetadata'}`, { waitUntil: 'domcontentloaded' });
   const uit = { browser: cfg.browser, acties: [] };
-  try {
-    await page.waitForFunction(() => {
-      const s = document.querySelector('#jlmStatus');
-      return !!s && s.getAttribute('data-toestand') && s.getAttribute('data-toestand') !== 'laden';
-    }, null, { timeout: 30000 });
-  } catch { /* de pagina kwam niet tot een toestand: dat is zelf de uitkomst */ }
+  await klaarMet(page); // geen toestand binnen de tijd: dat is zelf de uitkomst
   uit.stand = await stand(page);
-  uit.kaarten = await kaarten(page);
+  uit.kaarten = QUALITY ? [] : await kaarten(page);
+  kwaliteit: if (QUALITY) {
+    uit.pagina_status = paginaStatus;
+    uit.adres_na_laden = await page.evaluate(() => document.location.hash);
+    uit.layout = await page.evaluate(() => localStorage.getItem('layout'));
+    uit.start = { ...(await inhoud(page)), verzoeken: [...verzoeken] };
+    uit.tabs = {};
+    for (const naam of cfg.tabs || []) {
+      verzoeken.length = 0;
+      await page.locator(`#jlqTabs [data-tab="${naam}"]`).click({ timeout: 10000 });
+      await klaarMet(page);
+      uit.tabs[naam] = { stand: await stand(page), ...(await inhoud(page)), verzoeken: [...verzoeken] };
+    }
+    for (const actie of cfg.acties || []) {
+      verzoeken.length = 0;
+      await page.locator(`#jlqTabs [data-tab="${actie.tab}"]`).click({ timeout: 10000 });
+      await klaarMet(page);
+      if (actie.waarde !== undefined) await page.locator('#jlqInhoud input').first().fill(String(actie.waarde));
+      await page.locator('#jlqInhoud button').filter({ hasText: actie.knop }).first().click({ timeout: 10000 });
+      await page.waitForTimeout(1500);
+      await klaarMet(page);
+      uit.acties.push({ ...actie, stand: await stand(page), verzoeken: [...verzoeken] });
+    }
+    uit.paginafouten = paginafouten;
+    uit.paginafouten_voor = fouten_voor;
+    uit.paginafouten_stock = fouten_stock.slice(fouten_voor.length);
+    if (cfg.schermfoto) await page.screenshot({ path: cfg.schermfoto, fullPage: true });
+    console.log(JSON.stringify(uit));
+    break kwaliteit;
+  }
   uit.pagina_status = paginaStatus;
   uit.adres_na_laden = await page.evaluate(() => document.location.hash);
-  for (const actie of cfg.acties || []) {
+  if (!QUALITY) for (const actie of cfg.acties || []) {
     const kaart = page.locator('#jlmLijst [data-conflict]').filter({ hasText: actie.kaart }).first();
     const voor = (await kaarten(page)).length;
     await kaart.getByRole('button', { name: actie.knop, exact: false }).click({ timeout: 10000 });
@@ -79,8 +128,7 @@ try {
     uit.acties.push({ ...actie, kaarten_over: (await kaarten(page)).length, kaart_weg: weg, stand: await stand(page) });
   }
   if (cfg.schermfoto) await page.screenshot({ path: cfg.schermfoto, fullPage: true });
-  uit.verzoeken = verzoeken;
-  console.log(JSON.stringify(uit));
+  if (!QUALITY) { uit.verzoeken = verzoeken; console.log(JSON.stringify(uit)); }
 } finally {
   await browser.close();
 }

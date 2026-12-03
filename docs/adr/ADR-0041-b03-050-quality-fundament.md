@@ -54,3 +54,15 @@ vraagt daarbovenop een versietabel, een harde mountcontrole, alleen-lezen afgedw
 - Op een host waar de mediamappen niet alleen-lezen gekoppeld zijn, levert Quality geen enkele scan en staat de status op
   `down` of `unknown`. Dat is de bedoeling (harde eis: media nooit wijzigen).
 - Tests die met een gewone testmap scans verwachten, zetten de mountcontrole in de test expliciet op alleen lezen.
+
+## Beheerpagina Mediakwaliteit (S-G3-16)
+
+De module heeft een pluginpagina "Mediakwaliteit" (`JellyLeonQuality`, alleen beheerders, bereikbaar via de pagina Jelly Leon). Ze gebruikt
+alleen bestaande routes: Q1, Q3, Q4, Q9, Q13, de detectorlijst en de plannerstand. De pagina wijzigt alleen de bewaartermijn (Q13) en
+onderdrukkingen (terugdraaien, Q9).
+
+- Tabbladen Overzicht, Bevindingen, Wachtrij, Onderdrukkingen, Instellingen en Over; toestanden laden, leeg, fout, geen rechten, module uit
+  (alleen de modulelijst wordt gevraagd) en MediaGuard onbekend. Een steekproef heet altijd "steekproef, geen volledige controle".
+- Foutmeldingen zijn vaste Nederlandse teksten; er komt nooit een tekst van de server, een pad of een titel in beeld.
+- BG-24: miniaturen, het label voor gewone gebruikers en "Meld een probleem" blijven uit; de pagina zegt dat en gebruikt die routes niet.
+- Pauzeren en hervatten (Q10) bestaat nog niet als route en staat niet op de pagina (VERSIE 2).
