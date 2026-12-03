@@ -307,6 +307,14 @@ WT-1 voegt de volgende klassegebonden leden toe. De drie groepsmutaties en het a
 | `ISessionManager` | `Sessions` | `Modules.WatchTogether.InviteNotifier` | B03-022: zoekt de actieve sessies van de genodigde; het systeembericht zelf (`SendMessageCommand` met lege controllingSessionId) is een JL0001-uitzondering voor alleen deze klasse. |
 | `SessionInfo` | `Id`, `UserId` | `Modules.WatchTogether.InviteNotifier` | B03-022: zoekt de actieve sessies van de genodigde. |
 | `MessageCommand` | `new` (`Header`, `Text`, `TimeoutMs`) | `Modules.WatchTogether.InviteNotifier` | B03-022: de vaste Nederlandse uitnodigingstekst, alleen bij de initialisatie. |
+| `ISessionManager` | `Sessions` | `Modules.WatchTogether.FollowController` | B03-026 (ADR-0048): zoekt de eigen sessies van de aanvrager en de controlerende sessie; het spiegelen zelf (`SendPlayCommand`, `SendPlaystateCommand`) is een JL0001-uitzondering voor alleen deze klasse, met een eigen regel die een lege controllingSessionId weigert. |
+| `SessionInfo` | `Id`, `UserId`, `DeviceId`, `DeviceName`, `Client`, `SupportsMediaControl`, `NowPlayingItem`, `PlayState`, `LastPlaybackCheckIn` | `Modules.WatchTogether.FollowController` | B03-026: alleen lezen: welke sessie van wie, kan ze bestuurd worden en waar staat ze (voortgangsmelding). Nooit schrijven. |
+| `PlayerStateInfo` | `IsPaused`, `PositionTicks` | `Modules.WatchTogether.FollowController` | B03-026: de toestandscontrole en de positiecorrectie (tolerantie 2 s). |
+| `IGroupPlaybackRequest` | `Action` | `Modules.WatchTogether.FollowController` | B03-026: het soort verwerkte verzoek dat gespiegeld wordt (Play, Pause, Unpause, Seek, NextItem). |
+| `PlayGroupRequest` | `PlayingQueue`, `PlayingItemPosition`, `StartPositionTicks` | `Modules.WatchTogether.FollowController` | B03-026: de inhoud van het Play-verzoek voor het PlayRequest naar de volger. |
+| `SeekGroupRequest` | `PositionTicks` | `Modules.WatchTogether.FollowController` | B03-026: de zoekpositie voor de volger. |
+| `PlaystateRequest` | `new` (`Command`, `SeekPositionTicks`) | `Modules.WatchTogether.FollowController` | B03-026: het enige playstate-verzoek naar een volger: Pause, Unpause, Seek of NextTrack. |
+| `PlayRequest` | `new` (`ItemIds`, `StartIndex`, `StartPositionTicks`, `PlayCommand`) | `Modules.WatchTogether.FollowController` | B03-026: het Play-verzoek naar een volger, altijd `PlayNow`. |
 | `IUserManager` | `GetUserById`, `GetUsers` | `Modules.WatchTogether.WatchHuishouden` | B03-022: alleen lezen voor zichtbaarheid, uitnodigbaarheid en de rechtencontrole (E16); de module wijzigt nooit UserPolicy. |
 | `User` | `Id`, `Username`, `SyncPlayAccess`, `RemoteClientBitrateLimit` | `Modules.WatchTogether.WatchHuishouden` | B03-022: alleen lezen voor zichtbaarheid en de rechtencontrole (E16). |
 | `UserEntityExtensions` | `HasPermission` | `Modules.WatchTogether.WatchHuishouden` | B03-022: leest beheerder, verborgen, uitgeschakeld en externe toegang; nooit `SetPermission`. |
@@ -1345,6 +1353,12 @@ klasse, blijft JL0001. Daarnaast mag alleen `Modules.WatchTogether.DeelnemerVerw
 zelfgemaakt `UnpauseGroupRequest` aan `ISyncPlayManager.HandleRequest` (B03-025 route 1; een `IgnoreWaitGroupRequest` maken
 blijft overal JL0001); voor JoinGroup, NewGroup en HandleRequest en in elke andere klasse geldt de regel van het
 ongewijzigde verzoek op dezelfde interface-ingang.
+
+**B03-026 (S-G3-20, ADR-0048).** Twee regels voor de volgmodus: `ISessionManager.SendPlayCommand` en
+`ISessionManager.SendPlaystateCommand` alleen in `Modules.WatchTogether.FollowController`. Een Send-commando met een lege
+controllingSessionId is in die klasse (en overal) JL0001, want een lege ID geldt in `AssertCanControl` als bevoegde context
+en zou `EnableRemoteControlOfOtherUsers` omzeilen.
+
 
 ### 3. Drie soorten bewijs
 

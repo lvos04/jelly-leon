@@ -114,11 +114,34 @@ internal static partial class OpenApiBouwer
       },
       "WatchDiagnose": {
         "type": "object", "additionalProperties": false,
-        "required": ["group_id", "observed_at", "participants"],
+        "required": ["group_id", "observed_at", "participants", "followers"],
         "properties": {
           "group_id": {"type": "string", "format": "uuid"},
           "observed_at": {"type": "string", "format": "date-time"},
-          "participants": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["participant_id", "display_name", "is_self", "network", "ping_ms", "drift_ms", "state", "play_method", "lane"], "properties": {"participant_id": {"type": "string", "pattern": "^[0-9a-f]{16}$", "nullable": true, "description": "Voor E8; null als Jelly Leon de sessie niet kent"}, "display_name": {"type": "string"}, "is_self": {"type": "boolean"}, "network": {"type": "string"}, "ping_ms": {"type": "integer", "minimum": 0, "nullable": true}, "drift_ms": {"type": "object", "nullable": true}, "state": {"type": "string"}, "play_method": {"type": "string"}, "lane": {"type": "string"}}}}
+          "participants": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["participant_id", "display_name", "is_self", "network", "ping_ms", "drift_ms", "state", "play_method", "lane"], "properties": {"participant_id": {"type": "string", "pattern": "^[0-9a-f]{16}$", "nullable": true, "description": "Voor E8; null als Jelly Leon de sessie niet kent"}, "display_name": {"type": "string"}, "is_self": {"type": "boolean"}, "network": {"type": "string"}, "ping_ms": {"type": "integer", "minimum": 0, "nullable": true}, "drift_ms": {"type": "object", "nullable": true}, "state": {"type": "string"}, "play_method": {"type": "string"}, "lane": {"type": "string"}}}},
+          "followers": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["participant_id", "display_name", "is_self", "label", "status"], "properties": {"participant_id": {"type": "string", "pattern": "^[0-9a-f]{16}$"}, "display_name": {"type": "string", "nullable": true}, "is_self": {"type": "boolean"}, "label": {"type": "string", "enum": ["Volgen (\u00b12 s)"]}, "status": {"type": "string", "enum": ["actief", "gestopt", "niet_synchroon"]}}}, "description": "Volgmodus (B03-026): sessies zonder SyncPlay die de groep spiegelen"}
+        }
+      },
+      "WatchVolgbaar": {
+        "type": "object", "additionalProperties": false,
+        "required": ["items"],
+        "properties": {
+          "items": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["session_id", "device_name", "client", "following_group_id"], "properties": {"session_id": {"type": "string"}, "device_name": {"type": "string", "nullable": true}, "client": {"type": "string", "nullable": true}, "following_group_id": {"type": "string", "format": "uuid", "nullable": true}}}}
+        }
+      },
+      "WatchVolgerVerzoek": {
+        "type": "object", "additionalProperties": false,
+        "required": ["session_id"],
+        "properties": {"session_id": {"type": "string", "maxLength": 64, "description": "Een eigen sessie met mediabesturing die niet zelf in een groep zit"}}
+      },
+      "WatchVolger": {
+        "type": "object", "additionalProperties": false,
+        "required": ["group_id", "session_id", "status", "label"],
+        "properties": {
+          "group_id": {"type": "string", "format": "uuid"},
+          "session_id": {"type": "string"},
+          "status": {"type": "string", "enum": ["actief", "gestopt", "niet_synchroon"]},
+          "label": {"type": "string", "enum": ["Volgen (\u00b12 s)"]}
         }
       },
       "WatchMeta": {
@@ -1655,7 +1678,7 @@ internal static partial class OpenApiBouwer
         }
         else
         {
-            codes.Add(route.Id switch { "watch.purge" or "watch.participants.remove" => 202, "recommendations.feedback.post" or "watch.invites.create" or "quality.suppression.create" => 201, "recommendations.feedback.delete" or "watch.telemetry" or "quality.suppression.delete" => 204, "recommendations.rebuild" or "recommendations.evaluate" or "recommendations.export.create" or "playback.outcomes" or "devices.self.probe" => 202, _ => 200 });
+            codes.Add(route.Id switch { "watch.purge" or "watch.participants.remove" => 202, "recommendations.feedback.post" or "watch.invites.create" or "watch.followers.add" or "quality.suppression.create" => 201, "recommendations.feedback.delete" or "watch.telemetry" or "quality.suppression.delete" => 204, "recommendations.rebuild" or "recommendations.evaluate" or "recommendations.export.create" or "playback.outcomes" or "devices.self.probe" => 202, _ => 200 });
         }
 
         if (route.Id == "transcode.plan")
@@ -1675,7 +1698,7 @@ internal static partial class OpenApiBouwer
         }
 
         // B03-022: privacyroutes vragen een actieve decorator (501 capability_unavailable).
-        if (route.Id is "watch.meta.put" or "watch.invites.create" or "watch.participants.remove")
+        if (route.Id is "watch.meta.put" or "watch.invites.create" or "watch.participants.remove" or "watch.followers.add" or "watch.followers.remove")
         {
             codes.Add(501);
         }

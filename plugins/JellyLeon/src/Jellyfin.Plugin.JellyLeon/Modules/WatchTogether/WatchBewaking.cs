@@ -78,6 +78,9 @@ internal sealed class WatchBewaking(Func<ISyncPlayManager?> manager, ISessionMan
         void SessieEinde(object? sender, SessionEventArgs args) => decorator?.ControleerSessies(args.SessionInfo);
 
         sessies.SessionEnded += SessieEinde;
+        // B03-026: elke seconde de volgers bewaken; het volgen stopt zo binnen 1 s na het einde van de controlerende sessie (eis 15 s).
+        var volg = diensten.GetRequiredService<FollowController>();
+        using var volgTik = klok.CreateTimer(_ => Stap(volg.Tik), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
         // B03-025 route 1: elke seconde, zodat een groep ten hoogste LaggardGraceSeconds + 2 s stilstaat.
         using var haper = klok.CreateTimer(_ => Stap(() => decorator?.HaperTik()), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
         try

@@ -792,9 +792,9 @@ public sealed class WatchPrivacyTests : IDisposable
 
     /// <summary>Het antwoord volgt het gepubliceerde schema: geen onbekende velden, alle verplichte velden, recursief.</summary>
     private static void Volgt(string schema, System.Text.Json.Nodes.JsonNode? antwoord) =>
-        Volgt(OpenApiBouwer.Bouw()["components"]!["schemas"]![schema]!, antwoord, schema);
+        VolgtSchema(OpenApiBouwer.Bouw()["components"]!["schemas"]![schema]!, antwoord, schema);
 
-    private static void Volgt(System.Text.Json.Nodes.JsonNode schema, System.Text.Json.Nodes.JsonNode? waarde, string pad)
+    internal static void VolgtSchema(System.Text.Json.Nodes.JsonNode schema, System.Text.Json.Nodes.JsonNode? waarde, string pad)
     {
         if (waarde is null)
         {
@@ -813,14 +813,14 @@ public sealed class WatchPrivacyTests : IDisposable
             foreach (var (naam, inhoud) in o)
             {
                 Assert.True(velden.ContainsKey(naam), pad + "." + naam + " staat niet in het schema");
-                Volgt(velden[naam]!, inhoud, pad + "." + naam);
+                VolgtSchema(velden[naam]!, inhoud, pad + "." + naam);
             }
         }
         else if (waarde is System.Text.Json.Nodes.JsonArray rij && schema["items"] is { } item)
         {
             foreach (var element in rij)
             {
-                Volgt(item, element, pad + "[]");
+                VolgtSchema(item, element, pad + "[]");
             }
         }
     }

@@ -664,6 +664,41 @@ public class ServerAbiWitteLijstTests
     }
 
     [Fact]
+    public async Task AlleenFollowControllerSpiegeltEnNooitMetEenLegeControllingSessionId()
+    {
+        // B03-026: Send-afspeelcommando's alleen in FollowController, met de witte lijst, en nooit met een lege controllingSessionId.
+        const string bron = """
+            using System;
+            using System.Threading;
+            using MediaBrowser.Controller.Session;
+            using MediaBrowser.Model.Session;
+            namespace Jellyfin.Plugin.JellyLeon.Modules.WatchTogether
+            {
+                internal sealed class FollowController
+                {
+                    public void Goed(ISessionManager s, string c) => s.SendPlaystateCommand(c, "tv", new PlaystateRequest { Command = PlaystateCommand.Pause }, CancellationToken.None);
+                    public void Leeg(ISessionManager s) => s.SendPlaystateCommand(string.Empty, "tv", new PlaystateRequest { Command = PlaystateCommand.Pause }, CancellationToken.None); // JL0001
+                    public void Letterlijk(ISessionManager s) => s.SendPlayCommand("", "tv", new PlayRequest { PlayCommand = PlayCommand.PlayNow }, CancellationToken.None); // JL0001
+                    public void Null(ISessionManager s) => s.SendPlaystateCommand(null!, "tv", new PlaystateRequest { Command = PlaystateCommand.Pause }, CancellationToken.None); // JL0001
+                }
+
+                internal sealed class WatchController
+                {
+                    public void Elders(ISessionManager s, string c) => s.SendPlaystateCommand(c, "tv", new PlaystateRequest { Command = PlaystateCommand.Pause }, CancellationToken.None); // JL0001
+                    public void Afspelen(ISessionManager s, string c, PlayRequest r) => s.SendPlayCommand(c, "tv", r, CancellationToken.None); // JL0001
+                }
+            }
+            """;
+        var witteLijst = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, Analyzers.Regels.UitzonderingenBestand), TestContext.Current.CancellationToken);
+        var uitkomst = await AnalyzerHarnas.AnalyseerAsync(bron, witteLijst, TestContext.Current.CancellationToken);
+        Assert.Equal(Verwacht(bron), uitkomst.Select(b => (b.Regel, b.Id)).ToHashSet());
+
+        // Zonder de regels in JellyLeon.AnalyzerUitzonderingen.txt is ook de goede aanroep een bouwfout.
+        var zonder = await AnalyzerHarnas.AnalyseerAsync(bron, null, TestContext.Current.CancellationToken);
+        Assert.Contains(zonder, b => b.Id == "JL0001" && b.Regel == Regel(bron, "public void Goed("));
+    }
+
+    [Fact]
     public async Task AlleenGroepHervatterMaaktEenEigenUnpauseEnNooitIgnoreWait()
     {
         const string bron = """

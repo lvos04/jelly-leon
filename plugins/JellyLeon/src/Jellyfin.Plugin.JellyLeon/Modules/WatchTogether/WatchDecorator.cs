@@ -32,6 +32,9 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
     private readonly HashSet<Guid> _foutGemeld = [];
     private readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, Lock> _groepSloten = new();
 
+    /// <summary>B03-026: een groepsverzoek is verwerkt (groep, afzender, verzoek); de volgmodus spiegelt het. Wordt onder het groepsslot geroepen.</summary>
+    public event Action<Guid, SessionInfo, IGroupPlaybackRequest>? VerzoekVerwerkt;
+
     public GroupInfoDto NewGroup(SessionInfo session, NewGroupRequest request, CancellationToken cancellationToken)
     {
         if (!schakelaars.IsAan(WatchTogetherModule.ModuleSlug))
@@ -220,6 +223,8 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
                     Onzeker(); // de sessie wisselde intussen van groep: het verzoek kan elders zijn geland
                 }
             }
+
+            VerzoekVerwerkt?.Invoke(lid.Groep, session, request);
         }
     }
 
@@ -484,6 +489,14 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
             }
 
             return weg.Distinct().ToList();
+        }
+    }
+
+    public bool IsLidSessie(string sessie)
+    {
+        lock (_slot)
+        {
+            return _leden.ContainsKey(sessie);
         }
     }
 

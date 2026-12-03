@@ -6,6 +6,14 @@
 - Kwaliteitscontrole: bewijs, verificatie, feedback en onderdrukkingen (B03-055, JLT-34): bewijs per bevinding (route Q5, alleen beheerders, zonder paden, titels of ondertiteltekst), een verificatierun met een venster van plus en min 10 s en één thread (`not_reproducible`, `storage_read_error`), feedback bevestigd of onterecht per bestand, serie of bibliotheek (Q6) en onderdrukkingen (Q9), automatische verlaging van een detector naar aanwijzing bij een precisie onder 0,8 na 20 labels, en export en import van de regels (Q12). Miniaturen (Q5b) en "Meld een probleem" (Q8) geven 501 (BG-24). Migratie 6 van `quality.db` is alleen toevoegend. Zie `docs/platform-v2/test-evidence/s-g3-14-quality-bewijs-feedback.md`.
 - Kwaliteitscontrole niveau 3 (B03-054, JLT-32, JLT-33): taal van de ondertiteltekst tegen de tag en ondertitelsync via de F3-toolkit (`subtitle.inventory` en `subtitle.sync`), zonder eigen meter. Bevindingen `subtitle_language_mismatch`, `subtitle_offset`, `subtitle_framerate_drift`, `subtitle_wrong_version`, `dialogue_missing_in_default_track`; wat niet te meten is (audiotaal zonder STT, beeld- en WebVTT-ondertitels, toolkit weg) is `onbekend` met reden. Zie `docs/platform-v2/test-evidence/s-g3-13-quality-niveau-3.md`.
 
+- S-G3-20 (B03-026, JLT-07 unitdeel) voegt de volgmodus toe voor clients zonder SyncPlay (Android TV, Swiftfin; BG-10 optie 1,
+  geen clientpatch): `GET /media/v1/watch/sessions/followable`, `POST /media/v1/watch/groups/{id}/followers` en `DELETE /media/v1/watch/groups/{id}/followers/{sessionId}`.
+  Een eigen sessie van de gebruiker volgt de groep: Play, Pause, Unpause, Seek en volgende aflevering worden gespiegeld met de
+  eigen groepssessie als controllingSessionId (nooit leeg; de analyzer weigert een lege ID, `EnableRemoteControlOfOtherUsers`
+  speelt geen rol). Pause en Unpause krijgen een toestandscontrole met één herhaling en dan `niet_synchroon`; een positiecorrectie
+  boven 2 s komt hooguit één keer per 15 s; label "Volgen (±2 s)". Het volgen stopt bij een weggevallen controller, lidmaatschap
+  of kindregel. E2 en E9 tonen `followers_count`, `follow_mode` en `followers`. Zie ADR-0048. Emulatorbewijs volgt in S-G3-21;
+  Swiftfin en echte tv's NIET GEVALIDEERD.
 - S-G3-19 (B03-025, JLT-03) voegt het haperbeleid per Watch Together-groep toe in E3: `wachten` (upstream, 30 s; standaard
   voor een nieuwe groep, BG-13) of `doorgaan_na_wachttijd` (instelling `WatchTogether.LaggardGraceSeconds`, standaard 10 s,
   bereik 3-25). Bij `doorgaan_na_wachttijd` hervat de plugin na de wachttijd de groep met een UnpauseGroupRequest namens een

@@ -26,6 +26,7 @@ public sealed class WatchController(IServiceProvider services) : ControllerBase
     private ISyncPlayManager Manager => services.GetService<ISyncPlayManager>() ?? throw Fouten.AfhankelijkheidOnbeschikbaar("syncplay");
     private WatchTogetherModule Module => services.GetRequiredService<WatchTogetherModule>();
     private DateTimeOffset Nu => services.GetRequiredService<TimeProvider>().GetUtcNow();
+    private FollowController Volg => services.GetRequiredService<FollowController>();
     private WatchHuishouden Huishouden => services.GetRequiredService<WatchHuishouden>();
     private bool IsVolwassenBeheerder => Wie.IsBeheerder && !Wie.IsKid;
 
@@ -43,7 +44,7 @@ public sealed class WatchController(IServiceProvider services) : ControllerBase
             ["health"] = status, ["observed_at"] = Outbox.Iso(Nu),
             ["features"] = new JsonObject
             {
-                ["privacy"] = actief, ["invites"] = actief, ["laggard_policy"] = actief ? "plugin" : "uit", ["follow_mode"] = false,
+                ["privacy"] = actief, ["invites"] = actief, ["laggard_policy"] = actief ? "plugin" : "uit", ["follow_mode"] = actief,
                 ["telemetry"] = actief, ["sync_seed"] = services.GetRequiredService<IModuleSwitches>().SyncSeedAan, ["chat"] = false, ["reactions"] = false, ["external"] = "uit",
             },
         });
@@ -86,7 +87,7 @@ public sealed class WatchController(IServiceProvider services) : ControllerBase
                 ["group_id"] = groep.GroupId.ToString(), ["name"] = groep.GroupName, ["state"] = groep.State.ToString(),
                 ["visibility"] = meta.Zichtbaarheid, ["is_owner"] = meta.Eigenaar, ["etag"] = meta.Etag,
                 ["is_member"] = IsLid(groep, sessie, account), ["invited"] = Module.HeeftOpenUitnodiging(groep.GroupId, account, Nu), ["participants_count"] = groep.Participants.Count,
-                ["followers_count"] = 0, ["sync_quality"] = null,
+                ["followers_count"] = Volg.Aantal(groep.GroupId), ["sync_quality"] = null,
             });
         }
 
@@ -130,7 +131,17 @@ public sealed class WatchController(IServiceProvider services) : ControllerBase
             });
         }
 
-        return JlResult.Ok(new JsonObject { ["group_id"] = groepId.ToString(), ["observed_at"] = Outbox.Iso(Nu), ["participants"] = deelnemers });
+        var volgers = new JsonArray();
+        foreach (var v in Volg.Volgers(groepId))
+        {
+            volgers.Add(new JsonObject
+            {
+                ["participant_id"] = Module.DeelnemerId(v.Gebruiker), ["display_name"] = Huishouden.Lees(v.Gebruiker)?.Naam, ["is_self"] = v.Gebruiker == account,
+                ["label"] = FollowController.Label, ["status"] = v.Status,
+            });
+        }
+
+        return JlResult.Ok(new JsonObject { ["group_id"] = groepId.ToString(), ["observed_at"] = Outbox.Iso(Nu), ["participants"] = deelnemers, ["followers"] = volgers });
     }
 
     /// <summary>E3: zichtbaarheid en haperbeleid van een groep, door de eigenaar of een volwassen beheerder.</summary>
@@ -350,6 +361,55 @@ public sealed class WatchController(IServiceProvider services) : ControllerBase
         Decorator.Verwijder(groep.GroupId, account, deelnemer);
         return new JlResult(202, new JsonObject { ["participant_id"] = participantId, ["status"] = "verwijderd" });
     }
+
+    /// <summary>E11: eigen sessies met mediabesturing buiten elke groep, die een groep kunnen volgen.</summary>
+    /// <returns>De sessies van de aanvrager.</returns>
+    [HttpGet("sessions/followable")]
+    [JlRoute("watch.followable")]
+    public IActionResult Volgbaar()
+    {
+        var items = new JsonArray();
+        foreach (var s in Volg.Volgbaar(Wie.GebruikerId!.Value))
+        {
+            items.Add(new JsonObject { ["session_id"] = s.Sessie, ["device_name"] = s.Apparaat, ["client"] = s.Client, ["following_group_id"] = s.Groep?.ToString() });
+        }
+
+        return JlResult.Ok(new JsonObject { ["items"] = items });
+    }
+
+    /// <summary>E12: koppelt een eigen sessie als volger aan een groep waar de aanvrager lid van is.</summary>
+    /// <param name="groupId">Groeps-ID.</param>
+    /// <returns>201 met de koppeling.</returns>
+    [HttpPost("groups/{groupId}/followers")]
+    [JlRoute("watch.followers.add")]
+    public IActionResult KoppelVolger(string groupId)
+    {
+        var lezer = new BodyLezer(JlContext.Van(HttpContext).Body);
+        var sessie = lezer.Tekst("session_id", true, 64);
+        lezer.Klaar();
+        var (account, groep) = ZichtbareGroep(groupId, privacyVereist: true);
+        if (Decorator is not { } decorator || !decorator.IsLid(groep.GroupId, account))
+        {
+            throw Fouten.NietGevonden();
+        }
+
+        return new JlResult(201, VolgerJson(Volg.Koppel(groep.GroupId, sessie!, account, Wie.ApparaatId)));
+    }
+
+    /// <summary>E13: koppelt een volger los (eigenaar van de sessie of de groepseigenaar).</summary>
+    /// <param name="groupId">Groeps-ID.</param>
+    /// <param name="sessionId">Sessie-ID van de volger.</param>
+    /// <returns>De gestopte koppeling.</returns>
+    [HttpDelete("groups/{groupId}/followers/{sessionId}")]
+    [JlRoute("watch.followers.remove")]
+    public IActionResult OntkoppelVolger(string groupId, string sessionId)
+    {
+        var (account, groep) = ZichtbareGroep(groupId, privacyVereist: true);
+        return JlResult.Ok(VolgerJson(Volg.Ontkoppel(groep.GroupId, sessionId, account, Module.LeesMeta(groep.GroupId, account).Eigenaar)));
+    }
+
+    private static JsonObject VolgerJson(VolgerInfo v) =>
+        new() { ["group_id"] = v.Groep.ToString(), ["session_id"] = v.Sessie, ["status"] = v.Status, ["label"] = FollowController.Label };
 
     /// <summary>E16: alleen-lezen rechtencontrole. De module wijzigt nooit UserPolicy of serverinstellingen.</summary>
     /// <returns>Server-, decorator- en gebruikersbevindingen.</returns>

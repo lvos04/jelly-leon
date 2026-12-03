@@ -501,9 +501,26 @@ public sealed class VerbodenApiAnalyzer : DiagnosticAnalyzer
                 {
                     context.ReportDiagnostic(Diagnostic.Create(Descriptor(regel), context.Operation.Syntax.GetLocation(), api));
                 }
+                else if (lid is "SendPlayCommand" or "SendPlaystateCommand" && context.Operation is IInvocationOperation { Arguments.Length: > 0 } oproep && IsLegeController(oproep.Arguments[0].Value))
+                {
+                    // B03-026: een afspeelcommando zonder controlerende sessie wordt nooit vrijgegeven, ook niet in FollowController.
+                    context.ReportDiagnostic(Diagnostic.Create(Descriptor(regel), context.Operation.Syntax.GetLocation(), api + " met een lege controllingSessionId"));
+                }
 
                 return;
             }
+        }
+
+        /// <summary>Waar als de waarde zichtbaar leeg is: "", null, default of string.Empty (ook achter een omzetting).</summary>
+        private static bool IsLegeController(IOperation waarde)
+        {
+            while (waarde is IConversionOperation omzetting)
+            {
+                waarde = omzetting.Operand;
+            }
+
+            return waarde is IFieldReferenceOperation { Field: { Name: "Empty", ContainingType.SpecialType: SpecialType.System_String } }
+                || (waarde.ConstantValue is { HasValue: true, Value: null or "" });
         }
 
         /// <summary>Een eigenschap van een bewaakt type zetten (bijvoorbeeld <c>FileInfo.Attributes</c>) is ook schrijven.</summary>

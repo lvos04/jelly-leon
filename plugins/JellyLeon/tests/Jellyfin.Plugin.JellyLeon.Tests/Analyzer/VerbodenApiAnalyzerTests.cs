@@ -1324,7 +1324,9 @@ public class VerbodenApiAnalyzerTests
             "JL0001 MediaBrowser.Controller.Entities.CollectionFolder.UpdateLibraryOptions " + Regels.ProviderVolgordeKlasse,
             "JL0001 MediaBrowser.Common.Configuration.IConfigurationManager.SaveConfiguration " + Modules + ".Devices.EncodingAssistantApplier",
             "JL0001 MediaBrowser.Controller.Session.ISessionManager.SendMessageCommand " + Modules + ".WatchTogether.InviteNotifier",
-            "JL0001 MediaBrowser.Controller.Session.ISessionManager.SendSyncPlayGroupUpdate " + Modules + ".WatchTogether.WatchDecorator"], regels);
+            "JL0001 MediaBrowser.Controller.Session.ISessionManager.SendSyncPlayGroupUpdate " + Modules + ".WatchTogether.WatchDecorator",
+            "JL0001 MediaBrowser.Controller.Session.ISessionManager.SendPlayCommand " + Modules + ".WatchTogether.FollowController",
+            "JL0001 MediaBrowser.Controller.Session.ISessionManager.SendPlaystateCommand " + Modules + ".WatchTogether.FollowController"], regels);
     }
 
     [Fact]
