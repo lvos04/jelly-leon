@@ -392,4 +392,49 @@ public sealed class MediaGuardIntegratieTests : IDisposable
         _h.Klok.Nu = _h.Klok.Nu.AddHours(25);
         Assert.Equal(202, (await Verzoek(laatste, laatsteVondst)).Status);
     }
+
+    [Fact]
+    public async Task Zonder_vervoer_geeft_een_herstelverzoek_503_hub_not_linked_en_verandert_de_bevinding_niet()
+    {
+        await Client.VerversAsync(Ct);
+        var (item, vondst) = await Bevinding();
+        _sim.Beschikbaar = false;
+
+        var antwoord = await Verzoek(item, vondst);
+
+        Assert.Equal(503, antwoord.Status);
+        Assert.Equal("dependency_unavailable", antwoord.Code);
+        Assert.Equal("hub_not_linked", antwoord.Reden);
+        Assert.Empty((await _h.Roep("quality.repair_requests")).Json!["items"]!.AsArray());
+        var nu = await _h.Roep("quality.finding", pad: new() { ["findingId"] = (string)vondst["finding_id"]! });
+        Assert.Equal("geverifieerd", (string)nu.Json!["status"]!);
+    }
+
+    [Fact]
+    public async Task Een_bevinding_op_herstel_aangevraagd_wordt_bij_een_nieuwe_scan_weer_heropend_en_kan_opnieuw_een_verzoek_krijgen()
+    {
+        await Client.VerversAsync(Ct);
+        var (item, vondst) = await Bevinding();
+        Assert.Equal(202, (await Verzoek(item, vondst)).Status);
+        Assert.Equal(409, (await Verzoek(item, vondst)).Status);
+
+        await Scan(item);
+        Klaar("afgekapt-70pct"); // het bestand is nog steeds afgekapt
+        var nu = await _h.Roep("quality.finding", pad: new() { ["findingId"] = (string)vondst["finding_id"]! });
+        Assert.Equal("heropend", (string)nu.Json!["status"]!);
+        Assert.Equal(202, (await Verzoek(item, vondst)).Status);
+    }
+
+    [Fact]
+    public async Task Een_bevinding_op_herstel_aangevraagd_vervalt_als_het_bestand_vervangen_is()
+    {
+        await Client.VerversAsync(Ct);
+        var (item, vondst) = await Bevinding();
+        Assert.Equal(202, (await Verzoek(item, vondst)).Status);
+
+        _h.Dienst<QualityModule>().Vervallen(item.Id, _h.Klok.Nu);
+
+        var nu = await _h.Roep("quality.finding", pad: new() { ["findingId"] = (string)vondst["finding_id"]! });
+        Assert.Equal("vervallen", (string)nu.Json!["status"]!);
+    }
 }

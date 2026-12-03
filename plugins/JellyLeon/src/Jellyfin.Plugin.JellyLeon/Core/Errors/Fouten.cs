@@ -112,6 +112,10 @@ internal static class Fouten
             _ => "dependency_unavailable",
         }, $"'{wat}' is tijdelijk niet beschikbaar.", new JsonObject { ["dependency"] = wat }, 60);
 
+    /// <summary>503 dependency_unavailable met reason hub_not_linked: er is geen weg naar <paramref name="wat"/> (F4.5.4).</summary>
+    public static JlException HubNietGekoppeld(string wat) =>
+        new(503, "dependency_unavailable", $"'{wat}' is niet bereikbaar: Jelly Leon is niet aan de Hub gekoppeld.", new JsonObject { ["dependency"] = wat, ["reason"] = "hub_not_linked" }, 60);
+
     private static string MeldingVoor(string reason) => reason switch
     {
         "not_linked" => "Jelly Leon is nog niet aan de Hub gekoppeld.",

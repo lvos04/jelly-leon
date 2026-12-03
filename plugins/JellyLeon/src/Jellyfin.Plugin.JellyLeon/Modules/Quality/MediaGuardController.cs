@@ -57,7 +57,13 @@ public sealed class MediaGuardController : ControllerBase
         var beeld = mg.Beeld;
 
         // F4.5.4: een bereikbare of eerder gemeten MediaGuard kan een noodstop hebben; zonder antwoord geen context, dus geen verzoek.
-        if (mg.HeeftVervoer && beeld.Status != MgStatus.Ok)
+        // Zonder vervoer (v1-standaard of Hub weg) is er geen context: 503 dependency_unavailable met reason hub_not_linked, status ongewijzigd.
+        if (!mg.HeeftVervoer)
+        {
+            throw Fouten.HubNietGekoppeld("mediaguard");
+        }
+
+        if (beeld.Status != MgStatus.Ok)
         {
             throw Fouten.AfhankelijkheidOnbeschikbaar("mediaguard");
         }
@@ -76,7 +82,7 @@ public sealed class MediaGuardController : ControllerBase
         var module = _diensten.GetRequiredService<QualityModule>();
         var nu = _diensten.GetRequiredService<TimeProvider>().GetUtcNow();
         var rij = module.MaakHerstelverzoek(item.ToString("N"), bevindingen, reden, nu);
-        module.MeldGebeurtenis("media.quality_repair.requested", "quality_repair", (string)rij["request_id"]!, new JsonObject { ["request_ref"] = module.Opaak("quality_repair", (string)rij["request_id"]!) });
+        module.MeldGebeurtenis("media.quality_repair.requested", "quality_repair", (string)rij["request_id"]!, new JsonObject { ["request_ref"] = module.Opaak("quality_repair", (string)rij["request_id"]!), ["route_available"] = false, ["reason_code"] = reden });
         return new JlResult(202, new JsonObject
         {
             ["request_id"] = (string)rij["request_id"]!,

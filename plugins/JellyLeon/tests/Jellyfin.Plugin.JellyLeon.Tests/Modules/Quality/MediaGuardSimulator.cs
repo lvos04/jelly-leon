@@ -21,7 +21,7 @@ internal sealed class MediaGuardSimulator : IMediaGuardVervoer
     /// <summary>Elk verboden veld met een eigen waarde, aanwezig in de ruwe antwoorden.</summary>
     public static readonly IReadOnlyList<string> Verboden = ["Uniek-sessions-6101", "Uniek-hold-reason-6102", "Uniek-actions-6103", "Uniek-tests-6104", "Uniek-encoder-running-6105"];
 
-    public bool Beschikbaar => true;
+    public bool Beschikbaar { get; set; } = true;
 
     public ConcurrentQueue<string> Verzoeken { get; } = new();
 

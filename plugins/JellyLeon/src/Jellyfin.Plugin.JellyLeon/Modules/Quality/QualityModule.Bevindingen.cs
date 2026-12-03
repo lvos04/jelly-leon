@@ -61,7 +61,8 @@ internal sealed partial class QualityModule
                 }
                 else
                 {
-                    var status = (string)bestaand[0][0]! is "vervallen" or "opgelost" ? "heropend" : (string)bestaand[0][0]!;
+                    // herstel_aangevraagd: nog gezien na een nieuwe scan, dus niet (aantoonbaar) hersteld; er is geen readback (shortcut: tot readback bestaat).
+                    var status = (string)bestaand[0][0]! is "vervallen" or "opgelost" or "herstel_aangevraagd" ? "heropend" : (string)bestaand[0][0]!;
                     JlDatabase.Voer(
                         v,
                         "UPDATE qc_findings SET status = $st, bereiken = $br, metingen = $m, vingerafdruk = $v, log_bron = $l, bijgewerkt = $nu, bewijs = COALESCE($bw, bewijs),"
@@ -72,7 +73,7 @@ internal sealed partial class QualityModule
             }
 
             var gezien = gevonden.Select(b => b.Sleutel).ToHashSet(StringComparer.Ordinal);
-            foreach (var rij in JlDatabase.Rijen(v, "SELECT sleutel, niveau FROM qc_findings WHERE item_id = $i AND status IN ('open', 'geverifieerd', 'heropend')", ("$i", itemTekst)))
+            foreach (var rij in JlDatabase.Rijen(v, "SELECT sleutel, niveau FROM qc_findings WHERE item_id = $i AND status IN ('open', 'geverifieerd', 'heropend', 'herstel_aangevraagd')", ("$i", itemTekst)))
             {
                 if (!gezien.Contains((string)rij[0]!) && gedekt.Contains((string)rij[1]!))
                 {
@@ -125,7 +126,7 @@ internal sealed partial class QualityModule
         var itemTekst = item.ToString("N");
         Db.Transactioneel(v =>
         {
-            JlDatabase.Voer(v, "UPDATE qc_findings SET status = 'vervallen', bijgewerkt = $nu WHERE item_id = $i AND status IN ('open', 'geverifieerd', 'heropend')", ("$nu", nu.ToUnixTimeSeconds()), ("$i", itemTekst));
+            JlDatabase.Voer(v, "UPDATE qc_findings SET status = 'vervallen', bijgewerkt = $nu WHERE item_id = $i AND status IN ('open', 'geverifieerd', 'heropend', 'herstel_aangevraagd')", ("$nu", nu.ToUnixTimeSeconds()), ("$i", itemTekst));
             JlDatabase.Voer(v, "DELETE FROM qc_checkpoint WHERE item_id = $i", ("$i", itemTekst));
             return JlDatabase.Voer(v, "DELETE FROM qc_file WHERE item_id = $i", ("$i", itemTekst));
         });
