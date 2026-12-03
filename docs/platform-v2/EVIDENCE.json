@@ -1172,20 +1172,20 @@
   {
     "id": "B03-025",
     "status": "Bezig",
-    "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (echte NAS)",
-    "bewijs": "S-G3-19. Haperbeleid per groep in E3: wachten (upstream, 30 s, standaard voor een nieuwe groep volgens BG-13) of doorgaan_na_wachttijd (LaggardGraceSeconds, standaard 10 s, bereik 3-25). Route 1: na de wachttijd een UnpauseGroupRequest via HandleRequest namens een deelnemer die Ready meldde, alleen in Waiting, bij positief afgeleide bedoeling spelen (geen Pause of Stop sindsdien), onder het decoratorslot dat ook de clientverzoeken serialiseert en na een hercontrole; bij twijfel niets. Nooit IgnoreWaitGroupRequest (analyzer JL0001, alleen GroepHervatter mag een eigen Unpause maken; ADR-0032). Tests WatchHaperTests (racetest 250 reeksen, seed 20261203: 0 hervattingen tegen een Pause in; 0 IgnoreWait; wachten gelijk aan upstream; vertrek tijdens de wachttijd zonder fout en zonder hervatting namens hem), ServerAbiWitteLijstTests, WatchPrivacyTests. UPSTREAM_GEDRAG UG-F1-3. Startcontrole hapermeting in test-evidence/b03-025-meetpoging.json.",
+    "validatie": "Unit-getest; NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "S-G3-19. Haperbeleid per groep in E3: wachten (upstream, 30 s, standaard voor een nieuwe groep volgens BG-13) of doorgaan_na_wachttijd (LaggardGraceSeconds, standaard 10 s, bereik 3-25). Route 1: na de wachttijd een UnpauseGroupRequest via HandleRequest namens een deelnemer die Ready meldde, alleen in Waiting, bij positief afgeleide bedoeling spelen (geen Pause of Stop sindsdien), onder het decoratorslot dat ook de clientverzoeken serialiseert en na een hercontrole (elke deelnemer van de groep via de decorator bekend); bij twijfel niets. Slot per groep; Ping loopt zonder slot. Een verzoek buiten het journaal (sessie buiten de decorator, module uit) maakt de bedoeling onzeker. Nooit IgnoreWaitGroupRequest (analyzer JL0001, alleen GroepHervatter mag een eigen Unpause maken; ADR-0032). Tests WatchHaperTests (racetest 250 reeksen, seed 20261203: 0 hervattingen tegen een Pause in; 0 IgnoreWait; wachten gelijk aan upstream; vertrek tijdens de wachttijd zonder fout en zonder hervatting namens hem), ServerAbiWitteLijstTests, WatchPrivacyTests. UPSTREAM_GEDRAG UG-F1-3. Startcontrole hapermeting in test-evidence/b03-025-meetpoging.json.",
     "blokkade": "NIET GEVALIDEERD (hardware): A310/UHD 770 en echte tv's; NIET GEVALIDEERD (echte NAS).",
-    "opmerking": "deel haperbeleid; capaciteitsadvies volgt in S-G4-09. A310/UHD 770 NIET GEVALIDEERD (hardware). Hapermeting NIET GEMETEN (machinelast): startcontrole van het B03-020-harnas gaf éénminuutslast 6,27 bij grens 4,00 en de S-P40-50-baseline ontbreekt. Transcodes per deelnemer volgen.",
+    "opmerking": "deel haperbeleid; capaciteitsadvies volgt in S-G4-09. A310/UHD 770 NIET GEVALIDEERD (hardware). Hapermeting NIET GEMETEN (machinelast): startcontrole van het B03-020-harnas gaf éénminuutslast 6,27 bij grens 4,00 en de S-P40-50-baseline ontbreekt. Unit-getest tot de hapermeting is gedaan. Een Ready die upstream weigert (verkeerd item, lost in time) ziet de decorator niet: \"klaar\" betekent laatst Ready gemeld; een hervatting namens zo'n sessie is wat upstream na 30 s ook doet. Transcodes per deelnemer volgen.",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-12-03"
   },
   {
     "id": "JLT-03",
     "status": "Bezig",
-    "validatie": "Sim-getest; NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (echte NAS)",
-    "bewijs": "S-G3-19: racetest in xUnit (WatchHaperTests.Racetest) met 250 gerandomiseerde reeksen van Pause, Seek, NextItem, Leave en de upstream-30-s-timer tegen een nabootsing van WaitingGroupState; seed 20261203 (JL_HAPER_SEED overschrijft). Uitkomst: 0 hervattingen tegen een Pause in, 0 IgnoreWait-verzoeken, 0 hervattingen namens een deelnemer die niet klaar was.",
+    "validatie": "Unit-getest; NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "S-G3-19: racetest in xUnit (WatchHaperTests.Racetest) met 250 gerandomiseerde reeksen van Pause, Seek, NextItem, Leave en de upstream-30-s-timer tegen een nabootsing van WaitingGroupState en PausedGroupState (ook geweigerde Ready's); seed 20261203 (JL_HAPER_SEED overschrijft). Uitkomst: 0 hervattingen tegen een Pause in, 0 IgnoreWait-verzoeken, 0 hervattingen namens een deelnemer die niet klaar was.",
     "blokkade": "NIET GEVALIDEERD (hardware): echte tv's; NIET GEVALIDEERD (echte NAS).",
-    "opmerking": "Alleen de racetest is uitgevoerd. Gemeten stilstand NIET GEMETEN (machinelast, baseline S-P40-50 ontbreekt; zie test-evidence/b03-025-meetpoging.json). Browserproef met toxiproxy/tc, vergelijking met stock en de integratietest tegen de echte upstream-Group volgen.",
+    "opmerking": "Alleen de racetest is uitgevoerd. Beperking: de racetest draait in één thread op een nepklok; de upstream-timer vlak vóór het Unpause-verzoek is via een haak nagebootst, echte gelijktijdigheid en de echte upstream-Group zijn niet getest. Gemeten stilstand NIET GEMETEN (machinelast, baseline S-P40-50 ontbreekt; zie test-evidence/b03-025-meetpoging.json). Browserproef met toxiproxy/tc, vergelijking met stock en de integratietest tegen de echte upstream-Group volgen.",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-12-03"
   }

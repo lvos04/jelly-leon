@@ -25,9 +25,12 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
     private readonly Dictionary<string, (Guid Groep, Guid Gebruiker)> _leden = new(StringComparer.OrdinalIgnoreCase);
 
     // B03-025 route 1: per groep de uit het verzoekjournaal afgeleide bedoeling "spelen" en sinds wanneer de groep daarmee
-    // in Waiting staat; en welke sessies als laatste Ready meldden (klaar).
+    // in Waiting staat; en welke sessies als laatste Ready meldden of in Playing zaten (klaar). Een Ready die upstream weigert
+    // (verkeerd item, "lost in time") ziet de decorator niet; een hervatting namens zo'n sessie is dan wat upstream na 30 s ook doet.
     private readonly Dictionary<Guid, (bool Spelen, DateTimeOffset? WachtSinds)> _haper = [];
     private readonly HashSet<string> _klaar = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<Guid> _foutGemeld = [];
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, Lock> _groepSloten = new();
 
     public GroupInfoDto NewGroup(SessionInfo session, NewGroupRequest request, CancellationToken cancellationToken)
     {
@@ -149,105 +152,204 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
     {
         if (!schakelaars.IsAan(WatchTogetherModule.ModuleSlug))
         {
+            // Een verzoek tijdens "uit" loopt buiten het journaal: na weer aanzetten begint de afleiding opnieuw.
+            lock (_slot)
+            {
+                Wis();
+            }
+
             inner.HandleRequest(session, request, cancellationToken);
             return;
         }
 
-        // B03-025: elk doorgegeven clientverzoek loopt onder hetzelfde slot als de hervatting na de wachttijd (HaperTik), zodat
-        // een Pause nooit tussen de hercontrole en het Unpause-verzoek valt.
+        // Ping verandert de groepstoestand niet en wacht op geen enkel slot.
+        if (request.Action == PlaybackRequestType.Ping)
+        {
+            inner.HandleRequest(session, request, cancellationToken);
+            return;
+        }
+
+        (Guid Groep, Guid Gebruiker) lid;
         lock (_slot)
         {
-            if (!_leden.TryGetValue(session.Id, out var lid))
+            if (!_leden.TryGetValue(session.Id, out lid))
             {
-                inner.HandleRequest(session, request, cancellationToken);
-                return;
+                // Een sessie buiten de decorator (bijvoorbeeld gejoind toen de module uit stond): bedoeling onzeker.
+                Onzeker();
+            }
+            else
+            {
+                // B03-023: dezelfde controle als upstream AllUsersHaveAccessToQueue (UG-F1-2), hier voor elk kind (of niet te
+                // beoordelen account) in de groep. Een weigering gaat net als upstream stil: geen update en nooit de titel.
+                var wachtrij = request switch { PlayGroupRequest p => p.PlayingQueue, QueueGroupRequest q => q.ItemIds, _ => null };
+                var groep = lid.Groep;
+                if (wachtrij is not null && _leden.Values.Where(v => v.Groep == groep).Select(v => v.Gebruiker).Distinct()
+                    .Any(g => huishouden.Lees(g)?.IsKind != false && !huishouden.MagAlleItems(g, wachtrij)))
+                {
+                    log.LogInformation("Watch Together weigerde een wachtrij die niet voor elk kind in de groep zichtbaar is.");
+                    return;
+                }
+            }
+        }
+
+        if (lid == default)
+        {
+            inner.HandleRequest(session, request, cancellationToken);
+            lock (_slot)
+            {
+                Onzeker();
             }
 
-            // B03-023: dezelfde controle als upstream AllUsersHaveAccessToQueue (UG-F1-2), hier voor elk kind (of niet te
-            // beoordelen account) in de groep. Een weigering gaat net als upstream stil: geen update en nooit de titel.
-            var wachtrij = request switch { PlayGroupRequest p => p.PlayingQueue, QueueGroupRequest q => q.ItemIds, _ => null };
-            if (wachtrij is not null && _leden.Values.Where(v => v.Groep == lid.Groep).Select(v => v.Gebruiker).Distinct()
-                .Any(g => huishouden.Lees(g)?.IsKind != false && !huishouden.MagAlleItems(g, wachtrij)))
-            {
-                log.LogInformation("Watch Together weigerde een wachtrij die niet voor elk kind in de groep zichtbaar is.");
-                return;
-            }
+            return;
+        }
 
+        // B03-025: per groep één slot voor de clientverzoeken en de hervatting na de wachttijd (HaperTik), zodat een Pause nooit
+        // tussen de hercontrole en het Unpause-verzoek valt; andere groepen wachten er niet op.
+        lock (GroepSlot(lid.Groep))
+        {
             var voor = inner.GetGroup(session, lid.Groep)?.State;
             inner.HandleRequest(session, request, cancellationToken);
-            Journaal(session.Id, lid.Groep, request.Action, voor, inner.GetGroup(session, lid.Groep)?.State);
+            var na = inner.GetGroup(session, lid.Groep)?.State;
+            lock (_slot)
+            {
+                if (_leden.TryGetValue(session.Id, out var nu) && nu.Groep == lid.Groep)
+                {
+                    Journaal(session.Id, lid.Groep, request.Action, voor, na);
+                }
+                else
+                {
+                    _haper[lid.Groep] = (false, null);
+                }
+            }
         }
     }
 
     /// <summary>
     /// B03-025 route 1 (UG-F1-3): staat een groep met beleid <c>doorgaan_na_wachttijd</c> langer dan zijn wachttijd in Waiting
-    /// en is de bedoeling "spelen" positief afgeleid, dan stuurt dit namens een deelnemer die klaar is een
-    /// <see cref="UnpauseGroupRequest"/>: wat upstream na 30 s zelf doet. Alleen onder het slot en na een hercontrole vlak
+    /// en is de bedoeling "spelen" positief afgeleid, dan stuurt dit namens een deelnemer die als laatste Ready meldde een
+    /// <see cref="UnpauseGroupRequest"/>: wat upstream na 30 s zelf doet. Alleen onder het groepsslot en na een hercontrole vlak
     /// ervoor; bij twijfel niets (dan geldt de upstream-wacht van 30 s). Nooit een IgnoreWait-verzoek.
     /// </summary>
     /// <returns>Het aantal groepen dat is hervat.</returns>
     public int HaperTik()
     {
-        if (!schakelaars.IsAan(WatchTogetherModule.ModuleSlug))
-        {
-            return 0;
-        }
-
+        Guid[] kandidaten;
         lock (_slot)
         {
-            var nu = klok.GetUtcNow();
-            var hervat = 0;
-            foreach (var (groep, (spelen, sinds)) in _haper.ToArray())
+            if (!schakelaars.IsAan(WatchTogetherModule.ModuleSlug))
             {
+                Wis();
+                return 0;
+            }
+
+            foreach (var leeg in _haper.Keys.Where(g => !_leden.Values.Any(v => v.Groep == g)).ToArray())
+            {
+                _haper.Remove(leeg);
+            }
+
+            kandidaten = _haper.Where(h => h.Value.Spelen && h.Value.WachtSinds is not null).Select(h => h.Key).ToArray();
+        }
+
+        var hervat = 0;
+        foreach (var groep in kandidaten)
+        {
+            try
+            {
+                hervat += HervatNaWachttijd(groep) ? 1 : 0;
+            }
+            catch (Exception fout)
+            {
+                // Eén groep met een fout houdt de andere niet tegen; één logregel per groep, geen herhaling elke seconde.
+                lock (_slot)
+                {
+                    _haper[groep] = (false, null);
+                    if (_foutGemeld.Add(groep))
+                    {
+                        log.LogWarning(fout, "Watch Together kon een haperende groep niet beoordelen; upstream wacht.");
+                    }
+                }
+            }
+        }
+
+        return hervat;
+    }
+
+    private bool HervatNaWachttijd(Guid groep)
+    {
+        WatchMeta meta;
+        try
+        {
+            meta = opslag().LeesMeta(groep, Guid.Empty);
+        }
+        catch (Exception fout) when (fout is JlException or InvalidOperationException or System.IO.IOException or UnauthorizedAccessException)
+        {
+            return false; // Beleid onleesbaar: twijfel, upstream wacht.
+        }
+
+        if (meta.Beleid != "doorgaan_na_wachttijd")
+        {
+            return false;
+        }
+
+        var wachttijd = TimeSpan.FromSeconds(Math.Clamp(meta.Wachttijd, 3, 25));
+        lock (GroepSlot(groep))
+        {
+            lock (_slot)
+            {
+                if (!schakelaars.IsAan(WatchTogetherModule.ModuleSlug) || !_haper.TryGetValue(groep, out var h) || !h.Spelen
+                    || h.WachtSinds is not { } begin || klok.GetUtcNow() - begin < wachttijd)
+                {
+                    return false;
+                }
+
+                // Hercontrole: een deelnemer die klaar is, nog live en volgens upstream in deze groep; elke deelnemer van de groep is
+                // via de decorator bekend (anders liep er een verzoek buiten het journaal); de groep staat nog in Waiting.
                 var leden = _leden.Where(p => p.Value.Groep == groep).Select(p => p.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
-                if (leden.Count == 0)
-                {
-                    _haper.Remove(groep);
-                    continue;
-                }
-
-                if (!spelen || sinds is not { } begin)
-                {
-                    continue;
-                }
-
-                WatchMeta meta;
-                try
-                {
-                    meta = opslag().LeesMeta(groep, Guid.Empty);
-                }
-                catch (Exception fout) when (fout is JlException or InvalidOperationException or System.IO.IOException or UnauthorizedAccessException)
-                {
-                    continue; // Beleid onleesbaar: twijfel, upstream wacht.
-                }
-
-                if (meta.Beleid != "doorgaan_na_wachttijd" || nu - begin < TimeSpan.FromSeconds(meta.Wachttijd))
-                {
-                    continue;
-                }
-
-                // Hercontrole: een deelnemer die klaar is, nog live en volgens upstream in deze groep, en de groep staat nog in Waiting.
-                var namens = sessies.Sessions.Where(s => leden.Contains(s.Id) && _klaar.Contains(s.Id))
-                    .OrderBy(s => s.Id, StringComparer.Ordinal).FirstOrDefault();
+                var live = sessies.Sessions.Where(s => leden.Contains(s.Id)).ToList();
+                var namens = live.Where(s => _klaar.Contains(s.Id)).OrderBy(s => s.Id, StringComparer.Ordinal).FirstOrDefault();
                 var info = namens is null ? null : inner.GetGroup(namens, groep);
                 if (namens is null || info is null || !info.Participants.Contains(namens.UserName, StringComparer.Ordinal))
                 {
-                    continue;
+                    return false;
+                }
+
+                if (info.Participants.Except(live.Select(s => s.UserName), StringComparer.Ordinal).Any())
+                {
+                    _haper[groep] = (false, null);
+                    return false;
                 }
 
                 if (info.State != GroupStateType.Waiting)
                 {
-                    _haper[groep] = (spelen, null);
-                    continue;
+                    _haper[groep] = (h.Spelen, null);
+                    return false;
                 }
 
                 GroepHervatter.Hervat(inner, namens);
                 _haper[groep] = (true, null);
-                hervat++;
-                log.LogInformation("Watch Together hervatte een groep na {Wachttijd} s wachten op een haperende deelnemer.", meta.Wachttijd);
+                _foutGemeld.Remove(groep);
+                log.LogInformation("Watch Together hervatte een groep na {Wachttijd} s wachten op een haperende deelnemer.", wachttijd.TotalSeconds);
+                return true;
             }
+        }
+    }
 
-            return hervat;
+    // shortcut: een slot per groep blijft bestaan na het einde van de groep (een paar bytes per groep); opruimen als groepen
+    // ooit in grote aantallen komen en gaan.
+    private Lock GroepSlot(Guid groep) => _groepSloten.GetOrAdd(groep, _ => new Lock());
+
+    private void Wis()
+    {
+        _haper.Clear();
+        _klaar.Clear();
+    }
+
+    // Een verzoek buiten het journaal: geen enkele groep heeft nog een zekere bedoeling "spelen".
+    private void Onzeker()
+    {
+        foreach (var groep in _haper.Keys.ToArray())
+        {
+            _haper[groep] = (false, null);
         }
     }
 
@@ -282,6 +384,12 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
                 break;
         }
 
+        if (na == GroupStateType.Playing)
+        {
+            // In Playing buffert upstream niemand (ook na Unpause vanuit Paused, zonder nieuwe Ready's).
+            _klaar.UnionWith(_leden.Where(p => p.Value.Groep == groep).Select(p => p.Key));
+        }
+
         // De wachttijd begint bij de overgang naar Waiting; een stilstaande Waiting-periode houdt haar begintijd.
         _haper[groep] = (spelen, spelen && na == GroupStateType.Waiting ? (voor == GroupStateType.Waiting ? sinds : null) ?? klok.GetUtcNow() : null);
     }
@@ -312,8 +420,7 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
             else
             {
                 _leden.Clear();
-                _haper.Clear();
-                _klaar.Clear();
+                Wis();
             }
         }
     }

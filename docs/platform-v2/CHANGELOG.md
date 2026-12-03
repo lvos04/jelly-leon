@@ -10,7 +10,7 @@
   voor een nieuwe groep, BG-13) of `doorgaan_na_wachttijd` (instelling `WatchTogether.LaggardGraceSeconds`, standaard 10 s,
   bereik 3-25). Bij `doorgaan_na_wachttijd` hervat de plugin na de wachttijd de groep met een UnpauseGroupRequest namens een
   deelnemer die klaar is, alleen in Waiting, als de bedoeling spelen vaststaat en na een hercontrole onder het groepsslot;
-  bij twijfel niets. De plugin stuurt nooit IgnoreWaitGroupRequest. Capabilities meldt `laggard_policy` nu als `plugin`.
+  bij twijfel niets (ook als upstream een deelnemer kent die niet via de plugin joinde). Slot per groep. De plugin stuurt nooit IgnoreWaitGroupRequest. Capabilities meldt `laggard_policy` nu als `plugin`.
   Racetest 250 reeksen (seed 20261203). Hapermeting NIET GEMETEN (machinelast). Zie UG-F1-3 en ADR-0032.
 - S-G3-18 (B03-023) voegt kinderregels toe aan Watch Together: een kind (gemeenschappelijke `IsKid`) ziet en joint alleen
   groepen waarin iedereen een ingestelde verzorger (nieuwe instelling `WatchTogether.KidGuardians`) of volwassen beheerder

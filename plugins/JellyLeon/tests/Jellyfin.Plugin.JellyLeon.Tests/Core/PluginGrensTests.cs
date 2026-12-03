@@ -157,6 +157,34 @@ public class PluginGrensTests
         }
     }
 
+    /// <summary>B03-025: de echte schakelaars klemmen de wachttijd op 3-25 en maken van elk ander beleid 'wachten' (BG-13).</summary>
+    [Theory]
+    [InlineData("doorgaan_na_wachttijd", 1, "doorgaan_na_wachttijd", 3)]
+    [InlineData("doorgaan_na_wachttijd", 99, "doorgaan_na_wachttijd", 25)]
+    [InlineData("doorgaan_na_wachttijd", 12, "doorgaan_na_wachttijd", 12)]
+    [InlineData("onbekend", 12, "wachten", 12)]
+    [InlineData(null, 10, "wachten", 10)]
+    [InlineData("Doorgaan_na_wachttijd", 10, "wachten", 10)]
+    public void Haperbeleid_KlemtWachttijdEnOnbekendBeleidIsWachten(string? beleid, int wachttijd, string verwachtBeleid, int verwachtWachttijd)
+    {
+        var basis = Directory.CreateTempSubdirectory("jl-pluginconfig-").FullName;
+        try
+        {
+            var map = Directory.CreateDirectory(Path.Combine(basis, "plugins", "configurations")).FullName;
+            var (schakelaars, _) = MaakSchakelaars(basis, map);
+            Assert.Equal(("wachten", 10), schakelaars.Haperbeleid);
+            var config = Plugin.Instance!.Configuration;
+            config.WatchTogether.LaggardPolicy = beleid!;
+            config.WatchTogether.LaggardGraceSeconds = wachttijd;
+            Assert.Equal((verwachtBeleid, verwachtWachttijd), schakelaars.Haperbeleid);
+        }
+        finally
+        {
+            NeutralePlugin();
+            Directory.Delete(basis, true);
+        }
+    }
+
     /// <summary>B03-023: KidGuardians lezen (zonder het kind zelf en zonder dubbelen) en een verwijderd account als kind én verzorger wissen.</summary>
     [Fact]
     public void KidGuardians_VerzorgersLezenEnVerwijderdAccountWissen()

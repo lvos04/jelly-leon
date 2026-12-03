@@ -189,6 +189,96 @@ public sealed class WatchHaperTests : IDisposable
         Assert.DoesNotContain(_upstream.Log, l => l.Module);
     }
 
+    [Fact]
+    public void UnpauseVanuitPausedMaaktIedereenKlaar()
+    {
+        // Upstream gaat bij Unpause vanuit Paused direct naar Playing, zonder nieuwe Ready's; route 1 blijft daarna werken.
+        var (a, b, _) = Start(("doorgaan_na_wachttijd", 3));
+        Client(a, new PauseGroupRequest());
+        Client(a, new UnpauseGroupRequest());
+        Assert.Equal(GroupStateType.Playing, _upstream.Staat);
+        Client(b, Buffer());
+        Tik(4);
+        Assert.Equal(GroupStateType.Playing, _upstream.Staat);
+        Assert.Single(_upstream.Log, l => l.Module);
+    }
+
+    [Fact]
+    public void DeelnemerBuitenDeDecoratorBlokkeertRoute1()
+    {
+        // Adversarial-review: A maakte de groep toen de module uit stond, B en C joinen via de decorator. Een Pause van A loopt
+        // buiten het journaal; de module hervat dan nooit, ook niet als B of C klaar is.
+        _h.Schakelaars.Haperbeleid = ("doorgaan_na_wachttijd", 3);
+        _h.Schakelaars.Zet("watch", false);
+        _live.Clear();
+        _upstream.Reset();
+        var (a, b, c) = (Sessie("A"), Sessie("B"), Sessie("C"));
+        Decorator.NewGroup(a, new NewGroupRequest("Haperproef"), CancellationToken.None);
+        _h.Schakelaars.Zet("watch", true);
+        Decorator.JoinGroup(b, new JoinGroupRequest(_upstream.Id), CancellationToken.None);
+        Decorator.JoinGroup(c, new JoinGroupRequest(_upstream.Id), CancellationToken.None);
+        Client(a, new PlayGroupRequest([Guid.NewGuid()], 0, 0));
+        foreach (var s in new[] { a, b, c })
+        {
+            Client(s, Ready());
+        }
+
+        _upstream.Log.Clear();
+        Client(c, new SeekGroupRequest(10_000_000L));
+        Client(a, new PauseGroupRequest());
+        Client(c, Ready());
+        Client(a, Ready());
+        for (var i = 0; i < 40; i++)
+        {
+            Tik(1);
+        }
+
+        Assert.DoesNotContain(_upstream.Log, l => l.Module);
+        Assert.Equal(0, _upstream.TegenPauze);
+        Assert.Equal(GroupStateType.Paused, _upstream.Staat);
+
+        // Ook zonder verzoek van A: zolang upstream een deelnemer kent die de decorator niet kent, doet de module niets.
+        Client(c, new UnpauseGroupRequest());
+        Client(b, Buffer());
+        for (var i = 0; i < 10; i++)
+        {
+            Tik(1);
+        }
+
+        Assert.DoesNotContain(_upstream.Log, l => l.Module);
+    }
+
+    [Fact]
+    public void PauzeTerwijlDeModuleKortUitStaatHoudtDeGroepStil()
+    {
+        // Module uit en weer aan binnen één tik: de Pause tijdens "uit" wist de afgeleide bedoeling.
+        var (a, b, _) = Start(("doorgaan_na_wachttijd", 3));
+        Client(b, Buffer());
+        _h.Schakelaars.Zet("watch", false);
+        Client(a, new PauseGroupRequest());
+        _h.Schakelaars.Zet("watch", true);
+        for (var i = 0; i < 40; i++)
+        {
+            Tik(1);
+        }
+
+        Assert.DoesNotContain(_upstream.Log, l => l.Module);
+        Assert.Equal(GroupStateType.Paused, _upstream.Staat);
+    }
+
+    [Fact]
+    public void WachttijdUitDeDatabaseWordtGeklemd()
+    {
+        // De nepschakelaars klemmen niet: in de database staat 1 s, de module gebruikt minstens 3 s.
+        var (a, b, _) = Start(("doorgaan_na_wachttijd", 1));
+        Assert.Equal(("doorgaan_na_wachttijd", 1), Beleid(a));
+        Client(b, Buffer());
+        Tik(2);
+        Assert.DoesNotContain(_upstream.Log, l => l.Module);
+        Tik(1);
+        Assert.Single(_upstream.Log, l => l.Module);
+    }
+
     /// <summary>
     /// JLT-03 racetest: minstens 200 gerandomiseerde reeksen met Pause, Seek, NextItem, Leave, Buffer, Ready en de upstream-30 s-
     /// timer tijdens de wachttijd (ook vlak vóór het Unpause-verzoek van de module). Eis: 0 keer hervatten tegen een waargenomen
@@ -229,9 +319,13 @@ public sealed class WatchHaperTests : IDisposable
             {
                 Client(wie, Buffer(), doel);
             }
-            else if (keuze < 45)
+            else if (keuze < 42)
             {
                 Client(wie, Ready(), doel);
+            }
+            else if (keuze < 45)
+            {
+                Client(wie, Ready(verkeerdItem: true), doel);
             }
             else if (keuze < 55)
             {
@@ -310,7 +404,7 @@ public sealed class WatchHaperTests : IDisposable
 
         Assert.Equal(GroupStateType.Playing, _upstream.Staat);
         _upstream.Log.Clear();
-        _upstream.TegenPauze = _upstream.NietKlaar = 0;
+        _upstream.TegenPauze = _upstream.NietKlaar = _upstream.NaWeigering = 0;
         return (a, bb, c);
     }
 
@@ -351,7 +445,7 @@ public sealed class WatchHaperTests : IDisposable
 
     private static BufferGroupRequest Buffer() => new(DateTime.UnixEpoch, 0, false, Guid.Empty);
 
-    private static ReadyGroupRequest Ready() => new(DateTime.UnixEpoch, 0, true, Guid.Empty);
+    private static ReadyGroupRequest Ready(bool verkeerdItem = false) => new(DateTime.UnixEpoch, 0, true, verkeerdItem ? Guid.NewGuid() : Guid.Empty);
 
     /// <summary>
     /// Model van één upstream-groep: dezelfde overgangen als WaitingGroupState (ResumePlaying), Paused-, Playing- en Idle-state
@@ -381,6 +475,10 @@ public sealed class WatchHaperTests : IDisposable
 
         public int NietKlaar { get; set; }
 
+        public int NaWeigering { get; set; }
+
+        public HashSet<string> Geweigerd { get; } = new(StringComparer.Ordinal);
+
         public void Reset()
         {
             Id = Guid.NewGuid();
@@ -389,6 +487,7 @@ public sealed class WatchHaperTests : IDisposable
             _deadline = null;
             Leden.Clear();
             Log.Clear();
+            Geweigerd.Clear();
         }
 
         public GroupInfoDto NewGroup(SessionInfo session, NewGroupRequest request, CancellationToken cancellationToken)
@@ -434,7 +533,11 @@ public sealed class WatchHaperTests : IDisposable
                     TegenPauze++;
                 }
 
-                if (lid.Buffert)
+                if (lid.Buffert && Geweigerd.Contains(session.Id))
+                {
+                    NaWeigering++; // de decorator ziet een geweigerde Ready niet; gevolg gelijk aan de upstream-wacht
+                }
+                else if (lid.Buffert)
                 {
                     NietKlaar++;
                 }
@@ -477,7 +580,11 @@ public sealed class WatchHaperTests : IDisposable
                     {
                         ResumePlaying = true; // het gevaar uit UG-F1-3: na herstel speelt de groep juist
                     }
-                    else if (voor is GroupStateType.Paused or GroupStateType.Idle)
+                    else if (voor == GroupStateType.Paused)
+                    {
+                        Speel(); // PausedGroupState: Unpause gaat direct naar Playing
+                    }
+                    else if (voor == GroupStateType.Idle)
                     {
                         Wacht(true);
                     }
@@ -490,6 +597,7 @@ public sealed class WatchHaperTests : IDisposable
                     Wacht(voor == GroupStateType.Playing || (voor == GroupStateType.Waiting && ResumePlaying));
                     break;
                 case PlaybackRequestType.Buffer:
+                    Geweigerd.Remove(session.Id);
                     if (voor is GroupStateType.Playing or GroupStateType.Paused)
                     {
                         Staat = GroupStateType.Waiting;
@@ -503,8 +611,14 @@ public sealed class WatchHaperTests : IDisposable
                     }
 
                     break;
+                case PlaybackRequestType.Ready when Staat == GroupStateType.Waiting && ((ReadyGroupRequest)request).PlaylistItemId != Guid.Empty:
+                    // WaitingGroupState: verkeerd playlist-item (of "lost in time"): de sessie blijft bufferen.
+                    Leden[session.Id] = (lid.Sessie, true);
+                    Geweigerd.Add(session.Id);
+                    break;
                 case PlaybackRequestType.Ready:
                     Leden[session.Id] = (lid.Sessie, false);
+                    Geweigerd.Remove(session.Id);
                     if (Staat == GroupStateType.Waiting)
                     {
                         Klaar();
@@ -560,6 +674,7 @@ public sealed class WatchHaperTests : IDisposable
 
         private void Iedereen(bool buffert)
         {
+            Geweigerd.Clear();
             foreach (var id in Leden.Keys.ToArray())
             {
                 Leden[id] = (Leden[id].Sessie, buffert);
