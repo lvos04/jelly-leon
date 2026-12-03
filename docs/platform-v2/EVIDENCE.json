@@ -1213,7 +1213,7 @@
     "id": "JLT-07",
     "status": "Bezig",
     "validatie": "Unit-getest; NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (Mac/Xcode); NIET GEVALIDEERD (echte NAS)",
-    "bewijs": "S-G3-20: unittests van de volgmodus in WatchVolgTests: vijf acties gespiegeld met de eigen sessie als controller, Pause op een volger die al pauzeert geeft geen commando, correctie boven 2 s hooguit één per 15 s en stil binnen de tolerantie, wisselgevaar (één herhaling, dan niet_synchroon), 403 voor andermans of onbekende sessie, stop zonder lege controllingSessionId bij weggevallen controller, kindregels.",
+    "bewijs": "S-G3-20: unittests van de volgmodus in WatchVolgTests: vijf acties gespiegeld met de eigen sessie als controller, Pause op een volger die al pauzeert geeft geen commando, correctie boven 2 s hooguit één per 15 s en stil binnen de tolerantie, wisselgevaar (één herhaling, dan niet_synchroon), 403 voor andermans of onbekende sessie, stop zonder lege controllingSessionId bij weggevallen controller, kindregels, titelcontrole (andere of onbekende titel krijgt geen Seek, Pause, Unpause of NextItem) en Pause in Waiting.",
     "blokkade": "Emulatorbewijs volgt in S-G3-21. Swiftfin NIET GEVALIDEERD (Mac/Xcode); echte tv's NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (echte NAS).",
     "opmerking": "Alleen het unitdeel van JLT-07. Emulatorproef (S-G3-21), Swiftfin en echte tv's volgen of zijn NIET GEVALIDEERD.",
     "repo": "jelly-leon",

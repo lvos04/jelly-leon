@@ -224,8 +224,10 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
                 }
             }
 
-            // Pause en Unpause die upstream stil negeerde (toestand ongewijzigd) gaan niet naar de volgers.
-            if (request.Action is not (PlaybackRequestType.Pause or PlaybackRequestType.Unpause) || voor != na)
+            // Pause alleen overslaan als de groep al Paused was en Unpause als ze al Playing was (upstream negeert dat stil);
+            // in Waiting en Idle gaat elke Pause en Unpause naar de volgers, want de toestand blijft daar soms gelijk.
+            if (!(request.Action == PlaybackRequestType.Pause && voor == GroupStateType.Paused && na == voor)
+                && !(request.Action == PlaybackRequestType.Unpause && voor == GroupStateType.Playing && na == voor))
             {
                 VerzoekVerwerkt?.Invoke(lid.Groep, session, request);
             }

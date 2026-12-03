@@ -26,16 +26,19 @@
    sessie, het groepslidmaatschap of de volger, dan stopt het volgen (`controller_weg`); er is geen terugval. Dat is de
    stopregel van de opdracht, getoetst in `VerdwijntDeControllerDanStoptHetVolgenZonderLegeControllingSessionId`.
 4. **Spiegelen.** De decorator meldt elk verwerkt clientverzoek (`VerzoekVerwerkt`, onder het groepsslot, na het journaal);
-   Een weigering door de kindregel (wachtrij) bereikt een volger nooit. Een Pause of Unpause die upstream stil negeerde
-   (groepstoestand ongewijzigd) wordt niet gespiegeld; Play, Seek en volgende aflevering wel, ook als upstream ze negeerde
+   Een weigering door de kindregel (wachtrij) bereikt een volger nooit. Een Pause die upstream stil negeerde (groep
+   was al Paused) of een Unpause (groep was al Playing) wordt niet gespiegeld; in Waiting en Idle gaan ze altijd door, want
+   daar blijft de toestand soms gelijk terwijl de bedoeling wel wisselt; Play, Seek en volgende aflevering wel, ook als upstream ze negeerde
    (bijvoorbeeld een wachtrij die voor een volwassene geweigerd wordt): dat is VERSIE 2 (spiegelen alleen bij aantoonbare
    wijziging van de wachtrij). Pause en Unpause: eerst de toestand van de volger
    lezen en alleen een commando sturen als die anders staat (androidtv zet beide om in één playPause). Na 5 s zonder de
    verwachte toestand één herhaling, daarna `niet_synchroon` zonder verder commando (wisselgevaar); Pause en Unpause
    zijn dan de enige commando's die de module nog zou sturen en ze stoppen.
-5. **Correctie, harde eis.** Een Seek (correctie of gespiegeld) gaat alleen naar een volger die dezelfde titel speelt als de
-   controlerende sessie (`NowPlayingItem.Id`); anders zou hij de hervatpositie van die andere titel overschrijven. Bij een
-   andere titel gaat er geen enkel commando uit; na de rustperiode van 15 s stopt het volgen met reden `andere_titel`.
+5. **Titelcontrole, harde eis.** Elk commando dat het afspelen raakt (Seek als correctie of gespiegeld, Pause, Unpause, de
+   herhaling, volgende aflevering) gaat alleen naar een volger als beide sessies een titel melden (`NowPlayingItem.Id`) en die
+   gelijk is; anders zou hij de hervatpositie of kijkstatus van die andere titel veranderen. Is de titel anders of bij de
+   controlerende sessie onbekend, dan gaat er niets uit; na de rustperiode van 15 s stopt het volgen met reden `andere_titel`
+   of `titel_onbekend`. Een volger zonder titel krijgt alleen Play.
    **Correctie.** Elke seconde vergelijkt de bewaking de positie van de volger met die van de controlerende sessie (laatste
    voortgangsmelding, doorgetrokken tot nu, ouder dan 20 s telt niet). Boven 2 s verschil één Seek, hooguit één per 15 s per
    volger; een verschil in pauzestand wordt niet gecorrigeerd. Een nieuwe koppeling krijgt eerst 15 s rust.

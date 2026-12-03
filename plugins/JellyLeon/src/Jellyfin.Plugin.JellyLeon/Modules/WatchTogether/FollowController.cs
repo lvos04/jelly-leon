@@ -250,6 +250,20 @@ internal sealed class FollowController(ISessionManager sessies, TimeProvider klo
             return;
         }
 
+        // Harde eis: nooit een commando dat het afspelen raakt (Seek, Pause, Unpause, NextItem) in een andere of onbekende titel dan die
+        // van de groep; dat zou de hervatpositie of de kijkstatus van die titel veranderen. Kort na een gespiegelde Play mag de volger
+        // nog de oude titel tonen (rustperiode); daarna stopt het volgen. Een volger zonder titel speelt niets: niets te beschermen.
+        if (volger.NowPlayingItem is not null && !ZelfdeTitel(volger, controller))
+        {
+            v.Verwacht = null;
+            if (nu - v.LaatsteCorrectie >= CorrectieInterval)
+            {
+                Stop(v, "gestopt", controller.NowPlayingItem is null ? "titel_onbekend" : "andere_titel");
+            }
+
+            return;
+        }
+
         if (v.Verwacht is { } verwacht)
         {
             if (volger.NowPlayingItem is null || volger.PlayState?.IsPaused == verwacht)
@@ -270,18 +284,6 @@ internal sealed class FollowController(ISessionManager sessies, TimeProvider klo
                 Verzend(v, () => sessies.SendPlaystateCommand(v.Controller, v.Sessie,
                     new PlaystateRequest { Command = verwacht ? PlaystateCommand.Pause : PlaystateCommand.Unpause }, CancellationToken.None));
                 return;
-            }
-
-            return;
-        }
-
-        // Harde eis: nooit een Seek (of ander commando) in een andere titel dan die van de groep; dat zou de hervatpositie van die titel
-        // overschrijven. Kort na een gespiegelde Play mag de volger nog de oude titel tonen (rustperiode); daarna stopt het volgen.
-        if (AndereTitel(volger, controller))
-        {
-            if (nu - v.LaatsteCorrectie >= CorrectieInterval)
-            {
-                Stop(v, "gestopt", "andere_titel");
             }
 
             return;
@@ -319,7 +321,7 @@ internal sealed class FollowController(ISessionManager sessies, TimeProvider klo
                 }, CancellationToken.None));
                 break;
             case SeekGroupRequest s:
-                if (AndereTitel(volger, controller))
+                if (!ZelfdeTitel(volger, controller))
                 {
                     break; // Bewaak stopt het volgen na de rustperiode
                 }
@@ -330,14 +332,19 @@ internal sealed class FollowController(ISessionManager sessies, TimeProvider klo
                 break;
             case NextItemGroupRequest:
                 v.Verwacht = null;
+                if (!ZelfdeTitel(volger, controller))
+                {
+                    break;
+                }
+
                 v.LaatsteCorrectie = nu;
                 Verzend(v, () => sessies.SendPlaystateCommand(v.Controller, v.Sessie, new PlaystateRequest { Command = PlaystateCommand.NextTrack }, CancellationToken.None));
                 break;
             case PauseGroupRequest or UnpauseGroupRequest:
                 var pauze = verzoek is PauseGroupRequest;
-                if (volger.NowPlayingItem is null)
+                if (!ZelfdeTitel(volger, controller))
                 {
-                    v.Verwacht = null; // niets om te bedienen; een commando zonder titel zou op androidtv alleen kunnen wisselen
+                    v.Verwacht = null; // niets om te bedienen, of een andere titel: geen commando (op androidtv zou het alleen wisselen)
                     break;
                 }
 
@@ -405,8 +412,9 @@ internal sealed class FollowController(ISessionManager sessies, TimeProvider klo
             && volger.UserId == v.Gebruiker && _decorator?.Leden(v.Groep).Any(l => string.Equals(l.Sessie, id, StringComparison.OrdinalIgnoreCase) && l.Gebruiker == v.Gebruiker) == true;
     }
 
-    private static bool AndereTitel(SessionInfo volger, SessionInfo controller) =>
-        volger.NowPlayingItem is { } eigen && controller.NowPlayingItem is { } doel && eigen.Id != doel.Id;
+    // Beide titels bekend én gelijk; onbekend telt als anders.
+    private static bool ZelfdeTitel(SessionInfo volger, SessionInfo controller) =>
+        volger.NowPlayingItem is { } eigen && controller.NowPlayingItem is { } doel && eigen.Id == doel.Id;
 
     private HashSet<string> LedenSessies() =>
         _decorator is null ? [] : sessies.Sessions.Select(s => s.Id).Where(_decorator.IsLidSessie).ToHashSet(StringComparer.OrdinalIgnoreCase);

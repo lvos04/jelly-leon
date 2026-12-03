@@ -50,6 +50,7 @@ public sealed class WatchVolgTests : IDisposable
         }
 
         _accounts[_rol["kind"].UserId].MaxParentalRatingScore = 10;
+        _rol["eigenaar"].NowPlayingItem = new BaseItemDto { Id = Titel }; // de controlerende sessie speelt de titel van de groep (zonder positie)
         _sessies.SetupGet(s => s.Sessions).Returns(() => [.. _rol.Values, .. _tv]);
         _sessies.Setup(s => s.SendSyncPlayGroupUpdate(It.IsAny<string>(), It.IsAny<GroupUpdate<string>>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
         _sessies.Setup(s => s.SendMessageCommand(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<MessageCommand>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
@@ -281,6 +282,63 @@ public sealed class WatchVolgTests : IDisposable
     }
 
     [Fact]
+    public async Task R2SeekZonderTitelBijControllerGaatNietNaarAndereTitel()
+    {
+        var groep = Groep("eigenaar", "lid");
+        var tv = Tv("eigenaar");
+        await Koppel("eigenaar", groep.GroupId, tv);
+        _rol["eigenaar"].NowPlayingItem = null; // de telefoon sloot de speler maar bleef in de groep
+        Zet(tv, 300, titel: Guid.NewGuid());
+        Verloop(16);
+        Volg.Tik();
+        var info = Assert.Single(Volg.Volgers(groep.GroupId));
+        Assert.Equal(("gestopt", "titel_onbekend"), (info.Status, info.Reden));
+        Manager.HandleRequest(_rol["lid"], new SeekGroupRequest(2400 * Seconde), CancellationToken.None);
+        Assert.Empty(_verzonden);
+    }
+
+    [Fact]
+    public async Task R2SeekZonderTitelBijControllerGaatNietBinnenDeRustperiode()
+    {
+        var groep = Groep("eigenaar", "lid");
+        var tv = Tv("eigenaar");
+        await Koppel("eigenaar", groep.GroupId, tv);
+        _rol["eigenaar"].NowPlayingItem = null;
+        Zet(tv, 300);
+        Manager.HandleRequest(_rol["lid"], new SeekGroupRequest(2400 * Seconde), CancellationToken.None);
+        Assert.Empty(_verzonden);
+    }
+
+    [Fact]
+    public async Task R2UnpauseGaatNietNaarAndereTitel()
+    {
+        var groep = Groep("eigenaar", "lid");
+        var tv = Tv("eigenaar");
+        await Koppel("eigenaar", groep.GroupId, tv);
+        Zet(tv, 300, pauze: true, titel: Guid.NewGuid());
+        Manager.HandleRequest(_rol["lid"], new UnpauseGroupRequest(), CancellationToken.None);
+        Manager.HandleRequest(_rol["lid"], new PauseGroupRequest(), CancellationToken.None);
+        Manager.HandleRequest(_rol["lid"], new NextItemGroupRequest(Guid.NewGuid()), CancellationToken.None);
+        Assert.Empty(_verzonden);
+        Verloop(6);
+        Volg.Tik(); // geen herhaling van een pauzecommando in een andere titel
+        Assert.Empty(_verzonden);
+    }
+
+    [Fact]
+    public async Task R2PauzeTijdensWachtenBereiktVolger()
+    {
+        var groep = Groep();
+        var tv = Tv("eigenaar");
+        await Koppel("eigenaar", groep.GroupId, tv);
+        Zet(tv, 10);
+        _groep = new GroupInfoDto(_groep!.GroupId, _groep.GroupName, GroupStateType.Waiting, _groep.Participants, _groep.LastUpdatedAt);
+        _stock.Setup(m => m.HandleRequest(It.IsAny<SessionInfo>(), It.IsAny<PauseGroupRequest>(), It.IsAny<CancellationToken>())); // upstream: Waiting blijft Waiting
+        Manager.HandleRequest(_rol["eigenaar"], new PauseGroupRequest(), CancellationToken.None);
+        Assert.Equal("Pause", Assert.Single(_verzonden).Opdracht);
+    }
+
+    [Fact]
     public async Task PauzeDieUpstreamNegeertGaatNietNaarDeVolger()
     {
         var groep = Groep();
@@ -392,6 +450,7 @@ public sealed class WatchVolgTests : IDisposable
         var groep = Groep();
         var tv = Tv("eigenaar");
         await Koppel("eigenaar", groep.GroupId, tv);
+        Zet(tv, 10);
         _sessies.Setup(s => s.SendPlaystateCommand(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<PlaystateRequest>(), It.IsAny<CancellationToken>()))
             .Throws<InvalidOperationException>();
         Manager.HandleRequest(_rol["eigenaar"], new SeekGroupRequest(Seconde), CancellationToken.None);
