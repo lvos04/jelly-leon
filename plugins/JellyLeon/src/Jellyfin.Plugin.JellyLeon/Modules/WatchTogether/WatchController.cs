@@ -43,7 +43,7 @@ public sealed class WatchController(IServiceProvider services) : ControllerBase
             ["health"] = status, ["observed_at"] = Outbox.Iso(Nu),
             ["features"] = new JsonObject
             {
-                ["privacy"] = actief, ["invites"] = actief, ["laggard_policy"] = "uit", ["follow_mode"] = false,
+                ["privacy"] = actief, ["invites"] = actief, ["laggard_policy"] = actief ? "plugin" : "uit", ["follow_mode"] = false,
                 ["telemetry"] = actief, ["sync_seed"] = services.GetRequiredService<IModuleSwitches>().SyncSeedAan, ["chat"] = false, ["reactions"] = false, ["external"] = "uit",
             },
         });
@@ -145,11 +145,6 @@ public sealed class WatchController(IServiceProvider services) : ControllerBase
         var zichtbaarheid = Keuze(lezer, "visibility", ["open", "huishouden", "prive"]);
         var beleid = lezer.Node("laggard_policy", false) is null ? null : Keuze(lezer, "laggard_policy", ["wachten", "doorgaan_na_wachttijd"]);
         var wachttijd = lezer.Geheel("laggard_grace_seconds", false, 3, 25);
-        if (beleid == "doorgaan_na_wachttijd")
-        {
-            lezer.Fout("laggard_policy", "route_uit", "Doorgaan na een wachttijd staat in deze versie uit.");
-        }
-
         lezer.Klaar();
         var (account, groep) = ZichtbareGroep(groupId, privacyVereist: true);
         var huidig = Module.LeesMeta(groep.GroupId, account);

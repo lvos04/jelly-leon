@@ -64,6 +64,12 @@ public class WatchTogetherOptions : ModuleSwitch
 
     /// <summary>Gets or sets het zaaien van gemeten syncwaarden door de webplugin.</summary>
     public SyncSeedOptions SyncSeed { get; set; } = new();
+
+    /// <summary>Gets or sets het haperbeleid dat een nieuwe groep krijgt (B03-025): <c>wachten</c> (upstream, 30 s; standaard volgens BG-13) of <c>doorgaan_na_wachttijd</c>.</summary>
+    public string LaggardPolicy { get; set; } = "wachten";
+
+    /// <summary>Gets or sets de wachttijd in seconden van <c>doorgaan_na_wachttijd</c> voor een nieuwe groep (3–25, standaard 10).</summary>
+    public int LaggardGraceSeconds { get; set; } = 10;
 }
 
 /// <summary>De verzorgers van één kind (B03-023). XML kent geen map, daarom een lijst van paren.</summary>

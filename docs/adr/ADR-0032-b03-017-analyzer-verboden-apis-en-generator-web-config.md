@@ -300,6 +300,10 @@ WT-1 voegt de volgende klassegebonden leden toe. De drie groepsmutaties en het a
 | `SyncPlayGroupDoesNotExistUpdate` | `new` | `Modules.WatchTogether.WatchDecorator` | B03-022 (ADR-0046): een join op een niet-zichtbare groep krijgt exact het upstream-antwoord voor een onbekende groep; het versturen staat als JL0001-uitzondering (`SendSyncPlayGroupUpdate`) in `JellyLeon.AnalyzerUitzonderingen.txt`. |
 | `ISyncPlayManager` | `LeaveGroup` | `Modules.WatchTogether.DeelnemerVerwijderaar` | B03-022 E8: de enige plek met een zelfgemaakt verzoek, en alleen voor LeaveGroup (de analyzer weigert hier JoinGroup, NewGroup en HandleRequest en elders een zelfgemaakt verzoek). |
 | `LeaveGroupRequest` | `new` | `Modules.WatchTogether.DeelnemerVerwijderaar` | B03-022 E8: het lege verzoek waarmee upstream de deelnemer uit de groep haalt en dat meldt. |
+| `ISyncPlayManager` | `HandleRequest` | `Modules.WatchTogether.GroepHervatter` | B03-025 route 1: de enige plek met een zelfgemaakt afspeelverzoek, namens een deelnemer die klaar is; wat upstream na de groepswacht van 30 s zelf doet (UG-F1-3). |
+| `UnpauseGroupRequest` | `new` | `Modules.WatchTogether.GroepHervatter` | B03-025 route 1: het enige verzoek dat de module mag maken. `IgnoreWaitGroupRequest` staat nergens op de lijst, dus de module kan het niet sturen. |
+| `GroupInfoDto` | `State` | `Modules.WatchTogether.WatchDecorator` | B03-025 route 1: leest of de groep in Waiting staat (verzoekjournaal en hercontrole vlak vóór het hervatten). |
+| `IGroupPlaybackRequest` | `Action` | `Modules.WatchTogether.WatchDecorator` | B03-025 route 1: het soort doorgegeven clientverzoek voor het verzoekjournaal (bedoeling "spelen", wie klaar is). |
 | `ISessionManager` | `Sessions` | `Modules.WatchTogether.InviteNotifier` | B03-022: zoekt de actieve sessies van de genodigde; het systeembericht zelf (`SendMessageCommand` met lege controllingSessionId) is een JL0001-uitzondering voor alleen deze klasse. |
 | `SessionInfo` | `Id`, `UserId` | `Modules.WatchTogether.InviteNotifier` | B03-022: zoekt de actieve sessies van de genodigde. |
 | `MessageCommand` | `new` (`Header`, `Text`, `TimeoutMs`) | `Modules.WatchTogether.InviteNotifier` | B03-022: de vaste Nederlandse uitnodigingstekst, alleen bij de initialisatie. |
@@ -1337,8 +1341,10 @@ bij een taak uit het plan en een eigen ADR.
 `ISessionManager.SendSyncPlayGroupUpdate` alleen in `Modules.WatchTogether.WatchDecorator` (het upstream-antwoord voor een
 onbekende groep bij een join op een niet-zichtbare groep). Elk ander Send-commando, en dezelfde aanroep in elke andere
 klasse, blijft JL0001. Daarnaast mag alleen `Modules.WatchTogether.DeelnemerVerwijderaar` een zelfgemaakt
-`LeaveGroupRequest` aan `ISyncPlayManager.LeaveGroup` geven (E8); voor JoinGroup, NewGroup en HandleRequest en in elke
-andere klasse geldt de regel van het ongewijzigde verzoek op dezelfde interface-ingang.
+`LeaveGroupRequest` aan `ISyncPlayManager.LeaveGroup` geven (E8), en alleen `Modules.WatchTogether.GroepHervatter` een
+zelfgemaakt `UnpauseGroupRequest` aan `ISyncPlayManager.HandleRequest` (B03-025 route 1; een `IgnoreWaitGroupRequest` maken
+blijft overal JL0001); voor JoinGroup, NewGroup en HandleRequest en in elke andere klasse geldt de regel van het
+ongewijzigde verzoek op dezelfde interface-ingang.
 
 ### 3. Drie soorten bewijs
 

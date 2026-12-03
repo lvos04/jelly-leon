@@ -235,6 +235,12 @@ internal static class Regels
     /// </summary>
     public const string DeelnemerVerwijderaarKlasse = PluginNamespace + ".Modules.WatchTogether.DeelnemerVerwijderaar";
 
+    /// <summary>
+    /// De enige klasse die een zelfgemaakt afspeelverzoek aan ISyncPlayManager.HandleRequest mag geven: route 1 van het
+    /// haperbeleid (B03-025). Alleen het verzoek dat de witte lijst hier laat maken (UnpauseGroupRequest), nooit IgnoreWait.
+    /// </summary>
+    public const string GroepHervatterKlasse = PluginNamespace + ".Modules.WatchTogether.GroepHervatter";
+
     /// <summary>De enige klasse buiten Segments met een JL0001-uitzondering op een item van de server (B03-033).</summary>
     public const string ProviderVolgordeKlasse = PluginNamespace + ".Modules.Recommendations.ProviderOrderService";
 
@@ -819,6 +825,10 @@ internal static class Regels
         new ServerWit("MediaBrowser.Model.SyncPlay.SyncPlayGroupDoesNotExistUpdate", ".ctor", PluginNamespace + ".Modules.WatchTogether.WatchDecorator"),
         new ServerWit("MediaBrowser.Controller.SyncPlay.ISyncPlayManager", "LeaveGroup", PluginNamespace + ".Modules.WatchTogether.DeelnemerVerwijderaar"),
         new ServerWit("MediaBrowser.Controller.SyncPlay.Requests.LeaveGroupRequest", ".ctor", PluginNamespace + ".Modules.WatchTogether.DeelnemerVerwijderaar"),
+        new ServerWit("MediaBrowser.Controller.SyncPlay.ISyncPlayManager", "HandleRequest", PluginNamespace + ".Modules.WatchTogether.GroepHervatter"),
+        new ServerWit("MediaBrowser.Controller.SyncPlay.PlaybackRequests.UnpauseGroupRequest", ".ctor", PluginNamespace + ".Modules.WatchTogether.GroepHervatter"),
+        new ServerWit("MediaBrowser.Model.SyncPlay.GroupInfoDto", "State", PluginNamespace + ".Modules.WatchTogether.WatchDecorator"),
+        new ServerWit("MediaBrowser.Controller.SyncPlay.IGroupPlaybackRequest", "Action", PluginNamespace + ".Modules.WatchTogether.WatchDecorator"),
         new ServerWit("MediaBrowser.Controller.Session.ISessionManager", "Sessions", PluginNamespace + ".Modules.WatchTogether.InviteNotifier"),
         new ServerWit("MediaBrowser.Controller.Session.SessionInfo", "Id", PluginNamespace + ".Modules.WatchTogether.InviteNotifier"),
         new ServerWit("MediaBrowser.Controller.Session.SessionInfo", "UserId", PluginNamespace + ".Modules.WatchTogether.InviteNotifier"),

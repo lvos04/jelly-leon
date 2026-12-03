@@ -101,7 +101,7 @@ internal static partial class OpenApiBouwer
           "decorator_active": {"type": "boolean"},
           "health": {"type": "string", "enum": ["healthy", "degraded", "down"]},
           "observed_at": {"type": "string", "format": "date-time"},
-          "features": {"type": "object", "additionalProperties": false, "required": ["privacy", "invites", "laggard_policy", "follow_mode", "telemetry", "sync_seed", "chat", "reactions", "external"], "properties": {"privacy": {"type": "boolean"}, "invites": {"type": "boolean"}, "laggard_policy": {"type": "string", "enum": ["uit"]}, "follow_mode": {"type": "boolean"}, "telemetry": {"type": "boolean"}, "sync_seed": {"type": "boolean"}, "chat": {"type": "boolean"}, "reactions": {"type": "boolean"}, "external": {"type": "string", "enum": ["uit"]}}}
+          "features": {"type": "object", "additionalProperties": false, "required": ["privacy", "invites", "laggard_policy", "follow_mode", "telemetry", "sync_seed", "chat", "reactions", "external"], "properties": {"privacy": {"type": "boolean"}, "invites": {"type": "boolean"}, "laggard_policy": {"type": "string", "enum": ["plugin", "uit"]}, "follow_mode": {"type": "boolean"}, "telemetry": {"type": "boolean"}, "sync_seed": {"type": "boolean"}, "chat": {"type": "boolean"}, "reactions": {"type": "boolean"}, "external": {"type": "string", "enum": ["uit"]}}}
         }
       },
       "WatchGroepen": {
@@ -138,7 +138,7 @@ internal static partial class OpenApiBouwer
         "required": ["visibility"],
         "properties": {
           "visibility": {"type": "string", "enum": ["open", "huishouden", "prive"], "description": "open is niet toegestaan met een kind in de groep"},
-          "laggard_policy": {"type": "string", "enum": ["wachten", "doorgaan_na_wachttijd"], "description": "doorgaan_na_wachttijd geeft 422 zolang die route uit staat; weglaten = huidige waarde"},
+          "laggard_policy": {"type": "string", "enum": ["wachten", "doorgaan_na_wachttijd"], "description": "doorgaan_na_wachttijd = route 1 (B03-025): na laggard_grace_seconds hervat de plugin de groep zoals upstream na 30 s; weglaten = huidige waarde"},
           "laggard_grace_seconds": {"type": "integer", "minimum": 3, "maximum": 25, "description": "Weglaten = huidige waarde"}
         }
       },

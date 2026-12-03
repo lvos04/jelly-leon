@@ -14846,6 +14846,7 @@
               "laggard_policy": {
                 "type": "string",
                 "enum": [
+                  "plugin",
                   "uit"
                 ]
               },
@@ -15091,7 +15092,7 @@
               "wachten",
               "doorgaan_na_wachttijd"
             ],
-            "description": "doorgaan_na_wachttijd geeft 422 zolang die route uit staat; weglaten = huidige waarde"
+            "description": "doorgaan_na_wachttijd = route 1 (B03-025): na laggard_grace_seconds hervat de plugin de groep zoals upstream na 30 s; weglaten = huidige waarde"
           },
           "laggard_grace_seconds": {
             "type": "integer",

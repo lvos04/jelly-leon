@@ -22,6 +22,9 @@ internal interface IModuleSwitches
     /// <summary>Gets a value indicating whether de webplugin gemeten syncwaarden mag zaaien (WatchTogether.SyncSeed.Enabled).</summary>
     bool SyncSeedAan => true;
 
+    /// <summary>Gets het haperbeleid en de wachttijd voor een nieuwe groep (WatchTogether.LaggardPolicy en LaggardGraceSeconds, B03-025).</summary>
+    (string Beleid, int Wachttijd) Haperbeleid => ("wachten", 10);
+
     void VerwijderGast(Guid gebruiker);
 
     /// <summary>De ingestelde verzorgers van een kind (B03-023); leeg of onleesbaar = alleen volwassen beheerders (fail-closed).</summary>
@@ -102,6 +105,10 @@ internal sealed class PluginModuleSwitches : IModuleSwitches
 
     // Zonder leesbare configuratie zaait niemand: de webplugin draait gezaaide waarden dan terug.
     public bool SyncSeedAan => Config is { } config && (config.WatchTogether?.SyncSeed?.Enabled ?? true);
+
+    // BG-13: alles behalve doorgaan_na_wachttijd (ook onleesbaar) is wachten, het upstream-gedrag.
+    public (string Beleid, int Wachttijd) Haperbeleid => (Config?.WatchTogether?.LaggardPolicy == "doorgaan_na_wachttijd" ? "doorgaan_na_wachttijd" : "wachten",
+        Math.Clamp(Config?.WatchTogether?.LaggardGraceSeconds ?? 10, 3, 25));
 
     public int GroepBewaarUren => Math.Clamp(Config?.WatchTogether?.GroupRetentionHours ?? 6, 1, 24 * 365);
 

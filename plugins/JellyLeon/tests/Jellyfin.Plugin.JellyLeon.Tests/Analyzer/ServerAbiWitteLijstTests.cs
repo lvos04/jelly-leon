@@ -664,6 +664,34 @@ public class ServerAbiWitteLijstTests
     }
 
     [Fact]
+    public async Task AlleenGroepHervatterMaaktEenEigenUnpauseEnNooitIgnoreWait()
+    {
+        const string bron = """
+            using System.Threading;
+            using MediaBrowser.Controller.Session;
+            using MediaBrowser.Controller.SyncPlay;
+            using MediaBrowser.Controller.SyncPlay.PlaybackRequests;
+            using MediaBrowser.Controller.SyncPlay.Requests;
+            namespace Jellyfin.Plugin.JellyLeon.Modules.WatchTogether
+            {
+                internal static class GroepHervatter
+                {
+                    public static void Hervat(ISyncPlayManager inner, SessionInfo s) => inner.HandleRequest(s, new UnpauseGroupRequest(), CancellationToken.None);
+                    public static void Negeer(ISyncPlayManager inner, SessionInfo s) => inner.HandleRequest(s, new IgnoreWaitGroupRequest(true), CancellationToken.None); // JL0001
+                    public static void Weg(ISyncPlayManager inner, SessionInfo s) => inner.LeaveGroup(s, new LeaveGroupRequest(), CancellationToken.None); // JL0001
+                }
+
+                internal sealed class WatchDecorator
+                {
+                    public void Hervat(ISyncPlayManager inner, SessionInfo s) => inner.HandleRequest(s, new UnpauseGroupRequest(), CancellationToken.None); // JL0001
+                }
+            }
+            """;
+        var uitkomst = await AnalyzerHarnas.AnalyseerAsync(bron, null, TestContext.Current.CancellationToken);
+        Assert.Equal(Verwacht(bron), uitkomst.Select(b => (b.Regel, b.Id)).ToHashSet());
+    }
+
+    [Fact]
     public async Task WatchTogetherGeeftAlleenHetBinnengekomenAfspeelverzoekDoor()
     {
         const string bron = """

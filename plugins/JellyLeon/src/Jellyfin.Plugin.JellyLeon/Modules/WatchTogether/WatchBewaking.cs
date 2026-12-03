@@ -78,6 +78,8 @@ internal sealed class WatchBewaking(Func<ISyncPlayManager?> manager, ISessionMan
         void SessieEinde(object? sender, SessionEventArgs args) => decorator?.ControleerSessies(args.SessionInfo);
 
         sessies.SessionEnded += SessieEinde;
+        // B03-025 route 1: elke seconde, zodat een groep ten hoogste LaggardGraceSeconds + 2 s stilstaat.
+        using var haper = klok.CreateTimer(_ => Stap(() => decorator?.HaperTik()), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
         try
         {
             using var timer = new PeriodicTimer(TimeSpan.FromSeconds(30), klok);

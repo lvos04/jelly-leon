@@ -327,10 +327,15 @@ public sealed class WatchPrivacyTests : IDisposable
         Volgt("WatchMeta", goed.Json);
         Assert.Equal(("prive", "wachten", 12), ((string?)goed.Json!["visibility"], (string?)goed.Json["laggard_policy"], (int)goed.Json["laggard_grace_seconds"]!));
         Assert.NotEqual(etag, (string?)goed.Json["etag"]);
-        foreach (var fout in new[] { """{"visibility":"iedereen"}""", """{"visibility":"open","laggard_grace_seconds":2}""", """{"visibility":"open","laggard_policy":"doorgaan_na_wachttijd"}""" })
+        foreach (var fout in new[] { """{"visibility":"iedereen"}""", """{"visibility":"open","laggard_grace_seconds":2}""", """{"visibility":"prive","laggard_grace_seconds":26}""", """{"visibility":"open","laggard_policy":"pauzeren"}""" })
         {
             Assert.Equal(422, (await _h.Roep("watch.meta.put", fout, ["Idempotency-Key: " + Guid.NewGuid(), "If-Match: " + (string?)goed.Json["etag"]], pad)).Status);
         }
+
+        // B03-025: route 1 staat aan zolang de decorator actief is; doorgaan_na_wachttijd is dan per groep te kiezen.
+        var door = await _h.Roep("watch.meta.put", """{"visibility":"prive","laggard_policy":"doorgaan_na_wachttijd","laggard_grace_seconds":3}""", ["Idempotency-Key: " + Guid.NewGuid(), "If-Match: " + (string?)goed.Json["etag"]], pad);
+        Assert.Equal(200, door.Status);
+        Assert.Equal(("doorgaan_na_wachttijd", 3), ((string?)door.Json!["laggard_policy"], (int)door.Json["laggard_grace_seconds"]!));
 
         MeldAan("beheerder");
         var beheer = await _h.Roep("watch.meta.put", """{"visibility":"huishouden"}""", ["Idempotency-Key: " + Guid.NewGuid(), "If-Match: " + (string?)goed.Json["etag"]], pad);

@@ -306,6 +306,7 @@ public sealed class WatchTogetherTests : IDisposable
         var cap = await h.Roep("watch.capabilities");
         Assert.False((bool)cap.Json!["decorator_active"]!);
         Assert.False((bool)cap.Json["features"]!["privacy"]!);
+        Assert.Equal("uit", (string?)cap.Json["features"]!["laggard_policy"]); // B03-025: zonder decorator geen route 1
         Assert.Equal(status, (string?)cap.Json["health"]);
         Assert.Single(h.Dienst<Outbox>().Lees(0, 20).Events, e => (string?)e["event_type"] == "media.watchgroup.degraded");
     }
@@ -512,6 +513,7 @@ public sealed class WatchTogetherTests : IDisposable
         var aan = (await _h.Roep("watch.capabilities")).Json!["features"]!;
         Assert.True((bool)aan["telemetry"]!);
         Assert.True((bool)aan["sync_seed"]!);
+        Assert.Equal("plugin", (string?)aan["laggard_policy"]);
         _h.Schakelaars.SyncSeedAan = false;
         var uit = (await _h.Roep("watch.capabilities")).Json!["features"]!;
         Assert.False((bool)uit["sync_seed"]!);

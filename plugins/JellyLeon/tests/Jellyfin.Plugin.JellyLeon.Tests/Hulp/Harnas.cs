@@ -54,6 +54,8 @@ internal sealed class NepSchakelaars : IModuleSwitches
 
     public bool SyncSeedAan { get; set; } = true;
 
+    public (string Beleid, int Wachttijd) Haperbeleid { get; set; } = ("wachten", 10);
+
     public Jellyfin.Plugin.JellyLeon.Configuration.PlannerOptions? Planner { get; set; }
 
     public string? MediaGuardDeeplink { get; set; }

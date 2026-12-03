@@ -142,8 +142,11 @@ internal sealed class WatchTogetherModule : ModuleOverdracht, IJellyLeonModule
 
     public void Noteer(Guid groep, Guid? eigenaar, DateTimeOffset nu) => _db.Met(v =>
     {
-        JlDatabase.Voer(v, "INSERT OR IGNORE INTO wt_group_meta(group_id, owner, created_at, visibility) VALUES($id,$e,$t,$z)",
-            ("$id", groep.ToString("N")), ("$e", eigenaar is Guid id ? Pseudoniem(id) : null), ("$t", nu.ToUnixTimeSeconds()), ("$z", StandaardZichtbaarheid));
+        // B03-025: een nieuwe groep krijgt het haperbeleid van de server (BG-13: standaard wachten).
+        var (beleid, wachttijd) = _instellingen.Haperbeleid;
+        JlDatabase.Voer(v, "INSERT OR IGNORE INTO wt_group_meta(group_id, owner, created_at, visibility, laggard_policy, laggard_grace_s) VALUES($id,$e,$t,$z,$b,$w)",
+            ("$id", groep.ToString("N")), ("$e", eigenaar is Guid id ? Pseudoniem(id) : null), ("$t", nu.ToUnixTimeSeconds()), ("$z", StandaardZichtbaarheid),
+            ("$b", beleid), ("$w", wachttijd));
         _gestart = true;
     });
 
@@ -176,9 +179,9 @@ internal sealed class WatchTogetherModule : ModuleOverdracht, IJellyLeonModule
             "SELECT visibility, laggard_policy, owner, laggard_grace_s FROM wt_group_meta WHERE group_id=$id AND ended_at IS NULL",
             ("$id", groep.ToString("N"))).SingleOrDefault();
         var zichtbaarheid = (string?)rij?[0] ?? StandaardZichtbaarheid;
-        var beleid = (string?)rij?[1] ?? "wachten";
+        var beleid = (string?)rij?[1] ?? _instellingen.Haperbeleid.Beleid;
         var eigenaar = (string?)rij?[2];
-        var wachttijd = (int)((long?)rij?[3] ?? 10);
+        var wachttijd = (int)((long?)rij?[3] ?? _instellingen.Haperbeleid.Wachttijd);
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes($"{groep:N}\n{zichtbaarheid}\n{beleid}\n{wachttijd}\n{eigenaar}"));
         var isEigenaar = eigenaar is not null && _geheimen.Lees(Zout) is { } zout && eigenaar == Pseudoniem(gebruiker, zout);
         return new WatchMeta(zichtbaarheid, beleid, wachttijd, isEigenaar, "\"w/" + Convert.ToHexStringLower(hash) + "\"");
