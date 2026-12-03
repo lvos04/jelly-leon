@@ -163,6 +163,9 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<BatchPlanner>();
         serviceCollection.AddHostedService<OpslagDienst<BatchPlanner>>();
 
+        // B03-010 (ADR-0042): inlog op de statische stream- en ondertitelroutes; standaard uit, zelftest altijd beschikbaar.
+        StreamInlogRegistratie.Registreer(serviceCollection, Environment.GetEnvironmentVariable);
+
         // Spike (ADR-0033): 1 MiB vóór routing en authenticatie; standaard uit, de controle per route blijft altijd staan.
         if (JlStartupFilterSpike.IsAan(Environment.GetEnvironmentVariable))
         {

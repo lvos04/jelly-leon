@@ -1,7 +1,7 @@
 # ADR-0042 — B03-010: streamroutes zonder inlog, meting per client, spike en keuze pluginfilter
 
 - **Status:** Aanvaard (2026-12-01, S-G3-09). Werkt ADR-0009 uit voor de streamroutes; volgt het proefbouwpatroon van
-  ADR-0039. De bouw van het filter volgt in S-G3-10.
+  ADR-0039. Gebouwd in S-G3-10 (2026-12-03); de schakelaar blijft zonder werking, zie "Bouw (S-G3-10)".
 - **Werkpakket:** B03-010 (golf 3-deel: meting en keuze), JLT-63 (meetdeel).
 - **Bewijs:** `tools/jelly-leon/e2e/spike_streaminlog.py` met de proefbouw `tools/jelly-leon/bouw_spike_streaminlog.sh`
   (`tools/jelly-leon/e2e/spike_streaminlog_fixture/`), `tools/jelly-leon/tests/test_spike_streaminlog.py`,
@@ -123,7 +123,7 @@ en `PolicyAuthorizationResult`; witte lijst van de HTTP-laag, ADR-0032). `Regels
 |---|---|
 | Jelly Leon-webclient (Chromium, Firefox, WebKit) | blijft afspelen: elke doelroute met `?ApiKey=` |
 | officiële Android-app (telefoon) | blijft afspelen: elke doelroute met kop en token |
-| officiële Android TV-app | onbekend: NIET GEVALIDEERD (tv niet in de emulator te meten); S-G3-10 meet haar vóór de instelling aan mag (ook `client_compat.py hervatproef --soort tv`) |
+| officiële Android TV-app | S-G3-10 gemeten: breekt (hervatproef met het filter aan 0/3, afspelen springt na ongeveer 3 s terug); daarom blijft het filter uit |
 | derden-client met een oude kop (`X-Emby-Token`, `X-MediaBrowser-Token`, `X-Emby-Authorization`), `?api_key=` of zonder aanmelding | breekt op de doelroutes (401); alleen met `Authorization: MediaBrowser … Token=` of `?ApiKey=` blijft hij afspelen |
 | cast-ontvanger, DLNA, externe speler | onbekend: NIET GEVALIDEERD (hardware) |
 
@@ -150,6 +150,41 @@ en `PolicyAuthorizationResult`; witte lijst van de HTTP-laag, ADR-0032). `Regels
   actie verankerd. S-G3-10 verankert alle zes acties (anker per actie, of een starttest die faalt als het filter een
   actienaam niet vindt), zodat het filter niet stil van zijn doel loskomt.
 - EVIDENCE B03-010 blijft Bezig.
+- Na S-G3-10: zie "Bouw (S-G3-10)".
+
+## Bouw (S-G3-10)
+
+- **Code:** `plugins/JellyLeon/src/Jellyfin.Plugin.JellyLeon/Core/Http/StreamInlog.cs`. `StreamInlogRegistratie` is de
+  enige klasse met `Configure<MvcOptions>` en voegt alleen `StreamInlogFilter` toe; `StreamInlogFilter` beoordeelt alleen
+  de zes acties (volledige controllernaam plus methode) met het standaardbeleid van de server. Witte lijsten per klasse in
+  `Regels.cs` (`HostOptieWitteLijst`: één regel; HTTP-laag: tien regels, ook in de tabel van ADR-0032).
+  `HttpLaagTests.StreamInlog_AlleenDeRegistratieMagHetFilterToevoegen` eist dat elke andere klasse en elk ander gebruik
+  JL0001 blijft geven.
+- **Schakelaar:** omgevingsvariabele `JELLYLEON_STREAMINLOG`; alleen de exacte waarde `1` vraagt het filter aan.
+  Standaard uit: dan registreert de plugin niets en gedraagt de server zich als stock.
+- **Clienttestpoort:** het filter komt alleen in de pijplijn als ook `StreamInlog.ClienttestInOrde` waar is.
+  `tools/jelly-leon/tests/test_streaminlog_proef.py` bindt die constante aan
+  `docs/platform-v2/test-evidence/s-g3-10-clienttest.json`.
+- **Zelftest:** de dienst `StreamInlogZelftest.Meet()` meldt per groep `geweigerd`, `niet_geweigerd` of `onbekend`
+  (stream, ondertitel, afbeelding), plus `AnoniemGeweigerd`, de stand van de schakelaar en de clienttestuitkomst.
+  `geweigerd` alleen als het filter actief is, al een verzoek zag en elke doelactie van de groep in de routetabel staat.
+  Afbeeldingen vallen buiten B03-010 en zijn altijd `niet_geweigerd`, dus `AnoniemGeweigerd` is nu altijd onwaar.
+  E16 (S-G3-17) en `vpn_gasten` (S-G3-23) lezen deze dienst; de koppeling zelf hoort bij die stappen.
+- **Integratieproef** (`tools/jelly-leon/e2e/streaminlog_proef.py`, kandidaatbouw met de poort open, image
+  `jelly-leon:s-g3-10`): 21/21 uitspraken in orde (`test-evidence/s-g3-10-streaminlog-proef.json`). Anoniem en elke
+  ongeldige vorm 401 op de acht doelverzoeken; geldige aanmelding status en bytes gelijk aan stock; schakelaar uit gelijk
+  aan stock. Een afgemeld token, een verwijderde API-sleutel en een uitgezet account krijgen 401 (stock levert de route).
+  Een gebruiker zonder bibliotheekrechten krijgt met het filter aan dezelfde status als op stock: upstream levert de
+  stream (200/206) terwijl `/Items/{id}` 404 geeft. Het filter voegt geen itemrechten toe (besluit 3).
+- **Clienttest met het filter aan** (`test-evidence/s-g3-10-clienttest.json`): de webclient in Chromium, Firefox en
+  WebKit en de officiële Android-app (telefoon) spelen af (`b03h clientmatrix --streaminlog --logproxy`). De Android
+  TV-app in `client_compat.py hervatproef --soort tv -n 3`: de Jelly Leon-build (`--bediend fork`) met het filter aan 0/3
+  en met het filter uit 3/3; de officiële app (`--bediend officieel`) met het filter aan 0/3. Stock gaf telkens 3/3. Met
+  het filter aan speelt de app wel, maar na ongeveer 3 s springt de positie terug naar het hervatpunt. De `b03h`-tv-meting
+  liep niet binnen de tijdgrens. **Wijziging uit: Android TV-app breekt.**
+  `ClienttestInOrde` staat daarom op `false`: het filter blijft uit, ook met `JELLYLEON_STREAMINLOG=1`.
+- **Volgende stap:** vaststellen welk verzoek van de tv-app na ongeveer 3 s geweigerd wordt (de serverlog toont
+  `JL-STREAMINLOG geweigerd actie=…`), daarna de app of de grens aanpassen en de clienttest herhalen.
 
 ## Alternatieven
 

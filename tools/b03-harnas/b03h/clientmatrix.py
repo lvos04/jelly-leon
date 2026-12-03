@@ -315,11 +315,15 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--alle-modules", action="store_true", help="schakel op elke proefserver alle gemelde modules in en lees hun stand terug")
     p.add_argument("--logproxy", action="store_true",
                    help="elke client via een eigen loggende proxy: routeklassen en aanmelding per verzoek (S-G3-09)")
+    p.add_argument("--streaminlog", action="store_true",
+                   help="streaminlogfilter aan op de proefserver (JELLYLEON_STREAMINLOG=1, B03-010; alleen met de jelly-leon-image)")
     a = p.parse_args(argv)
     a.uit = a.uit.resolve()  # het harnas (Playwright) draait in een andere map; een relatief pad kwam daar terecht
     jelly_leon = a.image != STOCK_IMAGE
     if a.alle_modules and not jelly_leon:
         p.error("--alle-modules vereist een serverimage met de plugin")
+    if a.streaminlog and not jelly_leon:
+        p.error("--streaminlog vereist een serverimage met de plugin")
     webrol = "Jelly Leon-webclient (ingebouwd in de jelly-leon-image)" if jelly_leon else "stock-web (uit de stock-image)"
     delen = a.onderdelen.split(",")
     if set(delen) - {"web", "ua", "webdir", "legacy", *AVDS}:
@@ -333,13 +337,14 @@ def main(argv: list[str] | None = None) -> int:
     if a.aanvullen and a.uit.exists():
         oud = json.loads(a.uit.read_text(encoding="utf-8"))
         if (oud.get("server") != a.image or oud.get("alle_modules", False) != a.alle_modules
-                or oud.get("logproxy", False) != a.logproxy):
-            p.error("aanvullen vereist dezelfde server, module-instelling en logproxy-instelling")
+                or oud.get("logproxy", False) != a.logproxy or oud.get("streaminlog", False) != a.streaminlog):
+            p.error("aanvullen vereist dezelfde server, module-instelling, logproxy- en streaminloginstelling")
     legacy_afwijkingen: list[str] = []
     begin = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     koppelingen = {"/media/movies/hero": "bron/blender/hero", "/media/movies/sintel": "bron/blender/sintel"}
     with meetslot.exclusief_slot(bij_wachten=log):
-        server = StockServer("clientmatrix", image=a.image, koppelingen=koppelingen).start()
+        server = StockServer("clientmatrix", image=a.image, koppelingen=koppelingen,
+                             omgeving={"JELLYLEON_STREAMINLOG": "1"} if a.streaminlog else None).start()
         try:
             image_id = server.digest()
             if not image_id or (oud.get("image_id") and oud["image_id"] != image_id):
@@ -369,17 +374,20 @@ def main(argv: list[str] | None = None) -> int:
                 server.jf.login(GEBRUIKER, WACHTWOORD)
                 with _via(server, a.logproxy, "legacy", proxymetingen) as poort:
                     statussen = legacy.meet(f"http://127.0.0.1:{poort}", server.jf.token, server.jf.admin_id, hero["Id"])
-                legacy_afwijkingen = legacy.afwijkingen(statussen)
+                legacy_afwijkingen = legacy.afwijkingen(statussen, a.streaminlog)
                 clients.append({"id": "legacy", "aantal_pogingen": 1,
                                 "client": "derden-client met legacy-headers (gesimuleerd: X-Emby-Token, X-MediaBrowser-Token, "
                                           "X-Emby-Authorization, api_key)", "rol": "stock-native (derden)",
                                 "status_per_vorm": statussen,
                                 "afwijkingen": legacy_afwijkingen,
-                                "status": "Sim-getest (gemeten: legacy-auth geweigerd op API-routes; statische stream speelt)"
+                                "status": ("Sim-getest (gemeten: legacy-auth geweigerd op API-routes en, met het "
+                                           "streaminlogfilter aan, op de statische stream)" if a.streaminlog else
+                                           "Sim-getest (gemeten: legacy-auth geweigerd op API-routes; statische stream speelt)")
                                 if not legacy_afwijkingen else "Sim-mislukt",
                                 "opmerking": "12.4 verwacht 401 voor oude vormen en tokenloos op beschermde API-routes, "
                                              "200 voor de moderne header en ApiKey, en 200 of 206 voor statisch afspelen "
-                                             "(ADR-0009, BG-01)."})
+                                             "(ADR-0009, BG-01); met het streaminlogfilter aan 401 voor de oude vormen en "
+                                             "tokenloos ook daar (ADR-0042)."})
                 for afwijking in legacy_afwijkingen:
                     log(f"legacy-auth: {afwijking}")
             for soort in ("telefoon", "tablet", "tv", "tv36"):
@@ -426,7 +434,8 @@ def main(argv: list[str] | None = None) -> int:
                 "server": a.image, "image_id": image_id, "alle_modules": a.alle_modules, "actieve_modules": modulemetingen,
                 "testitem": "bron/blender/hero/hero.mp4 (CC BY 4.0)", "clients": clients,
                 "desktop": {"client": "jellyfin-desktop 2.0.0 onder Xvfb", "status": "zie b03-016-desktop-spike.json"},
-                "niet_hier": NIET_HIER, "logproxy": a.logproxy}
+                "niet_hier": NIET_HIER, "logproxy": a.logproxy,
+                "streaminlog": a.streaminlog}
     for c in clients:
         if c["id"] in proxymetingen:
             c["logproxy"] = proxymetingen[c["id"]]

@@ -57,6 +57,13 @@ def test_oude_koppen_tellen_niet_als_geldige_aanmelding_op_een_doelroute() -> No
     s = lp.samenvatting([r for r in regels if r])
     assert s["per_klasse"]["video_stream"] == {"kop": 1, "kop_legacy": 3}
     assert s["doelroutes_zonder_geldige_aanmelding"] == ["GET video_stream"]
+    # Zoals 12.4: alleen het schema MediaBrowser (hoofdletterongevoelig) en de sleutel `Token` (hoofdlettergevoelig) tellen.
+    for kop, verwacht in ((f'Authorization: Emby Token="{TOKEN}"', "kop_legacy"), (f'Authorization: MediaBrowser token="{TOKEN}"', "geen"),
+                          (f"Authorization: Bearer x, Token={TOKEN}", "geen"), (f'Authorization: mediabrowser Token="{TOKEN}"', "kop"),
+                          ('Authorization: MediaBrowser Client="a, Token=b", Device="d"', "geen"),
+                          (f'Authorization: MediaBrowser Client="c",Token={TOKEN}', "kop")):
+        regel = lp.ontleed_kop(_kop("GET /Videos/x/stream HTTP/1.1", kop)[:-4])
+        assert regel is not None and lp.aanmelding(regel) == verwacht, kop
     # De moderne kop gaat voor een oude kop in hetzelfde verzoek.
     beide = lp.ontleed_kop(_kop("GET /Audio/x/stream HTTP/1.1", f"X-Emby-Token: {TOKEN}", f'Authorization: MediaBrowser Token="{TOKEN}"')[:-4])
     assert beide is not None and lp.aanmelding(beide) == "kop"

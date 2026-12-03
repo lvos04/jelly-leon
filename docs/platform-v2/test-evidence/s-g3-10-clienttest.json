@@ -1,0 +1,48 @@
+{
+ "schema": "jelly-leon/s-g3-10-clienttest/1",
+ "stap": "S-G3-10",
+ "datum": "2026-12-03",
+ "server": "jelly-leon:s-g3-10 (lokale bouw van deze stap; kandidaatbouw met ClienttestInOrde = true), schakelaar JELLYLEON_STREAMINLOG=1",
+ "clients": [
+  {
+   "client": "web-chromium",
+   "bron": "s-g3-10-clientmatrix-filter-aan.json",
+   "status": "Sim-getest (rooktest speelt af)",
+   "speelt_af_met_filter_aan": true
+  },
+  {
+   "client": "web-firefox",
+   "bron": "s-g3-10-clientmatrix-filter-aan.json",
+   "status": "Sim-getest (rooktest speelt af)",
+   "speelt_af_met_filter_aan": true
+  },
+  {
+   "client": "web-webkit",
+   "bron": "s-g3-10-clientmatrix-filter-aan.json",
+   "status": "Sim-getest (rooktest speelt af)",
+   "speelt_af_met_filter_aan": true
+  },
+  {
+   "client": "telefoon",
+   "bron": "s-g3-10-clientmatrix-filter-aan.json",
+   "status": "Sim-getest (rooktest speelt af binnen 4 GiB)",
+   "speelt_af_met_filter_aan": true
+  },
+  {
+   "client": "android-tv, Jelly Leon-build org.jellyfin.androidtv.jellyleon (--bediend fork, zoals de opdracht voorschrijft)",
+   "bron": "s-g3-10-hervatproef-tv-filter-aan.json en s-g3-10-hervatproef-tv-filter-uit.json",
+   "status": "Sim-mislukt: hervatproef met het filter aan 0/3, uit 3/3, stock 3/3 en 3/3; met het filter aan springt het afspelen na ongeveer 3 s terug naar het hervatpunt (positie niet monotoon)",
+   "speelt_af_met_filter_aan": false
+  },
+  {
+   "client": "android-tv, officiële app org.jellyfin.androidtv (--bediend officieel)",
+   "bron": "s-g3-10-hervatproef-tv-officieel-filter-aan.json",
+   "status": "Sim-mislukt: hervatproef met het filter aan 0/3, stock 3/3; zelfde terugsprong naar het hervatpunt na ongeveer 3 s",
+   "speelt_af_met_filter_aan": false
+  }
+ ],
+ "niet_als_stock_client_geteld": "legacy: nagebootste derden-client met oude koppen (ADR-0042: breekt bewust op de doelroutes; 12.4 weigert die vormen al op alle API-routes)",
+ "clienttest_in_orde": false,
+ "besluit": "wijziging uit: Android TV-app breekt (officiële app en Jelly Leon-build); StreamInlog.ClienttestInOrde = false, het filter blijft uit, ook met de schakelaar aan",
+ "validatie": "Sim-getest (emulators en headless browsers op de ontwikkelmachine); NIET GEVALIDEERD (echte tv, telefoon, cast, DLNA)"
+}

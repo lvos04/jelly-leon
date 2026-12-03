@@ -33,7 +33,29 @@ GELDIG = ("kop", "apikey_url")
 # 12.4 aanvaardt alleen `Authorization: MediaBrowser … Token=…`; X-Emby-Token, X-MediaBrowser-Token en
 # X-Emby-Authorization geven 401 op beschermde routes (UG-GEM-1, BG-01) en tellen hier als legacy.
 LEGACY_KOPPEN = ("x-emby-token", "x-mediabrowser-token", "x-emby-authorization")
-TOKEN_IN_KOP = re.compile(r'(^|[\s,])token\s*=\s*"?[^",\s]', re.I)
+
+
+def kop_delen(kop: str) -> dict[str, str] | None:
+    """`Authorization` zoals 12.4 hem leest (AuthorizationContext.GetAuthorization en GetParts, legacy uit): het schema moet
+    `MediaBrowser` zijn (hoofdletterongevoelig), de sleutels zijn hoofdlettergevoelig. None bij een ander schema."""
+    schema, spatie, rest = kop.partition(" ")
+    if not spatie or schema.lower() != "mediabrowser":
+        return None
+    delen: dict[str, str] = {}
+    open_, begin, sleutel = False, 0, ""
+    for i, teken in enumerate(rest):
+        if teken in '",':
+            open_ = (not open_) == (teken == '"')
+            if teken == "," and not open_:
+                if begin < i:
+                    delen[sleutel] = rest[begin:i].strip().strip('"')
+                    sleutel = ""
+                begin = i + 1
+        elif not open_ and teken == "=":
+            sleutel, begin = rest[begin:i].strip(), i + 1
+    if begin < len(rest):
+        delen[sleutel] = rest[begin:].strip().strip('"')
+    return delen
 
 
 def klasse(pad: str) -> str:
@@ -57,8 +79,10 @@ def ontleed_kop(kop: bytes) -> dict[str, Any] | None:
     url = urlsplit(delen[1])
     pad = unquote(url.path)
     namen = sorted({k for k, _ in parse_qsl(url.query, keep_blank_values=True)})
-    kop_token = bool(TOKEN_IN_KOP.search(koppen.get("authorization", "")))
-    kop_legacy = any(koppen.get(k) for k in LEGACY_KOPPEN)
+    autorisatie = koppen.get("authorization", "")
+    kop_token = bool((kop_delen(autorisatie) or {}).get("Token"))
+    # Het schema `Emby` hoort bij de legacy-aanmelding (alleen met EnableLegacyAuthorization, die in 12.4 uit staat).
+    kop_legacy = any(koppen.get(k) for k in LEGACY_KOPPEN) or autorisatie.lower().startswith("emby ")
     apikey = any(n.lower() == "apikey" for n in namen)  # ASP.NET leest queryparameters hoofdletterongevoelig
     return {"methode": delen[0], "pad": pad, "klasse": klasse(pad), "query": namen,
             "kop_token": kop_token, "kop_legacy": kop_legacy, "apikey_url": apikey,

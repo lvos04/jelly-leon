@@ -184,3 +184,21 @@ Met het spike-filter aan geeft de server 401 op deze routes zonder geldige aanme
 antwoord bytegelijk aan stock. Besluit en verwachting per client: [ADR-0042](../adr/ADR-0042-b03-010-streamroutes-zonder-inlog-meting-en-spike.md).
 Meetbestand: [s-g3-09-clientmatrix-logproxy.json](test-evidence/s-g3-09-clientmatrix-logproxy.json). NIET GEVALIDEERD
 (hardware): echte apparaten, cast-ontvangers en DLNA-spelers.
+
+## 7. Clienttest met het streaminlogfilter aan (S-G3-10, B03-010, JLT-63)
+
+Meting van 3 december 2026 tegen de lokale bouw `jelly-leon:s-g3-10` (kandidaatbouw met de clienttestpoort open) met
+`JELLYLEON_STREAMINLOG=1`. Samenvatting: [s-g3-10-clienttest.json](test-evidence/s-g3-10-clienttest.json).
+
+| Client | Met het filter aan |
+|---|---|
+| Jelly Leon-webclient in Chromium, Firefox en WebKit (headless) | speelt af (Sim-getest); geen doelroute zonder geldige aanmelding |
+| officiële jellyfin-android, telefoonemulator | speelt af binnen 4 GiB (Sim-getest) |
+| officiële jellyfin-androidtv, tv-emulator (`hervatproef --bediend officieel -n 3`) | breekt: 0/3 (stock 3/3); speelt, maar springt na ongeveer 3 s terug naar het hervatpunt |
+| Jelly Leon-build van de tv-app (`hervatproef --bediend fork -n 3`) | breekt: 0/3 met het filter aan, 3/3 met het filter uit (stock telkens 3/3) |
+| nagebootste derden-client (legacy-koppen) | oude vormen en zonder aanmelding 401 op de statische stream, zoals ADR-0042 verwacht; kop en `?ApiKey=` spelen |
+
+Wijziging uit: Android TV-app breekt. `StreamInlog.ClienttestInOrde` staat op `false`, dus het filter blijft uit, ook met
+de schakelaar aan. Meetbestanden: `s-g3-10-clientmatrix-filter-aan.json`, `s-g3-10-hervatproef-tv-filter-aan.json`,
+`s-g3-10-hervatproef-tv-filter-uit.json` en `s-g3-10-hervatproef-tv-officieel-filter-aan.json`. NIET GEVALIDEERD
+(hardware): echte apparaten, cast-ontvangers en DLNA-spelers.

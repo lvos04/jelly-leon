@@ -1,0 +1,2242 @@
+{
+ "schema": "jelly-leon/s-g3-10-streaminlog-proef/1",
+ "begin": "2026-12-03T05:02:26Z",
+ "eind": "2026-12-03T05:03:30Z",
+ "image": "jelly-leon:s-g3-10",
+ "stock_image": "docker.io/jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771",
+ "image_ids": {
+  "stock": "sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771",
+  "uit": "sha256:2a7b8cbf255895e0450f4a009f3aeea05e0ffc2e568d73a27fa45b35f27402b8",
+  "aan": "sha256:2a7b8cbf255895e0450f4a009f3aeea05e0ffc2e568d73a27fa45b35f27402b8"
+ },
+ "plugin_dll_sha256": null,
+ "bouw": "gewone Release-bouw van de plugin",
+ "schakelaar": "JELLYLEON_STREAMINLOG",
+ "doelroutes": [
+  {
+   "naam": "video_stream",
+   "methode": "GET",
+   "pad": "/Videos/{vid}/stream"
+  },
+  {
+   "naam": "video_stream_head",
+   "methode": "HEAD",
+   "pad": "/Videos/{vid}/stream"
+  },
+  {
+   "naam": "video_stream_container",
+   "methode": "GET",
+   "pad": "/Videos/{vid}/stream.mkv"
+  },
+  {
+   "naam": "audio_stream",
+   "methode": "GET",
+   "pad": "/Audio/{aud}/stream"
+  },
+  {
+   "naam": "audio_stream_container",
+   "methode": "GET",
+   "pad": "/Audio/{aud}/stream.mp3"
+  },
+  {
+   "naam": "ondertitel_extern",
+   "methode": "GET",
+   "pad": "/Videos/{vid}/{ms}/Subtitles/{ext}/Stream.srt"
+  },
+  {
+   "naam": "ondertitel_ingebed",
+   "methode": "GET",
+   "pad": "/Videos/{vid}/{ms}/Subtitles/{emb}/Stream.vtt"
+  },
+  {
+   "naam": "ondertitel_ticks",
+   "methode": "GET",
+   "pad": "/Videos/{vid}/{ms}/Subtitles/{ext}/0/Stream.vtt"
+  }
+ ],
+ "controleroutes": [
+  {
+   "naam": "afbeelding",
+   "methode": "GET",
+   "pad": "/Items/{vid}/Images/Primary"
+  },
+  {
+   "naam": "publiek",
+   "methode": "GET",
+   "pad": "/System/Info/Public"
+  },
+  {
+   "naam": "gebruiker_me",
+   "methode": "GET",
+   "pad": "/Users/Me"
+  }
+ ],
+ "vormen": {
+  "geldig": [
+   "kop",
+   "apikey"
+  ],
+  "ongeldig": [
+   "anoniem",
+   "kop_zonder_token",
+   "ongeldig_token",
+   "api_key_legacy",
+   "x_emby_token_legacy"
+  ]
+ },
+ "systemen": {
+  "stock": {
+   "plugin": [],
+   "logregels": 0,
+   "foutregels": [],
+   "extra": {
+    "ingetrokken_token_kop": {
+     "video_stream": 206,
+     "video_stream_head": 200,
+     "video_stream_container": 206,
+     "audio_stream": 206,
+     "audio_stream_container": 200,
+     "ondertitel_extern": 200,
+     "ondertitel_ingebed": 200,
+     "ondertitel_ticks": 200
+    },
+    "ingetrokken_token_apikey": {
+     "video_stream": 206,
+     "video_stream_head": 200,
+     "video_stream_container": 206,
+     "audio_stream": 206,
+     "audio_stream_container": 200,
+     "ondertitel_extern": 200,
+     "ondertitel_ingebed": 200,
+     "ondertitel_ticks": 200
+    },
+    "verwijderde_sleutel": {
+     "video_stream": 206,
+     "video_stream_head": 200,
+     "video_stream_container": 206,
+     "audio_stream": 206,
+     "audio_stream_container": 200,
+     "ondertitel_extern": 200,
+     "ondertitel_ingebed": 200,
+     "ondertitel_ticks": 200
+    },
+    "uitgezet_account": {
+     "video_stream": 206,
+     "video_stream_head": 200,
+     "video_stream_container": 206,
+     "audio_stream": 206,
+     "audio_stream_container": 200,
+     "ondertitel_extern": 200,
+     "ondertitel_ingebed": 200,
+     "ondertitel_ticks": 200
+    },
+    "zonder_bibliotheekrechten": {
+     "video_stream": 206,
+     "video_stream_head": 200,
+     "video_stream_container": 206,
+     "audio_stream": 206,
+     "audio_stream_container": 200,
+     "ondertitel_extern": 200,
+     "ondertitel_ingebed": 200,
+     "ondertitel_ticks": 200
+    },
+    "zonder_bibliotheekrechten_item": {
+     "items_id": 404
+    }
+   },
+   "antwoorden": [
+    {
+     "route": "video_stream",
+     "vorm": "kop",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "e2a024deec943e73"
+    },
+    {
+     "route": "video_stream",
+     "vorm": "apikey",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "e2a024deec943e73"
+    },
+    {
+     "route": "video_stream",
+     "vorm": "anoniem",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "e2a024deec943e73"
+    },
+    {
+     "route": "video_stream",
+     "vorm": "kop_zonder_token",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "e2a024deec943e73"
+    },
+    {
+     "route": "video_stream",
+     "vorm": "ongeldig_token",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "e2a024deec943e73"
+    },
+    {
+     "route": "video_stream",
+     "vorm": "api_key_legacy",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "e2a024deec943e73"
+    },
+    {
+     "route": "video_stream",
+     "vorm": "x_emby_token_legacy",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "e2a024deec943e73"
+    },
+    {
+     "route": "video_stream_head",
+     "vorm": "kop",
+     "status": 200,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": "e3b0c44298fc1c14"
+    },
+    {
+     "route": "video_stream_head",
+     "vorm": "apikey",
+     "status": 200,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": "e3b0c44298fc1c14"
+    },
+    {
+     "route": "video_stream_head",
+     "vorm": "anoniem",
+     "status": 200,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": "e3b0c44298fc1c14"
+    },
+    {
+     "route": "video_stream_head",
+     "vorm": "kop_zonder_token",
+     "status": 200,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": "e3b0c44298fc1c14"
+    },
+    {
+     "route": "video_stream_head",
+     "vorm": "ongeldig_token",
+     "status": 200,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": "e3b0c44298fc1c14"
+    },
+    {
+     "route": "video_stream_head",
+     "vorm": "api_key_legacy",
+     "status": 200,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": "e3b0c44298fc1c14"
+    },
+    {
+     "route": "video_stream_head",
+     "vorm": "x_emby_token_legacy",
+     "status": 200,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": "e3b0c44298fc1c14"
+    },
+    {
+     "route": "video_stream_container",
+     "vorm": "kop",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "e2a024deec943e73"
+    },
+    {
+     "route": "video_stream_container",
+     "vorm": "apikey",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "e2a024deec943e73"
+    },
+    {
+     "route": "video_stream_container",
+     "vorm": "anoniem",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "e2a024deec943e73"
+    },
+    {
+     "route": "video_stream_container",
+     "vorm": "kop_zonder_token",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "e2a024deec943e73"
+    },
+    {
+     "route": "video_stream_container",
+     "vorm": "ongeldig_token",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "e2a024deec943e73"
+    },
+    {
+     "route": "video_stream_container",
+     "vorm": "api_key_legacy",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "e2a024deec943e73"
+    },
+    {
+     "route": "video_stream_container",
+     "vorm": "x_emby_token_legacy",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "e2a024deec943e73"
+    },
+    {
+     "route": "audio_stream",
+     "vorm": "kop",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "180d33adf84e8d91"
+    },
+    {
+     "route": "audio_stream",
+     "vorm": "apikey",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "180d33adf84e8d91"
+    },
+    {
+     "route": "audio_stream",
+     "vorm": "anoniem",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "180d33adf84e8d91"
+    },
+    {
+     "route": "audio_stream",
+     "vorm": "kop_zonder_token",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "180d33adf84e8d91"
+    },
+    {
+     "route": "audio_stream",
+     "vorm": "ongeldig_token",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "180d33adf84e8d91"
+    },
+    {
+     "route": "audio_stream",
+     "vorm": "api_key_legacy",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "180d33adf84e8d91"
+    },
+    {
+     "route": "audio_stream",
+     "vorm": "x_emby_token_legacy",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "180d33adf84e8d91"
+    },
+    {
+     "route": "audio_stream_container",
+     "vorm": "kop",
+     "status": 200,
+     "lengte": 97031,
+     "www_authenticate": null,
+     "sha256": "f0ecfd000ba77a18"
+    },
+    {
+     "route": "audio_stream_container",
+     "vorm": "apikey",
+     "status": 200,
+     "lengte": 97031,
+     "www_authenticate": null,
+     "sha256": "f0ecfd000ba77a18"
+    },
+    {
+     "route": "audio_stream_container",
+     "vorm": "anoniem",
+     "status": 200,
+     "lengte": 97031,
+     "www_authenticate": null,
+     "sha256": "f0ecfd000ba77a18"
+    },
+    {
+     "route": "audio_stream_container",
+     "vorm": "kop_zonder_token",
+     "status": 200,
+     "lengte": 97031,
+     "www_authenticate": null,
+     "sha256": "f0ecfd000ba77a18"
+    },
+    {
+     "route": "audio_stream_container",
+     "vorm": "ongeldig_token",
+     "status": 200,
+     "lengte": 97031,
+     "www_authenticate": null,
+     "sha256": "f0ecfd000ba77a18"
+    },
+    {
+     "route": "audio_stream_container",
+     "vorm": "api_key_legacy",
+     "status": 200,
+     "lengte": 97031,
+     "www_authenticate": null,
+     "sha256": "f0ecfd000ba77a18"
+    },
+    {
+     "route": "audio_stream_container",
+     "vorm": "x_emby_token_legacy",
+     "status": 200,
+     "lengte": 97031,
+     "www_authenticate": null,
+     "sha256": "f0ecfd000ba77a18"
+    },
+    {
+     "route": "ondertitel_extern",
+     "vorm": "kop",
+     "status": 200,
+     "lengte": 98,
+     "www_authenticate": null,
+     "sha256": "db8064f02467fbd7"
+    },
+    {
+     "route": "ondertitel_extern",
+     "vorm": "apikey",
+     "status": 200,
+     "lengte": 98,
+     "www_authenticate": null,
+     "sha256": "db8064f02467fbd7"
+    },
+    {
+     "route": "ondertitel_extern",
+     "vorm": "anoniem",
+     "status": 200,
+     "lengte": 98,
+     "www_authenticate": null,
+     "sha256": "db8064f02467fbd7"
+    },
+    {
+     "route": "ondertitel_extern",
+     "vorm": "kop_zonder_token",
+     "status": 200,
+     "lengte": 98,
+     "www_authenticate": null,
+     "sha256": "db8064f02467fbd7"
+    },
+    {
+     "route": "ondertitel_extern",
+     "vorm": "ongeldig_token",
+     "status": 200,
+     "lengte": 98,
+     "www_authenticate": null,
+     "sha256": "db8064f02467fbd7"
+    },
+    {
+     "route": "ondertitel_extern",
+     "vorm": "api_key_legacy",
+     "status": 200,
+     "lengte": 98,
+     "www_authenticate": null,
+     "sha256": "db8064f02467fbd7"
+    },
+    {
+     "route": "ondertitel_extern",
+     "vorm": "x_emby_token_legacy",
+     "status": 200,
+     "lengte": 98,
+     "www_authenticate": null,
+     "sha256": "db8064f02467fbd7"
+    },
+    {
+     "route": "ondertitel_ingebed",
+     "vorm": "kop",
+     "status": 200,
+     "lengte": 99,
+     "www_authenticate": null,
+     "sha256": "0bffb2a151ead758"
+    },
+    {
+     "route": "ondertitel_ingebed",
+     "vorm": "apikey",
+     "status": 200,
+     "lengte": 99,
+     "www_authenticate": null,
+     "sha256": "0bffb2a151ead758"
+    },
+    {
+     "route": "ondertitel_ingebed",
+     "vorm": "anoniem",
+     "status": 200,
+     "lengte": 99,
+     "www_authenticate": null,
+     "sha256": "0bffb2a151ead758"
+    },
+    {
+     "route": "ondertitel_ingebed",
+     "vorm": "kop_zonder_token",
+     "status": 200,
+     "lengte": 99,
+     "www_authenticate": null,
+     "sha256": "0bffb2a151ead758"
+    },
+    {
+     "route": "ondertitel_ingebed",
+     "vorm": "ongeldig_token",
+     "status": 200,
+     "lengte": 99,
+     "www_authenticate": null,
+     "sha256": "0bffb2a151ead758"
+    },
+    {
+     "route": "ondertitel_ingebed",
+     "vorm": "api_key_legacy",
+     "status": 200,
+     "lengte": 99,
+     "www_authenticate": null,
+     "sha256": "0bffb2a151ead758"
+    },
+    {
+     "route": "ondertitel_ingebed",
+     "vorm": "x_emby_token_legacy",
+     "status": 200,
+     "lengte": 99,
+     "www_authenticate": null,
+     "sha256": "0bffb2a151ead758"
+    },
+    {
+     "route": "ondertitel_ticks",
+     "vorm": "kop",
+     "status": 200,
+     "lengte": 101,
+     "www_authenticate": null,
+     "sha256": "8bbfdb6e55ff2b67"
+    },
+    {
+     "route": "ondertitel_ticks",
+     "vorm": "apikey",
+     "status": 200,
+     "lengte": 101,
+     "www_authenticate": null,
+     "sha256": "8bbfdb6e55ff2b67"
+    },
+    {
+     "route": "ondertitel_ticks",
+     "vorm": "anoniem",
+     "status": 200,
+     "lengte": 101,
+     "www_authenticate": null,
+     "sha256": "8bbfdb6e55ff2b67"
+    },
+    {
+     "route": "ondertitel_ticks",
+     "vorm": "kop_zonder_token",
+     "status": 200,
+     "lengte": 101,
+     "www_authenticate": null,
+     "sha256": "8bbfdb6e55ff2b67"
+    },
+    {
+     "route": "ondertitel_ticks",
+     "vorm": "ongeldig_token",
+     "status": 200,
+     "lengte": 101,
+     "www_authenticate": null,
+     "sha256": "8bbfdb6e55ff2b67"
+    },
+    {
+     "route": "ondertitel_ticks",
+     "vorm": "api_key_legacy",
+     "status": 200,
+     "lengte": 101,
+     "www_authenticate": null,
+     "sha256": "8bbfdb6e55ff2b67"
+    },
+    {
+     "route": "ondertitel_ticks",
+     "vorm": "x_emby_token_legacy",
+     "status": 200,
+     "lengte": 101,
+     "www_authenticate": null,
+     "sha256": "8bbfdb6e55ff2b67"
+    },
+    {
+     "route": "afbeelding",
+     "vorm": "kop",
+     "status": 404,
+     "lengte": 57,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "afbeelding",
+     "vorm": "apikey",
+     "status": 404,
+     "lengte": 57,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "afbeelding",
+     "vorm": "anoniem",
+     "status": 404,
+     "lengte": 57,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "afbeelding",
+     "vorm": "kop_zonder_token",
+     "status": 404,
+     "lengte": 57,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "afbeelding",
+     "vorm": "ongeldig_token",
+     "status": 404,
+     "lengte": 57,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "afbeelding",
+     "vorm": "api_key_legacy",
+     "status": 404,
+     "lengte": 57,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "afbeelding",
+     "vorm": "x_emby_token_legacy",
+     "status": 404,
+     "lengte": 57,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "publiek",
+     "vorm": "kop",
+     "status": 200,
+     "lengte": 211,
+     "www_authenticate": null,
+     "sha256": "1f6eef767e20beaf"
+    },
+    {
+     "route": "publiek",
+     "vorm": "apikey",
+     "status": 200,
+     "lengte": 211,
+     "www_authenticate": null,
+     "sha256": "1f6eef767e20beaf"
+    },
+    {
+     "route": "publiek",
+     "vorm": "anoniem",
+     "status": 200,
+     "lengte": 211,
+     "www_authenticate": null,
+     "sha256": "1f6eef767e20beaf"
+    },
+    {
+     "route": "publiek",
+     "vorm": "kop_zonder_token",
+     "status": 200,
+     "lengte": 211,
+     "www_authenticate": null,
+     "sha256": "1f6eef767e20beaf"
+    },
+    {
+     "route": "publiek",
+     "vorm": "ongeldig_token",
+     "status": 200,
+     "lengte": 211,
+     "www_authenticate": null,
+     "sha256": "1f6eef767e20beaf"
+    },
+    {
+     "route": "publiek",
+     "vorm": "api_key_legacy",
+     "status": 200,
+     "lengte": 211,
+     "www_authenticate": null,
+     "sha256": "1f6eef767e20beaf"
+    },
+    {
+     "route": "publiek",
+     "vorm": "x_emby_token_legacy",
+     "status": 200,
+     "lengte": 211,
+     "www_authenticate": null,
+     "sha256": "1f6eef767e20beaf"
+    },
+    {
+     "route": "gebruiker_me",
+     "vorm": "kop",
+     "status": 200,
+     "lengte": 2050,
+     "www_authenticate": null,
+     "sha256": "b513fece6e1ad9eb"
+    },
+    {
+     "route": "gebruiker_me",
+     "vorm": "apikey",
+     "status": 200,
+     "lengte": 2050,
+     "www_authenticate": null,
+     "sha256": "b513fece6e1ad9eb"
+    },
+    {
+     "route": "gebruiker_me",
+     "vorm": "anoniem",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "gebruiker_me",
+     "vorm": "kop_zonder_token",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "gebruiker_me",
+     "vorm": "ongeldig_token",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "gebruiker_me",
+     "vorm": "api_key_legacy",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "gebruiker_me",
+     "vorm": "x_emby_token_legacy",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    }
+   ]
+  },
+  "uit": {
+   "plugin": [
+    {
+     "naam": "Jelly Leon",
+     "status": "Active"
+    }
+   ],
+   "logregels": 0,
+   "foutregels": [],
+   "extra": {
+    "ingetrokken_token_kop": {
+     "video_stream": 206,
+     "video_stream_head": 200,
+     "video_stream_container": 206,
+     "audio_stream": 206,
+     "audio_stream_container": 200,
+     "ondertitel_extern": 200,
+     "ondertitel_ingebed": 200,
+     "ondertitel_ticks": 200
+    },
+    "ingetrokken_token_apikey": {
+     "video_stream": 206,
+     "video_stream_head": 200,
+     "video_stream_container": 206,
+     "audio_stream": 206,
+     "audio_stream_container": 200,
+     "ondertitel_extern": 200,
+     "ondertitel_ingebed": 200,
+     "ondertitel_ticks": 200
+    },
+    "verwijderde_sleutel": {
+     "video_stream": 206,
+     "video_stream_head": 200,
+     "video_stream_container": 206,
+     "audio_stream": 206,
+     "audio_stream_container": 200,
+     "ondertitel_extern": 200,
+     "ondertitel_ingebed": 200,
+     "ondertitel_ticks": 200
+    },
+    "uitgezet_account": {
+     "video_stream": 206,
+     "video_stream_head": 200,
+     "video_stream_container": 206,
+     "audio_stream": 206,
+     "audio_stream_container": 200,
+     "ondertitel_extern": 200,
+     "ondertitel_ingebed": 200,
+     "ondertitel_ticks": 200
+    },
+    "zonder_bibliotheekrechten": {
+     "video_stream": 206,
+     "video_stream_head": 200,
+     "video_stream_container": 206,
+     "audio_stream": 206,
+     "audio_stream_container": 200,
+     "ondertitel_extern": 200,
+     "ondertitel_ingebed": 200,
+     "ondertitel_ticks": 200
+    },
+    "zonder_bibliotheekrechten_item": {
+     "items_id": 404
+    }
+   },
+   "antwoorden": [
+    {
+     "route": "video_stream",
+     "vorm": "kop",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "e2a024deec943e73"
+    },
+    {
+     "route": "video_stream",
+     "vorm": "apikey",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "e2a024deec943e73"
+    },
+    {
+     "route": "video_stream",
+     "vorm": "anoniem",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "e2a024deec943e73"
+    },
+    {
+     "route": "video_stream",
+     "vorm": "kop_zonder_token",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "e2a024deec943e73"
+    },
+    {
+     "route": "video_stream",
+     "vorm": "ongeldig_token",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "e2a024deec943e73"
+    },
+    {
+     "route": "video_stream",
+     "vorm": "api_key_legacy",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "e2a024deec943e73"
+    },
+    {
+     "route": "video_stream",
+     "vorm": "x_emby_token_legacy",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "e2a024deec943e73"
+    },
+    {
+     "route": "video_stream_head",
+     "vorm": "kop",
+     "status": 200,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": "e3b0c44298fc1c14"
+    },
+    {
+     "route": "video_stream_head",
+     "vorm": "apikey",
+     "status": 200,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": "e3b0c44298fc1c14"
+    },
+    {
+     "route": "video_stream_head",
+     "vorm": "anoniem",
+     "status": 200,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": "e3b0c44298fc1c14"
+    },
+    {
+     "route": "video_stream_head",
+     "vorm": "kop_zonder_token",
+     "status": 200,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": "e3b0c44298fc1c14"
+    },
+    {
+     "route": "video_stream_head",
+     "vorm": "ongeldig_token",
+     "status": 200,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": "e3b0c44298fc1c14"
+    },
+    {
+     "route": "video_stream_head",
+     "vorm": "api_key_legacy",
+     "status": 200,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": "e3b0c44298fc1c14"
+    },
+    {
+     "route": "video_stream_head",
+     "vorm": "x_emby_token_legacy",
+     "status": 200,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": "e3b0c44298fc1c14"
+    },
+    {
+     "route": "video_stream_container",
+     "vorm": "kop",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "e2a024deec943e73"
+    },
+    {
+     "route": "video_stream_container",
+     "vorm": "apikey",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "e2a024deec943e73"
+    },
+    {
+     "route": "video_stream_container",
+     "vorm": "anoniem",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "e2a024deec943e73"
+    },
+    {
+     "route": "video_stream_container",
+     "vorm": "kop_zonder_token",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "e2a024deec943e73"
+    },
+    {
+     "route": "video_stream_container",
+     "vorm": "ongeldig_token",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "e2a024deec943e73"
+    },
+    {
+     "route": "video_stream_container",
+     "vorm": "api_key_legacy",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "e2a024deec943e73"
+    },
+    {
+     "route": "video_stream_container",
+     "vorm": "x_emby_token_legacy",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "e2a024deec943e73"
+    },
+    {
+     "route": "audio_stream",
+     "vorm": "kop",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "180d33adf84e8d91"
+    },
+    {
+     "route": "audio_stream",
+     "vorm": "apikey",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "180d33adf84e8d91"
+    },
+    {
+     "route": "audio_stream",
+     "vorm": "anoniem",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "180d33adf84e8d91"
+    },
+    {
+     "route": "audio_stream",
+     "vorm": "kop_zonder_token",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "180d33adf84e8d91"
+    },
+    {
+     "route": "audio_stream",
+     "vorm": "ongeldig_token",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "180d33adf84e8d91"
+    },
+    {
+     "route": "audio_stream",
+     "vorm": "api_key_legacy",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "180d33adf84e8d91"
+    },
+    {
+     "route": "audio_stream",
+     "vorm": "x_emby_token_legacy",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "180d33adf84e8d91"
+    },
+    {
+     "route": "audio_stream_container",
+     "vorm": "kop",
+     "status": 200,
+     "lengte": 97031,
+     "www_authenticate": null,
+     "sha256": "f0ecfd000ba77a18"
+    },
+    {
+     "route": "audio_stream_container",
+     "vorm": "apikey",
+     "status": 200,
+     "lengte": 97031,
+     "www_authenticate": null,
+     "sha256": "f0ecfd000ba77a18"
+    },
+    {
+     "route": "audio_stream_container",
+     "vorm": "anoniem",
+     "status": 200,
+     "lengte": 97031,
+     "www_authenticate": null,
+     "sha256": "f0ecfd000ba77a18"
+    },
+    {
+     "route": "audio_stream_container",
+     "vorm": "kop_zonder_token",
+     "status": 200,
+     "lengte": 97031,
+     "www_authenticate": null,
+     "sha256": "f0ecfd000ba77a18"
+    },
+    {
+     "route": "audio_stream_container",
+     "vorm": "ongeldig_token",
+     "status": 200,
+     "lengte": 97031,
+     "www_authenticate": null,
+     "sha256": "f0ecfd000ba77a18"
+    },
+    {
+     "route": "audio_stream_container",
+     "vorm": "api_key_legacy",
+     "status": 200,
+     "lengte": 97031,
+     "www_authenticate": null,
+     "sha256": "f0ecfd000ba77a18"
+    },
+    {
+     "route": "audio_stream_container",
+     "vorm": "x_emby_token_legacy",
+     "status": 200,
+     "lengte": 97031,
+     "www_authenticate": null,
+     "sha256": "f0ecfd000ba77a18"
+    },
+    {
+     "route": "ondertitel_extern",
+     "vorm": "kop",
+     "status": 200,
+     "lengte": 98,
+     "www_authenticate": null,
+     "sha256": "db8064f02467fbd7"
+    },
+    {
+     "route": "ondertitel_extern",
+     "vorm": "apikey",
+     "status": 200,
+     "lengte": 98,
+     "www_authenticate": null,
+     "sha256": "db8064f02467fbd7"
+    },
+    {
+     "route": "ondertitel_extern",
+     "vorm": "anoniem",
+     "status": 200,
+     "lengte": 98,
+     "www_authenticate": null,
+     "sha256": "db8064f02467fbd7"
+    },
+    {
+     "route": "ondertitel_extern",
+     "vorm": "kop_zonder_token",
+     "status": 200,
+     "lengte": 98,
+     "www_authenticate": null,
+     "sha256": "db8064f02467fbd7"
+    },
+    {
+     "route": "ondertitel_extern",
+     "vorm": "ongeldig_token",
+     "status": 200,
+     "lengte": 98,
+     "www_authenticate": null,
+     "sha256": "db8064f02467fbd7"
+    },
+    {
+     "route": "ondertitel_extern",
+     "vorm": "api_key_legacy",
+     "status": 200,
+     "lengte": 98,
+     "www_authenticate": null,
+     "sha256": "db8064f02467fbd7"
+    },
+    {
+     "route": "ondertitel_extern",
+     "vorm": "x_emby_token_legacy",
+     "status": 200,
+     "lengte": 98,
+     "www_authenticate": null,
+     "sha256": "db8064f02467fbd7"
+    },
+    {
+     "route": "ondertitel_ingebed",
+     "vorm": "kop",
+     "status": 200,
+     "lengte": 99,
+     "www_authenticate": null,
+     "sha256": "0bffb2a151ead758"
+    },
+    {
+     "route": "ondertitel_ingebed",
+     "vorm": "apikey",
+     "status": 200,
+     "lengte": 99,
+     "www_authenticate": null,
+     "sha256": "0bffb2a151ead758"
+    },
+    {
+     "route": "ondertitel_ingebed",
+     "vorm": "anoniem",
+     "status": 200,
+     "lengte": 99,
+     "www_authenticate": null,
+     "sha256": "0bffb2a151ead758"
+    },
+    {
+     "route": "ondertitel_ingebed",
+     "vorm": "kop_zonder_token",
+     "status": 200,
+     "lengte": 99,
+     "www_authenticate": null,
+     "sha256": "0bffb2a151ead758"
+    },
+    {
+     "route": "ondertitel_ingebed",
+     "vorm": "ongeldig_token",
+     "status": 200,
+     "lengte": 99,
+     "www_authenticate": null,
+     "sha256": "0bffb2a151ead758"
+    },
+    {
+     "route": "ondertitel_ingebed",
+     "vorm": "api_key_legacy",
+     "status": 200,
+     "lengte": 99,
+     "www_authenticate": null,
+     "sha256": "0bffb2a151ead758"
+    },
+    {
+     "route": "ondertitel_ingebed",
+     "vorm": "x_emby_token_legacy",
+     "status": 200,
+     "lengte": 99,
+     "www_authenticate": null,
+     "sha256": "0bffb2a151ead758"
+    },
+    {
+     "route": "ondertitel_ticks",
+     "vorm": "kop",
+     "status": 200,
+     "lengte": 101,
+     "www_authenticate": null,
+     "sha256": "8bbfdb6e55ff2b67"
+    },
+    {
+     "route": "ondertitel_ticks",
+     "vorm": "apikey",
+     "status": 200,
+     "lengte": 101,
+     "www_authenticate": null,
+     "sha256": "8bbfdb6e55ff2b67"
+    },
+    {
+     "route": "ondertitel_ticks",
+     "vorm": "anoniem",
+     "status": 200,
+     "lengte": 101,
+     "www_authenticate": null,
+     "sha256": "8bbfdb6e55ff2b67"
+    },
+    {
+     "route": "ondertitel_ticks",
+     "vorm": "kop_zonder_token",
+     "status": 200,
+     "lengte": 101,
+     "www_authenticate": null,
+     "sha256": "8bbfdb6e55ff2b67"
+    },
+    {
+     "route": "ondertitel_ticks",
+     "vorm": "ongeldig_token",
+     "status": 200,
+     "lengte": 101,
+     "www_authenticate": null,
+     "sha256": "8bbfdb6e55ff2b67"
+    },
+    {
+     "route": "ondertitel_ticks",
+     "vorm": "api_key_legacy",
+     "status": 200,
+     "lengte": 101,
+     "www_authenticate": null,
+     "sha256": "8bbfdb6e55ff2b67"
+    },
+    {
+     "route": "ondertitel_ticks",
+     "vorm": "x_emby_token_legacy",
+     "status": 200,
+     "lengte": 101,
+     "www_authenticate": null,
+     "sha256": "8bbfdb6e55ff2b67"
+    },
+    {
+     "route": "afbeelding",
+     "vorm": "kop",
+     "status": 404,
+     "lengte": 57,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "afbeelding",
+     "vorm": "apikey",
+     "status": 404,
+     "lengte": 57,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "afbeelding",
+     "vorm": "anoniem",
+     "status": 404,
+     "lengte": 57,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "afbeelding",
+     "vorm": "kop_zonder_token",
+     "status": 404,
+     "lengte": 57,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "afbeelding",
+     "vorm": "ongeldig_token",
+     "status": 404,
+     "lengte": 57,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "afbeelding",
+     "vorm": "api_key_legacy",
+     "status": 404,
+     "lengte": 57,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "afbeelding",
+     "vorm": "x_emby_token_legacy",
+     "status": 404,
+     "lengte": 57,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "publiek",
+     "vorm": "kop",
+     "status": 200,
+     "lengte": 211,
+     "www_authenticate": null,
+     "sha256": "6c65f74e6219560e"
+    },
+    {
+     "route": "publiek",
+     "vorm": "apikey",
+     "status": 200,
+     "lengte": 211,
+     "www_authenticate": null,
+     "sha256": "6c65f74e6219560e"
+    },
+    {
+     "route": "publiek",
+     "vorm": "anoniem",
+     "status": 200,
+     "lengte": 211,
+     "www_authenticate": null,
+     "sha256": "6c65f74e6219560e"
+    },
+    {
+     "route": "publiek",
+     "vorm": "kop_zonder_token",
+     "status": 200,
+     "lengte": 211,
+     "www_authenticate": null,
+     "sha256": "6c65f74e6219560e"
+    },
+    {
+     "route": "publiek",
+     "vorm": "ongeldig_token",
+     "status": 200,
+     "lengte": 211,
+     "www_authenticate": null,
+     "sha256": "6c65f74e6219560e"
+    },
+    {
+     "route": "publiek",
+     "vorm": "api_key_legacy",
+     "status": 200,
+     "lengte": 211,
+     "www_authenticate": null,
+     "sha256": "6c65f74e6219560e"
+    },
+    {
+     "route": "publiek",
+     "vorm": "x_emby_token_legacy",
+     "status": 200,
+     "lengte": 211,
+     "www_authenticate": null,
+     "sha256": "6c65f74e6219560e"
+    },
+    {
+     "route": "gebruiker_me",
+     "vorm": "kop",
+     "status": 200,
+     "lengte": 2050,
+     "www_authenticate": null,
+     "sha256": "269d674b2f4f9d84"
+    },
+    {
+     "route": "gebruiker_me",
+     "vorm": "apikey",
+     "status": 200,
+     "lengte": 2050,
+     "www_authenticate": null,
+     "sha256": "269d674b2f4f9d84"
+    },
+    {
+     "route": "gebruiker_me",
+     "vorm": "anoniem",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "gebruiker_me",
+     "vorm": "kop_zonder_token",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "gebruiker_me",
+     "vorm": "ongeldig_token",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "gebruiker_me",
+     "vorm": "api_key_legacy",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "gebruiker_me",
+     "vorm": "x_emby_token_legacy",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    }
+   ]
+  },
+  "aan": {
+   "plugin": [
+    {
+     "naam": "Jelly Leon",
+     "status": "Active"
+    }
+   ],
+   "logregels": 40,
+   "foutregels": [],
+   "extra": {
+    "ingetrokken_token_kop": {
+     "video_stream": 401,
+     "video_stream_head": 401,
+     "video_stream_container": 401,
+     "audio_stream": 401,
+     "audio_stream_container": 401,
+     "ondertitel_extern": 401,
+     "ondertitel_ingebed": 401,
+     "ondertitel_ticks": 401
+    },
+    "ingetrokken_token_apikey": {
+     "video_stream": 401,
+     "video_stream_head": 401,
+     "video_stream_container": 401,
+     "audio_stream": 401,
+     "audio_stream_container": 401,
+     "ondertitel_extern": 401,
+     "ondertitel_ingebed": 401,
+     "ondertitel_ticks": 401
+    },
+    "verwijderde_sleutel": {
+     "video_stream": 401,
+     "video_stream_head": 401,
+     "video_stream_container": 401,
+     "audio_stream": 401,
+     "audio_stream_container": 401,
+     "ondertitel_extern": 401,
+     "ondertitel_ingebed": 401,
+     "ondertitel_ticks": 401
+    },
+    "uitgezet_account": {
+     "video_stream": 401,
+     "video_stream_head": 401,
+     "video_stream_container": 401,
+     "audio_stream": 401,
+     "audio_stream_container": 401,
+     "ondertitel_extern": 401,
+     "ondertitel_ingebed": 401,
+     "ondertitel_ticks": 401
+    },
+    "zonder_bibliotheekrechten": {
+     "video_stream": 206,
+     "video_stream_head": 200,
+     "video_stream_container": 206,
+     "audio_stream": 206,
+     "audio_stream_container": 200,
+     "ondertitel_extern": 200,
+     "ondertitel_ingebed": 200,
+     "ondertitel_ticks": 200
+    },
+    "zonder_bibliotheekrechten_item": {
+     "items_id": 404
+    }
+   },
+   "antwoorden": [
+    {
+     "route": "video_stream",
+     "vorm": "kop",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "e2a024deec943e73"
+    },
+    {
+     "route": "video_stream",
+     "vorm": "apikey",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "e2a024deec943e73"
+    },
+    {
+     "route": "video_stream",
+     "vorm": "anoniem",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "video_stream",
+     "vorm": "kop_zonder_token",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "video_stream",
+     "vorm": "ongeldig_token",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "video_stream",
+     "vorm": "api_key_legacy",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "video_stream",
+     "vorm": "x_emby_token_legacy",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "video_stream_head",
+     "vorm": "kop",
+     "status": 200,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": "e3b0c44298fc1c14"
+    },
+    {
+     "route": "video_stream_head",
+     "vorm": "apikey",
+     "status": 200,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": "e3b0c44298fc1c14"
+    },
+    {
+     "route": "video_stream_head",
+     "vorm": "anoniem",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "video_stream_head",
+     "vorm": "kop_zonder_token",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "video_stream_head",
+     "vorm": "ongeldig_token",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "video_stream_head",
+     "vorm": "api_key_legacy",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "video_stream_head",
+     "vorm": "x_emby_token_legacy",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "video_stream_container",
+     "vorm": "kop",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "e2a024deec943e73"
+    },
+    {
+     "route": "video_stream_container",
+     "vorm": "apikey",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "e2a024deec943e73"
+    },
+    {
+     "route": "video_stream_container",
+     "vorm": "anoniem",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "video_stream_container",
+     "vorm": "kop_zonder_token",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "video_stream_container",
+     "vorm": "ongeldig_token",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "video_stream_container",
+     "vorm": "api_key_legacy",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "video_stream_container",
+     "vorm": "x_emby_token_legacy",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "audio_stream",
+     "vorm": "kop",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "180d33adf84e8d91"
+    },
+    {
+     "route": "audio_stream",
+     "vorm": "apikey",
+     "status": 206,
+     "lengte": 65536,
+     "www_authenticate": null,
+     "sha256": "180d33adf84e8d91"
+    },
+    {
+     "route": "audio_stream",
+     "vorm": "anoniem",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "audio_stream",
+     "vorm": "kop_zonder_token",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "audio_stream",
+     "vorm": "ongeldig_token",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "audio_stream",
+     "vorm": "api_key_legacy",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "audio_stream",
+     "vorm": "x_emby_token_legacy",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "audio_stream_container",
+     "vorm": "kop",
+     "status": 200,
+     "lengte": 97031,
+     "www_authenticate": null,
+     "sha256": "f0ecfd000ba77a18"
+    },
+    {
+     "route": "audio_stream_container",
+     "vorm": "apikey",
+     "status": 200,
+     "lengte": 97031,
+     "www_authenticate": null,
+     "sha256": "f0ecfd000ba77a18"
+    },
+    {
+     "route": "audio_stream_container",
+     "vorm": "anoniem",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "audio_stream_container",
+     "vorm": "kop_zonder_token",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "audio_stream_container",
+     "vorm": "ongeldig_token",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "audio_stream_container",
+     "vorm": "api_key_legacy",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "audio_stream_container",
+     "vorm": "x_emby_token_legacy",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "ondertitel_extern",
+     "vorm": "kop",
+     "status": 200,
+     "lengte": 98,
+     "www_authenticate": null,
+     "sha256": "db8064f02467fbd7"
+    },
+    {
+     "route": "ondertitel_extern",
+     "vorm": "apikey",
+     "status": 200,
+     "lengte": 98,
+     "www_authenticate": null,
+     "sha256": "db8064f02467fbd7"
+    },
+    {
+     "route": "ondertitel_extern",
+     "vorm": "anoniem",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "ondertitel_extern",
+     "vorm": "kop_zonder_token",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "ondertitel_extern",
+     "vorm": "ongeldig_token",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "ondertitel_extern",
+     "vorm": "api_key_legacy",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "ondertitel_extern",
+     "vorm": "x_emby_token_legacy",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "ondertitel_ingebed",
+     "vorm": "kop",
+     "status": 200,
+     "lengte": 99,
+     "www_authenticate": null,
+     "sha256": "0bffb2a151ead758"
+    },
+    {
+     "route": "ondertitel_ingebed",
+     "vorm": "apikey",
+     "status": 200,
+     "lengte": 99,
+     "www_authenticate": null,
+     "sha256": "0bffb2a151ead758"
+    },
+    {
+     "route": "ondertitel_ingebed",
+     "vorm": "anoniem",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "ondertitel_ingebed",
+     "vorm": "kop_zonder_token",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "ondertitel_ingebed",
+     "vorm": "ongeldig_token",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "ondertitel_ingebed",
+     "vorm": "api_key_legacy",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "ondertitel_ingebed",
+     "vorm": "x_emby_token_legacy",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "ondertitel_ticks",
+     "vorm": "kop",
+     "status": 200,
+     "lengte": 101,
+     "www_authenticate": null,
+     "sha256": "8bbfdb6e55ff2b67"
+    },
+    {
+     "route": "ondertitel_ticks",
+     "vorm": "apikey",
+     "status": 200,
+     "lengte": 101,
+     "www_authenticate": null,
+     "sha256": "8bbfdb6e55ff2b67"
+    },
+    {
+     "route": "ondertitel_ticks",
+     "vorm": "anoniem",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "ondertitel_ticks",
+     "vorm": "kop_zonder_token",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "ondertitel_ticks",
+     "vorm": "ongeldig_token",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "ondertitel_ticks",
+     "vorm": "api_key_legacy",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "ondertitel_ticks",
+     "vorm": "x_emby_token_legacy",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "afbeelding",
+     "vorm": "kop",
+     "status": 404,
+     "lengte": 57,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "afbeelding",
+     "vorm": "apikey",
+     "status": 404,
+     "lengte": 57,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "afbeelding",
+     "vorm": "anoniem",
+     "status": 404,
+     "lengte": 57,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "afbeelding",
+     "vorm": "kop_zonder_token",
+     "status": 404,
+     "lengte": 57,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "afbeelding",
+     "vorm": "ongeldig_token",
+     "status": 404,
+     "lengte": 57,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "afbeelding",
+     "vorm": "api_key_legacy",
+     "status": 404,
+     "lengte": 57,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "afbeelding",
+     "vorm": "x_emby_token_legacy",
+     "status": 404,
+     "lengte": 57,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "publiek",
+     "vorm": "kop",
+     "status": 200,
+     "lengte": 211,
+     "www_authenticate": null,
+     "sha256": "71fbeb0ee19441e0"
+    },
+    {
+     "route": "publiek",
+     "vorm": "apikey",
+     "status": 200,
+     "lengte": 211,
+     "www_authenticate": null,
+     "sha256": "71fbeb0ee19441e0"
+    },
+    {
+     "route": "publiek",
+     "vorm": "anoniem",
+     "status": 200,
+     "lengte": 211,
+     "www_authenticate": null,
+     "sha256": "71fbeb0ee19441e0"
+    },
+    {
+     "route": "publiek",
+     "vorm": "kop_zonder_token",
+     "status": 200,
+     "lengte": 211,
+     "www_authenticate": null,
+     "sha256": "71fbeb0ee19441e0"
+    },
+    {
+     "route": "publiek",
+     "vorm": "ongeldig_token",
+     "status": 200,
+     "lengte": 211,
+     "www_authenticate": null,
+     "sha256": "71fbeb0ee19441e0"
+    },
+    {
+     "route": "publiek",
+     "vorm": "api_key_legacy",
+     "status": 200,
+     "lengte": 211,
+     "www_authenticate": null,
+     "sha256": "71fbeb0ee19441e0"
+    },
+    {
+     "route": "publiek",
+     "vorm": "x_emby_token_legacy",
+     "status": 200,
+     "lengte": 211,
+     "www_authenticate": null,
+     "sha256": "71fbeb0ee19441e0"
+    },
+    {
+     "route": "gebruiker_me",
+     "vorm": "kop",
+     "status": 200,
+     "lengte": 2050,
+     "www_authenticate": null,
+     "sha256": "cfbdd51a1664b3cb"
+    },
+    {
+     "route": "gebruiker_me",
+     "vorm": "apikey",
+     "status": 200,
+     "lengte": 2050,
+     "www_authenticate": null,
+     "sha256": "cfbdd51a1664b3cb"
+    },
+    {
+     "route": "gebruiker_me",
+     "vorm": "anoniem",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "gebruiker_me",
+     "vorm": "kop_zonder_token",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "gebruiker_me",
+     "vorm": "ongeldig_token",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "gebruiker_me",
+     "vorm": "api_key_legacy",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    },
+    {
+     "route": "gebruiker_me",
+     "vorm": "x_emby_token_legacy",
+     "status": 401,
+     "lengte": 0,
+     "www_authenticate": null,
+     "sha256": null
+    }
+   ]
+  }
+ },
+ "uitspraken": [
+  {
+   "naam": "ID's gelijk op alle drie",
+   "in_orde": true,
+   "detail": ""
+  },
+  {
+   "naam": "plugin geladen op uit en aan, niet op stock",
+   "in_orde": true,
+   "detail": "uit [{'naam': 'Jelly Leon', 'status': 'Active'}], aan [{'naam': 'Jelly Leon', 'status': 'Active'}]"
+  },
+  {
+   "naam": "negatief: schakelaar uit geeft dezelfde status (en bytes op doelroutes) als stock",
+   "in_orde": true,
+   "detail": ""
+  },
+  {
+   "naam": "stock: doelroutes antwoorden zonder geldige aanmelding (uitgangssituatie, ADR-0009)",
+   "in_orde": true,
+   "detail": ""
+  },
+  {
+   "naam": "aan: zonder geldige aanmelding 401 op elke doelroute en elke vorm",
+   "in_orde": true,
+   "detail": ""
+  },
+  {
+   "naam": "aan: met geldige aanmelding (kop of ApiKey) gelijk aan stock",
+   "in_orde": true,
+   "detail": ""
+  },
+  {
+   "naam": "stock: elke doelroute levert met geldige aanmelding 2xx (de proef raakt echte inhoud)",
+   "in_orde": true,
+   "detail": ""
+  },
+  {
+   "naam": "aan: controleroutes (afbeelding, publiek, /Users/Me) gelijk aan stock",
+   "in_orde": true,
+   "detail": ""
+  },
+  {
+   "naam": "aan: het filter logde elke weigering",
+   "in_orde": true,
+   "detail": "40 regels, verwacht 40"
+  },
+  {
+   "naam": "stock en uit: geen filterlogregel",
+   "in_orde": true,
+   "detail": ""
+  },
+  {
+   "naam": "stock: geen foutregel over de plugin of het filter",
+   "in_orde": true,
+   "detail": ""
+  },
+  {
+   "naam": "uit: geen foutregel over de plugin of het filter",
+   "in_orde": true,
+   "detail": ""
+  },
+  {
+   "naam": "aan: geen foutregel over de plugin of het filter",
+   "in_orde": true,
+   "detail": ""
+  },
+  {
+   "naam": "(a) aan: ingetrokken_token_kop geeft 401 op elke doelroute",
+   "in_orde": true,
+   "detail": ""
+  },
+  {
+   "naam": "(a) stock: ingetrokken_token_kop levert de route (uitgangssituatie)",
+   "in_orde": true,
+   "detail": ""
+  },
+  {
+   "naam": "(a) aan: ingetrokken_token_apikey geeft 401 op elke doelroute",
+   "in_orde": true,
+   "detail": ""
+  },
+  {
+   "naam": "(a) stock: ingetrokken_token_apikey levert de route (uitgangssituatie)",
+   "in_orde": true,
+   "detail": ""
+  },
+  {
+   "naam": "(a) aan: verwijderde_sleutel geeft 401 op elke doelroute",
+   "in_orde": true,
+   "detail": ""
+  },
+  {
+   "naam": "(a) stock: verwijderde_sleutel levert de route (uitgangssituatie)",
+   "in_orde": true,
+   "detail": ""
+  },
+  {
+   "naam": "aan: een uitgezet account wordt op elke doelroute geweigerd (401/403)",
+   "in_orde": true,
+   "detail": ""
+  },
+  {
+   "naam": "(b) aan: gebruiker zonder bibliotheekrechten krijgt dezelfde status als op stock",
+   "in_orde": true,
+   "detail": "stock: {\"audio_stream\": 206, \"audio_stream_container\": 200, \"ondertitel_extern\": 200, \"ondertitel_ingebed\": 200, \"ondertitel_ticks\": 200, \"video_stream\": 206, \"video_stream_container\": 206, \"video_stream_head\": 200}"
+  }
+ ],
+ "uitkomst": "IN ORDE",
+ "validatie": "Sim-getest (wegwerpcontainers op de ontwikkelmachine); NIET GEVALIDEERD (echte NAS, echte clients)"
+}

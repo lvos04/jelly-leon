@@ -444,6 +444,55 @@ public class HttpLaagTests
         }
     }
 
+    /// <summary>
+    /// B03-010 (S-G3-10, ADR-0042 besluit 2): de uitzondering geldt per klasse. Alleen <c>StreamInlogRegistratie</c> mag
+    /// <c>Configure&lt;MvcOptions&gt;</c> met <c>Filters</c>; een ander lid van <c>MvcOptions</c> blijft daar JL0001, en dezelfde
+    /// registratie of hetzelfde filter in een andere klasse ook. Het filter mag geen beleid schrijven of het verzoek zetten.
+    /// </summary>
+    [Fact]
+    public async Task StreamInlog_AlleenDeRegistratieMagHetFilterToevoegen()
+    {
+        var bron = Usings + "\n" + """
+            using Microsoft.AspNetCore.Authorization.Policy;
+            namespace Jellyfin.Plugin.JellyLeon.Core.Http
+            {
+                internal static class StreamInlogRegistratie
+                {
+                    public static void Registreer(IServiceCollection d)
+                    {
+                        d.Configure<MvcOptions>(o => o.Filters.Add<StreamInlogFilter>());
+                        d.Configure<MvcOptions>(o => o.ModelBinderProviders.Clear()); // JL0001
+                        d.Configure<AuthorizationOptions>(o => o.FallbackPolicy = null); // JL0001
+                    }
+                }
+
+                internal sealed class StreamInlogFilter(IAuthorizationPolicyProvider beleid, IPolicyEvaluator beoordelaar) : IAsyncAuthorizationFilter
+                {
+                    public async Task OnAuthorizationAsync(AuthorizationFilterContext context)
+                    {
+                        var standaard = await beleid.GetDefaultPolicyAsync();
+                        var uitkomst = await beoordelaar.AuthorizeAsync(standaard, await beoordelaar.AuthenticateAsync(standaard, context.HttpContext), context.HttpContext, null);
+                        _ = uitkomst.Succeeded;
+                        _ = await beleid.GetPolicyAsync("x"); // JL0001
+                        context.HttpContext.User = new ClaimsPrincipal(); // JL0001
+                    }
+                }
+
+                internal static class AndereRegistratie
+                {
+                    public static void Registreer(IServiceCollection d) => d.Configure<MvcOptions>(o => o.Filters.Add<StreamInlogFilter>()); // JL0001
+                }
+
+                internal sealed class AnderFilter : IAsyncAuthorizationFilter // JL0001
+                {
+                    public Task OnAuthorizationAsync(AuthorizationFilterContext context) => Task.CompletedTask;
+                }
+            }
+            """;
+        var gevonden = await AnalyzerHarnas.AnalyseerAsync(bron, null, TestContext.Current.CancellationToken);
+        Assert.Equal(Verwacht(bron), gevonden.Select(b => (b.Regel, b.Id)).ToHashSet());
+    }
+
     /// <summary>De typen in de tabellen van de HTTP-laag, het netwerk en de witte lijst bestaan in deze SDK (wacht bij een update).</summary>
     [Fact]
     public void Tabellen_ElkTypeEnLidBestaat()

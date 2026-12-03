@@ -117,3 +117,29 @@ def test_browserfout_bewaart_pogingen_en_overige_clients(
     assert [rij["orakel_ok"] for rij in rijen] == [None, True, True]
     assert rijen[0]["status"] == "Geblokkeerd"
     assert all(aanroep.kwargs["timeout"] == 300 for aanroep in harnas.call_args_list)
+
+
+def test_streaminlog_eist_401_voor_oude_vormen_op_de_stream_en_zet_de_schakelaar(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+) -> None:
+    geldig = {"authorization_mediabrowser_token", "query_apikey_hoofdletter"}
+    statussen = {naam: {"system_info": 200 if naam in geldig else 401, "gebruiker_items": 200 if naam in geldig else 401,
+                        "stream_statisch": 206 if naam in geldig else 401}
+                 for naam in clientmatrix.legacy.VORMEN}
+    server = Mock()
+    server.digest.return_value = "testimage"
+    server.jf.items.return_value = [{"Id": "film", "Path": clientmatrix.HERO}]
+    stock = Mock(return_value=Mock(start=Mock(return_value=server)))
+    monkeypatch.setattr(clientmatrix, "StockServer", stock)
+    monkeypatch.setattr(clientmatrix.meetslot, "exclusief_slot", lambda **_kwargs: nullcontext())
+    monkeypatch.setattr(clientmatrix.legacy, "meet", Mock(return_value=statussen))
+    uitvoer = tmp_path / "clientmatrix.json"
+    assert clientmatrix.main(["--onderdelen", "legacy", "--image", "jelly-leon:proef", "--streaminlog", "--uit", str(uitvoer)]) == 0
+    assert stock.call_args.kwargs["omgeving"] == {"JELLYLEON_STREAMINLOG": "1"}
+    assert json.loads(uitvoer.read_text(encoding="utf-8"))["streaminlog"] is True
+    # Zonder het filter is een geweigerde tokenloze stream juist een afwijking (upstream levert hem).
+    assert clientmatrix.main(["--onderdelen", "legacy", "--image", "jelly-leon:proef", "--uit", str(uitvoer)]) == 1
+    statussen["zonder_token"]["stream_statisch"] = 206
+    assert clientmatrix.main(["--onderdelen", "legacy", "--image", "jelly-leon:proef", "--streaminlog", "--uit", str(uitvoer)]) == 1
+    with pytest.raises(SystemExit):
+        clientmatrix.main(["--onderdelen", "legacy", "--streaminlog", "--uit", str(uitvoer)])

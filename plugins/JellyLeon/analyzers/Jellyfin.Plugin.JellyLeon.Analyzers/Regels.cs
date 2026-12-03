@@ -1117,7 +1117,25 @@ internal static class Regels
         new HttpWit("Microsoft.AspNetCore.Mvc.MvcOptions", "Filters", PluginNamespace + ".SpikeF5S2Registrator"),
         new HttpWit("Microsoft.AspNetCore.Mvc.Filters.IAsyncActionFilter", HttpWit.Implementeert, PluginNamespace + ".PlaybackInfoWaarnemer"),
 #endif
-        new HttpWit("Microsoft.AspNetCore.Mvc.Filters.IAsyncAlwaysRunResultFilter", HttpWit.Implementeert, PluginNamespace + ".Core.Http.JlRouteAttribute"));
+        new HttpWit("Microsoft.AspNetCore.Mvc.Filters.IAsyncAlwaysRunResultFilter", HttpWit.Implementeert, PluginNamespace + ".Core.Http.JlRouteAttribute"),
+        // B03-010, ADR-0042 besluit 2: het streaminlogfilter. De registratie voegt alleen dit filter toe; het filter leest de
+        // actienaam en vraagt het standaardbeleid van de server (alleen weigeren, geen nieuw beleid, geen andere acties). De
+        // zelftest leest alleen de routetabel om te zien of elke doelactie bestaat.
+        new HttpWit("Microsoft.AspNetCore.Mvc.MvcOptions", "Filters", PluginNamespace + ".Core.Http.StreamInlogRegistratie"),
+        new HttpWit("Microsoft.AspNetCore.Mvc.Filters.IAsyncAuthorizationFilter", HttpWit.Implementeert, PluginNamespace + ".Core.Http.StreamInlogFilter"),
+        new HttpWit("Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor", "ControllerTypeInfo", PluginNamespace + ".Core.Http.StreamInlogFilter"),
+        new HttpWit("Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor", "MethodInfo", PluginNamespace + ".Core.Http.StreamInlogFilter"),
+        new HttpWit("Microsoft.AspNetCore.Authorization.IAuthorizationPolicyProvider", "GetDefaultPolicyAsync", PluginNamespace + ".Core.Http.StreamInlogFilter"),
+        new HttpWit("Microsoft.AspNetCore.Authorization.AuthorizationPolicy", "AuthenticationSchemes", PluginNamespace + ".Core.Http.StreamInlogFilter"),
+        new HttpWit("Microsoft.AspNetCore.Authorization.Policy.IPolicyEvaluator", "AuthenticateAsync", PluginNamespace + ".Core.Http.StreamInlogFilter"),
+        new HttpWit("Microsoft.AspNetCore.Authorization.Policy.IPolicyEvaluator", "AuthorizeAsync", PluginNamespace + ".Core.Http.StreamInlogFilter"),
+        new HttpWit("Microsoft.AspNetCore.Authorization.Policy.PolicyAuthorizationResult", "Succeeded", PluginNamespace + ".Core.Http.StreamInlogFilter"),
+        new HttpWit("Microsoft.AspNetCore.Authorization.Policy.PolicyAuthorizationResult", "Forbidden", PluginNamespace + ".Core.Http.StreamInlogFilter"),
+        new HttpWit("Microsoft.AspNetCore.Authorization.Policy.PolicyAuthorizationResult", "Challenged", PluginNamespace + ".Core.Http.StreamInlogFilter"),
+        new HttpWit("Microsoft.AspNetCore.Mvc.Infrastructure.IActionDescriptorCollectionProvider", "ActionDescriptors", PluginNamespace + ".Core.Http.StreamInlogZelftest"),
+        new HttpWit("Microsoft.AspNetCore.Mvc.Infrastructure.ActionDescriptorCollection", "Items", PluginNamespace + ".Core.Http.StreamInlogZelftest"),
+        new HttpWit("Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor", "ControllerTypeInfo", PluginNamespace + ".Core.Http.StreamInlogZelftest"),
+        new HttpWit("Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor", "MethodInfo", PluginNamespace + ".Core.Http.StreamInlogZelftest"));
 
     /// <summary>
     /// De browser als tussenpersoon (R-HARDE-EIS-18, S-G1-17 herstelronde 9): een antwoord dat de browser doorstuurt. Elk lid
@@ -1203,13 +1221,14 @@ internal static class Regels
     /// <see cref="HttpWit.Type"/> het optietype). Leeg: de plugin gebruikt geen optietype van de host. Een regel komt er alleen
     /// op met een eigen ADR.
     /// </summary>
-#if JL_SPIKE_F5S2
-    // Spike F5-S2 (b), ADR-0039: alleen in de proefbouw SpikeF5S2; in elke andere bouw blijft de lijst leeg.
     public static readonly ImmutableArray<HttpWit> HostOptieWitteLijst = ImmutableArray.Create(
-        new HttpWit("Microsoft.AspNetCore.Mvc.MvcOptions", "Configure", PluginNamespace + ".SpikeF5S2Registrator"));
-#else
-    public static readonly ImmutableArray<HttpWit> HostOptieWitteLijst = ImmutableArray<HttpWit>.Empty;
+        // B03-010, ADR-0042 besluit 2: alleen de registratie van het streaminlogfilter (Filters.Add<StreamInlogFilter>()).
+        new HttpWit("Microsoft.AspNetCore.Mvc.MvcOptions", "Configure", PluginNamespace + ".Core.Http.StreamInlogRegistratie")
+#if JL_SPIKE_F5S2
+        // Spike F5-S2 (b), ADR-0039: alleen in de proefbouw SpikeF5S2.
+        , new HttpWit("Microsoft.AspNetCore.Mvc.MvcOptions", "Configure", PluginNamespace + ".SpikeF5S2Registrator")
 #endif
+        );
 
     /// <summary>
     /// Netwerkclients (R-HARDE-EIS-17, besluit punt 2): elk lid van een type uit deze namespaces (ook aanmaken, ook een eigen

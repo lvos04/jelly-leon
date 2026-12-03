@@ -364,13 +364,15 @@ public class BrowserEnHostOptiesTests
     }
 
     /// <summary>
-    /// De witte lijst van de instellingen van de host is leeg (de plugin gebruikt geen optietype van de host); de genoemde
+    /// De witte lijst van de instellingen van de host bevat alleen de registratie van het streaminlogfilter (ADR-0042); de genoemde
     /// typen en leden bestaan in deze SDK (anders zou een regel stil uitvallen).
     /// </summary>
     [Fact]
     public void Tabellen_WitteLijstLeegEnElkTypeBestaat()
     {
-        Assert.Empty(Jellyfin.Plugin.JellyLeon.Analyzers.Regels.HostOptieWitteLijst);
+        // Sinds S-G3-10 (B03-010, ADR-0042) precies één regel: Configure<MvcOptions> in de registratie van het streaminlogfilter.
+        var wit = Assert.Single(Jellyfin.Plugin.JellyLeon.Analyzers.Regels.HostOptieWitteLijst);
+        Assert.Equal(("Microsoft.AspNetCore.Mvc.MvcOptions", "Configure", "Jellyfin.Plugin.JellyLeon.Core.Http.StreamInlogRegistratie"), (wit.Type, wit.Lid, wit.Klasse));
 
         var compilatie = AnalyzerHarnas.Compileer("namespace Leeg { public class Niets { } }");
         foreach (var naam in Jellyfin.Plugin.JellyLeon.Analyzers.Regels.HostOptieTypen

@@ -44,13 +44,18 @@ def meet(url: str, token: str, user_id: str, item_id: str) -> dict[str, dict[str
     return uit
 
 
-def afwijkingen(statussen: dict[str, dict[str, int]]) -> list[str]:
-    """Toets de beschermde API-routes en de upstream-uitzondering voor statisch afspelen."""
+def afwijkingen(statussen: dict[str, dict[str, int]], streaminlog: bool = False) -> list[str]:
+    """Toets de beschermde API-routes en de upstream-uitzondering voor statisch afspelen.
+
+    Met het streaminlogfilter aan (B03-010, ADR-0042) vervalt die uitzondering: dan eist ook de statische stream een
+    geldige aanmelding (401 voor de oude vormen en zonder token).
+    """
     fouten = []
     for vorm in VORMEN:
         api = 200 if vorm in {"authorization_mediabrowser_token", "query_apikey_hoofdletter"} else 401
+        stream = (200, 206) if api == 200 or not streaminlog else (401,)
         rij = statussen.get(vorm, {})
-        for route, verwacht in {"system_info": (api,), "gebruiker_items": (api,), "stream_statisch": (200, 206)}.items():
+        for route, verwacht in {"system_info": (api,), "gebruiker_items": (api,), "stream_statisch": stream}.items():
             status = rij.get(route)
             if status not in verwacht:
                 gemeten = f"HTTP {status}" if status is not None else "geen meting"
