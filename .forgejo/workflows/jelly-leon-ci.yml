@@ -953,6 +953,20 @@ jobs:
               sys.exit("Negatieve proef bevat geen gemeten verschil")
           PYTOETS
 
+      # S-G4-13 (B03-049 P4-deel, JLT-25 serverdeel): de gesynchroniseerde kopie is een gewoon extern spoor met de markering in
+      # de naam, nooit IsDefault/IsForced, zonder invloed op PlayMethod en TranscodeReasons; na depubliceren gelijk aan stock.
+      # De negatieve proef (vlag in de bestandsnaam) moet exitcode 1 geven.
+      - name: Ondertitelspoor van de gesynchroniseerde kopie tegen stock 12.4 en negatieve proef
+        if: ${{ !cancelled() && env.JL_HARNAS_ACTIEF == '1' }}
+        shell: bash .forgejo/proeven/proefomgeving.sh voer {0}
+        run: |
+          python3 tools/jelly-leon/e2e/ondertitelspoor_proef.py --image "$STOCK_IMAGE" --ffmpeg-docker "$STOCK_IMAGE" \
+            --werkmap "$B03_WERK/ondertitelspoor" --uit "$RUNNER_TEMP/ondertitelspoor.json"
+          rc=0
+          python3 tools/jelly-leon/e2e/ondertitelspoor_proef.py --image "$STOCK_IMAGE" --ffmpeg-docker "$STOCK_IMAGE" --negatief \
+            --werkmap "$B03_WERK/ondertitelspoor" --uit "$RUNNER_TEMP/ondertitelspoor-negatief.json" || rc=$?
+          test "$rc" -eq 1
+
       - name: Rapporten uit het proefvolume ophalen
         if: always() && env.JL_HARNAS_ACTIEF == '1'
         run: bash .forgejo/proeven/proefomgeving.sh rapporten
@@ -969,6 +983,8 @@ jobs:
             ${{ runner.temp }}/proefrapporten/b03-clientmatrix/
             ${{ runner.temp }}/proefrapporten/b03-diffrun.json
             ${{ runner.temp }}/proefrapporten/b03-diffrun-negatief.json
+            ${{ runner.temp }}/proefrapporten/ondertitelspoor.json
+            ${{ runner.temp }}/proefrapporten/ondertitelspoor-negatief.json
 
       - name: Eigen proefcontainer en volume opruimen
         if: always()

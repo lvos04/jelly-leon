@@ -2,6 +2,12 @@
 
 ## Onuitgebracht
 
+- S-G4-13 (B03-049 P4-deel, JLT-25 serverdeel): de gesynchroniseerde kopie is een gewoon extern spoor met de markering in de naam
+  (Title `Gesynchroniseerd`), nooit `IsDefault` of `IsForced`, en verandert PlayMethod en TranscodeReasons niet; na depubliceren
+  is het antwoord gelijk aan stock. Geen client- of core-patch, geen nieuwe naam. Proef `tools/jelly-leon/e2e/ondertitelspoor_proef.py`
+  (stock 12.4, 20 combinaties, negatieve proef met `--negatief`, voor/na-bewijs van UserData en media; stap in de CI-job b03-harnas),
+  test `PublicatieTests.GepubliceerdeNaamDraagtDeMarkeringEnNooitEenVlag` en `CLIENT_COMPAT_MATRIX.md` §8. Echte clients en NAS
+  NIET GEVALIDEERD.
 - S-G3-27 ronde 2: `b03h diffrun` doet na het aanzetten van de modules een echte bibliotheekscan en wacht op de jobs (bovengrens 300 s, niet afgeronde job in het rapport), beperkt de MediaStreamInfos-vrijstelling tot het gepubliceerde item en legt de media-sha256 voor en na vast (`test-evidence/s-g3-27-r2-*`)
 - S-G3-27 (JLT-63, JLT-64, JLT-65, JLT-24, JLT-35, JLT-05): compat-regressie en differentiële run, run 1 van 5, op commit 65e2d208d374 met alle zeven modules aan (`test-evidence/s-g3-27-65e2d208d3-*`). Nieuw: `tools/jelly-leon/e2e/syncplay_genodigde_proef.py` (rooktest: een genodigde ziet een privégroep pas na uitnodiging in de gewone SyncPlay-lijst en kan joinen). Geen wijziging aan server, plugin of image.
 - S-G3-21 (B03-026, JLT-07): emulatorproef van de volgmodus (`python -m b03h volgmodus`, evidence `jlt-07-volgmodus.json`): stock androidtv 0.19.10 en de Jelly Leon-debugbuild, 34 acties, p95 positieverschil 1,4 s (1,5 s met eigen meetonzekerheid; B03-020-onzekerheid nog open), stoptijd 0,61 s, geen pauze/hervat-lus. De volgende aflevering gaat nu als Stop + Play van de rest van de wachtrij (stock androidtv negeert NextTrack en StartIndex). Swiftfin en echte tv's NIET GEVALIDEERD.

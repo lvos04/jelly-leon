@@ -1,0 +1,1673 @@
+{
+ "image": "docker.io/jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771",
+ "items": [
+  "Met",
+  "Zonder"
+ ],
+ "stock": {
+  "Default/Met/direct": {
+   "playmethod": "DirectPlay",
+   "SupportsDirectPlay": true,
+   "SupportsDirectStream": true,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": null,
+   "TranscodingSubProtocol": "http",
+   "TranscodingContainer": null,
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": null,
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": "nld:",
+   "vlaggen_kopie": [],
+   "zonder_kopie": [
+    [
+     "nld",
+     true,
+     false,
+     false,
+     "External"
+    ]
+   ]
+  },
+  "Default/Met/transcode": {
+   "playmethod": "Transcode",
+   "SupportsDirectPlay": false,
+   "SupportsDirectStream": false,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": "ContainerNotSupported,VideoCodecNotSupported,AudioCodecNotSupported",
+   "TranscodingSubProtocol": "hls",
+   "TranscodingContainer": "ts",
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": null,
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": "nld:",
+   "vlaggen_kopie": [],
+   "zonder_kopie": [
+    [
+     "nld",
+     true,
+     false,
+     false,
+     "External"
+    ]
+   ]
+  },
+  "Default/Zonder/direct": {
+   "playmethod": "DirectPlay",
+   "SupportsDirectPlay": true,
+   "SupportsDirectStream": true,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": null,
+   "TranscodingSubProtocol": "http",
+   "TranscodingContainer": null,
+   "sporen": [],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [],
+   "zonder_kopie": []
+  },
+  "Default/Zonder/transcode": {
+   "playmethod": "Transcode",
+   "SupportsDirectPlay": false,
+   "SupportsDirectStream": false,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": "ContainerNotSupported,VideoCodecNotSupported,AudioCodecNotSupported",
+   "TranscodingSubProtocol": "hls",
+   "TranscodingContainer": "ts",
+   "sporen": [],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [],
+   "zonder_kopie": []
+  },
+  "Smart/Met/direct": {
+   "playmethod": "DirectPlay",
+   "SupportsDirectPlay": true,
+   "SupportsDirectStream": true,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": null,
+   "TranscodingSubProtocol": "http",
+   "TranscodingContainer": null,
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": null,
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": "nld:",
+   "vlaggen_kopie": [],
+   "zonder_kopie": [
+    [
+     "nld",
+     true,
+     false,
+     false,
+     "External"
+    ]
+   ]
+  },
+  "Smart/Met/transcode": {
+   "playmethod": "Transcode",
+   "SupportsDirectPlay": false,
+   "SupportsDirectStream": false,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": "ContainerNotSupported,VideoCodecNotSupported,AudioCodecNotSupported",
+   "TranscodingSubProtocol": "hls",
+   "TranscodingContainer": "ts",
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": null,
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": "nld:",
+   "vlaggen_kopie": [],
+   "zonder_kopie": [
+    [
+     "nld",
+     true,
+     false,
+     false,
+     "External"
+    ]
+   ]
+  },
+  "Smart/Zonder/direct": {
+   "playmethod": "DirectPlay",
+   "SupportsDirectPlay": true,
+   "SupportsDirectStream": true,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": null,
+   "TranscodingSubProtocol": "http",
+   "TranscodingContainer": null,
+   "sporen": [],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [],
+   "zonder_kopie": []
+  },
+  "Smart/Zonder/transcode": {
+   "playmethod": "Transcode",
+   "SupportsDirectPlay": false,
+   "SupportsDirectStream": false,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": "ContainerNotSupported,VideoCodecNotSupported,AudioCodecNotSupported",
+   "TranscodingSubProtocol": "hls",
+   "TranscodingContainer": "ts",
+   "sporen": [],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [],
+   "zonder_kopie": []
+  },
+  "Always/Met/direct": {
+   "playmethod": "DirectPlay",
+   "SupportsDirectPlay": true,
+   "SupportsDirectStream": true,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": null,
+   "TranscodingSubProtocol": "http",
+   "TranscodingContainer": null,
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": null,
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": "nld:",
+   "vlaggen_kopie": [],
+   "zonder_kopie": [
+    [
+     "nld",
+     true,
+     false,
+     false,
+     "External"
+    ]
+   ]
+  },
+  "Always/Met/transcode": {
+   "playmethod": "Transcode",
+   "SupportsDirectPlay": false,
+   "SupportsDirectStream": false,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": "ContainerNotSupported,VideoCodecNotSupported,AudioCodecNotSupported",
+   "TranscodingSubProtocol": "hls",
+   "TranscodingContainer": "ts",
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": null,
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": "nld:",
+   "vlaggen_kopie": [],
+   "zonder_kopie": [
+    [
+     "nld",
+     true,
+     false,
+     false,
+     "External"
+    ]
+   ]
+  },
+  "Always/Zonder/direct": {
+   "playmethod": "DirectPlay",
+   "SupportsDirectPlay": true,
+   "SupportsDirectStream": true,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": null,
+   "TranscodingSubProtocol": "http",
+   "TranscodingContainer": null,
+   "sporen": [],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [],
+   "zonder_kopie": []
+  },
+  "Always/Zonder/transcode": {
+   "playmethod": "Transcode",
+   "SupportsDirectPlay": false,
+   "SupportsDirectStream": false,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": "ContainerNotSupported,VideoCodecNotSupported,AudioCodecNotSupported",
+   "TranscodingSubProtocol": "hls",
+   "TranscodingContainer": "ts",
+   "sporen": [],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [],
+   "zonder_kopie": []
+  },
+  "OnlyForced/Met/direct": {
+   "playmethod": "DirectPlay",
+   "SupportsDirectPlay": true,
+   "SupportsDirectStream": true,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": null,
+   "TranscodingSubProtocol": "http",
+   "TranscodingContainer": null,
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": null,
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [],
+   "zonder_kopie": [
+    [
+     "nld",
+     true,
+     false,
+     false,
+     "External"
+    ]
+   ]
+  },
+  "OnlyForced/Met/transcode": {
+   "playmethod": "Transcode",
+   "SupportsDirectPlay": false,
+   "SupportsDirectStream": false,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": "ContainerNotSupported,VideoCodecNotSupported,AudioCodecNotSupported",
+   "TranscodingSubProtocol": "hls",
+   "TranscodingContainer": "ts",
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": null,
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [],
+   "zonder_kopie": [
+    [
+     "nld",
+     true,
+     false,
+     false,
+     "External"
+    ]
+   ]
+  },
+  "OnlyForced/Zonder/direct": {
+   "playmethod": "DirectPlay",
+   "SupportsDirectPlay": true,
+   "SupportsDirectStream": true,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": null,
+   "TranscodingSubProtocol": "http",
+   "TranscodingContainer": null,
+   "sporen": [],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [],
+   "zonder_kopie": []
+  },
+  "OnlyForced/Zonder/transcode": {
+   "playmethod": "Transcode",
+   "SupportsDirectPlay": false,
+   "SupportsDirectStream": false,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": "ContainerNotSupported,VideoCodecNotSupported,AudioCodecNotSupported",
+   "TranscodingSubProtocol": "hls",
+   "TranscodingContainer": "ts",
+   "sporen": [],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [],
+   "zonder_kopie": []
+  },
+  "None/Met/direct": {
+   "playmethod": "DirectPlay",
+   "SupportsDirectPlay": true,
+   "SupportsDirectStream": true,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": null,
+   "TranscodingSubProtocol": "http",
+   "TranscodingContainer": null,
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": null,
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [],
+   "zonder_kopie": [
+    [
+     "nld",
+     true,
+     false,
+     false,
+     "External"
+    ]
+   ]
+  },
+  "None/Met/transcode": {
+   "playmethod": "Transcode",
+   "SupportsDirectPlay": false,
+   "SupportsDirectStream": false,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": "ContainerNotSupported,VideoCodecNotSupported,AudioCodecNotSupported",
+   "TranscodingSubProtocol": "hls",
+   "TranscodingContainer": "ts",
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": null,
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [],
+   "zonder_kopie": [
+    [
+     "nld",
+     true,
+     false,
+     false,
+     "External"
+    ]
+   ]
+  },
+  "None/Zonder/direct": {
+   "playmethod": "DirectPlay",
+   "SupportsDirectPlay": true,
+   "SupportsDirectStream": true,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": null,
+   "TranscodingSubProtocol": "http",
+   "TranscodingContainer": null,
+   "sporen": [],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [],
+   "zonder_kopie": []
+  },
+  "None/Zonder/transcode": {
+   "playmethod": "Transcode",
+   "SupportsDirectPlay": false,
+   "SupportsDirectStream": false,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": "ContainerNotSupported,VideoCodecNotSupported,AudioCodecNotSupported",
+   "TranscodingSubProtocol": "hls",
+   "TranscodingContainer": "ts",
+   "sporen": [],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [],
+   "zonder_kopie": []
+  }
+ },
+ "met_kopie": {
+  "Default/Met/direct": {
+   "playmethod": "DirectPlay",
+   "SupportsDirectPlay": true,
+   "SupportsDirectStream": true,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": null,
+   "TranscodingSubProtocol": "http",
+   "TranscodingContainer": null,
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": null,
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    },
+    {
+     "Index": 1,
+     "Language": "nld",
+     "Title": "Gesynchroniseerd",
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": "nld:",
+   "vlaggen_kopie": [
+    [
+     false,
+     false
+    ]
+   ],
+   "zonder_kopie": [
+    [
+     "nld",
+     true,
+     false,
+     false,
+     "External"
+    ]
+   ]
+  },
+  "Default/Met/transcode": {
+   "playmethod": "Transcode",
+   "SupportsDirectPlay": false,
+   "SupportsDirectStream": false,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": "ContainerNotSupported,VideoCodecNotSupported,AudioCodecNotSupported",
+   "TranscodingSubProtocol": "hls",
+   "TranscodingContainer": "ts",
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": null,
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    },
+    {
+     "Index": 1,
+     "Language": "nld",
+     "Title": "Gesynchroniseerd",
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": "nld:",
+   "vlaggen_kopie": [
+    [
+     false,
+     false
+    ]
+   ],
+   "zonder_kopie": [
+    [
+     "nld",
+     true,
+     false,
+     false,
+     "External"
+    ]
+   ]
+  },
+  "Default/Zonder/direct": {
+   "playmethod": "DirectPlay",
+   "SupportsDirectPlay": true,
+   "SupportsDirectStream": true,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": null,
+   "TranscodingSubProtocol": "http",
+   "TranscodingContainer": null,
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": "Gesynchroniseerd",
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": "kopie",
+   "vlaggen_kopie": [
+    [
+     false,
+     false
+    ]
+   ],
+   "zonder_kopie": []
+  },
+  "Default/Zonder/transcode": {
+   "playmethod": "Transcode",
+   "SupportsDirectPlay": false,
+   "SupportsDirectStream": false,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": "ContainerNotSupported,VideoCodecNotSupported,AudioCodecNotSupported",
+   "TranscodingSubProtocol": "hls",
+   "TranscodingContainer": "ts",
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": "Gesynchroniseerd",
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": "kopie",
+   "vlaggen_kopie": [
+    [
+     false,
+     false
+    ]
+   ],
+   "zonder_kopie": []
+  },
+  "Smart/Met/direct": {
+   "playmethod": "DirectPlay",
+   "SupportsDirectPlay": true,
+   "SupportsDirectStream": true,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": null,
+   "TranscodingSubProtocol": "http",
+   "TranscodingContainer": null,
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": null,
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    },
+    {
+     "Index": 1,
+     "Language": "nld",
+     "Title": "Gesynchroniseerd",
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": "nld:",
+   "vlaggen_kopie": [
+    [
+     false,
+     false
+    ]
+   ],
+   "zonder_kopie": [
+    [
+     "nld",
+     true,
+     false,
+     false,
+     "External"
+    ]
+   ]
+  },
+  "Smart/Met/transcode": {
+   "playmethod": "Transcode",
+   "SupportsDirectPlay": false,
+   "SupportsDirectStream": false,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": "ContainerNotSupported,VideoCodecNotSupported,AudioCodecNotSupported",
+   "TranscodingSubProtocol": "hls",
+   "TranscodingContainer": "ts",
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": null,
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    },
+    {
+     "Index": 1,
+     "Language": "nld",
+     "Title": "Gesynchroniseerd",
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": "nld:",
+   "vlaggen_kopie": [
+    [
+     false,
+     false
+    ]
+   ],
+   "zonder_kopie": [
+    [
+     "nld",
+     true,
+     false,
+     false,
+     "External"
+    ]
+   ]
+  },
+  "Smart/Zonder/direct": {
+   "playmethod": "DirectPlay",
+   "SupportsDirectPlay": true,
+   "SupportsDirectStream": true,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": null,
+   "TranscodingSubProtocol": "http",
+   "TranscodingContainer": null,
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": "Gesynchroniseerd",
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": "kopie",
+   "vlaggen_kopie": [
+    [
+     false,
+     false
+    ]
+   ],
+   "zonder_kopie": []
+  },
+  "Smart/Zonder/transcode": {
+   "playmethod": "Transcode",
+   "SupportsDirectPlay": false,
+   "SupportsDirectStream": false,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": "ContainerNotSupported,VideoCodecNotSupported,AudioCodecNotSupported",
+   "TranscodingSubProtocol": "hls",
+   "TranscodingContainer": "ts",
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": "Gesynchroniseerd",
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": "kopie",
+   "vlaggen_kopie": [
+    [
+     false,
+     false
+    ]
+   ],
+   "zonder_kopie": []
+  },
+  "Always/Met/direct": {
+   "playmethod": "DirectPlay",
+   "SupportsDirectPlay": true,
+   "SupportsDirectStream": true,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": null,
+   "TranscodingSubProtocol": "http",
+   "TranscodingContainer": null,
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": null,
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    },
+    {
+     "Index": 1,
+     "Language": "nld",
+     "Title": "Gesynchroniseerd",
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": "nld:",
+   "vlaggen_kopie": [
+    [
+     false,
+     false
+    ]
+   ],
+   "zonder_kopie": [
+    [
+     "nld",
+     true,
+     false,
+     false,
+     "External"
+    ]
+   ]
+  },
+  "Always/Met/transcode": {
+   "playmethod": "Transcode",
+   "SupportsDirectPlay": false,
+   "SupportsDirectStream": false,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": "ContainerNotSupported,VideoCodecNotSupported,AudioCodecNotSupported",
+   "TranscodingSubProtocol": "hls",
+   "TranscodingContainer": "ts",
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": null,
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    },
+    {
+     "Index": 1,
+     "Language": "nld",
+     "Title": "Gesynchroniseerd",
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": "nld:",
+   "vlaggen_kopie": [
+    [
+     false,
+     false
+    ]
+   ],
+   "zonder_kopie": [
+    [
+     "nld",
+     true,
+     false,
+     false,
+     "External"
+    ]
+   ]
+  },
+  "Always/Zonder/direct": {
+   "playmethod": "DirectPlay",
+   "SupportsDirectPlay": true,
+   "SupportsDirectStream": true,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": null,
+   "TranscodingSubProtocol": "http",
+   "TranscodingContainer": null,
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": "Gesynchroniseerd",
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": "kopie",
+   "vlaggen_kopie": [
+    [
+     false,
+     false
+    ]
+   ],
+   "zonder_kopie": []
+  },
+  "Always/Zonder/transcode": {
+   "playmethod": "Transcode",
+   "SupportsDirectPlay": false,
+   "SupportsDirectStream": false,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": "ContainerNotSupported,VideoCodecNotSupported,AudioCodecNotSupported",
+   "TranscodingSubProtocol": "hls",
+   "TranscodingContainer": "ts",
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": "Gesynchroniseerd",
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": "kopie",
+   "vlaggen_kopie": [
+    [
+     false,
+     false
+    ]
+   ],
+   "zonder_kopie": []
+  },
+  "OnlyForced/Met/direct": {
+   "playmethod": "DirectPlay",
+   "SupportsDirectPlay": true,
+   "SupportsDirectStream": true,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": null,
+   "TranscodingSubProtocol": "http",
+   "TranscodingContainer": null,
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": null,
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    },
+    {
+     "Index": 1,
+     "Language": "nld",
+     "Title": "Gesynchroniseerd",
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [
+    [
+     false,
+     false
+    ]
+   ],
+   "zonder_kopie": [
+    [
+     "nld",
+     true,
+     false,
+     false,
+     "External"
+    ]
+   ]
+  },
+  "OnlyForced/Met/transcode": {
+   "playmethod": "Transcode",
+   "SupportsDirectPlay": false,
+   "SupportsDirectStream": false,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": "ContainerNotSupported,VideoCodecNotSupported,AudioCodecNotSupported",
+   "TranscodingSubProtocol": "hls",
+   "TranscodingContainer": "ts",
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": null,
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    },
+    {
+     "Index": 1,
+     "Language": "nld",
+     "Title": "Gesynchroniseerd",
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [
+    [
+     false,
+     false
+    ]
+   ],
+   "zonder_kopie": [
+    [
+     "nld",
+     true,
+     false,
+     false,
+     "External"
+    ]
+   ]
+  },
+  "OnlyForced/Zonder/direct": {
+   "playmethod": "DirectPlay",
+   "SupportsDirectPlay": true,
+   "SupportsDirectStream": true,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": null,
+   "TranscodingSubProtocol": "http",
+   "TranscodingContainer": null,
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": "Gesynchroniseerd",
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [
+    [
+     false,
+     false
+    ]
+   ],
+   "zonder_kopie": []
+  },
+  "OnlyForced/Zonder/transcode": {
+   "playmethod": "Transcode",
+   "SupportsDirectPlay": false,
+   "SupportsDirectStream": false,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": "ContainerNotSupported,VideoCodecNotSupported,AudioCodecNotSupported",
+   "TranscodingSubProtocol": "hls",
+   "TranscodingContainer": "ts",
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": "Gesynchroniseerd",
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [
+    [
+     false,
+     false
+    ]
+   ],
+   "zonder_kopie": []
+  },
+  "None/Met/direct": {
+   "playmethod": "DirectPlay",
+   "SupportsDirectPlay": true,
+   "SupportsDirectStream": true,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": null,
+   "TranscodingSubProtocol": "http",
+   "TranscodingContainer": null,
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": null,
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    },
+    {
+     "Index": 1,
+     "Language": "nld",
+     "Title": "Gesynchroniseerd",
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [
+    [
+     false,
+     false
+    ]
+   ],
+   "zonder_kopie": [
+    [
+     "nld",
+     true,
+     false,
+     false,
+     "External"
+    ]
+   ]
+  },
+  "None/Met/transcode": {
+   "playmethod": "Transcode",
+   "SupportsDirectPlay": false,
+   "SupportsDirectStream": false,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": "ContainerNotSupported,VideoCodecNotSupported,AudioCodecNotSupported",
+   "TranscodingSubProtocol": "hls",
+   "TranscodingContainer": "ts",
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": null,
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    },
+    {
+     "Index": 1,
+     "Language": "nld",
+     "Title": "Gesynchroniseerd",
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [
+    [
+     false,
+     false
+    ]
+   ],
+   "zonder_kopie": [
+    [
+     "nld",
+     true,
+     false,
+     false,
+     "External"
+    ]
+   ]
+  },
+  "None/Zonder/direct": {
+   "playmethod": "DirectPlay",
+   "SupportsDirectPlay": true,
+   "SupportsDirectStream": true,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": null,
+   "TranscodingSubProtocol": "http",
+   "TranscodingContainer": null,
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": "Gesynchroniseerd",
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [
+    [
+     false,
+     false
+    ]
+   ],
+   "zonder_kopie": []
+  },
+  "None/Zonder/transcode": {
+   "playmethod": "Transcode",
+   "SupportsDirectPlay": false,
+   "SupportsDirectStream": false,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": "ContainerNotSupported,VideoCodecNotSupported,AudioCodecNotSupported",
+   "TranscodingSubProtocol": "hls",
+   "TranscodingContainer": "ts",
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": "Gesynchroniseerd",
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [
+    [
+     false,
+     false
+    ]
+   ],
+   "zonder_kopie": []
+  }
+ },
+ "na_depubliceren": {
+  "Default/Met/direct": {
+   "playmethod": "DirectPlay",
+   "SupportsDirectPlay": true,
+   "SupportsDirectStream": true,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": null,
+   "TranscodingSubProtocol": "http",
+   "TranscodingContainer": null,
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": null,
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": "nld:",
+   "vlaggen_kopie": [],
+   "zonder_kopie": [
+    [
+     "nld",
+     true,
+     false,
+     false,
+     "External"
+    ]
+   ]
+  },
+  "Default/Met/transcode": {
+   "playmethod": "Transcode",
+   "SupportsDirectPlay": false,
+   "SupportsDirectStream": false,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": "ContainerNotSupported,VideoCodecNotSupported,AudioCodecNotSupported",
+   "TranscodingSubProtocol": "hls",
+   "TranscodingContainer": "ts",
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": null,
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": "nld:",
+   "vlaggen_kopie": [],
+   "zonder_kopie": [
+    [
+     "nld",
+     true,
+     false,
+     false,
+     "External"
+    ]
+   ]
+  },
+  "Default/Zonder/direct": {
+   "playmethod": "DirectPlay",
+   "SupportsDirectPlay": true,
+   "SupportsDirectStream": true,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": null,
+   "TranscodingSubProtocol": "http",
+   "TranscodingContainer": null,
+   "sporen": [],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [],
+   "zonder_kopie": []
+  },
+  "Default/Zonder/transcode": {
+   "playmethod": "Transcode",
+   "SupportsDirectPlay": false,
+   "SupportsDirectStream": false,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": "ContainerNotSupported,VideoCodecNotSupported,AudioCodecNotSupported",
+   "TranscodingSubProtocol": "hls",
+   "TranscodingContainer": "ts",
+   "sporen": [],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [],
+   "zonder_kopie": []
+  },
+  "Smart/Met/direct": {
+   "playmethod": "DirectPlay",
+   "SupportsDirectPlay": true,
+   "SupportsDirectStream": true,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": null,
+   "TranscodingSubProtocol": "http",
+   "TranscodingContainer": null,
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": null,
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": "nld:",
+   "vlaggen_kopie": [],
+   "zonder_kopie": [
+    [
+     "nld",
+     true,
+     false,
+     false,
+     "External"
+    ]
+   ]
+  },
+  "Smart/Met/transcode": {
+   "playmethod": "Transcode",
+   "SupportsDirectPlay": false,
+   "SupportsDirectStream": false,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": "ContainerNotSupported,VideoCodecNotSupported,AudioCodecNotSupported",
+   "TranscodingSubProtocol": "hls",
+   "TranscodingContainer": "ts",
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": null,
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": "nld:",
+   "vlaggen_kopie": [],
+   "zonder_kopie": [
+    [
+     "nld",
+     true,
+     false,
+     false,
+     "External"
+    ]
+   ]
+  },
+  "Smart/Zonder/direct": {
+   "playmethod": "DirectPlay",
+   "SupportsDirectPlay": true,
+   "SupportsDirectStream": true,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": null,
+   "TranscodingSubProtocol": "http",
+   "TranscodingContainer": null,
+   "sporen": [],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [],
+   "zonder_kopie": []
+  },
+  "Smart/Zonder/transcode": {
+   "playmethod": "Transcode",
+   "SupportsDirectPlay": false,
+   "SupportsDirectStream": false,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": "ContainerNotSupported,VideoCodecNotSupported,AudioCodecNotSupported",
+   "TranscodingSubProtocol": "hls",
+   "TranscodingContainer": "ts",
+   "sporen": [],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [],
+   "zonder_kopie": []
+  },
+  "Always/Met/direct": {
+   "playmethod": "DirectPlay",
+   "SupportsDirectPlay": true,
+   "SupportsDirectStream": true,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": null,
+   "TranscodingSubProtocol": "http",
+   "TranscodingContainer": null,
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": null,
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": "nld:",
+   "vlaggen_kopie": [],
+   "zonder_kopie": [
+    [
+     "nld",
+     true,
+     false,
+     false,
+     "External"
+    ]
+   ]
+  },
+  "Always/Met/transcode": {
+   "playmethod": "Transcode",
+   "SupportsDirectPlay": false,
+   "SupportsDirectStream": false,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": "ContainerNotSupported,VideoCodecNotSupported,AudioCodecNotSupported",
+   "TranscodingSubProtocol": "hls",
+   "TranscodingContainer": "ts",
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": null,
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": "nld:",
+   "vlaggen_kopie": [],
+   "zonder_kopie": [
+    [
+     "nld",
+     true,
+     false,
+     false,
+     "External"
+    ]
+   ]
+  },
+  "Always/Zonder/direct": {
+   "playmethod": "DirectPlay",
+   "SupportsDirectPlay": true,
+   "SupportsDirectStream": true,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": null,
+   "TranscodingSubProtocol": "http",
+   "TranscodingContainer": null,
+   "sporen": [],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [],
+   "zonder_kopie": []
+  },
+  "Always/Zonder/transcode": {
+   "playmethod": "Transcode",
+   "SupportsDirectPlay": false,
+   "SupportsDirectStream": false,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": "ContainerNotSupported,VideoCodecNotSupported,AudioCodecNotSupported",
+   "TranscodingSubProtocol": "hls",
+   "TranscodingContainer": "ts",
+   "sporen": [],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [],
+   "zonder_kopie": []
+  },
+  "OnlyForced/Met/direct": {
+   "playmethod": "DirectPlay",
+   "SupportsDirectPlay": true,
+   "SupportsDirectStream": true,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": null,
+   "TranscodingSubProtocol": "http",
+   "TranscodingContainer": null,
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": null,
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [],
+   "zonder_kopie": [
+    [
+     "nld",
+     true,
+     false,
+     false,
+     "External"
+    ]
+   ]
+  },
+  "OnlyForced/Met/transcode": {
+   "playmethod": "Transcode",
+   "SupportsDirectPlay": false,
+   "SupportsDirectStream": false,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": "ContainerNotSupported,VideoCodecNotSupported,AudioCodecNotSupported",
+   "TranscodingSubProtocol": "hls",
+   "TranscodingContainer": "ts",
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": null,
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [],
+   "zonder_kopie": [
+    [
+     "nld",
+     true,
+     false,
+     false,
+     "External"
+    ]
+   ]
+  },
+  "OnlyForced/Zonder/direct": {
+   "playmethod": "DirectPlay",
+   "SupportsDirectPlay": true,
+   "SupportsDirectStream": true,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": null,
+   "TranscodingSubProtocol": "http",
+   "TranscodingContainer": null,
+   "sporen": [],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [],
+   "zonder_kopie": []
+  },
+  "OnlyForced/Zonder/transcode": {
+   "playmethod": "Transcode",
+   "SupportsDirectPlay": false,
+   "SupportsDirectStream": false,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": "ContainerNotSupported,VideoCodecNotSupported,AudioCodecNotSupported",
+   "TranscodingSubProtocol": "hls",
+   "TranscodingContainer": "ts",
+   "sporen": [],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [],
+   "zonder_kopie": []
+  },
+  "None/Met/direct": {
+   "playmethod": "DirectPlay",
+   "SupportsDirectPlay": true,
+   "SupportsDirectStream": true,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": null,
+   "TranscodingSubProtocol": "http",
+   "TranscodingContainer": null,
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": null,
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [],
+   "zonder_kopie": [
+    [
+     "nld",
+     true,
+     false,
+     false,
+     "External"
+    ]
+   ]
+  },
+  "None/Met/transcode": {
+   "playmethod": "Transcode",
+   "SupportsDirectPlay": false,
+   "SupportsDirectStream": false,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": "ContainerNotSupported,VideoCodecNotSupported,AudioCodecNotSupported",
+   "TranscodingSubProtocol": "hls",
+   "TranscodingContainer": "ts",
+   "sporen": [
+    {
+     "Index": 0,
+     "Language": "nld",
+     "Title": null,
+     "IsExternal": true,
+     "IsDefault": false,
+     "IsForced": false,
+     "DeliveryMethod": "External"
+    }
+   ],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [],
+   "zonder_kopie": [
+    [
+     "nld",
+     true,
+     false,
+     false,
+     "External"
+    ]
+   ]
+  },
+  "None/Zonder/direct": {
+   "playmethod": "DirectPlay",
+   "SupportsDirectPlay": true,
+   "SupportsDirectStream": true,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": null,
+   "TranscodingSubProtocol": "http",
+   "TranscodingContainer": null,
+   "sporen": [],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [],
+   "zonder_kopie": []
+  },
+  "None/Zonder/transcode": {
+   "playmethod": "Transcode",
+   "SupportsDirectPlay": false,
+   "SupportsDirectStream": false,
+   "SupportsTranscoding": true,
+   "TranscodeReasons": "ContainerNotSupported,VideoCodecNotSupported,AudioCodecNotSupported",
+   "TranscodingSubProtocol": "hls",
+   "TranscodingContainer": "ts",
+   "sporen": [],
+   "standaardkeuze": null,
+   "vlaggen_kopie": [],
+   "zonder_kopie": []
+  }
+ },
+ "db_verschil_buiten_uitzonderingen": 0,
+ "tabellen_met_verschil": {},
+ "uitzonderingen_geraakt": {
+  "ActivityLogs": [
+   "*"
+  ],
+  "BaseItems": [
+   "Data",
+   "DateLastSaved"
+  ],
+  "Devices": [
+   "Id",
+   "AccessToken",
+   "DateCreated",
+   "DateModified",
+   "DateLastActivity"
+  ],
+  "MediaStreamInfos": [
+   "* (alleen rijen van het gepubliceerde item)"
+  ],
+  "Users": [
+   "LastActivityDate",
+   "LastLoginDate",
+   "RowVersion"
+  ]
+ },
+ "fouten": [],
+ "combinaties": 20,
+ "userdata_voor": [
+  [
+   "0732F400-B6E4-321D-2AB1-A87290604894",
+   0,
+   1,
+   0,
+   1,
+   1,
+   0
+  ]
+ ],
+ "userdata_na": [
+  [
+   "0732F400-B6E4-321D-2AB1-A87290604894",
+   0,
+   1,
+   0,
+   1,
+   1,
+   0
+  ]
+ ]
+}

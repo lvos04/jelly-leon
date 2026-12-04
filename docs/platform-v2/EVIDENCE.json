@@ -974,10 +974,10 @@
     "status": "Geblokkeerd",
     "validatie": "NIET GEVALIDEERD (echte NAS)",
     "bewijs": "",
-    "blokkade": "NIET GEVALIDEERD: echte NAS en echte bibliotheek nodig; zie STAPPEN_P6.md",
+    "blokkade": "NIET GEVALIDEERD (echte NAS); zie STAPPEN_P6.md",
     "opmerking": "Sim- en unitdeel in B03-040.",
     "repo": "jelly-leon",
-    "bijgewerkt": "2026-12-01"
+    "bijgewerkt": "2026-12-04"
   },
   {
     "id": "B03-053",
@@ -1268,5 +1268,25 @@
     "opmerking": "Deel pluginpagina; clientmatrix en Hub-kaart volgen in golf 4.",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-12-03"
+  },
+  {
+    "id": "B03-049",
+    "status": "Bezig",
+    "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware)",
+    "bewijs": "S-G4-13: Geen client- en geen core-patch. Proef tools/jelly-leon/e2e/ondertitelspoor_proef.py tegen stock 12.4 (digest vast) met twee zelfgemaakte items (Met: menselijk NL-spoor; Zonder: geen) en de publicatie nagebootst zoals in S-G3-08 (bestand <video>.Gesynchroniseerd.nl.srt in de interne metadatamap + refresh ValidationOnly): 20 combinaties (5 ondertitelmodi x 2 items x 2 profielen), 0 fouten (test-evidence/s-g4-13-ondertitelspoor.json). De kopie verschijnt als extern spoor met Title Gesynchroniseerd, taal nld, IsDefault en IsForced onwaar, achter het menselijke spoor (index 1 na index 0); de standaardkeuze met menselijk spoor is gelijk aan stock in alle modi; PlayMethod, SupportsDirectPlay/-Stream/-Transcoding, TranscodeReasons (ContainerNotSupported,VideoCodecNotSupported,AudioCodecNotSupported bij het transcodeprofiel), TranscodingSubProtocol en -Container met en zonder kopie gelijk; na depubliceren (bestand weg + refresh) is het antwoord per combinatie gelijk aan stock. Negatieve proef (--negatief: .default. in de bestandsnaam): 20 fouten, exitcode 1 (s-g4-13-ondertitelspoor-negatief.json). PublicatieTests.GepubliceerdeNaamDraagtDeMarkeringEnNooitEenVlag: de gepubliceerde naam bevat nooit .default./.forced./.sdh., ook niet als de bron zo heet (rood bij een mutatie van PublicatieDienst.Naam). Harde eis: mediabestanden en menselijk spoor byte-gelijk; alle databasetabellen behalve MediaStreamInfos en BaseItems.Data van de twee items ongewijzigd, ook UserData met onthouden spoorkeuze (1 rij, SubtitleStreamIndex 0, voor en na gelijk). Standaard per clientrol: CLIENT_COMPAT_MATRIX.md §8. CI: stap in de job b03-harnas.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS) en NIET GEVALIDEERD (hardware): echte clients en tv's.",
+    "opmerking": "Alleen het P4-deel; machinevertaling, events, connector-items en Hub-kaart horen bij P5 (S-P5-107, S-P5-62 in STAPPEN_P5.md). Niet uitgevoerd: de publicatie door de plugin zelf in een container (nagebootst, zoals S-G3-08), echte clients (S-G4-30) en de echte NAS. Waarneming (geen wijziging van een spoorkeuze nodig): zonder menselijk NL-spoor kiest stock de kopie als eerste en enige spoor in de voorkeurstaal van de gebruiker in de modi Default, Smart en Always; dat is de eigen taalvoorkeur van de gebruiker, geen vlag op de kopie. Besluit of de kopie daar toch uit moet blijven: VERSIE 2.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-04"
+  },
+  {
+    "id": "JLT-25",
+    "status": "Bezig",
+    "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware)",
+    "bewijs": "Serverdeel: zie B03-049 (ondertitelspoor_proef.py, 20 combinaties 0 fouten, negatieve proef rood).",
+    "blokkade": "NIET GEVALIDEERD (echte NAS) en NIET GEVALIDEERD (hardware): clientmatrix op echte apparaten.",
+    "opmerking": "Serverdeel; clients volgen in S-G4-30; machinevertaling volgt in P5.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-04"
   }
 ]

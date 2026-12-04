@@ -424,6 +424,25 @@ public sealed class PublicatieTests : IDisposable
     }
 
     [Fact]
+    public async Task GepubliceerdeNaamDraagtDeMarkeringEnNooitEenVlag_OokAlHeeftDeBronEenVlagInDeNaam()
+    {
+        // S-G4-13: stock leest .default., .forced. en .sdh. in de bestandsnaam als vlag; de publicatienaam bevat die nooit.
+        var video = Video("Film");
+        var id = Kopie(video, "Film.nl.default.forced.sdh.srt");
+        await Ronde();
+
+        var doel = Gepubliceerd(video);
+        Assert.True(File.Exists(doel));
+        Assert.Equal("Film.Gesynchroniseerd.nl.srt", Path.GetFileName(doel));
+        foreach (var vlag in new[] { ".default.", ".forced.", ".sdh.", ".cc.", ".hi." })
+        {
+            Assert.DoesNotContain(vlag, Path.GetFileName(doel), StringComparison.OrdinalIgnoreCase);
+        }
+
+        Assert.Equal("gepubliceerd", Module.KopieVan(id)!.Status);
+    }
+
+    [Fact]
     public async Task MenselijkeNlKomtLater_KopieVerborgenEnHoofdkopieBewaard()
     {
         var video = Video("Film");

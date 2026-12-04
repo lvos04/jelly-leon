@@ -202,3 +202,24 @@ Wijziging uit: Android TV-app breekt. `StreamInlog.ClienttestInOrde` staat op `f
 de schakelaar aan. Meetbestanden: `s-g3-10-clientmatrix-filter-aan.json`, `s-g3-10-hervatproef-tv-filter-aan.json`,
 `s-g3-10-hervatproef-tv-filter-uit.json` en `s-g3-10-hervatproef-tv-officieel-filter-aan.json`. NIET GEVALIDEERD
 (hardware): echte apparaten, cast-ontvangers en DLNA-spelers.
+
+## 8. Gesynchroniseerde kopie als gemarkeerd spoor: standaardkeuze per clientrol (S-G4-13, B03-049 P4-deel, JLT-25 serverdeel)
+
+Meting tegen stock 12.4 met de publicatie nagebootst (bestand `<video>.Gesynchroniseerd.nl.srt` in de interne metadatamap, refresh
+in `ValidationOnly`; de plugin zelf draait er niet). Bewijs: [s-g4-13-ondertitelspoor.json](test-evidence/s-g4-13-ondertitelspoor.json),
+negatieve proef [s-g4-13-ondertitelspoor-negatief.json](test-evidence/s-g4-13-ondertitelspoor-negatief.json) (vlag in de naam, exit 1).
+Wat de server meetbaar vastlegt, geldt voor elke client die `PlaybackInfo` volgt; de clients zelf volgen in S-G4-30.
+
+| Gemeten op de server | Uitkomst |
+|---|---|
+| Spoor in `MediaStreams` | extern, taal `nld`, `Title` `Gesynchroniseerd`, weergavenaam "Gesynchroniseerd - Dutch - SUBRIP - Extern"; `IsDefault` en `IsForced` onwaar; staat na het menselijke spoor |
+| Standaardkeuze met een menselijk NL-spoor, alle vijf de modi (Default, Smart, Always, OnlyForced, None) | gelijk aan stock; de kopie wordt nooit gekozen |
+| Standaardkeuze zonder menselijk NL-spoor | OnlyForced en None: geen spoor. Default, Smart en Always met de gebruikersvoorkeur nld: stock kiest het enige spoor in de voorkeurstaal, dus de kopie (eigen taalvoorkeur, geen vlag; VERSIE 2) |
+| PlayMethod en TranscodeReasons (web-achtig profiel en een altijd-transcoderend profiel) | met en zonder kopie gelijk; na depubliceren gelijk aan stock |
+| Onthouden spoorkeuze van de gebruiker (UserData) | ongewijzigd; het menselijke spoor houdt index 0 |
+
+| Clientrol | Standaard bij het verschijnen van de kopie |
+|---|---|
+| Jelly Leon-web en stock jellyfin-web | volgt de serverkeuze hierboven; de kopie staat in het menu met de markering, niet aangevinkt |
+| Android-telefoon, -tablet en Android TV (officieel en eigen ID) | idem (server-gemeten); weergave op het scherm in S-G4-30 |
+| Swiftfin, derden-clients, webOS/Tizen | server-gemeten; weergave NIET GEVALIDEERD (hardware, Mac/Xcode) |
