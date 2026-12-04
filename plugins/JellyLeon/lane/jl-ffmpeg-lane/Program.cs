@@ -1,6 +1,6 @@
-// Spike F5-S2 (a), ADR-0049: proefversie van de lanewrapper jl-ffmpeg-lane (NativeAOT, execv zonder shell).
-// Herschrijft uitsluitend het nodepad in "-init_hw_device vaapi=<alias>:<node>", "drm=<alias>:<node>" en
-// "-hwaccel_device <node>"; alle andere argumenten blijven byte-gelijk. Elke fout of time-out = ongewijzigd doorgeven.
+// B03-063, ADR-0049: de lanewrapper jl-ffmpeg-lane (NativeAOT, execv zonder shell).
+// Herschrijft uitsluitend het nodepad (/dev/dri/renderD<n>) in "-init_hw_device vaapi=<alias>:<node>", "drm=<alias>:<node>"
+// en "-hwaccel_device <node>"; alle andere argumenten blijven byte-gelijk. Elke fout of time-out = ongewijzigd doorgeven.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -15,21 +15,22 @@ namespace JellyLeon.Lane;
 /// <summary>Ingang: lees de ruwe argumenten, vraag zo nodig de node en voer ffmpeg uit met execv.</summary>
 internal static class Program
 {
-    private const string StandaardFfmpeg = "/usr/lib/jellyfin-ffmpeg/ffmpeg";
-    private const string StandaardSocket = "/run/jelly-leon/lane.sock";
-    private const int TimeoutMs = 150;
+    internal const string StandaardFfmpeg = "/usr/lib/jellyfin-ffmpeg/ffmpeg";
+    internal const string StandaardSocket = "/run/jelly-leon/lane.sock";
+    internal const int TimeoutMs = 150;
 
     public static int Main()
     {
         // Ruwe bytes uit /proc/self/cmdline: string[] args zou ongeldige UTF-8 in paden vervangen (niet byte-gelijk).
         byte[][] argv = Argumenten.Lees(File.ReadAllBytes("/proc/self/cmdline"));
-        // Alleen voor de spikemeting overschrijfbaar; de definitieve bouw (S-G4-02) legt ze vast.
-        string doel = Environment.GetEnvironmentVariable("JL_LANE_FFMPEG") ?? StandaardFfmpeg;
-        string socket = Environment.GetEnvironmentVariable("JL_LANE_SOCKET") ?? StandaardSocket;
+        // Vaste paden, geen omgevingsvariabele. Alleen de JIT-testbouw leest ze uit zijn runtimeconfig.json (AppContext);
+        // NativeAOT leest dat bestand niet en kent hier alleen de bij de bouw vastgelegde waarden (geen).
+        string doel = AppContext.GetData("JellyLeon.Lane.Ffmpeg") as string ?? StandaardFfmpeg;
+        string socket = AppContext.GetData("JellyLeon.Lane.Socket") as string ?? StandaardSocket;
         byte[][] args = argv[1..];
         if (Argumenten.Herschrijfbaar(args, out string? standaardNode))
         {
-            string? node = Socketvraag.VraagNode(socket, args, standaardNode!, TimeoutMs);
+            string? node = Socketvraag.VraagNode(socket, args, standaardNode!, TimeoutMs, Exec.EigenUid());
             if (node is not null)
             {
                 args = Argumenten.Herschrijf(args, Encoding.ASCII.GetBytes(node));
@@ -46,7 +47,6 @@ internal static class Argumenten
     private static readonly byte[] InitHwDevice = "-init_hw_device"u8.ToArray();
     private static readonly byte[] HwaccelDevice = "-hwaccel_device"u8.ToArray();
     private static readonly byte[] Invoer = "-i"u8.ToArray();
-    private static readonly byte[] DevDri = "/dev/dri/"u8.ToArray();
 
     public static byte[][] Lees(byte[] cmdline)
     {
@@ -100,9 +100,13 @@ internal static class Argumenten
         {
             var vlag = args[i].AsSpan();
             byte[] w = args[i + 1];
-            if (vlag.SequenceEqual(HwaccelDevice) && IsNode(w, 0, w.Length))
+            if (vlag.SequenceEqual(HwaccelDevice))
             {
-                yield return (i + 1, 0, w.Length, w);
+                if (IsNode(w, 0, w.Length))
+                {
+                    yield return (i + 1, 0, w.Length, w);
+                }
+
                 i++;
             }
             else if (vlag.SequenceEqual(InitHwDevice))
@@ -128,21 +132,23 @@ internal static class Argumenten
         }
     }
 
-    private static bool IsNode(byte[] w, int begin, int lengte) =>
-        lengte > DevDri.Length && w.AsSpan(begin, lengte).StartsWith(DevDri);
+    /// <summary>Alleen een rendernode (/dev/dri/renderD plus 1 tot 4 cijfers) is een nodepad; card0 en andere paden niet.</summary>
+    private static bool IsNode(byte[] w, int begin, int lengte) => IsRendernode(w.AsSpan(begin, lengte));
 
     /// <summary>Alleen een rendernode komt terug in de regel; elk ander antwoord betekent ongewijzigd doorgeven.</summary>
-    public static bool GeldigAntwoord(string node)
+    public static bool GeldigAntwoord(string node) => IsRendernode(Encoding.UTF8.GetBytes(node));
+
+    private static bool IsRendernode(ReadOnlySpan<byte> pad)
     {
-        const string Voorvoegsel = "/dev/dri/renderD";
-        if (!node.StartsWith(Voorvoegsel, StringComparison.Ordinal) || node.Length == Voorvoegsel.Length || node.Length > Voorvoegsel.Length + 4)
+        ReadOnlySpan<byte> voorvoegsel = "/dev/dri/renderD"u8;
+        if (!pad.StartsWith(voorvoegsel) || pad.Length == voorvoegsel.Length || pad.Length > voorvoegsel.Length + 4)
         {
             return false;
         }
 
-        for (int i = Voorvoegsel.Length; i < node.Length; i++)
+        foreach (byte b in pad[voorvoegsel.Length..])
         {
-            if (node[i] is < '0' or > '9')
+            if (b is < (byte)'0' or > (byte)'9')
             {
                 return false;
             }
@@ -155,7 +161,14 @@ internal static class Argumenten
 /// <summary>Eén JSON-regel heen, één terug, binnen de time-out; elke fout geeft null.</summary>
 internal static class Socketvraag
 {
-    public static string? VraagNode(string pad, byte[][] args, string standaardNode, int timeoutMs)
+    private const int SolSocket = 1;
+    private const int SoPeercred = 17;
+
+    /// <summary>
+    /// Vraagt de node; alleen een antwoord van een socket van <paramref name="eigenUid"/> (SO_PEERCRED: de gebruiker van de
+    /// server, die ook de wrapper start) telt. Elke uitzondering, ook een onverwachte, geeft null: ffmpeg start altijd.
+    /// </summary>
+    public static string? VraagNode(string pad, byte[][] args, string standaardNode, int timeoutMs, uint eigenUid)
     {
         long einde = Environment.TickCount64 + timeoutMs;
         try
@@ -172,6 +185,11 @@ internal static class Socketvraag
                 {
                     return null;
                 }
+            }
+
+            if (PeerUid(s) != eigenUid)
+            {
+                return null;
             }
 
             s.Blocking = true;
@@ -204,15 +222,24 @@ internal static class Socketvraag
             int nl = Array.IndexOf(buffer, (byte)'\n', 0, gelezen);
             return Lees(buffer.AsSpan(0, nl < 0 ? gelezen : nl));
         }
-        catch (Exception e) when (e is SocketException or IOException or ObjectDisposedException or ArgumentException or JsonException or InvalidOperationException)
+#pragma warning disable CA1031 // Bewust alles vangen: elke fout in de socketvraag betekent ongewijzigd doorgeven (ADR-0049 §4).
+        catch (Exception)
+#pragma warning restore CA1031
         {
             return null;
         }
     }
 
+    /// <summary>De uid van de andere kant volgens de kernel (struct ucred: pid, uid, gid); null als de kernel niets geeft.</summary>
+    private static uint? PeerUid(Socket s)
+    {
+        var ucred = new byte[12];
+        return s.GetRawSocketOption(SolSocket, SoPeercred, ucred) == ucred.Length ? BitConverter.ToUInt32(ucred, 4) : null;
+    }
+
     private static int Rest(long einde) => (int)Math.Max(0, einde - Environment.TickCount64);
 
-    private static byte[] Verzoek(byte[][] args, string standaardNode)
+    internal static byte[] Verzoek(byte[][] args, string standaardNode)
     {
         byte[] uitvoer = args[^1];
         string naam = Encoding.UTF8.GetString(uitvoer[(Array.LastIndexOf(uitvoer, (byte)'/') + 1)..]);
@@ -242,12 +269,12 @@ internal static class Socketvraag
         return ms.ToArray();
     }
 
-    private static string? Lees(ReadOnlySpan<byte> regel)
+    internal static string? Lees(ReadOnlySpan<byte> regel)
     {
         var reader = new Utf8JsonReader(regel);
         using var doc = JsonDocument.ParseValue(ref reader);
         if (doc.RootElement.ValueKind != JsonValueKind.Object
-            || !doc.RootElement.TryGetProperty("v", out var v) || v.ValueKind != JsonValueKind.Number || v.GetInt32() != 2
+            || !doc.RootElement.TryGetProperty("v", out var v) || v.ValueKind != JsonValueKind.Number || !v.TryGetInt32(out int versie) || versie != 2
             || !doc.RootElement.TryGetProperty("node", out var node) || node.ValueKind != JsonValueKind.String)
         {
             return null;
@@ -263,6 +290,9 @@ internal static unsafe class Exec
 {
     private const int SigSetmask = 2;
     private const int SigPipe = 13;
+
+    /// <summary>De effectieve uid van dit proces (de gebruiker van de server).</summary>
+    public static uint EigenUid() => geteuid();
 
     public static int Voer(string doel, byte[][] args)
     {
@@ -312,6 +342,9 @@ internal static unsafe class Exec
 
     [DllImport("libc")]
     private static extern IntPtr signal(int signum, IntPtr handler);
+
+    [DllImport("libc")]
+    private static extern uint geteuid();
 
     [DllImport("libc")]
     private static extern int sigprocmask(int how, byte* set, byte* oldset);

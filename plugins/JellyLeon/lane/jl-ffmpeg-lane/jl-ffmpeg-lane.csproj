@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Spike F5-S2 (a), ADR-0049: lanewrapper als NativeAOT-programma; herschrijft alleen het nodepad en start ffmpeg met execv. -->
+  <!--
+    B03-063, ADR-0049: de lanewrapper als NativeAOT-programma; herschrijft alleen het nodepad en start ffmpeg met execv.
+    Buiten de plugin-solution; erft plugins/Directory.Build.props (los van upstream, waarschuwingen zijn fouten). Bouw en
+    tests: README.md in de map erboven.
+  -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>jl-ffmpeg-lane</AssemblyName>
@@ -13,4 +17,8 @@
     <EventSourceSupport>false</EventSourceSupport>
     <DebuggerSupport>false</DebuggerSupport>
   </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="JellyLeon.Lane.Tests" />
+  </ItemGroup>
 </Project>

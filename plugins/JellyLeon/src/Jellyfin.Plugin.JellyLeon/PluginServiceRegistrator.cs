@@ -140,6 +140,8 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
             sp.GetRequiredService<ILogger<UserDeletedConsumer>>()));
         serviceCollection.AddSingleton<DevicesListener>();
         serviceCollection.AddHostedService<OpslagDienst<DevicesListener>>();
+        // De socketdienst van de lanewrapper (B03-063, ADR-0049): start alleen met een veilige /run/jelly-leon.
+        serviceCollection.AddHostedService<LaneSocket>();
 
         // De ene MediaGuard-viewerclient (B03-009, ADR-0034). Standaard is er geen weg naar MediaGuard: status onbekend.
         serviceCollection.TryAddSingleton<IMediaGuardVervoer, GeenMediaGuardVervoer>();

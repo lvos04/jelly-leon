@@ -803,11 +803,11 @@
     "id": "JLT-48",
     "status": "Bezig",
     "validatie": "Unit-getest",
-    "bewijs": "Deel invoergrenzen (S-G4-05): zonder sessie 401 (ook vóór de bodygrens); probe groter dan 64 KiB en groter dan 1 MiB, met en zonder lengte: 413 met details.max_bytes 65536, precies 64 KiB mag door; ongeldige JSON 422; rapport voor een ander apparaat 403 other_device (playback.outcomes); kind zet de opt-in niet (403 kid_profile); ontbrekende Idempotency-Key 400, hergebruikt met andere body 422, herhaling met dezelfde body Idempotent-Replay; If-Match ontbreekt 428, verkeerd 412; elke route weigert één byte boven zijn eigen grens (FoutcatalogusTests).",
+    "bewijs": "Deel invoergrenzen (S-G4-05): zonder sessie 401 (ook vóór de bodygrens); probe groter dan 64 KiB en groter dan 1 MiB, met en zonder lengte: 413 met details.max_bytes 65536, precies 64 KiB mag door; ongeldige JSON 422; rapport voor een ander apparaat 403 other_device (playback.outcomes); kind zet de opt-in niet (403 kid_profile); ontbrekende Idempotency-Key 400, hergebruikt met andere body 422, herhaling met dezelfde body Idempotent-Replay; If-Match ontbreekt 428, verkeerd 412; elke route weigert één byte boven zijn eigen grens (FoutcatalogusTests). Deel socketrechten (S-G4-02): de lanesocket /run/jelly-leon/lane.sock is 0600 in een map van precies 0700 van de eigen gebruiker (anders start de dienst niet), een symlink op het socketpad wordt niet gevolgd, en SO_PEERCRED laat alleen de uid van de server toe (DevicesLaneSocketTests, LaneWrapperTests).",
     "blokkade": "",
-    "opmerking": "Overige delen in S-G4-02, S-G4-07, S-G4-18, S-G4-21, S-G4-37 en S-G4-39.",
+    "opmerking": "Overige delen in S-G4-07, S-G4-18, S-G4-21, S-G4-37 en S-G4-39.",
     "repo": "jelly-leon",
-    "bijgewerkt": "2026-11-30"
+    "bijgewerkt": "2026-12-04"
   },
   {
     "id": "B03-078",
@@ -1312,20 +1312,20 @@
   {
     "id": "B03-063",
     "status": "Bezig",
-    "validatie": "Sim-getest; Intel-iGPU-getest (ontwikkelmachine); NIET GEVALIDEERD (hardware)",
-    "bewijs": "spike; ADR-0049; keuze optie A (NativeAOT-lanewrapper jl-ffmpeg-lane met execv, geen core-patch). S-G4-01: proefversie tools/jelly-leon/lane-spike/jl-ffmpeg-lane (bouw tools/jelly-leon/bouw_spike_lane.sh in de vastgezette SDK-image met clang), meting tools/jelly-leon/e2e/spike_lane.py met golden file spike_lane_golden.json (18 gevallen per nodeklasse: vaapi=, drm=, qsv=…@va, opencl=…@va, -hwaccel_device, -filter_hw_device, leeg apparaat, plus negatieve gevallen) en tools/jelly-leon/tests/test_spike_lane.py; rapport docs/platform-v2/test-evidence/f5-s2-spike-a-lane.json: 19/19 uitspraken. Starttijd n=200 per variant: mediaan extra 2,97 ms zonder nodepad en 6,36 ms met socketantwoord (gate 50 ms). Popen-PID = ffmpeg, q en Kill() zonder wees, signaalstand en fd's gelijk aan rechtstreeks. Serverproef op stock 12.4 met JELLYFIN_FFMPEG naar de wrapper: drie QSV-transcodes, ffmpeg kind van de server, geen wrapperproces, job_key = stam van het uitvoerpad, na stop geen ffmpeg. Socket afwezig, zwijgend (154 ms) of misvormd: ongewijzigde regel.",
+    "validatie": "Unit-getest; Sim-getest; Intel-iGPU-getest (ontwikkelmachine); NIET GEVALIDEERD (hardware)",
+    "bewijs": "spike; ADR-0049; keuze optie A (NativeAOT-lanewrapper jl-ffmpeg-lane met execv, geen core-patch). S-G4-01: proefversie tools/jelly-leon/lane-spike/jl-ffmpeg-lane (bouw tools/jelly-leon/bouw_spike_lane.sh in de vastgezette SDK-image met clang), meting tools/jelly-leon/e2e/spike_lane.py met golden file spike_lane_golden.json (18 gevallen per nodeklasse: vaapi=, drm=, qsv=…@va, opencl=…@va, -hwaccel_device, -filter_hw_device, leeg apparaat, plus negatieve gevallen) en tools/jelly-leon/tests/test_spike_lane.py; rapport docs/platform-v2/test-evidence/f5-s2-spike-a-lane.json: 19/19 uitspraken. Starttijd n=200 per variant: mediaan extra 2,97 ms zonder nodepad en 6,36 ms met socketantwoord (gate 50 ms). Popen-PID = ffmpeg, q en Kill() zonder wees, signaalstand en fd's gelijk aan rechtstreeks. Serverproef op stock 12.4 met JELLYFIN_FFMPEG naar de wrapper: drie QSV-transcodes, ffmpeg met als ouder het serverproces (PID 1 in de container, dus niet los van een wees te onderscheiden; geen wees blijkt uit de procesproef), geen wrapperproces, job_key = stam van het uitvoerpad, na stop geen ffmpeg. Socket afwezig, zwijgend (154 ms) of misvormd: ongewijzigde regel. S-G4-02 (Unit-getest): wrapper in plugins/JellyLeon/lane/jl-ffmpeg-lane (vaste paden, alleen rendernodes /dev/dri/renderD<n>, card0 niet; v alleen als geheel getal 2, elke uitzondering = ongewijzigd; SO_PEERCRED: alleen een socket van de eigen uid) met tests plugins/JellyLeon/lane/tests (37 tests: golden file lane_golden.json met 21 gevallen door de echte wrapper, negatief (a) andere uid, (b) socket weg, (c) 17 misvormde antwoorden, (d) nodepad op een andere plek en vlagtoken als waarde, (e) shelltekens niet uitgevoerd, time-out 150 ms, job_key = stam van het uitvoerpad); socketdienst Modules/Devices/LaneSocket.cs op /run/jelly-leon/lane.sock (0600, map 0700) met DevicesLaneSocketTests (andere uid geen antwoord, misvormd verzoek geen antwoord, oude socket vervangen, symlink niet gevolgd, 20 gelijktijdige verbindingen); transportklasse op Regels.NetwerkKlassen (ADR-0032, ADR-0049 aanvulling S-G4-02).",
     "blokkade": "Echte twee-GPU-opstelling NIET GEVALIDEERD (hardware): A310 en UHD 770; alleen één Intel-rendernode van de ontwikkelmachine.",
-    "opmerking": "Alleen de spike. Wrapper en socketdienst (S-G4-02), image en laneplanner (S-G4-03) volgen. Bevinding: met een leeg QsvDevice (stock-best) staat geen nodepad in de regel en routeert de wrapper niets; de GPU-assistent (B03-062) vult het pad.",
+    "opmerking": "Spike (S-G4-01) en wrapper met socketdienst (S-G4-02). Zonder laneplanner antwoordt de dienst altijd null (upstreamgedrag); image, laneplanner, needs en batchpatronen voor kind volgen in S-G4-03. Bevinding: met een leeg QsvDevice (stock-best) staat geen nodepad in de regel en routeert de wrapper niets; de GPU-assistent (B03-062) vult het pad.",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-12-04"
   },
   {
     "id": "JLT-44",
     "status": "Bezig",
-    "validatie": "Sim-getest; Intel-iGPU-getest (ontwikkelmachine); NIET GEVALIDEERD (hardware)",
-    "bewijs": "deel spikegate (S-G4-01, ADR-0049, docs/platform-v2/test-evidence/f5-s2-spike-a-lane.json): NativeAOT-wrapper 200 starts per variant, mediaan extra 2,97 ms (doorgang) en 6,36 ms (met socket) tegen ≤ 50 ms; PID-vergelijking (Popen zoals TranscodingJob.Process, en in stock 12.4 PPID = server, geen wrapperproces); stop met q en met Kill() zonder wees; golden ffmpeg-regels per nodeklasse en drie echte serverregels byte-gelijk door de wrapper; socket weg of zwijgend → ongewijzigde regel zonder fout.",
+    "validatie": "Unit-getest; Sim-getest; Intel-iGPU-getest (ontwikkelmachine); NIET GEVALIDEERD (hardware)",
+    "bewijs": "deel spikegate (S-G4-01, ADR-0049, docs/platform-v2/test-evidence/f5-s2-spike-a-lane.json): NativeAOT-wrapper 200 starts per variant, mediaan extra 2,97 ms (doorgang) en 6,36 ms (met socket) tegen ≤ 50 ms; PID-vergelijking (Popen zoals TranscodingJob.Process, en in stock 12.4 ouder = serverproces, PID 1 in de container, geen wrapperproces); stop met q en met Kill() zonder wees; golden ffmpeg-regels per nodeklasse en drie echte serverregels byte-gelijk door de wrapper; socket weg of zwijgend → ongewijzigde regel zonder fout. Deel wrapper en socket (S-G4-02, Unit-getest): plugins/JellyLeon/lane/tests (golden file, negatieve gevallen a tot en met e, time-out) en DevicesLaneSocketTests.",
     "blokkade": "Echte twee-GPU-opstelling NIET GEVALIDEERD (hardware).",
-    "opmerking": "Niet in deze stap: topologieën, seek houdt de node, AV1-plaatsing, alle nodes vol, defecte node binnen 15 s, imagetest op eigenaar en rechten, software-fps binnen --cpus 4 (S-G4-02 en S-G4-03).",
+    "opmerking": "Niet in deze stappen: topologieën, seek houdt de node, AV1-plaatsing, alle nodes vol, defecte node binnen 15 s, imagetest op eigenaar en rechten, software-fps binnen --cpus 4 (S-G4-03).",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-12-04"
   },

@@ -1,6 +1,6 @@
 # ADR-0049 — B03-063: lanewrapper of core-patch (spike F5-S2 (a))
 
-- **Status:** Aanvaard (2026-12-04, S-G4-01). Uitkomst van spike F5-S2 (a) uit het bouwplan (B03 §F5.5.3, §F5.8, risico R15).
+- **Status:** Aanvaard (2026-12-04, S-G4-01); aangevuld door S-G4-02 (zie onder). Uitkomst van spike F5-S2 (a) uit het bouwplan (B03 §F5.5.3, §F5.8, risico R15).
 - **Werkpakket:** B03-063 (spike); JLT-44 (deel spikegate). Bouwt voort op B03-062 (GPU-assistent, ADR-0018) en ADR-0001
   (plugin en fork-eigen code vóór core-patch).
 - **Keuze:** **optie A**: lanewrapper `jl-ffmpeg-lane` als NativeAOT-programma met `execv`. Optie A′ (klein statisch
@@ -41,7 +41,7 @@ en maakt het signaalmasker leeg (de runtime negeert SIGPIPE en dat erft over `ex
 | Golden file, 18 gevallen | byte-gelijk: vaapi= (Intel iHD en AMD), drm= (AMD Vulkan), `qsv=qs@va` en `opencl=ocl@va` blijven, `-hwaccel_device`, `-filter_hw_device` blijft, leeg apparaat (`vaapi=va:,vendor_id=…` en `kernel_driver=…`) zonder socket, apparaatprobes van `EncoderValidator` zonder socket, software zonder socket, nodepad op een andere plek niet herschreven, shelltekens en een lege waarde letterlijk, ongeldige UTF-8 byte-gelijk, antwoord buiten `/dev/dri/renderD<n>` en `null` = ongewijzigd |
 | Negatief | socket afwezig: ongewijzigd na 5,7 ms; socket die zwijgt: ongewijzigd na 154,4 ms (time-out); misvormd antwoord: ongewijzigd na 6,1 ms; telkens exit 0 |
 | Proces zoals `TranscodeManager` (start met stdin-pijp) | Popen-PID = het ffmpeg-proces (`/proc/<pid>/exe`), één proces per run; `q` op stdin: exit 0; `Kill()`: SIGKILL; geen wees. Signaalstand (SigIgn, SigBlk, SigCgt) en open fd's gelijk aan rechtstreeks |
-| Server: stock 12.4 (vaste digest) met `JELLYFIN_FFMPEG=/opt/jl-lane/ffmpeg`, `ffprobe` als symlink naar de echte, stock-best (QSV) | drie echte HLS-transcodes met segment (HEVC 8-bit; HEVC-HDR10 met VPP-tonemapping); ffmpeg is direct kind van de server (PPID = serverproces, dus `Process.Id` van upstream = ffmpeg), geen wrapperproces; `job_key` = stam van het uitvoerpad (`<md5>.m3u8`); na `DELETE /Videos/ActiveEncodings` (upstream: `q`, na 5 s `Kill()`) geen ffmpeg meer; de drie echte regels gaan daarna byte-gelijk herschreven door de wrapper |
+| Server: stock 12.4 (vaste digest) met `JELLYFIN_FFMPEG=/opt/jl-lane/ffmpeg`, `ffprobe` als symlink naar de echte, stock-best (QSV) | drie echte HLS-transcodes met segment (HEVC 8-bit; HEVC-HDR10 met VPP-tonemapping); ffmpeg had als ouder het serverproces, dat in de container PID 1 is (een wees zou ook onder PID 1 hangen: deze meting alleen onderscheidt kind en wees dus niet; dat `Process.Id` = ffmpeg en dat er geen wees ontstaat, toont de procesproef), geen wrapperproces; `job_key` = stam van het uitvoerpad (`<md5>.m3u8`); na `DELETE /Videos/ActiveEncodings` (upstream: `q`, na 5 s `Kill()`) geen ffmpeg meer; de drie echte regels gaan daarna byte-gelijk herschreven door de wrapper |
 
 **Bevinding stock-best.** Met een leeg `QsvDevice` maakt 12.4 `-init_hw_device vaapi=va:,vendor_id=0x8086,driver=iHD`:
 er staat dan geen nodepad in de regel en de wrapper kan niets routeren (gemeten: geen socketvraag, regel ongewijzigd).
@@ -91,3 +91,33 @@ de regel en vraagt de wrapper de socket.
 - *Optie B (core-patch `IHardwareDeviceSelector`):* niet nodig; vergroot de patchlast (ADR-0001, ADR-0002).
 - *Wrapper als shellscript of met fork in plaats van `execv`:* afgewezen; een shell opent extra aanvalsruimte en fork geeft
   een tweede PID, waardoor `q` en `Kill()` van upstream de wrapper raken en ffmpeg als wees kan achterblijven.
+
+## Aanvulling S-G4-02 (bouw)
+
+- **Plek.** De wrapper staat in `plugins/JellyLeon/lane/jl-ffmpeg-lane/`, de tests in `plugins/JellyLeon/lane/tests/`
+  (bouw- en testcommando's: `plugins/JellyLeon/lane/README.md`); de golden file is verhuisd naar
+  `plugins/JellyLeon/lane/tests/golden/lane_golden.json` (21 gevallen) en `tools/jelly-leon/lane-spike/` is weg.
+  Afwijking van besluit 2: geen eigen `Directory.Build.props`; het project erft `plugins/Directory.Build.props`
+  (waarschuwingen zijn fouten, los van upstream) en daarmee de controle op `tools/jelly-leon/baseline.json`.
+  `tools/jelly-leon/bouw_spike_lane.sh` bouwt nu deze map als NativeAOT.
+- **Vaste paden.** Geen omgevingsvariabelen meer. Alleen de JIT-testbouw leest een ander doel en een andere socket uit
+  zijn `runtimeconfig.json` (`JellyLeon.Lane.Ffmpeg`, `JellyLeon.Lane.Socket`); de NativeAOT-bouw leest dat bestand niet.
+  Het meetscript `spike_lane.py` meet daardoor alleen nog de proefversie van S-G4-01.
+- **Alleen rendernodes.** Een nodepad is uitsluitend `/dev/dri/renderD` plus 1 tot 4 cijfers; `card0` en andere paden
+  na `drm=`, `vaapi=` of `-hwaccel_device` blijven ongewijzigd en geven geen socketvraag. De waarde na `-hwaccel_device`
+  en `-init_hw_device` wordt altijd als waarde overgeslagen, nooit als nieuwe vlag gelezen.
+- **Robuust antwoord.** `v` moet een geheel getal 2 zijn (`TryGetInt32`; een `v` als 2.5 of buiten int gaf in de
+  proefversie een uitzondering en exit 134); elke onverwachte uitzondering in de socketvraag geeft null, zodat ffmpeg
+  altijd start.
+- **SO_PEERCRED aan beide kanten.** De wrapper aanvaardt alleen een socket van zijn eigen effectieve uid; de dienst
+  `LaneSocket` (module Devices) beantwoordt alleen de uid van de server (de opslaggebruiker). Een andere uid krijgt geen
+  antwoord en de wrapper geeft na de time-out de ongewijzigde regel door.
+- **Socketdienst.** `LaneSocket` luistert op `/run/jelly-leon/lane.sock` (0600, map 0700 met dezelfde controle als de
+  werkersocket), alleen als die map veilig is; anders start hij niet en blijft het upstreamgedrag. Per verbinding één
+  regel van hooguit 4 KiB binnen 1 s; een misvormd verzoek krijgt geen antwoord. Hij staat als tweede transportklasse op
+  `Regels.NetwerkKlassen` (ADR-0032, naast `WerkerSocket` van ADR-0038). De controle op de nodevorm staat in
+  `Core/Budget/Lanenode` (alleen de budgetbeslisser kent nodes). Zonder laneplanner (S-G4-03) is het antwoord altijd
+  `null` = upstreamgedrag.
+- **Grens blijft.** Een exact token `-init_hw_device` als waarde van een willekeurige andere optie (bijvoorbeeld
+  `-metadata`) leest de wrapper nog als vlag; upstream maakt zulke regels niet. De golden file toetst het geval waarin
+  de waarde van `-hwaccel_device` zelf een vlagtoken is.

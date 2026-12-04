@@ -70,7 +70,7 @@ internal static class WerkerSocket
     }
 
     /// <summary>De uid van de andere kant volgens de kernel (struct ucred: pid, uid, gid).</summary>
-    private static string? PeerUid(Socket socket)
+    internal static string? PeerUid(Socket socket)
     {
         var ucred = new byte[12];
         return socket.GetRawSocketOption(SolSocket, SoPeercred, ucred) == ucred.Length

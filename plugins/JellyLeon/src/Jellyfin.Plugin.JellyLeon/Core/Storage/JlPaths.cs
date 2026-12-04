@@ -375,6 +375,36 @@ internal sealed class JlPaths
         return modus == (UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute) ? null : "run_map_rechten";
     }
 
+    /// <summary>
+    /// De lanesocket (B03-063, ADR-0049): ruimt een oude socketingang van een vorige start op, zodat de nieuwe bind slaagt.
+    /// Alleen in een map die <see cref="RunMapFout"/> al goedkeurde (0700, van de procesgebruiker): niemand anders kan daar
+    /// iets neerleggen. Een koppeling of map wordt geweigerd, nooit gevolgd.
+    /// </summary>
+    internal static void VerwijderOudeSocket(string pad)
+    {
+        var info = new FileInfo(pad);
+        if (info.LinkTarget is not null || Directory.Exists(pad))
+        {
+            throw new UnauthorizedAccessException("De plek van de lanesocket is een koppeling of map; niet opgeruimd.");
+        }
+
+        if (info.Exists)
+        {
+            File.Delete(pad);
+        }
+    }
+
+    /// <summary>De lanesocket alleen voor de eigenaar (0600), bovenop de map van 0700.</summary>
+    internal static void ZetSocketRechten(string pad)
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            throw new PlatformNotSupportedException("Rechten van de lanesocket vereisen Linux.");
+        }
+
+        File.SetUnixFileMode(pad, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+    }
+
     /// <summary>Controleert de geopende bestandsnaam en modus vóór de eerste schrijf- of leeshandeling.</summary>
     internal void EisGeopendBestand(FileStream stroom, string pad)
     {

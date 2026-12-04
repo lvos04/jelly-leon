@@ -4,6 +4,8 @@ set -euo pipefail
 umask 022
 sdk=$(command -v dotnet)
 "$sdk" build plugins/JellyLeon.Plugins.sln -c Release
+# De lanewrapper (B03-063, ADR-0049) ligt buiten de plugin-solution: eigen tests (plugins/JellyLeon/lane/README.md).
+"$sdk" test plugins/JellyLeon/lane/tests/JellyLeon.Lane.Tests/JellyLeon.Lane.Tests.csproj -c Release --verbosity minimal
 
 beheer=()
 if [[ $(id -u) != 0 ]]; then beheer=(sudo -n); fi

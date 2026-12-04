@@ -1,6 +1,0 @@
-<Project>
-  <!-- Geen centrale pakketversies voor de spike: de wrapper heeft geen pakketten, alleen de NativeAOT-compiler van de SDK. -->
-  <PropertyGroup>
-    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
-  </PropertyGroup>
-</Project>

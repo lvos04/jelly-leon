@@ -1304,10 +1304,14 @@ internal static class Regels
     /// <summary>
     /// De transportklassen die een netwerkclient mogen gebruiken (volledige naam). Een klasse komt er alleen op met een eigen
     /// ADR, en moet bij het draaien loopback, het eigen serveradres en link-local weigeren (ook na het oplossen van de naam en
-    /// na een omleiding), met een test daarop (ADR-0032, kop "HTTP-laag en netwerk"). Nu alleen de werkersocket (ADR-0038):
+    /// na een omleiding), met een test daarop (ADR-0032, kop "HTTP-laag en netwerk"). De werkersocket (ADR-0038):
     /// uitsluitend een unix-socket op een pad, met een controle van de gebruiker aan de andere kant; geen adres of poort.
+    /// Daarnaast de lanesocket (ADR-0049, B03-063): een luisterende unix-socket op een vast pad in dezelfde map, met dezelfde
+    /// controle van de gebruiker; ook zonder adres of poort.
     /// </summary>
-    public static readonly ImmutableArray<string> NetwerkKlassen = ImmutableArray.Create(PluginNamespace + ".Core.Werker.WerkerSocket");
+    public static readonly ImmutableArray<string> NetwerkKlassen = ImmutableArray.Create(
+        PluginNamespace + ".Core.Werker.WerkerSocket",
+        PluginNamespace + ".Modules.Devices.LaneSocket");
 
     /// <summary>Waar als de namespace of de assembly bij de server-ABI hoort (niet de eigen plugin).</summary>
     public static bool IsServerAbi(string ruimte, string? assembly) =>

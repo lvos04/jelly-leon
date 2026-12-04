@@ -1542,7 +1542,7 @@ public sealed class VerbodenApiAnalyzer : DiagnosticAnalyzer
         /// <summary>
         /// JL0001 netwerkclients (R-HARDE-EIS-17, besluit punt 2): elk lid van een type uit <see cref="Regels.NetwerkNamespaces"/>
         /// of <see cref="Regels.NetwerkTypen"/> (ook van een eigen type dat ervan afleidt, en aanmaken), in elke namespace,
-        /// behalve in een klasse uit <see cref="Regels.NetwerkKlassen"/> (nu leeg). Een enumwaarde mag. WebClient en WebRequest
+        /// behalve in een klasse uit <see cref="Regels.NetwerkKlassen"/> (de werkersocket en de lanesocket). Een enumwaarde mag. WebClient en WebRequest
         /// buiten de opslaglaag meldt de bestandsregel al (JL0002); daar volgt geen tweede melding.
         /// </summary>
         public void Netwerk(OperationAnalysisContext context)

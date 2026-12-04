@@ -3,7 +3,11 @@
 
 Delen (elk met een vast verwacht aantal, V-005: minder metingen = fout):
 
-* ``golden``: de gevallen uit ``spike_lane_golden.json`` door de wrapper; het doel is een printer die zijn argumenten
+Sinds S-G4-02 staat de wrapper in ``plugins/JellyLeon/lane`` en leest hij geen ``JL_LANE_FFMPEG``/``JL_LANE_SOCKET`` meer
+(vaste paden): de delen die doel en socket omleiden meten alleen de proefversie van S-G4-01 (commit e286d43eff). De
+argumentlogica en de golden file worden sindsdien getoetst door ``plugins/JellyLeon/lane/tests`` (README daar).
+
+* ``golden``: de gevallen uit ``lane_golden.json`` door de wrapper; het doel is een printer die zijn argumenten
   met NUL gescheiden teruggeeft, zodat byte-gelijkheid toetsbaar is. Een socketsimulator geeft het antwoord.
 * ``negatief``: socket afwezig, socket die zwijgt (time-out 150 ms), misvormd antwoord: steeds de ongewijzigde regel.
 * ``starttijd``: 200 starts per variant, afwisselend: ffmpeg rechtstreeks, wrapper zonder nodepad (snelle doorgang) en
@@ -23,6 +27,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import socket
 import statistics
@@ -41,7 +46,7 @@ E2E = Path(__file__).resolve().parent
 REPO = E2E.parents[2]
 sys.path.insert(0, str(REPO / "tools" / "b03-harnas"))
 
-GOLDEN = E2E / "spike_lane_golden.json"
+GOLDEN = REPO / "plugins" / "JellyLeon" / "lane" / "tests" / "golden" / "lane_golden.json"
 STARTS = 200
 GATE_MS = 50.0
 TIMEOUT_MS = 150
@@ -85,18 +90,31 @@ def signaalstand(status: str) -> dict[str, str]:
             if k in ("SigIgn", "SigBlk", "SigCgt")}
 
 
+def is_rendernode(pad: str) -> bool:
+    """Alleen /dev/dri/renderD plus 1 tot 4 cijfers is een nodepad (S-G4-02: card0 en andere paden niet)."""
+    return re.fullmatch(r"/dev/dri/renderD[0-9]{1,4}", pad) is not None
+
+
 def herschrijf_verwacht(argv: list[str], node: str) -> list[str]:
-    """Onafhankelijke verwachting voor echte serverregels: alleen vaapi=/drm=-node en -hwaccel_device vervangen."""
+    """Onafhankelijke verwachting: alleen een rendernode in vaapi=/drm= en na -hwaccel_device vervangen.
+
+    De waarde na -hwaccel_device en -init_hw_device is altijd een waarde, nooit een nieuwe vlag (S-G4-02)."""
     uit = list(argv)
-    for i in range(len(uit) - 1):
+    i = 0
+    while i < len(uit) - 1:
         vlag, w = uit[i], uit[i + 1]
-        if vlag == "-hwaccel_device" and w.startswith("/dev/dri/"):
-            uit[i + 1] = node
-        elif vlag == "-init_hw_device" and w.split("=", 1)[0] in ("vaapi", "drm") and ":" in w and "@" not in w.split(":", 1)[0]:
-            kop, rest = w.split(":", 1)
-            oud = rest.split(",", 1)[0]
-            if oud.startswith("/dev/dri/"):
-                uit[i + 1] = kop + ":" + node + rest[len(oud):]
+        if vlag == "-hwaccel_device":
+            if is_rendernode(w):
+                uit[i + 1] = node
+            i += 1
+        elif vlag == "-init_hw_device":
+            if w.split("=", 1)[0] in ("vaapi", "drm") and ":" in w and "@" not in w.split(":", 1)[0]:
+                kop, rest = w.split(":", 1)
+                oud = rest.split(",", 1)[0]
+                if is_rendernode(oud):
+                    uit[i + 1] = kop + ":" + node + rest[len(oud):]
+            i += 1
+        i += 1
     return uit
 
 
@@ -436,7 +454,7 @@ def beoordeel(u: dict[str, Any]) -> list[tuple[str, bool, str]]:
     r.append(("server: drie transcodes met segment", segmenten, ""))
     kind = all(x["ffmpeg"] and x["server_pid"] is not None and not x["wrapperprocessen"]
                and all(f["ppid"] == x["server_pid"] for f in x["ffmpeg"]) for x in tr)
-    r.append(("server: ffmpeg is kind van de server (PID van Process.Start), geen wrapperproces", kind, ""))
+    r.append(("server: ffmpeg is kind van het serverproces (in de container PID 1), geen wrapperproces", kind, ""))
     stammen = [stam(x["argv"][-1]) for x in tr if x["argv"] and x["qsv_device"]]
     keys = [v.get("job_key") for v in s["verzoeken"] if v.get("kind") == "live"]
     sleutel = len(stammen) == 2 and all(k in keys for k in stammen)

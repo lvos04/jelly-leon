@@ -48,6 +48,13 @@ def test_herschrijf_verwacht_raakt_geen_nodepad_op_een_andere_plek() -> None:
         "-init_hw_device", "drm=dr:/dev/dri/renderD129", "-hwaccel_device", "/dev/dri/renderD129", "uit.m3u8"]
 
 
+def test_herschrijf_verwacht_laat_geen_rendernode_en_vlagtoken_als_waarde_staan() -> None:
+    """S-G4-02: card0/card1 zijn geen nodepad; de waarde na -hwaccel_device is nooit een nieuwe vlag."""
+    for naam in ("drm-card0-geen-rendernode", "hwaccel-device-card0", "vlagtoken-als-waarde"):
+        g = next(x for x in GOLDEN if x["naam"] == naam)
+        assert spike.herschrijf_verwacht(g["argv"], g["antwoord"]) == g["argv"] == g["verwacht"], naam
+
+
 def test_ongeldige_utf8_wordt_een_ruwe_byte() -> None:
     assert spike.naar_bytes("caf\udce9.mkv") == b"caf\xe9.mkv"
 
@@ -119,7 +126,7 @@ def test_beoordeling_wees_of_andere_pid_is_een_fout() -> None:
     u["server"]["transcodes"][1]["wrapperprocessen"] = [{"pid": 5}]
     fout = {n for n, ok, _d in spike.beoordeel(u) if not ok}
     assert fout == {"proces: q stopt met exit 0, Kill() met SIGKILL, geen wees",
-                    "server: ffmpeg is kind van de server (PID van Process.Start), geen wrapperproces"}
+                    "server: ffmpeg is kind van het serverproces (in de container PID 1), geen wrapperproces"}
 
 
 def test_beoordeling_time_out_moet_echt_gewacht_hebben() -> None:

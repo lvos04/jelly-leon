@@ -52,7 +52,7 @@ een zombie. .NET kan een kindproces ook geen SIGTERM sturen, alleen hard stoppen
    het aantal herstarts. De algemene regel van de connector maakt een ping ouder dan 900 s `unknown`
    (`meting_verouderd`). In schema `Planner` zijn `werker` en `werker_reden` nu vaste woorden (patroon `^[a-z_]{1,40}$`);
    dat sluit het open punt uit ADR-0035.
-8. **Netwerkklasse.** `WerkerSocket` is de enige klasse op `Regels.NetwerkKlassen`. Ze kent alleen
+8. **Netwerkklasse.** `WerkerSocket` stond als enige klasse op `Regels.NetwerkKlassen` (sinds S-G4-02 naast `LaneSocket`, ADR-0049). Ze kent alleen
    `UnixDomainSocketEndPoint` op een pad: een adres, poort, loopback, het eigen serveradres of link-local is ermee niet te
    bereiken (de eis uit ADR-0032 is daarmee bij constructie gedekt). De analyzertest toetst dat elke andere netwerkclient,
    ook in `Core.Werker`, JL0001 blijft.
