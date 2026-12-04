@@ -1467,7 +1467,8 @@
           "limiet_bytes": 4294967296,
           "piek_bytes": 4295245824,
           "oom": 0,
-          "oom_kill": 0
+          "oom_kill": 0,
+          "opmerking": "piek op de cgroup-grens van 4 GiB (hooguit ~0,3 MB erboven gemeten), oom_kill 0"
         },
         "beoordeling": {
           "n": 34,
@@ -2953,7 +2954,8 @@
           "limiet_bytes": 4294967296,
           "piek_bytes": 4295299072,
           "oom": 0,
-          "oom_kill": 0
+          "oom_kill": 0,
+          "opmerking": "piek op de cgroup-grens van 4 GiB (hooguit ~0,3 MB erboven gemeten), oom_kill 0"
         },
         "beoordeling": {
           "n": 34,
@@ -3009,7 +3011,10 @@
       "pakket": "org.jellyfin.androidtv.jellyleon.debug",
       "sha256": "a32a8d004f9e5d2b99ecf78d000e516ea51446b831cb0e9e0e06810360edadb2",
       "versie": "jellyfin-androidtv-v0.0.0-dev.1-debug.apk",
-      "bestand": "jellyfin-androidtv-v0.0.0-dev.1-debug.apk"
+      "bestand": "jellyfin-androidtv-v0.0.0-dev.1-debug.apk",
+      "bron_revisie_werkmap": "c6cf54a3",
+      "bouwdatum": "2026-12-01",
+      "opmerking": "bestaande debugbuild, niet opnieuw gebouwd; de werkmap van jelly-leon-clients stond tijdens de proef op c6cf54a3, de bouw zelf dateert van de bouwdatum (herkomstcommit van de APK niet bewezen)"
     }
   ],
   "alle_pogingen": [

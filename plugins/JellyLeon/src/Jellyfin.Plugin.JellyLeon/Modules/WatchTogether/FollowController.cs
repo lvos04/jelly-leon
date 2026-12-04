@@ -351,7 +351,16 @@ internal sealed class FollowController(ISessionManager sessies, TimeProvider klo
                     Verzend(v, async () =>
                     {
                         await sessies.SendPlaystateCommand(v.Controller, v.Sessie, new PlaystateRequest { Command = PlaystateCommand.Stop }, CancellationToken.None);
-                        await Task.Delay(StopPlayPauze);
+                        await Task.Delay(StopPlayPauze, klok);
+                        // Binnen de pauze kan de volger ontkoppeld of gestopt zijn: dan geen Play meer (nooit een commando na het stoppen).
+                        lock (_slot)
+                        {
+                            if (v.Status != "actief" || !Geldig(v, out _, out _))
+                            {
+                                return;
+                            }
+                        }
+
                         await sessies.SendPlayCommand(v.Controller, v.Sessie, new PlayRequest
                         {
                             ItemIds = wachtrij[index..], StartIndex = 0, StartPositionTicks = 0, PlayCommand = PlayCommand.PlayNow,
@@ -386,9 +395,10 @@ internal sealed class FollowController(ISessionManager sessies, TimeProvider klo
         }
     }
 
-    // De ene plek met een Send-commando. De controlerende sessie is hier al getoetst (Geldig) en nooit leeg.
+    // Pauze tussen Stop en Play van de volgende aflevering; internal en veranderlijk alleen voor de test.
     internal static TimeSpan StopPlayPauze { get; set; } = TimeSpan.FromSeconds(2);
 
+    // De ene plek met een Send-commando. De controlerende sessie is hier al getoetst (Geldig) en nooit leeg; de Play na de pauze toetst opnieuw.
     private void Verzend(Volger v, Func<Task> commando)
     {
         if (string.IsNullOrEmpty(v.Controller))

@@ -172,7 +172,8 @@ class StockServer:
 
     def _eigenaar(self, eigenaar: str) -> None:
         """Zet de eigenaar van de data- en cachemap via een wegwerpcontainer van dezelfde image (zonder sudo)."""
-        docker("run", "--rm", "--user", "0", "--cap-drop", "ALL", "--cap-add", "CHOWN", "--cap-add", "DAC_OVERRIDE", "--entrypoint", "chown",
+        docker("run", "--rm", "--user", "0", "--security-opt", "no-new-privileges", "--cap-drop", "ALL", "--cap-add", "CHOWN",
+               "--cap-add", "DAC_OVERRIDE", "--entrypoint", "chown",
                "-v", f"{self.map}:/m", self.image, "-R", eigenaar, "/m/config", "/m/cache")
 
     def verwijder(self, data: bool = True) -> None:

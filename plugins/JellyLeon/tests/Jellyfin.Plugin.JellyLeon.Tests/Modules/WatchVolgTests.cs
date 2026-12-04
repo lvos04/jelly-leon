@@ -38,6 +38,8 @@ public sealed class WatchVolgTests : IDisposable
     private readonly List<SessionInfo> _tv = [];
     private readonly List<(string Controller, string Sessie, string Soort, string? Opdracht, long? Positie)> _verzonden = [];
     private readonly Harnas _h;
+    private readonly List<(string Soort, Guid[] Items, int Index)> _wachtrijen = [];
+    private readonly TimeSpan _pauzeVoor = FollowController.StopPlayPauze;
     private GroupInfoDto? _groep;
 
     public WatchVolgTests()
@@ -55,7 +57,11 @@ public sealed class WatchVolgTests : IDisposable
         _sessies.Setup(s => s.SendSyncPlayGroupUpdate(It.IsAny<string>(), It.IsAny<GroupUpdate<string>>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
         _sessies.Setup(s => s.SendMessageCommand(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<MessageCommand>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
         _sessies.Setup(s => s.SendPlayCommand(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<PlayRequest>(), It.IsAny<CancellationToken>()))
-            .Callback((string c, string s, PlayRequest r, CancellationToken _) => _verzonden.Add((c, s, "play", r.PlayCommand.ToString(), r.StartPositionTicks)))
+            .Callback((string c, string s, PlayRequest r, CancellationToken _) =>
+            {
+                _verzonden.Add((c, s, "play", r.PlayCommand.ToString(), r.StartPositionTicks));
+                _wachtrijen.Add(("play", r.ItemIds.ToArray(), r.StartIndex ?? -1));
+            })
             .Returns(Task.CompletedTask);
         _sessies.Setup(s => s.SendPlaystateCommand(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<PlaystateRequest>(), It.IsAny<CancellationToken>()))
             .Callback((string c, string s, PlaystateRequest r, CancellationToken _) => _verzonden.Add((c, s, "playstate", r.Command.ToString(), r.SeekPositionTicks)))
@@ -94,7 +100,11 @@ public sealed class WatchVolgTests : IDisposable
         _ = Volg; // de koppeling met de decorator ontstaat bij het eerste gebruik (in productie door WatchBewaking)
     }
 
-    public void Dispose() => _h.Dispose();
+    public void Dispose()
+    {
+        FollowController.StopPlayPauze = _pauzeVoor;
+        _h.Dispose();
+    }
 
     private ISyncPlayManager Manager => _h.Dienst<ISyncPlayManager>();
     private FollowController Volg => _h.Dienst<FollowController>();
@@ -209,12 +219,35 @@ public sealed class WatchVolgTests : IDisposable
         _verzonden.Clear();
         Manager.HandleRequest(_rol["lid"], new NextItemGroupRequest(Guid.NewGuid()), CancellationToken.None);
         Assert.Equal([("playstate", "Stop", (long?)null), ("play", "PlayNow", (long?)0L)], _verzonden.Select(v => (v.Soort, v.Opdracht, v.Positie)).ToArray());
+        // androidtv negeert StartIndex: de wachtrij moet bij het volgende item beginnen.
+        Assert.Equal([wachtrij[1]], _wachtrijen[^1].Items);
+        Assert.Equal(0, _wachtrijen[^1].Index);
 
         _verzonden.Clear();
         Zet(tv, 0);
         Verloop(20);
         Manager.HandleRequest(_rol["lid"], new NextItemGroupRequest(Guid.NewGuid()), CancellationToken.None);
         Assert.Equal([("playstate", "NextTrack", (long?)null)], _verzonden.Select(v => (v.Soort, v.Opdracht, v.Positie)).ToArray());
+        ControleerControllers();
+    }
+
+    [Fact]
+    public async Task VolgerDieBinnenDePauzeTussenStopEnPlayIsOntkoppeldKrijgtGeenPlay()
+    {
+        var groep = Groep("eigenaar", "lid");
+        var tv = Tv("eigenaar");
+        await Koppel("eigenaar", groep.GroupId, tv);
+        FollowController.StopPlayPauze = TimeSpan.FromMilliseconds(300);
+        Zet(tv, 0);
+        Manager.HandleRequest(_rol["lid"], new PlayGroupRequest([Guid.NewGuid(), Guid.NewGuid()], 0, 10 * Seconde), CancellationToken.None);
+        _verzonden.Clear();
+        Manager.HandleRequest(_rol["lid"], new NextItemGroupRequest(Guid.NewGuid()), CancellationToken.None);
+        Assert.Equal([("playstate", "Stop", (long?)null)], _verzonden.Select(v => (v.Soort, v.Opdracht, v.Positie)).ToArray());
+        MeldAan("eigenaar");
+        var pad = new Dictionary<string, string> { ["groupId"] = groep.GroupId.ToString(), ["sessionId"] = tv.Id };
+        Assert.Equal(200, (await _h.Roep("watch.followers.remove", kop: ["Idempotency-Key: " + Guid.NewGuid()], pad: pad)).Status);
+        await Task.Delay(900, TestContext.Current.CancellationToken);
+        Assert.Equal([("playstate", "Stop", (long?)null)], _verzonden.Select(v => (v.Soort, v.Opdracht, v.Positie)).ToArray());
         ControleerControllers();
     }
 
