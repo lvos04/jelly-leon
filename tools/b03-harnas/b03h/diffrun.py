@@ -18,12 +18,15 @@ import tempfile
 import time
 import uuid
 from collections import Counter
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from . import meetslot
-from .jfapi import CLIENT, Http
+from .corpus import CORPUS
+from .corpus.manifest import sha256_bestand
+from .jfapi import CLIENT, Http, Jellyfin
 from .stock import GEBRUIKER, STOCK_IMAGE, WACHTWOORD, WERK, StockServer
 
 REPO = Path(__file__).resolve().parents[3]
@@ -64,11 +67,21 @@ def _rijen(db: Path) -> dict[str, tuple[list[str], list[tuple]]]:
             con.close()
 
 
-def vergelijk(db_a: Path, db_b: Path, toegestaan: dict[str, set[str]] | None = None) -> dict[str, Any]:
+def _id(waarde: Any) -> str:
+    """Item-ID als 32 hex-tekens, ongeacht TEXT (met of zonder streepjes) of BLOB (gemengde bytevolgorde van EF Core)."""
+    if isinstance(waarde, bytes) and len(waarde) == 16:
+        return uuid.UUID(bytes_le=waarde).hex
+    return str(waarde).replace("-", "").lower()
+
+
+def vergelijk(db_a: Path, db_b: Path, toegestaan: dict[str, set[str]] | None = None,
+              rij_beperking: dict[str, tuple[str, set[str]]] | None = None) -> dict[str, Any]:
     """Vergelijkt twee datamappen-databases. Rijen worden gematcht op alle kolommen behalve de uitzonderingen.
 
     ``"*"`` als kolom in ``toegestaan`` laat de hele tabel vrij (ook het aantal rijen): alleen voor een tabel die een module
-    aantoonbaar volledig herschrijft (MediaStreamInfos bij een nieuw extern spoor, UG-GEM-21)."""
+    aantoonbaar volledig herschrijft (MediaStreamInfos bij een nieuw extern spoor, UG-GEM-21). Met ``rij_beperking``
+    ``{tabel: (kolom, item-ID's)}`` geldt die vrijstelling alleen voor de rijen waarvan ``kolom`` een van die ID's is; alle
+    andere rijen van de tabel worden volledig vergeleken."""
     uitz = {t: set(k) for t, k in VASTE_UITZONDERINGEN.items()}
     for t, k in (toegestaan or {}).items():
         uitz.setdefault(t, set()).update(k)
@@ -81,6 +94,16 @@ def vergelijk(db_a: Path, db_b: Path, toegestaan: dict[str, set[str]] | None = N
             continue
         ka, ra = a[t]
         kb, rb = b[t]
+        if "*" in uitz.get(t, set()) and t in (rij_beperking or {}) and ka == kb and (rij_beperking or {})[t][0] in ka:
+            kol, ids = (rij_beperking or {})[t]
+            pos = ka.index(kol)
+            vrij_a = [r for r in ra if _id(r[pos]) in ids]
+            vrij_b = [r for r in rb if _id(r[pos]) in ids]
+            ra = [r for r in ra if _id(r[pos]) not in ids]
+            rb = [r for r in rb if _id(r[pos]) not in ids]
+            if sorted(map(repr, vrij_a)) != sorted(map(repr, vrij_b)):
+                rapport["uitzonderingen_geraakt"][t] = ["* (alleen rijen van het gepubliceerde item)"]
+            uitz[t] = set()
         if "*" in uitz.get(t, set()):
             rapport["tabellen"][t] = {"rijen_a": len(ra), "rijen_b": len(rb), "geheel_toegestaan": True}
             if ka != kb or sorted(map(repr, ra)) != sorted(map(repr, rb)):
@@ -160,6 +183,61 @@ def stel_modules_in(api: Http, actief: set[str] | None) -> list[str]:
     return sorted(slug for slug, aan in standen.items() if aan)
 
 
+SCAN_BOVENGRENS_S = 300.0
+# Statuswoorden van moduleroutes die "er loopt nog werk" betekenen (quality.status/segments.status).
+BEZIG = {"running", "scanning", "busy", "bezig"}
+
+
+def wacht_tot_stil(lees: Callable[[], list[str]], *, stil: int = 3, bovengrens: float = SCAN_BOVENGRENS_S, interval: float = 2.0,
+                   slaap: Callable[[float], None] = time.sleep, klok: Callable[[], float] = time.monotonic) -> dict[str, Any]:
+    """Peilt ``lees`` (namen van jobs die nog lopen) tot ``stil`` peilingen achter elkaar leeg zijn, of tot de bovengrens.
+
+    Geeft ``klaar`` en bij een overschrijding de namen die nog liepen (``niet_klaar``): de run meldt dan welke job niet klaar was."""
+    begin, leeg, laatste, peilingen = klok(), 0, [], 0
+    while True:
+        laatste = lees()
+        peilingen += 1
+        leeg = leeg + 1 if not laatste else 0
+        if leeg >= stil:
+            return {"klaar": True, "niet_klaar": [], "peilingen": peilingen, "duur_s": round(klok() - begin, 1)}
+        if klok() - begin >= bovengrens:
+            return {"klaar": False, "niet_klaar": sorted(laatste), "peilingen": peilingen, "duur_s": round(klok() - begin, 1)}
+        slaap(interval)
+
+
+def bibliotheekscan_en_jobs(jf: Jellyfin, plugin: bool, **wacht: Any) -> dict[str, Any]:
+    """Echte bibliotheekscan (``POST /Library/Refresh``) en wachten op de scan, elke geplande taak en (met plugin) de modulejobs.
+
+    Metadata, universele bibliotheek en Subtitles lopen via de scan en de geplande taken; quality en segments melden zelf een
+    status. Het resultaat bevat per module alleen de woorden ``state``/``health``/``reason``, nooit titels of paden."""
+    jf.a.doe("POST", "/Library/Refresh")
+    vorige = [-1]
+
+    def lees() -> list[str]:
+        bezig = [t["Name"] for t in jf.a.doe("GET", "/ScheduledTasks", {"isHidden": "false"}) if t.get("State") == "Running"]
+        aantal = jf.a.doe("GET", "/Items", {"recursive": "true", "limit": "0"}).get("TotalRecordCount", 0)
+        if aantal != vorige[0]:
+            bezig.append("itemaantal verandert")
+        vorige[0] = aantal
+        if plugin:
+            for slug in ("quality", "segments"):
+                status, inhoud, _ = jf.a.ruw("GET", f"/media/v1/{slug}/status")
+                if status == 200 and any(str(v).lower() in BEZIG for k, v in json.loads(inhoud).items() if k in ("state", "health")):
+                    bezig.append(f"module {slug}")
+        return bezig
+
+    uitkomst = wacht_tot_stil(lees, **wacht)
+    uitkomst["items"] = vorige[0]
+    if plugin:
+        woorden = {}
+        for slug in ("quality", "segments"):
+            status, inhoud, _ = jf.a.ruw("GET", f"/media/v1/{slug}/status")
+            if status == 200:
+                woorden[slug] = {k: v for k, v in json.loads(inhoud).items() if k in ("state", "health", "reason", "reason_code")}
+        uitkomst["modulestatus"] = woorden
+    return uitkomst
+
+
 def zet_alle_modules_aan(api: Http) -> list[str]:
     return stel_modules_in(api, None)
 
@@ -201,7 +279,9 @@ def scenario(server: StockServer, extra: bool = False, alle_modules: bool = Fals
     sessie.doe("POST", "/Sessions/Playing/Stopped", body={**body, "PositionTicks": 123_450_000})
     log.append(("hervatpunt 12,345 s", it["Path"]))
     time.sleep(3)
-    resultaat = {"handelingen": len(log), "items": len(items), "gebruikers": len(gebruikers)}
+    # Echte scan na "modules aan", op A en B, vóór de vergelijking (S-G3-27 ronde 2: een scan met de modules aan kan UserData raken).
+    scan = bibliotheekscan_en_jobs(jf, plugin=alle_modules)
+    resultaat = {"handelingen": len(log), "items": len(items), "gebruikers": len(gebruikers), "scan": scan}
     if alle_modules:
         standen, _ = modulelijst(jf.a)
         if standen != dict.fromkeys(modules, True):
@@ -231,9 +311,15 @@ def publicatie_proef(server: StockServer, srt: str = "1\n00:00:01,000 --> 00:00:
         na = [s for s in jf.items({"ids": iid})[0].get("MediaStreams", []) if s.get("Type") == "Subtitle"]
         if len(na) > voor:
             nieuw = next((s for s in na if s.get("Title") == "Gesynchroniseerd"), None)
-            return {"item": it["Path"], "sporen_voor": voor, "sporen_na": len(na),
+            return {"item": it["Path"], "item_id": iid, "sporen_voor": voor, "sporen_na": len(na),
                     "nieuw_spoor": {k: (nieuw or {}).get(k) for k in ("Index", "Language", "Title", "IsDefault", "IsExternal")}}
     raise ValueError("Het gepubliceerde spoor verscheen niet na de refresh in ValidationOnly.")
+
+
+def media_sha256(corpus: Path, koppelingen: dict[str, str]) -> dict[str, str]:
+    """sha256 van elk gekoppeld mediabestand (pad relatief aan het corpus), voor en na de run."""
+    return {str(f.relative_to(corpus)): sha256_bestand(f) for bron in sorted(koppelingen.values())
+            if (corpus / bron).exists() for f in sorted((corpus / bron).rglob("*")) if f.is_file()}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -252,6 +338,7 @@ def main(argv: list[str] | None = None) -> int:
                    "/media/series": "afgeleid/series"}
     bibliotheken = [("Films", "movies", ["/media/movies"]), ("Series", "tvshows", ["/media/series"])]
     begin = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    media_voor = media_sha256(CORPUS, koppelingen)
     with meetslot.exclusief_slot() as wacht:
         basis = StockServer("diff-basis", image=a.image_a, gpu=False, koppelingen=koppelingen)
         servers = [basis]
@@ -272,21 +359,29 @@ def main(argv: list[str] | None = None) -> int:
                 if a.publicatie and kant == "b":
                     uitkomst[kant]["publicatie"] = publicatie_proef(srv)
                 srv.stop()
+            beperking = ({"MediaStreamInfos": ("ItemId", {_id(uitkomst["b"]["publicatie"]["item_id"])})}
+                         if a.publicatie and "*" in (toegestaan or {}).get("MediaStreamInfos", set()) else None)
             rapport = vergelijk(WERK / "servers/diff-a/config/data/jellyfin.db", WERK / "servers/diff-b/config/data/jellyfin.db",
-                                toegestaan)
+                                toegestaan, beperking)
         finally:
             for server in servers:
                 server.verwijder()
+    media_na = media_sha256(CORPUS, koppelingen)
     document = {"schema": "jelly-leon/b03-016-diffrun/1", "begin": begin, "negatieve_proef": a.negatieve_proef,
                 "meetslot_wacht_s": round(wacht, 1),
                 "images": {"a": a.image_a, "b": a.image_b}, "scenario": uitkomst,
                 "vaste_uitzonderingen": {t: sorted(k) for t, k in VASTE_UITZONDERINGEN.items()},
                 "toegestaan_module": {t: sorted(k) for t, k in (toegestaan or {}).items()}, "rapport": rapport,
                 "publicatie": a.publicatie,
+                "media_sha256": {"bestanden": len(media_voor), "gelijk": media_voor == media_na and bool(media_voor),
+                                 "voor": media_voor, "na": media_na},
                 "bewaakt": {t: rapport["tabellen"].get(t, {}).get("verschil_rijen", 0) for t in BEWAAKT_PUBLICATIE},
                 "uitkomst": "0 verschillen buiten de vaste uitzonderingen" if rapport["verschillen_buiten_uitzonderingen"] == 0
                 else f"{rapport['verschillen_buiten_uitzonderingen']} verschillen buiten de uitzonderingen",
                 "validatie": "Sim-getest (lokale testcontainers op kopieën van dezelfde datamap)"}
+    if media_voor != media_na or not media_voor:
+        rapport["verschillen_buiten_uitzonderingen"] += 1
+        document["uitkomst"] = "mediabestanden gewijzigd of niet gemeten: " + document["uitkomst"]
     a.uit.parent.mkdir(parents=True, exist_ok=True)
     a.uit.write_text(json.dumps(document, ensure_ascii=False, indent=1, default=str) + "\n", encoding="utf-8")
     print(document["uitkomst"])

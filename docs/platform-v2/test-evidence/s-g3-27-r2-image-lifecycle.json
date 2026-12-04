@@ -1,0 +1,389 @@
+{
+  "soort": "Sim-getest (Docker op de bouwmachine; geen echte NAS, geen TrueNAS-formulier)",
+  "image": "jelly-leon:s-g3-27-r2",
+  "opmerking": "",
+  "gestart": "2026-12-04T06:52:36Z",
+  "klaar": "2026-12-04T06:55:01Z",
+  "geslaagd": true,
+  "stappen": [
+    {
+      "stap": "opslagmappen in de image: /config 568:568 0755, /cache 568:568 1777 (als tmpfs 0:0 1777)",
+      "geslaagd": true,
+      "detail": "image ['568:568', '755', '568:568', '1777']; tmpfs 0:0 1777; wortel anonieme cache /<map>/<map>/<map>/volumes/<volume>/_data",
+      "tijd": "2026-12-04T06:52:37Z"
+    },
+    {
+      "stap": "geen healthy voordat de server antwoordt (lege /config)",
+      "geslaagd": true,
+      "detail": "/health antwoordt nog niet; healthcheck exitcode 1, Docker-status 'starting'",
+      "tijd": "2026-12-04T06:52:37Z"
+    },
+    {
+      "stap": "healthy (eerste start, lege opslag)",
+      "geslaagd": true,
+      "detail": "Docker-healthcheck van de image: running healthy",
+      "tijd": "2026-12-04T06:52:49Z"
+    },
+    {
+      "stap": "stock-client-smoketest (eerste start, modus nieuw)",
+      "geslaagd": true,
+      "detail": "25/25 stappen",
+      "tijd": "2026-12-04T06:52:54Z"
+    },
+    {
+      "stap": "proces 1 als 568:568 zonder capabilities",
+      "geslaagd": true,
+      "detail": "Uid=568 568 568 568; Gid=568 568 568 568; Groups=568; CapEff=0000000000000000; CapPrm=0000000000000000; CapAmb=0000000000000000; CapBnd=0000000000000000; NoNewPrivs=1",
+      "tijd": "2026-12-04T06:52:54Z"
+    },
+    {
+      "stap": "/config en /cache volledig van 568",
+      "geslaagd": true,
+      "detail": "0 bestanden van een andere eigenaar",
+      "tijd": "2026-12-04T06:52:54Z"
+    },
+    {
+      "stap": "Jelly Leon-plugin in de datamap",
+      "geslaagd": true,
+      "detail": "/config/plugins/JellyLeon_0.1.0.0/Jellyfin.Plugin.JellyLeon.dll",
+      "tijd": "2026-12-04T06:52:54Z"
+    },
+    {
+      "stap": "datamap-versie vastgelegd",
+      "geslaagd": true,
+      "detail": "image 12.4.0-jl.2; bestand: ['fork_version=12.4.0-jl.2']",
+      "tijd": "2026-12-04T06:52:54Z"
+    },
+    {
+      "stap": "elk proces 568, CapEff/CapPrm/CapAmb/CapBnd 0, NoNewPrivs 1 (eerste start)",
+      "geslaagd": true,
+      "detail": "1 dienstprocessen (jellyfin(1)); 1 exec-processen buiten beschouwing",
+      "tijd": "2026-12-04T06:52:54Z"
+    },
+    {
+      "stap": "healthcheck zonder root-rechten (start als root)",
+      "geslaagd": true,
+      "detail": "CMD /usr/local/bin/jelly-leon-healthcheck; curl als Uid=568 568 568 568, Groups=-, CapEff=0000000000000000, CapPrm=0000000000000000, CapAmb=0000000000000000, CapBnd=0000000000000000, NoNewPrivs=1",
+      "tijd": "2026-12-04T06:52:55Z"
+    },
+    {
+      "stap": "healthcheck als root met fase-argument wisselt toch (start als root)",
+      "geslaagd": true,
+      "detail": "exitcode 0, rechten na de wissel in orde",
+      "tijd": "2026-12-04T06:52:55Z"
+    },
+    {
+      "stap": "healthcheck zonder echte wissel is rood (start als root)",
+      "geslaagd": true,
+      "detail": "exitcode 1; jelly-leon-healthcheck: rechtenwissel niet in orde: NoNewPrivs 0 na de wissel; /health niet gecontroleerd",
+      "tijd": "2026-12-04T06:52:55Z"
+    },
+    {
+      "stap": "web-client bereikbaar (Jelly Leon-build)",
+      "geslaagd": true,
+      "detail": "HTTP 200; 5445 bytes; <title>Jelly Leon</title> aanwezig=True",
+      "tijd": "2026-12-04T06:52:55Z"
+    },
+    {
+      "stap": "web-client: alle bundels uit index.html laden",
+      "geslaagd": true,
+      "detail": "32/32 scripts/stylesheets uit index.html geladen (3436379 bytes)",
+      "tijd": "2026-12-04T06:52:55Z"
+    },
+    {
+      "stap": "herkomst web-client (label + SOURCE_REVISIONS)",
+      "geslaagd": true,
+      "detail": "verwacht 01863388fda759f4ff00212eca21f88a37dd31b6; label 01863388fda759f4ff00212eca21f88a37dd31b6; bestand: server dcba7bd4882ec998b5d62346e41c2e8cc7ed4b56 | web 01863388fda759f4ff00212eca21f88a37dd31b6",
+      "tijd": "2026-12-04T06:52:55Z"
+    },
+    {
+      "stap": "healthy (na docker restart)",
+      "geslaagd": true,
+      "detail": "Docker-healthcheck van de image: running healthy",
+      "tijd": "2026-12-04T06:53:01Z"
+    },
+    {
+      "stap": "stock-client-smoketest (na herstart, modus herstart)",
+      "geslaagd": true,
+      "detail": "27/27 stappen",
+      "tijd": "2026-12-04T06:53:03Z"
+    },
+    {
+      "stap": "healthy (nieuwe container, zelfde opslag)",
+      "geslaagd": true,
+      "detail": "Docker-healthcheck van de image: running healthy",
+      "tijd": "2026-12-04T06:53:09Z"
+    },
+    {
+      "stap": "stock-client-smoketest (nieuwe container, modus herstart)",
+      "geslaagd": true,
+      "detail": "27/27 stappen",
+      "tijd": "2026-12-04T06:53:11Z"
+    },
+    {
+      "stap": "proces 1 als 568:568 zonder capabilities",
+      "geslaagd": true,
+      "detail": "Uid=568 568 568 568; Gid=568 568 568 568; Groups=568; CapEff=0000000000000000; CapPrm=0000000000000000; CapAmb=0000000000000000; CapBnd=0000000000000000; NoNewPrivs=1",
+      "tijd": "2026-12-04T06:53:11Z"
+    },
+    {
+      "stap": "/config en /cache volledig van 568",
+      "geslaagd": true,
+      "detail": "0 bestanden van een andere eigenaar",
+      "tijd": "2026-12-04T06:53:11Z"
+    },
+    {
+      "stap": "Jelly Leon-plugin in de datamap",
+      "geslaagd": true,
+      "detail": "/config/plugins/JellyLeon_0.1.0.0/Jellyfin.Plugin.JellyLeon.dll",
+      "tijd": "2026-12-04T06:53:11Z"
+    },
+    {
+      "stap": "elk proces 568, CapEff/CapPrm/CapAmb/CapBnd 0, NoNewPrivs 1 (nieuwe container)",
+      "geslaagd": true,
+      "detail": "1 dienstprocessen (jellyfin(1)); 1 exec-processen buiten beschouwing",
+      "tijd": "2026-12-04T06:53:11Z"
+    },
+    {
+      "stap": "healthy (Custom User 568:568)",
+      "geslaagd": true,
+      "detail": "Docker-healthcheck van de image: running healthy",
+      "tijd": "2026-12-04T06:53:17Z"
+    },
+    {
+      "stap": "stock-client-smoketest (Custom User 568:568, modus herstart)",
+      "geslaagd": true,
+      "detail": "27/27 stappen",
+      "tijd": "2026-12-04T06:53:19Z"
+    },
+    {
+      "stap": "elk proces 568, CapEff/CapPrm/CapAmb 0, NoNewPrivs 1 (Custom User 568:568)",
+      "geslaagd": true,
+      "detail": "1 dienstprocessen (jellyfin(1)); 1 exec-processen buiten beschouwing",
+      "tijd": "2026-12-04T06:53:19Z"
+    },
+    {
+      "stap": "healthcheck zonder root-rechten (Custom User 568:568)",
+      "geslaagd": true,
+      "detail": "CMD /usr/local/bin/jelly-leon-healthcheck; curl als Uid=568 568 568 568, Groups=568, CapEff=0000000000000000, CapPrm=0000000000000000, CapAmb=0000000000000000, CapBnd=00000000a80425fb, NoNewPrivs=1",
+      "tijd": "2026-12-04T06:53:19Z"
+    },
+    {
+      "stap": "healthcheck zonder echte wissel is rood (Custom User 568:568)",
+      "geslaagd": true,
+      "detail": "exitcode 1; jelly-leon-healthcheck: rechtenwissel niet in orde: NoNewPrivs 0 na de wissel; /health niet gecontroleerd",
+      "tijd": "2026-12-04T06:53:19Z"
+    },
+    {
+      "stap": "healthy (/cache als tmpfs, root)",
+      "geslaagd": true,
+      "detail": "Docker-healthcheck van de image: running healthy",
+      "tijd": "2026-12-04T06:53:26Z"
+    },
+    {
+      "stap": "stock-client-smoketest (tmpfs-cache root, modus herstart)",
+      "geslaagd": true,
+      "detail": "27/27 stappen",
+      "tijd": "2026-12-04T06:53:27Z"
+    },
+    {
+      "stap": "plugin aan met /cache als tmpfs (root)",
+      "geslaagd": true,
+      "detail": "GET /media/v1/modules als beheerder: HTTP 200; opslagmelding in het serverlog: False",
+      "tijd": "2026-12-04T06:53:27Z"
+    },
+    {
+      "stap": "tmpfs-/cache niet van eigenaar of modus gewisseld (root)",
+      "geslaagd": true,
+      "detail": "/cache in de draaiende container: 0:0 1777",
+      "tijd": "2026-12-04T06:53:27Z"
+    },
+    {
+      "stap": "healthy (/cache als tmpfs, Custom User 568:568)",
+      "geslaagd": true,
+      "detail": "Docker-healthcheck van de image: running healthy",
+      "tijd": "2026-12-04T06:53:34Z"
+    },
+    {
+      "stap": "stock-client-smoketest (tmpfs-cache Custom User 568:568, modus herstart)",
+      "geslaagd": true,
+      "detail": "27/27 stappen",
+      "tijd": "2026-12-04T06:53:35Z"
+    },
+    {
+      "stap": "plugin aan met /cache als tmpfs (Custom User 568:568)",
+      "geslaagd": true,
+      "detail": "GET /media/v1/modules als beheerder: HTTP 200; opslagmelding in het serverlog: False",
+      "tijd": "2026-12-04T06:53:36Z"
+    },
+    {
+      "stap": "tmpfs-/cache niet van eigenaar of modus gewisseld (Custom User 568:568)",
+      "geslaagd": true,
+      "detail": "/cache in de draaiende container: 0:0 1777",
+      "tijd": "2026-12-04T06:53:36Z"
+    },
+    {
+      "stap": "healthy (eigen pluginopslag onveilig)",
+      "geslaagd": true,
+      "detail": "Docker-healthcheck van de image: running healthy",
+      "tijd": "2026-12-04T06:53:43Z"
+    },
+    {
+      "stap": "teruggevallen plugin met de echte server",
+      "geslaagd": true,
+      "detail": "pluginroute beheerder 503 storage_unavailable=ja; pluginroute anoniem 401=ja; pluginroute onbevoegd 403=ja; Hub-route zonder Hub-token 401=ja; kijkgegevens zetten en lezen (gezien, favoriet, hervatpunt)=ja; afspelen (statische stream)=ja; gebruiker verwijderen werkt=ja; precies één opslagmelding=ja; plugin schreef niets in de eigen opslag=ja",
+      "tijd": "2026-12-04T06:53:45Z"
+    },
+    {
+      "stap": "healthy (eigen pluginopslag hersteld)",
+      "geslaagd": true,
+      "detail": "Docker-healthcheck van de image: running healthy",
+      "tijd": "2026-12-04T06:53:51Z"
+    },
+    {
+      "stap": "na herstel en herstart: plugin aan, kijkgegevens gelijk",
+      "geslaagd": true,
+      "detail": "GET /media/v1/modules 200; gezien/favoriet/hervatpunt gelijk=True",
+      "tijd": "2026-12-04T06:53:52Z"
+    },
+    {
+      "stap": "mediamap onaangeroerd",
+      "geslaagd": true,
+      "detail": "eigenaar/rechten ongewijzigd",
+      "tijd": "2026-12-04T06:53:52Z"
+    },
+    {
+      "stap": "geweigerd: oudere image op een datamap van een nieuwere Jelly Leon (gesimuleerd: datamap-versie 99.0.0-jl.0, image 12.4.0-jl.2)",
+      "geslaagd": true,
+      "detail": "exited 1; /config byte-gelijk=True (32 bestanden, sha256); 2026-12-04T06:53:54Z jelly-leon: De start is mislukt (exitcode 1; de oorzaak staat hierboven). De container stopt over 1 seconden, zodat TrueNAS deze melding kan tonen.",
+      "tijd": "2026-12-04T06:53:56Z"
+    },
+    {
+      "stap": "geweigerd: geen opslagregel voor /cache (anoniem Docker-volume)",
+      "geslaagd": true,
+      "detail": "exited 1; media ongewijzigd=True; 2026-12-04T06:53:56Z jelly-leon: De start is mislukt (exitcode 1; de oorzaak staat hierboven). De container stopt over 1 seconden, zodat TrueNAS deze melding kan tonen.",
+      "tijd": "2026-12-04T06:53:58Z"
+    },
+    {
+      "stap": "geweigerd: JELLYFIN_CACHE_DIR wijst naar de mediamap",
+      "geslaagd": true,
+      "detail": "exited 1; media ongewijzigd=True; 2026-12-04T06:53:58Z jelly-leon: De start is mislukt (exitcode 1; de oorzaak staat hierboven). De container stopt over 1 seconden, zodat TrueNAS deze melding kan tonen.",
+      "tijd": "2026-12-04T06:54:00Z"
+    },
+    {
+      "stap": "geweigerd: /config als tmpfs (werkgeheugen)",
+      "geslaagd": true,
+      "detail": "exited 1; media ongewijzigd=True; 2026-12-04T06:54:00Z jelly-leon: De start is mislukt (exitcode 1; de oorzaak staat hierboven). De container stopt over 1 seconden, zodat TrueNAS deze melding kan tonen.",
+      "tijd": "2026-12-04T06:54:01Z"
+    },
+    {
+      "stap": "geweigerd: /cache als tmpfs van 2048 MiB (te klein voor de server)",
+      "geslaagd": true,
+      "detail": "exited 1; media ongewijzigd=True; 2026-12-04T06:54:02Z jelly-leon: De start is mislukt (exitcode 1; de oorzaak staat hierboven). De container stopt over 1 seconden, zodat TrueNAS deze melding kan tonen.",
+      "tijd": "2026-12-04T06:54:03Z"
+    },
+    {
+      "stap": "geweigerd: /cache als tmpfs met modus 0755 van root (niet schrijfbaar voor de app)",
+      "geslaagd": true,
+      "detail": "exited 1; media ongewijzigd=True; 2026-12-04T06:54:03Z jelly-leon: De start is mislukt (exitcode 1; de oorzaak staat hierboven). De container stopt over 1 seconden, zodat TrueNAS deze melding kan tonen.",
+      "tijd": "2026-12-04T06:54:05Z"
+    },
+    {
+      "stap": "geweigerd: JELLYFIN_CONFIG_DIR in de container zelf",
+      "geslaagd": true,
+      "detail": "exited 1; media ongewijzigd=True; 2026-12-04T06:54:06Z jelly-leon: De start is mislukt (exitcode 1; de oorzaak staat hierboven). De container stopt over 1 seconden, zodat TrueNAS deze melding kan tonen.",
+      "tijd": "2026-12-04T06:54:07Z"
+    },
+    {
+      "stap": "geweigerd: padoptie --datadir in het veld Command",
+      "geslaagd": true,
+      "detail": "exited 1; media ongewijzigd=True; 2026-12-04T06:54:07Z jelly-leon: De start is mislukt (exitcode 1; de oorzaak staat hierboven). De container stopt over 1 seconden, zodat TrueNAS deze melding kan tonen.",
+      "tijd": "2026-12-04T06:54:08Z"
+    },
+    {
+      "stap": "geweigerd: Custom User 568 met een /config die niet van 568 is",
+      "geslaagd": true,
+      "detail": "exited 1; media ongewijzigd=True; 2026-12-04T06:54:09Z jelly-leon: De start is mislukt (exitcode 1; de oorzaak staat hierboven). De container stopt over 1 seconden, zodat TrueNAS deze melding kan tonen.",
+      "tijd": "2026-12-04T06:54:11Z"
+    },
+    {
+      "stap": "Custom User: vreemde /config blijft leeg met dezelfde eigenaar en rechten",
+      "geslaagd": true,
+      "detail": "eigenaar 0 → 0; modus 0o755 → 0o755",
+      "tijd": "2026-12-04T06:54:11Z"
+    },
+    {
+      "stap": "healthy (datasetpreset Apps (0770, 568:568), TrueNAS-standaard: root, standaardcapabilities)",
+      "geslaagd": true,
+      "detail": "Docker-healthcheck van de image: running healthy",
+      "tijd": "2026-12-04T06:54:24Z"
+    },
+    {
+      "stap": "healthy (datasetpreset Apps (0770, 568:568), 568:568, cap-drop ALL, no-new-privileges)",
+      "geslaagd": true,
+      "detail": "Docker-healthcheck van de image: running healthy",
+      "tijd": "2026-12-04T06:54:30Z"
+    },
+    {
+      "stap": "geweigerde start blijft zichtbaar (log, 60 s actief, stop direct)",
+      "geslaagd": true,
+      "detail": "na 20 s: running; docker stop 0.2 s, exitcode 1; ['2026-12-04T06:54:31Z jelly-leon: De start is mislukt (exitcode 1; de oorzaak staat hierboven). De container stopt over 60 seconden, zodat TrueNAS deze melding kan tonen.']",
+      "tijd": "2026-12-04T06:54:51Z"
+    },
+    {
+      "stap": "geweigerd: /config voor anderen beschrijfbaar, koppeling van een andere gebruiker naar de serverdatabase",
+      "geslaagd": true,
+      "detail": "exited 1; media ongewijzigd=True; 2026-12-04T06:54:51Z jelly-leon: De start is mislukt (exitcode 1; de oorzaak staat hierboven). De container stopt over 1 seconden, zodat TrueNAS deze melding kan tonen.",
+      "tijd": "2026-12-04T06:54:53Z"
+    },
+    {
+      "stap": "gedeelde /config: serverdatabase byte-gelijk, geen eigenaarswissel",
+      "geslaagd": true,
+      "detail": "eigenaar 1000",
+      "tijd": "2026-12-04T06:54:53Z"
+    },
+    {
+      "stap": "meegeleverde Jelly Leon-pluginmap in de image",
+      "geslaagd": true,
+      "detail": "JellyLeon_0.1.0.0",
+      "tijd": "2026-12-04T06:54:54Z"
+    },
+    {
+      "stap": "hersteld: plugin-DLL als koppeling en meta.json als harde koppeling (root, nep-server)",
+      "geslaagd": true,
+      "detail": "exited 0; serverdatabase en back-up byte-gelijk=True; pluginmap [('Jellyfin.Plugin.JellyLeon.dll', True, 1)]; herstelregel in het log=True",
+      "tijd": "2026-12-04T06:54:55Z"
+    },
+    {
+      "stap": "hersteld: plugin-DLL als koppeling en meta.json als harde koppeling (Custom User, nep-server)",
+      "geslaagd": true,
+      "detail": "exited 0; serverdatabase en back-up byte-gelijk=True; pluginmap [('Jellyfin.Plugin.JellyLeon.dll', True, 1)]; herstelregel in het log=True",
+      "tijd": "2026-12-04T06:54:56Z"
+    },
+    {
+      "stap": "geweigerd: pluginconfiguratie als koppeling naar de serverdatabase (root)",
+      "geslaagd": true,
+      "detail": "exited 1; media ongewijzigd=True; 2026-12-04T06:54:57Z jelly-leon: De start is mislukt (exitcode 1; de oorzaak staat hierboven). De container stopt over 1 seconden, zodat TrueNAS deze melding kan tonen.",
+      "tijd": "2026-12-04T06:54:59Z"
+    },
+    {
+      "stap": "configkoppeling (root): /config ongewijzigd, serverdatabase byte-gelijk",
+      "geslaagd": true,
+      "detail": "modus, eigenaar, inhoud en koppelingen gelijk=True",
+      "tijd": "2026-12-04T06:54:59Z"
+    },
+    {
+      "stap": "geweigerd: pluginconfiguratie als koppeling naar de serverdatabase (Custom User)",
+      "geslaagd": true,
+      "detail": "exited 1; media ongewijzigd=True; 2026-12-04T06:54:59Z jelly-leon: De start is mislukt (exitcode 1; de oorzaak staat hierboven). De container stopt over 1 seconden, zodat TrueNAS deze melding kan tonen.",
+      "tijd": "2026-12-04T06:55:01Z"
+    },
+    {
+      "stap": "configkoppeling (Custom User): /config ongewijzigd, serverdatabase byte-gelijk",
+      "geslaagd": true,
+      "detail": "modus, eigenaar, inhoud en koppelingen gelijk=True",
+      "tijd": "2026-12-04T06:55:01Z"
+    }
+  ],
+  "werkmap": "<werkmap> (opgeruimd)"
+}

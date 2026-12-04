@@ -1,0 +1,375 @@
+{
+ "schema": "jelly-leon/compat-api/1",
+ "soort": "Sim-getest (twee wegwerpcontainers op kopieën van één datamap)",
+ "images": {
+  "stock": "docker.io/jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771",
+  "jelly_leon": "jelly-leon:s-g3-27-r2"
+ },
+ "geslaagd": true,
+ "stappen": [
+  {
+   "stap": "datamap ingericht met stock 12.x",
+   "geslaagd": true,
+   "detail": "2 items (testfilm + WAV)",
+   "tijd": "2026-12-04T06:56:41Z"
+  },
+  {
+   "stap": "alleen devices",
+   "geslaagd": true,
+   "detail": "19 antwoorden, 0 verschillen",
+   "tijd": "2026-12-04T06:57:19Z"
+  },
+  {
+   "stap": "alleen metadata",
+   "geslaagd": true,
+   "detail": "19 antwoorden, 0 verschillen",
+   "tijd": "2026-12-04T06:57:19Z"
+  },
+  {
+   "stap": "alleen quality",
+   "geslaagd": true,
+   "detail": "19 antwoorden, 0 verschillen",
+   "tijd": "2026-12-04T06:57:19Z"
+  },
+  {
+   "stap": "alleen recommendations",
+   "geslaagd": true,
+   "detail": "19 antwoorden, 0 verschillen",
+   "tijd": "2026-12-04T06:57:19Z"
+  },
+  {
+   "stap": "alleen segments",
+   "geslaagd": true,
+   "detail": "19 antwoorden, 0 verschillen",
+   "tijd": "2026-12-04T06:57:19Z"
+  },
+  {
+   "stap": "alleen subtitles",
+   "geslaagd": true,
+   "detail": "19 antwoorden, 0 verschillen",
+   "tijd": "2026-12-04T06:57:19Z"
+  },
+  {
+   "stap": "alleen watch",
+   "geslaagd": true,
+   "detail": "19 antwoorden, 0 verschillen",
+   "tijd": "2026-12-04T06:57:19Z"
+  },
+  {
+   "stap": "alle aan",
+   "geslaagd": true,
+   "detail": "19 antwoorden, 0 verschillen",
+   "tijd": "2026-12-04T06:57:19Z"
+  },
+  {
+   "stap": "weer uit",
+   "geslaagd": true,
+   "detail": "19 antwoorden, 0 verschillen",
+   "tijd": "2026-12-04T06:57:19Z"
+  },
+  {
+   "stap": "plugin verwijderd",
+   "geslaagd": true,
+   "detail": "19 antwoorden, 0 verschillen",
+   "tijd": "2026-12-04T06:57:19Z"
+  },
+  {
+   "stap": "zelfde serverversie",
+   "geslaagd": true,
+   "detail": "stock 12.4.0, Jelly Leon 12.4.0",
+   "tijd": "2026-12-04T06:57:19Z"
+  },
+  {
+   "stap": "Jellyfin-antwoorden Jelly Leon = stock (vaste veldenlijst, vluchtige velden weg)",
+   "geslaagd": true,
+   "detail": "19 antwoorden vergeleken, 0 verschillen",
+   "tijd": "2026-12-04T06:57:19Z"
+  },
+  {
+   "stap": "PlaybackInfo dekt Direct Play én transcode",
+   "geslaagd": true,
+   "detail": "{\"PlaybackInfo 01 - Sinus 440 Hz.wav [web-directplay]\": [[true, true, false]], \"PlaybackInfo 01 - Sinus 440 Hz.wav [tv-transcode]\": [[false, false, false]], \"PlaybackInfo 01 - Sinus 440 Hz.wav [alleen-audio]\": [[false, true, true]], \"PlaybackInfo Jelly Leon Testfilm (2026).mkv [web-directplay]\": [[true, true, false]], \"PlaybackInfo Jelly Leon Testfilm (2026).mkv [tv-transcode]\": [[false, true, true]], \"PlaybackInfo Jelly Leon Testfilm (2026).mkv [alleen-audio]\": [[false, false, false]]}",
+   "tijd": "2026-12-04T06:57:19Z"
+  },
+  {
+   "stap": "OpenAPI van de server: alleen additief onder /media/v1 en /connector/v1",
+   "geslaagd": true,
+   "detail": "toegevoegd: ['/connector/v1/apply', '/connector/v1/discover', '/connector/v1/events', '/connector/v1/evidence/{id}', '/connector/v1/health', '/connector/v1/items', '/connector/v1/propose', '/connector/v1/rollback', '/media/v1/devices', '/media/v1/devices/data/purge', '/media/v1/devices/export', '/media/v1/devices/self', '/media/v1/devices/self/advice', '/media/v1/devices/self/correction', '/media/v1/devices/self/probe', '/media/v1/devices/self/reset', '/media/v1/devices/self/rules/{ruleId}/decision', '/media/v1/devices/settings', '/media/v1/devices/status', '/media/v1/devices/{deviceId}', '/media/v1/devices/{deviceId}/rules/{ruleId}/decision', '/media/v1/hub-link', '/media/v1/hub-link/verify', '/media/v1/mediaguard/request', '/media/v1/metadata/conflicts', '/media/v1/metadata/conflicts/{conflictId}/resolve', '/media/v1/metadata/items/{itemId}', '/media/v1/metadata/items/{itemId}/corrections', '/media/v1/metadata/sections/{section}', '/media/v1/modules', '/media/v1/modules/{slug}', '/media/v1/modules/{slug}/export', '/media/v1/modules/{slug}/import/apply', '/media/v1/modules/{slug}/import/preview', '/media/v1/overname', '/media/v1/overname/delta', '/media/v1/overname/instellingen', '/media/v1/overname/inventaris', '/media/v1/overname/overzetten', '/media/v1/overname/proefrun', '/media/v1/overname/runs/{id}', '/media/v1/overname/runs/{id}/akkoord', '/media/v1/overname/sleutels', '/media/v1/planner', '/media/v1/planner/nu', '/media/v1/playback/outcomes', '/media/v1/playback/sessions/{playSessionId}/explain', '/media/v1/playback/stats', '/media/v1/privacy/kid-profiles/confirm', '/media/v1/privacy/kid-profiles/{id}', '/media/v1/privacy/register', '/media/v1/quality/config', '/media/v1/quality/data/purge', '/media/v1/quality/detectors', '/media/v1/quality/detectors/{detector}/reset', '/media/v1/quality/evidence/{evidenceId}', '/media/v1/quality/export', '/media/v1/quality/findings', '/media/v1/quality/findings/{findingId}', '/media/v1/quality/findings/{findingId}/feedback', '/media/v1/quality/findings/{findingId}/thumbnails', '/media/v1/quality/items/{itemId}', '/media/v1/quality/items/{itemId}/report', '/media/v1/quality/items/{itemId}/scan', '/media/v1/quality/repair-requests', '/media/v1/quality/settings', '/media/v1/quality/status', '/media/v1/quality/suppressions', '/media/v1/quality/suppressions/{suppressionId}', '/media/v1/recommendations/admin/backup', '/media/v1/recommendations/admin/copies/purge', '/media/v1/recommendations/admin/orphans/cleanup', '/media/v1/recommendations/admin/orphans/confirm', '/media/v1/recommendations/admin/provider-order', '/media/v1/recommendations/admin/provider-order/restore', '/media/v1/recommendations/admin/uninstall-prepare', '/media/v1/recommendations/admin/users/{id}/settings', '/media/v1/recommendations/data/purge', '/media/v1/recommendations/evaluate', '/media/v1/recommendations/export', '/media/v1/recommendations/exports', '/media/v1/recommendations/feedback', '/media/v1/recommendations/feedback/{id}', '/media/v1/recommendations/home', '/media/v1/recommendations/items/{id}/similar', '/media/v1/recommendations/items/{id}/why', '/media/v1/recommendations/me/forget', '/media/v1/recommendations/onboarding/candidates', '/media/v1/recommendations/onboarding/me', '/media/v1/recommendations/rebuild', '/media/v1/recommendations/settings', '/media/v1/recommendations/settings/me', '/media/v1/recommendations/status', '/media/v1/segments/export', '/media/v1/segments/families', '/media/v1/segments/families/{familyId}', '/media/v1/segments/import/apply', '/media/v1/segments/import/preview', '/media/v1/segments/orphans', '/media/v1/segments/orphans/cleanup', '/media/v1/segments/orphans/unfreeze', '/media/v1/segments/publication', '/media/v1/segments/status', '/media/v1/segments/{itemId}', '/media/v1/subtitles/coverage', '/media/v1/subtitles/items/{itemId}', '/media/v1/subtitles/publication', '/media/v1/transcode/capabilities', '/media/v1/transcode/lanes/mapping', '/media/v1/transcode/setup/apply', '/media/v1/transcode/setup/plan', '/media/v1/transcode/setup/plan/{jobId}', '/media/v1/transcode/setup/revert', '/media/v1/version', '/media/v1/watch/admin/purge', '/media/v1/watch/admin/rights-check', '/media/v1/watch/capabilities', '/media/v1/watch/groups', '/media/v1/watch/groups/{groupId}/followers', '/media/v1/watch/groups/{groupId}/followers/{sessionId}', '/media/v1/watch/groups/{groupId}/invites', '/media/v1/watch/groups/{groupId}/invites/{inviteId}', '/media/v1/watch/groups/{groupId}/meta', '/media/v1/watch/groups/{groupId}/participants/{participantId}/remove', '/media/v1/watch/groups/{id}/diagnostics', '/media/v1/watch/invites', '/media/v1/watch/invites/{inviteId}/decline', '/media/v1/watch/sessions/followable', '/media/v1/watch/telemetry', 'schema ForkVersionInfo']",
+   "tijd": "2026-12-04T06:57:19Z"
+  }
+ ],
+ "verschillen": [],
+ "moduleproeven": {
+  "alleen devices": {
+   "actief": [
+    "devices"
+   ],
+   "aantal": 19,
+   "verschillen": []
+  },
+  "alleen metadata": {
+   "actief": [
+    "metadata"
+   ],
+   "aantal": 19,
+   "verschillen": []
+  },
+  "alleen quality": {
+   "actief": [
+    "quality"
+   ],
+   "aantal": 19,
+   "verschillen": []
+  },
+  "alleen recommendations": {
+   "actief": [
+    "recommendations"
+   ],
+   "aantal": 19,
+   "verschillen": []
+  },
+  "alleen segments": {
+   "actief": [
+    "segments"
+   ],
+   "aantal": 19,
+   "verschillen": []
+  },
+  "alleen subtitles": {
+   "actief": [
+    "subtitles"
+   ],
+   "aantal": 19,
+   "verschillen": []
+  },
+  "alleen watch": {
+   "actief": [
+    "watch"
+   ],
+   "aantal": 19,
+   "verschillen": []
+  },
+  "alle aan": {
+   "actief": [
+    "devices",
+    "metadata",
+    "quality",
+    "recommendations",
+    "segments",
+    "subtitles",
+    "watch"
+   ],
+   "aantal": 19,
+   "verschillen": []
+  },
+  "weer uit": {
+   "actief": [],
+   "aantal": 19,
+   "verschillen": []
+  },
+  "plugin verwijderd": {
+   "moduleroute_http": 404,
+   "aantal": 19,
+   "verschillen": []
+  }
+ },
+ "negatieve_proef": false,
+ "playbackinfo_besluiten": {
+  "PlaybackInfo 01 - Sinus 440 Hz.wav [web-directplay]": [
+   [
+    true,
+    true,
+    false
+   ]
+  ],
+  "PlaybackInfo 01 - Sinus 440 Hz.wav [tv-transcode]": [
+   [
+    false,
+    false,
+    false
+   ]
+  ],
+  "PlaybackInfo 01 - Sinus 440 Hz.wav [alleen-audio]": [
+   [
+    false,
+    true,
+    true
+   ]
+  ],
+  "PlaybackInfo Jelly Leon Testfilm (2026).mkv [web-directplay]": [
+   [
+    true,
+    true,
+    false
+   ]
+  ],
+  "PlaybackInfo Jelly Leon Testfilm (2026).mkv [tv-transcode]": [
+   [
+    false,
+    true,
+    true
+   ]
+  ],
+  "PlaybackInfo Jelly Leon Testfilm (2026).mkv [alleen-audio]": [
+   [
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ "openapi_toegevoegd": [
+  "/connector/v1/apply",
+  "/connector/v1/discover",
+  "/connector/v1/events",
+  "/connector/v1/evidence/{id}",
+  "/connector/v1/health",
+  "/connector/v1/items",
+  "/connector/v1/propose",
+  "/connector/v1/rollback",
+  "/media/v1/devices",
+  "/media/v1/devices/data/purge",
+  "/media/v1/devices/export",
+  "/media/v1/devices/self",
+  "/media/v1/devices/self/advice",
+  "/media/v1/devices/self/correction",
+  "/media/v1/devices/self/probe",
+  "/media/v1/devices/self/reset",
+  "/media/v1/devices/self/rules/{ruleId}/decision",
+  "/media/v1/devices/settings",
+  "/media/v1/devices/status",
+  "/media/v1/devices/{deviceId}",
+  "/media/v1/devices/{deviceId}/rules/{ruleId}/decision",
+  "/media/v1/hub-link",
+  "/media/v1/hub-link/verify",
+  "/media/v1/mediaguard/request",
+  "/media/v1/metadata/conflicts",
+  "/media/v1/metadata/conflicts/{conflictId}/resolve",
+  "/media/v1/metadata/items/{itemId}",
+  "/media/v1/metadata/items/{itemId}/corrections",
+  "/media/v1/metadata/sections/{section}",
+  "/media/v1/modules",
+  "/media/v1/modules/{slug}",
+  "/media/v1/modules/{slug}/export",
+  "/media/v1/modules/{slug}/import/apply",
+  "/media/v1/modules/{slug}/import/preview",
+  "/media/v1/overname",
+  "/media/v1/overname/delta",
+  "/media/v1/overname/instellingen",
+  "/media/v1/overname/inventaris",
+  "/media/v1/overname/overzetten",
+  "/media/v1/overname/proefrun",
+  "/media/v1/overname/runs/{id}",
+  "/media/v1/overname/runs/{id}/akkoord",
+  "/media/v1/overname/sleutels",
+  "/media/v1/planner",
+  "/media/v1/planner/nu",
+  "/media/v1/playback/outcomes",
+  "/media/v1/playback/sessions/{playSessionId}/explain",
+  "/media/v1/playback/stats",
+  "/media/v1/privacy/kid-profiles/confirm",
+  "/media/v1/privacy/kid-profiles/{id}",
+  "/media/v1/privacy/register",
+  "/media/v1/quality/config",
+  "/media/v1/quality/data/purge",
+  "/media/v1/quality/detectors",
+  "/media/v1/quality/detectors/{detector}/reset",
+  "/media/v1/quality/evidence/{evidenceId}",
+  "/media/v1/quality/export",
+  "/media/v1/quality/findings",
+  "/media/v1/quality/findings/{findingId}",
+  "/media/v1/quality/findings/{findingId}/feedback",
+  "/media/v1/quality/findings/{findingId}/thumbnails",
+  "/media/v1/quality/items/{itemId}",
+  "/media/v1/quality/items/{itemId}/report",
+  "/media/v1/quality/items/{itemId}/scan",
+  "/media/v1/quality/repair-requests",
+  "/media/v1/quality/settings",
+  "/media/v1/quality/status",
+  "/media/v1/quality/suppressions",
+  "/media/v1/quality/suppressions/{suppressionId}",
+  "/media/v1/recommendations/admin/backup",
+  "/media/v1/recommendations/admin/copies/purge",
+  "/media/v1/recommendations/admin/orphans/cleanup",
+  "/media/v1/recommendations/admin/orphans/confirm",
+  "/media/v1/recommendations/admin/provider-order",
+  "/media/v1/recommendations/admin/provider-order/restore",
+  "/media/v1/recommendations/admin/uninstall-prepare",
+  "/media/v1/recommendations/admin/users/{id}/settings",
+  "/media/v1/recommendations/data/purge",
+  "/media/v1/recommendations/evaluate",
+  "/media/v1/recommendations/export",
+  "/media/v1/recommendations/exports",
+  "/media/v1/recommendations/feedback",
+  "/media/v1/recommendations/feedback/{id}",
+  "/media/v1/recommendations/home",
+  "/media/v1/recommendations/items/{id}/similar",
+  "/media/v1/recommendations/items/{id}/why",
+  "/media/v1/recommendations/me/forget",
+  "/media/v1/recommendations/onboarding/candidates",
+  "/media/v1/recommendations/onboarding/me",
+  "/media/v1/recommendations/rebuild",
+  "/media/v1/recommendations/settings",
+  "/media/v1/recommendations/settings/me",
+  "/media/v1/recommendations/status",
+  "/media/v1/segments/export",
+  "/media/v1/segments/families",
+  "/media/v1/segments/families/{familyId}",
+  "/media/v1/segments/import/apply",
+  "/media/v1/segments/import/preview",
+  "/media/v1/segments/orphans",
+  "/media/v1/segments/orphans/cleanup",
+  "/media/v1/segments/orphans/unfreeze",
+  "/media/v1/segments/publication",
+  "/media/v1/segments/status",
+  "/media/v1/segments/{itemId}",
+  "/media/v1/subtitles/coverage",
+  "/media/v1/subtitles/items/{itemId}",
+  "/media/v1/subtitles/publication",
+  "/media/v1/transcode/capabilities",
+  "/media/v1/transcode/lanes/mapping",
+  "/media/v1/transcode/setup/apply",
+  "/media/v1/transcode/setup/plan",
+  "/media/v1/transcode/setup/plan/{jobId}",
+  "/media/v1/transcode/setup/revert",
+  "/media/v1/version",
+  "/media/v1/watch/admin/purge",
+  "/media/v1/watch/admin/rights-check",
+  "/media/v1/watch/capabilities",
+  "/media/v1/watch/groups",
+  "/media/v1/watch/groups/{groupId}/followers",
+  "/media/v1/watch/groups/{groupId}/followers/{sessionId}",
+  "/media/v1/watch/groups/{groupId}/invites",
+  "/media/v1/watch/groups/{groupId}/invites/{inviteId}",
+  "/media/v1/watch/groups/{groupId}/meta",
+  "/media/v1/watch/groups/{groupId}/participants/{participantId}/remove",
+  "/media/v1/watch/groups/{id}/diagnostics",
+  "/media/v1/watch/invites",
+  "/media/v1/watch/invites/{inviteId}/decline",
+  "/media/v1/watch/sessions/followable",
+  "/media/v1/watch/telemetry",
+  "schema ForkVersionInfo"
+ ],
+ "openapi_problemen": [],
+ "vergeleken": [
+  "/Items",
+  "/Items/dbd1b4c93b1c7df92633765df6054ff3",
+  "/Items/dbd1b4c93b1c7df92633765df6054ff3/Similar",
+  "/Items/dc751cbcca8db3d6e70a3dc859f4e677",
+  "/Items/dc751cbcca8db3d6e70a3dc859f4e677/Similar",
+  "/MediaSegments/dbd1b4c93b1c7df92633765df6054ff3",
+  "/MediaSegments/dc751cbcca8db3d6e70a3dc859f4e677",
+  "/Shows/NextUp",
+  "/SyncPlay/List",
+  "/System/Info/Public",
+  "/UserItems/Resume",
+  "/UserViews",
+  "/Users/{id}/Items",
+  "PlaybackInfo 01 - Sinus 440 Hz.wav [alleen-audio]",
+  "PlaybackInfo 01 - Sinus 440 Hz.wav [tv-transcode]",
+  "PlaybackInfo 01 - Sinus 440 Hz.wav [web-directplay]",
+  "PlaybackInfo Jelly Leon Testfilm (2026).mkv [alleen-audio]",
+  "PlaybackInfo Jelly Leon Testfilm (2026).mkv [tv-transcode]",
+  "PlaybackInfo Jelly Leon Testfilm (2026).mkv [web-directplay]"
+ ]
+}

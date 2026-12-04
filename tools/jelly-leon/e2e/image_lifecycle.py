@@ -885,6 +885,7 @@ class Lifecycle:
         # Zoals een correcte dataset: alleen de eigenaar schrijft (de umask van de testmachine telt niet mee).
         self.config.chmod(0o755)
         self.cache.chmod(0o755)
+        self.media.chmod(0o755)  # anders weigert assert_private_dir een 775-mediamap (umask 0002) vóór de verwachte weigering
         self.check_storage_modes()
         subprocess.run([sys.executable, str(MAKE_MEDIA), str(self.media)], check=True, capture_output=True)
         media_before = self.media_fingerprint()

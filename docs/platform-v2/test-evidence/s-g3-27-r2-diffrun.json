@@ -1,0 +1,417 @@
+{
+ "schema": "jelly-leon/b03-016-diffrun/1",
+ "begin": "2026-12-04T06:52:36Z",
+ "negatieve_proef": false,
+ "meetslot_wacht_s": 0.0,
+ "images": {
+  "a": "docker.io/jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771",
+  "b": "jelly-leon:s-g3-27-r2"
+ },
+ "scenario": {
+  "a": {
+   "handelingen": 14,
+   "items": 17,
+   "gebruikers": 1,
+   "scan": {
+    "klaar": true,
+    "niet_klaar": [],
+    "peilingen": 4,
+    "duur_s": 6.1,
+    "items": 26
+   }
+  },
+  "b": {
+   "handelingen": 14,
+   "items": 17,
+   "gebruikers": 1,
+   "scan": {
+    "klaar": true,
+    "niet_klaar": [],
+    "peilingen": 4,
+    "duur_s": 6.3,
+    "items": 26,
+    "modulestatus": {
+     "quality": {
+      "state": "down",
+      "reason_code": "media_mount_writable"
+     },
+     "segments": {
+      "health": "unknown",
+      "reason": "media_mount_unknown"
+     }
+    }
+   },
+   "actieve_modules": [
+    "devices",
+    "metadata",
+    "quality",
+    "recommendations",
+    "segments",
+    "subtitles",
+    "watch"
+   ],
+   "publicatie": {
+    "item": "/media/movies/blender/hero/hero.mp4",
+    "item_id": "fc6e38354255f976ae22ebba8b68b0a8",
+    "sporen_voor": 0,
+    "sporen_na": 1,
+    "nieuw_spoor": {
+     "Index": 0,
+     "Language": "nld",
+     "Title": "Gesynchroniseerd",
+     "IsDefault": false,
+     "IsExternal": true
+    }
+   }
+  }
+ },
+ "vaste_uitzonderingen": {
+  "Users": [
+   "InvalidLoginAttemptCount",
+   "LastActivityDate",
+   "LastLoginDate",
+   "RowVersion"
+  ],
+  "BaseItems": [
+   "DateLastMediaAdded",
+   "DateLastRefreshed",
+   "DateLastSaved"
+  ],
+  "Devices": [
+   "AccessToken",
+   "DateCreated",
+   "DateLastActivity",
+   "DateModified",
+   "Id"
+  ],
+  "DeviceOptions": [
+   "Id"
+  ],
+  "ActivityLogs": [
+   "DateCreated",
+   "Id",
+   "Overview",
+   "RowVersion",
+   "ShortOverview"
+  ],
+  "UserData": [
+   "LastPlayedDate"
+  ],
+  "__EFMigrationsHistory": []
+ },
+ "toegestaan_module": {
+  "MediaStreamInfos": [
+   "*"
+  ],
+  "BaseItems": [
+   "Data",
+   "DateLastMediaAdded",
+   "DateLastRefreshed",
+   "DateLastSaved"
+  ]
+ },
+ "rapport": {
+  "tabellen": {
+   "AccessSchedules": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "ActivityLogs": {
+    "rijen_a": 7,
+    "rijen_b": 7,
+    "genegeerde_kolommen": [
+     "Id",
+     "Overview",
+     "ShortOverview",
+     "DateCreated",
+     "RowVersion"
+    ]
+   },
+   "AncestorIds": {
+    "rijen_a": 105,
+    "rijen_b": 105,
+    "genegeerde_kolommen": []
+   },
+   "ApiKeys": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "AttachmentStreamInfos": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "BaseItemImageInfos": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "BaseItemMetadataFields": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "BaseItemProviders": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "BaseItemTrailerTypes": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "BaseItems": {
+    "rijen_a": 33,
+    "rijen_b": 33,
+    "genegeerde_kolommen": [
+     "Data",
+     "DateLastMediaAdded",
+     "DateLastRefreshed",
+     "DateLastSaved"
+    ]
+   },
+   "Chapters": {
+    "rijen_a": 23,
+    "rijen_b": 23,
+    "genegeerde_kolommen": []
+   },
+   "CustomItemDisplayPreferences": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "DeviceOptions": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": [
+     "Id"
+    ]
+   },
+   "Devices": {
+    "rijen_a": 1,
+    "rijen_b": 1,
+    "genegeerde_kolommen": [
+     "Id",
+     "AccessToken",
+     "DateCreated",
+     "DateModified",
+     "DateLastActivity"
+    ]
+   },
+   "DisplayPreferences": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "HomeSection": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "ImageInfos": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "ItemDisplayPreferences": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "ItemValues": {
+    "rijen_a": 1,
+    "rijen_b": 1,
+    "genegeerde_kolommen": []
+   },
+   "ItemValuesMap": {
+    "rijen_a": 3,
+    "rijen_b": 3,
+    "genegeerde_kolommen": []
+   },
+   "KeyframeData": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "LinkedChildren": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "MediaSegments": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "MediaStreamInfos": {
+    "rijen_a": 36,
+    "rijen_b": 36,
+    "genegeerde_kolommen": []
+   },
+   "PeopleBaseItemMap": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "Peoples": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "Permissions": {
+    "rijen_a": 24,
+    "rijen_b": 24,
+    "genegeerde_kolommen": []
+   },
+   "Preferences": {
+    "rijen_a": 13,
+    "rijen_b": 13,
+    "genegeerde_kolommen": []
+   },
+   "TrickplayInfos": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "UserData": {
+    "rijen_a": 17,
+    "rijen_b": 17,
+    "genegeerde_kolommen": [
+     "LastPlayedDate"
+    ]
+   },
+   "Users": {
+    "rijen_a": 1,
+    "rijen_b": 1,
+    "genegeerde_kolommen": [
+     "InvalidLoginAttemptCount",
+     "LastActivityDate",
+     "LastLoginDate",
+     "RowVersion"
+    ]
+   },
+   "__EFMigrationsHistory": {
+    "rijen_a": 105,
+    "rijen_b": 105,
+    "genegeerde_kolommen": []
+   },
+   "__EFMigrationsLock": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   }
+  },
+  "verschillen_buiten_uitzonderingen": 0,
+  "uitzonderingen_geraakt": {
+   "ActivityLogs": [
+    "DateCreated"
+   ],
+   "BaseItems": [
+    "Data",
+    "DateLastRefreshed",
+    "DateLastSaved"
+   ],
+   "Devices": [
+    "AccessToken",
+    "DateCreated",
+    "DateModified",
+    "DateLastActivity"
+   ],
+   "MediaStreamInfos": [
+    "* (alleen rijen van het gepubliceerde item)"
+   ],
+   "UserData": [
+    "LastPlayedDate"
+   ],
+   "Users": [
+    "LastActivityDate",
+    "LastLoginDate"
+   ]
+  }
+ },
+ "publicatie": true,
+ "media_sha256": {
+  "bestanden": 32,
+  "gelijk": true,
+  "voor": {
+   "afgeleid/kwaliteit/sintel-60s-afgekapt-70pct.grondwaarheid.json": "adfe943089e851307fda97c0b22d8e2a871c6f76eeadff025fc9e6035d9eb877",
+   "afgeleid/kwaliteit/sintel-60s-afgekapt-70pct.mkv": "e43dda0e6e1e1c28d7685050a7f386b91a6af636fe3198eecf111a3b2a0e6a1e",
+   "afgeleid/kwaliteit/sintel-60s-audio-clipping-40-43s.grondwaarheid.json": "dccdc201d8ce653da697ea9b9434e3215428f807bb67bc9551f552f25984cf7a",
+   "afgeleid/kwaliteit/sintel-60s-audio-clipping-40-43s.mkv": "45f83c2f25c06637399dee60a2339e13dca029a2ce4f51f8d4c9650912a843b7",
+   "afgeleid/kwaliteit/sintel-60s-audio-stilte-25-33s.grondwaarheid.json": "3f8e639b5d5181458bd3b49182dec42cd5f7e28875aa36b19e5adfac14ac0b51",
+   "afgeleid/kwaliteit/sintel-60s-audio-stilte-25-33s.mkv": "bb47e6eb15d968e7bce12e5c112f4e0091b3f01ce061c466676578d4cac54bd3",
+   "afgeleid/kwaliteit/sintel-60s-beschadigd-midden.grondwaarheid.json": "9a8de3de2b41d0b3818d29261e6b62a9e739f929e901f58ce1a7aea72859fb80",
+   "afgeleid/kwaliteit/sintel-60s-beschadigd-midden.mkv": "29d1a825c1a2fc4155dc1a3a8ae68f09ea602b9ec15ed3f731e224e67468611b",
+   "afgeleid/kwaliteit/sintel-60s-referentie.mkv": "33c02db9818f00fb8a917838c0f6b52ee33b85b9ca9ea415bd5516805c5182dd",
+   "afgeleid/kwaliteit/sintel-60s-zonder-audio.grondwaarheid.json": "943017b83bfc609bd6b15e2b52154e35fb09d4e127c20cba74e82a641e459a70",
+   "afgeleid/kwaliteit/sintel-60s-zonder-audio.mkv": "43b724c2a92ae2b821cdfdc7a4757e4ed19fdc485105a25ca7eaad8f09302888",
+   "afgeleid/kwaliteit/tos-120s-me-als-hoofdspoor.grondwaarheid.json": "d70f9ba782176147766ec9eeb1311c199d163736a3c9de2a49087b8e80c8931a",
+   "afgeleid/kwaliteit/tos-120s-me-als-hoofdspoor.mkv": "e9668513c632979f68ce9e98094cb43e259765e28eca31233283aa632ca9a4d4",
+   "afgeleid/kwaliteit/tos-120s-verkeerde-taaltags.grondwaarheid.json": "09f4d6c5ec1844c51e5bc8b970dc58d10311c922aac5da357757bfacc15bda43",
+   "afgeleid/kwaliteit/tos-120s-verkeerde-taaltags.mkv": "d99a2c42ee394a4c9ea0665e39db41ebf8b0601005dd4e2aae17c8e78c679cbb",
+   "afgeleid/series/B03 Anime/Season 01/B03 Anime S01E01.grondwaarheid.json": "e98725a5db2caf37b80008d532b1cac6f7e4e3daac0f6fd65c6df3890d661ae9",
+   "afgeleid/series/B03 Anime/Season 01/B03 Anime S01E01.mkv": "61c562ca7849dce8035441b18186d51b10ec1cf20916904016b5435736ae8c0c",
+   "afgeleid/series/B03 Anime/Season 01/B03 Anime S01E02.grondwaarheid.json": "479f4919750b573ccf580a562eb5beda145f771a037287cb4cf0a98f4c23fb84",
+   "afgeleid/series/B03 Anime/Season 01/B03 Anime S01E02.mkv": "4f6c6c34e5e0a44ed255851e08f77245a16ed801f4e17f8c11253b55a6af08ab",
+   "afgeleid/series/B03 Anime/Season 01/B03 Anime S01E03.grondwaarheid.json": "62f43c741a80083e9ce19490207192e4a577700c95dc4a6f749528c84d95a4e1",
+   "afgeleid/series/B03 Anime/Season 01/B03 Anime S01E03.mkv": "e4b5e999cc1b1d4619bf3a69485e42710a818cae44810e6c4345815e7a1daa65",
+   "afgeleid/series/B03 Testserie/Season 01/B03 Testserie S01E01.grondwaarheid.json": "78beee7abaf8ba1ad0ed873930dd81f322d981e487f41647c192414c5f9be385",
+   "afgeleid/series/B03 Testserie/Season 01/B03 Testserie S01E01.mkv": "82bd39fca7138322012481ed586a616961ebf12b4143111e9b75d22907aaa278",
+   "afgeleid/series/B03 Testserie/Season 01/B03 Testserie S01E02.grondwaarheid.json": "002cdf525a6c3543bc6c2681872d342eb9a6c45bded26e302408692d930392a9",
+   "afgeleid/series/B03 Testserie/Season 01/B03 Testserie S01E02.mkv": "6a475eaf012618398c962d2ecdad2ebbe1d351df1282922964626152ad539414",
+   "afgeleid/series/B03 Testserie/Season 01/B03 Testserie S01E03.grondwaarheid.json": "fbc05306d1b5837dfecdd05c6575a22be3852f05c5ac1459ff40cb8e2cacc9f5",
+   "afgeleid/series/B03 Testserie/Season 01/B03 Testserie S01E03.mkv": "98a94625bfb0cd633d0ef5e50152e5d11cddc6a2338a5b05622cccc4073e1cad",
+   "afgeleid/series/B03 Testserie/Season 02/B03 Testserie S02E01.grondwaarheid.json": "61ae72dda87b008aa22a96cadca1c56fc99115b05c6413f2e6822c098ad5d017",
+   "afgeleid/series/B03 Testserie/Season 02/B03 Testserie S02E01.mkv": "b94dde9038a9f15e897fe001c5d1853288090f9474cec3d65b87a8d0d48fb1aa",
+   "afgeleid/series/B03 Testserie/Season 02/B03 Testserie S02E02.grondwaarheid.json": "922cff045637bf6284c3613652750364f7fca72fc92a55c322c7f2be333daf14",
+   "afgeleid/series/B03 Testserie/Season 02/B03 Testserie S02E02.mkv": "8643c8b6d6c65facd7c6ceac1ba90b06245cb07b194ef83afc1f7b80520499b3",
+   "bron/blender/hero/hero.mp4": "1a2d85e9a0303c1c0eb320b2b755705551a5344b3c60dc3ced8166d93d329800"
+  },
+  "na": {
+   "afgeleid/kwaliteit/sintel-60s-afgekapt-70pct.grondwaarheid.json": "adfe943089e851307fda97c0b22d8e2a871c6f76eeadff025fc9e6035d9eb877",
+   "afgeleid/kwaliteit/sintel-60s-afgekapt-70pct.mkv": "e43dda0e6e1e1c28d7685050a7f386b91a6af636fe3198eecf111a3b2a0e6a1e",
+   "afgeleid/kwaliteit/sintel-60s-audio-clipping-40-43s.grondwaarheid.json": "dccdc201d8ce653da697ea9b9434e3215428f807bb67bc9551f552f25984cf7a",
+   "afgeleid/kwaliteit/sintel-60s-audio-clipping-40-43s.mkv": "45f83c2f25c06637399dee60a2339e13dca029a2ce4f51f8d4c9650912a843b7",
+   "afgeleid/kwaliteit/sintel-60s-audio-stilte-25-33s.grondwaarheid.json": "3f8e639b5d5181458bd3b49182dec42cd5f7e28875aa36b19e5adfac14ac0b51",
+   "afgeleid/kwaliteit/sintel-60s-audio-stilte-25-33s.mkv": "bb47e6eb15d968e7bce12e5c112f4e0091b3f01ce061c466676578d4cac54bd3",
+   "afgeleid/kwaliteit/sintel-60s-beschadigd-midden.grondwaarheid.json": "9a8de3de2b41d0b3818d29261e6b62a9e739f929e901f58ce1a7aea72859fb80",
+   "afgeleid/kwaliteit/sintel-60s-beschadigd-midden.mkv": "29d1a825c1a2fc4155dc1a3a8ae68f09ea602b9ec15ed3f731e224e67468611b",
+   "afgeleid/kwaliteit/sintel-60s-referentie.mkv": "33c02db9818f00fb8a917838c0f6b52ee33b85b9ca9ea415bd5516805c5182dd",
+   "afgeleid/kwaliteit/sintel-60s-zonder-audio.grondwaarheid.json": "943017b83bfc609bd6b15e2b52154e35fb09d4e127c20cba74e82a641e459a70",
+   "afgeleid/kwaliteit/sintel-60s-zonder-audio.mkv": "43b724c2a92ae2b821cdfdc7a4757e4ed19fdc485105a25ca7eaad8f09302888",
+   "afgeleid/kwaliteit/tos-120s-me-als-hoofdspoor.grondwaarheid.json": "d70f9ba782176147766ec9eeb1311c199d163736a3c9de2a49087b8e80c8931a",
+   "afgeleid/kwaliteit/tos-120s-me-als-hoofdspoor.mkv": "e9668513c632979f68ce9e98094cb43e259765e28eca31233283aa632ca9a4d4",
+   "afgeleid/kwaliteit/tos-120s-verkeerde-taaltags.grondwaarheid.json": "09f4d6c5ec1844c51e5bc8b970dc58d10311c922aac5da357757bfacc15bda43",
+   "afgeleid/kwaliteit/tos-120s-verkeerde-taaltags.mkv": "d99a2c42ee394a4c9ea0665e39db41ebf8b0601005dd4e2aae17c8e78c679cbb",
+   "afgeleid/series/B03 Anime/Season 01/B03 Anime S01E01.grondwaarheid.json": "e98725a5db2caf37b80008d532b1cac6f7e4e3daac0f6fd65c6df3890d661ae9",
+   "afgeleid/series/B03 Anime/Season 01/B03 Anime S01E01.mkv": "61c562ca7849dce8035441b18186d51b10ec1cf20916904016b5435736ae8c0c",
+   "afgeleid/series/B03 Anime/Season 01/B03 Anime S01E02.grondwaarheid.json": "479f4919750b573ccf580a562eb5beda145f771a037287cb4cf0a98f4c23fb84",
+   "afgeleid/series/B03 Anime/Season 01/B03 Anime S01E02.mkv": "4f6c6c34e5e0a44ed255851e08f77245a16ed801f4e17f8c11253b55a6af08ab",
+   "afgeleid/series/B03 Anime/Season 01/B03 Anime S01E03.grondwaarheid.json": "62f43c741a80083e9ce19490207192e4a577700c95dc4a6f749528c84d95a4e1",
+   "afgeleid/series/B03 Anime/Season 01/B03 Anime S01E03.mkv": "e4b5e999cc1b1d4619bf3a69485e42710a818cae44810e6c4345815e7a1daa65",
+   "afgeleid/series/B03 Testserie/Season 01/B03 Testserie S01E01.grondwaarheid.json": "78beee7abaf8ba1ad0ed873930dd81f322d981e487f41647c192414c5f9be385",
+   "afgeleid/series/B03 Testserie/Season 01/B03 Testserie S01E01.mkv": "82bd39fca7138322012481ed586a616961ebf12b4143111e9b75d22907aaa278",
+   "afgeleid/series/B03 Testserie/Season 01/B03 Testserie S01E02.grondwaarheid.json": "002cdf525a6c3543bc6c2681872d342eb9a6c45bded26e302408692d930392a9",
+   "afgeleid/series/B03 Testserie/Season 01/B03 Testserie S01E02.mkv": "6a475eaf012618398c962d2ecdad2ebbe1d351df1282922964626152ad539414",
+   "afgeleid/series/B03 Testserie/Season 01/B03 Testserie S01E03.grondwaarheid.json": "fbc05306d1b5837dfecdd05c6575a22be3852f05c5ac1459ff40cb8e2cacc9f5",
+   "afgeleid/series/B03 Testserie/Season 01/B03 Testserie S01E03.mkv": "98a94625bfb0cd633d0ef5e50152e5d11cddc6a2338a5b05622cccc4073e1cad",
+   "afgeleid/series/B03 Testserie/Season 02/B03 Testserie S02E01.grondwaarheid.json": "61ae72dda87b008aa22a96cadca1c56fc99115b05c6413f2e6822c098ad5d017",
+   "afgeleid/series/B03 Testserie/Season 02/B03 Testserie S02E01.mkv": "b94dde9038a9f15e897fe001c5d1853288090f9474cec3d65b87a8d0d48fb1aa",
+   "afgeleid/series/B03 Testserie/Season 02/B03 Testserie S02E02.grondwaarheid.json": "922cff045637bf6284c3613652750364f7fca72fc92a55c322c7f2be333daf14",
+   "afgeleid/series/B03 Testserie/Season 02/B03 Testserie S02E02.mkv": "8643c8b6d6c65facd7c6ceac1ba90b06245cb07b194ef83afc1f7b80520499b3",
+   "bron/blender/hero/hero.mp4": "1a2d85e9a0303c1c0eb320b2b755705551a5344b3c60dc3ced8166d93d329800"
+  }
+ },
+ "bewaakt": {
+  "MediaSegments": 0,
+  "TrickplayInfos": 0,
+  "KeyframeData": 0,
+  "Chapters": 0,
+  "UserData": 0
+ },
+ "uitkomst": "0 verschillen buiten de vaste uitzonderingen",
+ "validatie": "Sim-getest (lokale testcontainers op kopieën van dezelfde datamap)"
+}

@@ -9,7 +9,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from b03h.diffrun import scenario, vergelijk, zet_alle_modules_aan
+from b03h.diffrun import _id, media_sha256, scenario, vergelijk, wacht_tot_stil, zet_alle_modules_aan
 from b03h.jfapi import Http
 
 
@@ -161,3 +161,60 @@ def test_ondertitelpublicatie_lijst_laat_alleen_sporen_en_itemdata_vrij(tmp_path
     assert r["tabellen"]["Chapters"]["verschil_rijen"] == 1
     assert r["tabellen"]["UserData"]["verschil_rijen"] == 2
     assert r["verschillen_buiten_uitzonderingen"] == 3
+
+
+def _klok():
+    t = [0.0]
+    return (lambda: t[0]), (lambda d: t.__setitem__(0, t[0] + d))
+
+
+def test_wacht_tot_stil_eist_drie_lege_peilingen_achter_elkaar():
+    klok, slaap = _klok()
+    standen = iter([["scan"], [], ["quality"], [], [], []])
+    uit = wacht_tot_stil(lambda: next(standen), klok=klok, slaap=slaap)
+    assert uit["klaar"] is True
+    assert uit["peilingen"] == 6
+
+
+def test_wacht_tot_stil_meldt_welke_job_na_de_bovengrens_niet_klaar_was():
+    klok, slaap = _klok()
+    uit = wacht_tot_stil(lambda: ["segments", "Scan Media Library"], bovengrens=10, interval=2, klok=klok, slaap=slaap)
+    assert uit["klaar"] is False
+    assert uit["niet_klaar"] == ["Scan Media Library", "segments"]
+
+
+def _stroom_db(pad: Path, rijen: list[tuple]) -> Path:
+    pad.parent.mkdir(parents=True, exist_ok=True)
+    con = sqlite3.connect(pad)
+    con.execute("CREATE TABLE MediaStreamInfos (ItemId TEXT, StreamIndex INTEGER, Codec TEXT)")
+    con.executemany("INSERT INTO MediaStreamInfos VALUES (?,?,?)", rijen)
+    con.commit()
+    con.close()
+    return pad
+
+
+def test_streamvrijstelling_geldt_alleen_voor_het_gepubliceerde_item(tmp_path: Path):
+    a = _stroom_db(tmp_path / "a.db", [("AAAA-1111", 0, "h264"), ("BBBB-2222", 0, "aac")])
+    b = _stroom_db(tmp_path / "b.db", [("AAAA-1111", 0, "h264"), ("AAAA-1111", 1, "srt"), ("BBBB-2222", 0, "aac")])
+    beperking = {"MediaStreamInfos": ("ItemId", {"aaaa1111"})}
+    assert vergelijk(a, b, {"MediaStreamInfos": {"*"}}, beperking)["verschillen_buiten_uitzonderingen"] == 0
+    c = _stroom_db(tmp_path / "c.db", [("AAAA-1111", 0, "h264"), ("BBBB-2222", 0, "ac3")])
+    r = vergelijk(a, c, {"MediaStreamInfos": {"*"}}, beperking)
+    assert r["verschillen_buiten_uitzonderingen"] == 2
+    assert vergelijk(a, c, {"MediaStreamInfos": {"*"}})["verschillen_buiten_uitzonderingen"] == 0  # zonder beperking: oude gedrag
+
+
+def test_item_id_uit_blob_en_tekst_geeft_dezelfde_sleutel():
+    import uuid
+
+    uid = uuid.uuid4()
+    assert _id(uid.bytes_le) == _id(str(uid).upper()) == uid.hex
+
+
+def test_media_sha256_ziet_een_gewijzigd_bestand(tmp_path: Path):
+    (tmp_path / "bron").mkdir()
+    (tmp_path / "bron/f.mp4").write_bytes(b"een")
+    voor = media_sha256(tmp_path, {"/media/x": "bron"})
+    (tmp_path / "bron/f.mp4").write_bytes(b"twee")
+    assert voor != media_sha256(tmp_path, {"/media/x": "bron"})
+    assert list(voor) == ["bron/f.mp4"]
