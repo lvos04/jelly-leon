@@ -2,6 +2,7 @@
 
 ## Onuitgebracht
 
+- S-G4-14 (B03-058, JLT-38 deel connector): Quality voor de Hub. `/connector/v1/items` geeft `quality_summary` (open per ernst, dekking, validatielabel) en `quality_finding` (ondoorzichtig ID, geen item-ID, titel, pad of logregel; onderdrukte bevindingen niet), `/connector/v1/evidence/{id}` geeft alleen meetwaarden, tijdvensters en detector (404 zonder inhoud bij onbekend of onderdrukt), events `media.quality_finding.detected` en `.resolved` via de outbox (ontdubbeld, hooguit 16 KiB, groter wordt geweigerd), health-checks `quality_worker`, `quality_media_mount` en `quality_mediaguard` met de tijd van de meting. `propose`, `apply` en `rollback` blijven 501. Het itemtype `quality_finding` leest nu uit `qc_findings` (voorheen de proeftabel). OpenAPI: route `connector.evidence` met schema `ConnectorBewijs`.
 - S-G4-13 (B03-049 P4-deel, JLT-25 serverdeel): de gesynchroniseerde kopie is een gewoon extern spoor met de markering in de naam
   (Title `Gesynchroniseerd`), nooit `IsDefault` of `IsForced`, en verandert PlayMethod en TranscodeReasons niet; na depubliceren
   is het antwoord gelijk aan stock. Geen client- of core-patch, geen nieuwe naam. Proef `tools/jelly-leon/e2e/ondertitelspoor_proef.py`

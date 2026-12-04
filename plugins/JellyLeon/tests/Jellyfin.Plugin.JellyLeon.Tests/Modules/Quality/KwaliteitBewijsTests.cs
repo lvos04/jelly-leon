@@ -668,7 +668,7 @@ public sealed class KwaliteitBewijsTests : IDisposable
 
         var events = _h.Dienst<JlOutbox>().Lees(0, 100).Events.Where(e => ((string)e["entity"]!["type"]!).StartsWith("quality_finding", StringComparison.Ordinal) || ((string)e["entity"]!["type"]!).StartsWith("quality_suppression", StringComparison.Ordinal)).ToList();
 
-        Assert.Equal(3, events.Count); // dismissed, suppression created, suppression deleted
+        Assert.Equal(4, events.Count); // detected (na verificatie), dismissed, suppression created, suppression deleted
         foreach (var e in events)
         {
             Assert.Matches("^o_[0-9a-f]{32}$", (string)e["entity"]!["id"]!);

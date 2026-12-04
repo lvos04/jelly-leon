@@ -368,7 +368,7 @@
     "/connector/v1/evidence/{id}": {
       "get": {
         "operationId": "JlConnectorEvidence",
-        "summary": "Connector: bewijs (nog niet beschikbaar, 501)",
+        "summary": "Connector: bewijs bij een ondoorzichtig ID (alleen meetwaarden, tijdvensters en detector)",
         "tags": [
           "connector"
         ],
@@ -388,6 +388,16 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "Connector: bewijs bij een ondoorzichtig ID (alleen meetwaarden, tijdvensters en detector)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorBewijs"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
             "content": {
@@ -420,16 +430,6 @@
           },
           "413": {
             "description": "Het verzoek is groter dan 1 MiB.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Fout"
-                }
-              }
-            }
-          },
-          "501": {
-            "description": "Niet beschikbaar in deze versie (capability_unavailable).",
             "content": {
               "application/json": {
                 "schema": {
@@ -18056,6 +18056,96 @@
           "bytes_read": {
             "type": "integer",
             "minimum": 0
+          }
+        }
+      },
+      "ConnectorBewijs": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "finding_id",
+          "observed_at",
+          "created_at",
+          "windows",
+          "measurements",
+          "detector",
+          "verification"
+        ],
+        "description": "B03-058: bewijs bij een ondoorzichtig ID voor de Hub; alleen meetwaarden, tijdvensters en de detector; nooit een logfragment, pad, titel of beeld",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "finding_id": {
+            "type": "string"
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "windows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "start_s",
+                "end_s"
+              ],
+              "properties": {
+                "start_s": {
+                  "type": "number"
+                },
+                "end_s": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "measurements": {
+            "type": "object"
+          },
+          "detector": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "version",
+              "thresholds"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              },
+              "thresholds": {
+                "type": "object"
+              }
+            }
+          },
+          "verification": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "reproduced",
+              "runs"
+            ],
+            "properties": {
+              "reproduced": {
+                "type": "boolean"
+              },
+              "runs": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
           }
         }
       },

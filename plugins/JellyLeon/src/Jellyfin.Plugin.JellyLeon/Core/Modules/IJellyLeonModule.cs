@@ -29,6 +29,9 @@ internal interface IJellyLeonModule
     /// <summary>Connector-items van één type: alleen aantallen en ondoorzichtige ID's, elk met <c>observed_at</c>.</summary>
     IReadOnlyList<JsonObject> Items(string type, DateTimeOffset nu);
 
+    /// <summary>Het bewijs bij een ondoorzichtig ID voor <c>GET /connector/v1/evidence/{id}</c>; <c>null</c> als de module dat niet kent (404).</summary>
+    JsonObject? ConnectorBewijs(string id, DateTimeOffset nu) => null;
+
     /// <summary>Verwijdert alles van één gebruiker uit de eigen opslag; geeft het aantal verwijderde rijen.</summary>
     int VerwijderGebruiker(Guid gebruiker);
 

@@ -48,11 +48,12 @@ public sealed class ConnectorController : ControllerBase
     [JlRoute("connector.events")]
     public IActionResult Events() => JlResult.Ok(Connector.Events(Vraag("cursor"), Vraag("limit")));
 
-    /// <summary>Bewijs: nog niet beschikbaar.</summary>
-    /// <returns>Altijd 501.</returns>
+    /// <summary>Bewijs bij een ondoorzichtig ID: alleen meetwaarden, tijdvensters en detector.</summary>
+    /// <param name="id">Het ondoorzichtige ID uit een item.</param>
+    /// <returns>Het bewijs, of 404 zonder inhoud.</returns>
     [HttpGet("evidence/{id}")]
     [JlRoute("connector.evidence")]
-    public IActionResult Evidence() => throw Fouten.NietBeschikbaar("evidence");
+    public IActionResult Evidence([FromRoute] string id) => JlResult.Ok(Connector.Bewijs(id, Klok.GetUtcNow()));
 
     /// <summary>Voorstellen: niet beschikbaar.</summary>
     /// <returns>Altijd 501.</returns>

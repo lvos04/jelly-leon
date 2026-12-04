@@ -149,7 +149,7 @@ public sealed class RoutetabelTests
     {
         using var h = new Harnas();
         h.Koppel();
-        foreach (var id in new[] { "connector.propose", "connector.apply", "connector.rollback", "connector.evidence" })
+        foreach (var id in new[] { "connector.propose", "connector.apply", "connector.rollback" })
         {
             var antwoord = await h.RoepHub(id, h.Hub.Token(h.Klok.Nu, "admin"));
             Assert.Equal((501, "capability_unavailable"), (antwoord.Status, antwoord.Code));

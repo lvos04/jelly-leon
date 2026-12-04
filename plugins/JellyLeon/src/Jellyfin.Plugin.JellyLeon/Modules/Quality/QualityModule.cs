@@ -123,7 +123,7 @@ internal sealed partial class QualityModule : ModuleBasis, IBatchBron, ITaakKost
     public override IReadOnlyList<string> EventTypes { get; } =
     [
         "media.quality_scan.completed", "media.quality_finding.confirmed", "media.quality_finding.dismissed", "media.quality_suppression.changed",
-        "media.quality_repair.requested",
+        "media.quality_repair.requested", "media.quality_finding.detected", "media.quality_finding.resolved",
     ];
 
     /// <summary>Het prototype-jobtype <see cref="ScanJob"/> eerst (de kenmerkendienst vraagt het eerste zware jobtype van de afnemer F4), dan de jobtypes van B03-053.</summary>
@@ -276,28 +276,6 @@ internal sealed partial class QualityModule : ModuleBasis, IBatchBron, ITaakKost
         });
         _outbox.Meld(ModuleSlug, "media.quality_scan.completed", "quality_scan", "scan-" + id.ToString(CultureInfo.InvariantCulture), new JsonObject { ["bestanden"] = bestanden, ["bevindingen"] = bevindingen });
         return id;
-    }
-
-    public override IReadOnlyList<JsonObject> Items(string type, DateTimeOffset nu)
-    {
-        if (type == "quality_summary")
-        {
-            return [Samenvatting(nu, "totaal")];
-        }
-
-        return Db.Met(v => JlDatabase.Rijen(
-                v,
-                "SELECT f.id, f.item, f.code, f.ernst, f.gemaakt, EXISTS(SELECT 1 FROM suppressions s WHERE s.item = f.item AND s.code = f.code) FROM findings f ORDER BY f.id")
-            .Select(r => new JsonObject
-            {
-                ["id"] = "f-" + Convert.ToInt64(r[0], CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture),
-                ["observed_at"] = Core.Outbox.Outbox.Iso(nu),
-                ["item"] = (string)r[1]!,
-                ["code"] = (string)r[2]!,
-                ["ernst"] = (string)r[3]!,
-                ["gevonden_op"] = Core.Outbox.Outbox.Iso(DateTimeOffset.FromUnixTimeSeconds(Convert.ToInt64(r[4], CultureInfo.InvariantCulture))),
-                ["onderdrukt"] = Convert.ToInt64(r[5], CultureInfo.InvariantCulture) == 1,
-            }).ToList());
     }
 
     /// <summary>

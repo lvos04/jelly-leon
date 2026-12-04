@@ -110,7 +110,7 @@ internal static class RouteTable
         new("connector.health", "GET", "/connector/v1/health", JlAuth.Hub, null, JlIdem.Geen, "Connector: gezondheid (totaal = slechtste check)", "Health"),
         new("connector.items", "GET", "/connector/v1/items", JlAuth.Hub, null, JlIdem.Geen, "Connector: items van één type (alleen aantallen en ondoorzichtige ID's)", "ItemsPagina"),
         new("connector.events", "GET", "/connector/v1/events", JlAuth.Hub, null, JlIdem.Geen, "Connector: outbox van Jelly Leon (cursor)", "EventsPagina"),
-        new("connector.evidence", "GET", "/connector/v1/evidence/{id}", JlAuth.Hub, null, JlIdem.Geen, "Connector: bewijs (nog niet beschikbaar, 501)", "Fout"),
+        new("connector.evidence", "GET", "/connector/v1/evidence/{id}", JlAuth.Hub, null, JlIdem.Geen, "Connector: bewijs bij een ondoorzichtig ID (alleen meetwaarden, tijdvensters en detector)", "ConnectorBewijs"),
         new("connector.propose", "POST", "/connector/v1/propose", JlAuth.Hub, null, JlIdem.Vrijgesteld, "Connector: niet beschikbaar (501)", "Fout", Vrijstelling: "geeft altijd 501 capability_unavailable (contract §5)"),
         new("connector.apply", "POST", "/connector/v1/apply", JlAuth.Hub, null, JlIdem.Vrijgesteld, "Connector: niet beschikbaar (501)", "Fout", Vrijstelling: "geeft altijd 501 capability_unavailable (contract §5)"),
         new("connector.rollback", "POST", "/connector/v1/rollback", JlAuth.Hub, null, JlIdem.Vrijgesteld, "Connector: niet beschikbaar (501)", "Fout", Vrijstelling: "geeft altijd 501 capability_unavailable (contract §5)"),

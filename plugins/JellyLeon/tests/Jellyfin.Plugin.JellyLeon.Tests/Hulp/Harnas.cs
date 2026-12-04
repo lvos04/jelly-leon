@@ -348,8 +348,12 @@ internal sealed class Harnas : IDisposable
         return new Antwoord(resultaat.Status, antwoord, resultaat.Headers);
     }
 
-    public Task<Antwoord> RoepHub(string routeId, string token, string? body = null, string[]? kop = null, string? query = null) =>
-        Roep(routeId, body, [.. kop ?? [], "Authorization: Bearer " + token], null, query);
+    public Task<Antwoord> RoepHub(string routeId, string token, string? body = null, string[]? kop = null, string? query = null, Dictionary<string, string>? pad = null) =>
+        Roep(routeId, body, [.. kop ?? [], "Authorization: Bearer " + token], pad, query);
+
+    /// <summary>Een willekeurige waarde voor elke padparameter van een route, voor een proef die alle routes doorloopt.</summary>
+    public static Dictionary<string, string> PadVoor(RouteSpec route) =>
+        System.Text.RegularExpressions.Regex.Matches(route.Pad, @"\{(\w+)\}").ToDictionary(m => m.Groups[1].Value, _ => "o_" + new string('a', 32));
 
     public void Dispose()
     {

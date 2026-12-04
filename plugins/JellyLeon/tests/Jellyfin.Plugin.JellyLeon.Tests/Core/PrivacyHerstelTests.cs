@@ -44,13 +44,13 @@ public sealed partial class PrivacyTests
         module.MeldBevinding(item, code, "waarschuwing", _h.Klok.Nu);
         module.Onderdruk(item, code, weg.Id, _h.Klok.Nu);
         module.Onderdruk(Guid.NewGuid(), code, ander, _h.Klok.Nu);
-        bool Onderdrukt() => module.Items("quality_finding", _h.Klok.Nu).Single()["onderdrukt"]!.GetValue<bool>();
-        Assert.True(Onderdrukt());
+        long Onderdrukt() => module.Status(_h.Klok.Nu)["onderdrukt"]!.GetValue<long>();
+        Assert.Equal(2, Onderdrukt());
         Assert.Equal(1, module.TelGebruiker(weg.Id));
         await Verwijder(weg);
         Assert.Equal(0, module.TelGebruiker(weg.Id));
         Assert.Equal(1, module.TelGebruiker(ander));
-        Assert.True(Onderdrukt(), "Dezelfde bevinding was vóór UserDeleted onderdrukt en is daarna opnieuw zichtbaar.");
+        Assert.Equal(2, Onderdrukt()); // de onderdrukkingen blijven na UserDeleted bewaard (alleen de auteur wordt pseudoniem)
     }
 
     [Fact]
@@ -381,7 +381,7 @@ public sealed partial class PrivacyTests
                         claims["roles"] = new JsonArray("viewer", "kind");
                     }
                 });
-                var antwoord = await _h.RoepHub(route.Id, token);
+                var antwoord = await _h.RoepHub(route.Id, token, pad: Harnas.PadVoor(route));
                 Assert.Equal((403, "forbidden", "role_kind"), (antwoord.Status, antwoord.Code, antwoord.Reden));
             }
         }

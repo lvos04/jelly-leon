@@ -106,16 +106,12 @@ public sealed class ModuleTests : IDisposable
 
         quality.Onderdruk(item, "audio_clipping", _gebruiker, nu);
         quality.Onderdruk(item, "audio_clipping", _gebruiker, nu);
-        var samenvatting = Assert.Single(quality.Items("quality_summary", nu));
+        // De samenvatting van het prototype zit in de status; de Hub-items (quality_summary, quality_finding) staan in QualityConnectorTests.
+        var samenvatting = quality.Status(nu);
         Assert.Equal(3, samenvatting["bevindingen"]!.GetValue<long>());
         Assert.Equal(1, samenvatting["onderdrukt"]!.GetValue<long>());
         Assert.Equal(2, samenvatting["per_code"]!["audio_clipping"]!.GetValue<long>());
         Assert.Null(samenvatting["laatste_scan"]);
-        var bevindingen = quality.Items("quality_finding", nu);
-        Assert.Equal(3, bevindingen.Count);
-        Assert.Equal([true, false, false], bevindingen.Select(b => b["onderdrukt"]!.GetValue<bool>()));
-        Assert.Equal(quality.ItemVerwijzing(item), bevindingen[0]["item"]!.GetValue<string>());
-        Assert.All(bevindingen, b => Assert.Null(InhoudsBewaker.EersteOvertreding(b)));
 
         Assert.Empty(Events());
         var id = quality.RondScanAf(120, 3, nu.AddMinutes(5));

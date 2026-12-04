@@ -96,6 +96,7 @@ internal sealed partial class Outbox
         if (vasteEventId is Guid vast)
         {
             envelop["event_id"] = vast.ToString();
+            envelop["source_event_id"] = "jl-" + vast; // vast ID betekent ontdubbelen: ook de bron-ID is dan stabiel
         }
 
         var eventId = envelop["event_id"]!.GetValue<string>();

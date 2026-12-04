@@ -119,11 +119,13 @@ public sealed class ConnectorTests : IDisposable
         var schrijfbaar = await _h.RoepHub("connector.health", Token);
         Assert.Empty(SchemaControle.Afwijkingen(_openapi, "Health", schrijfbaar.Json));
         var media = Check(schrijfbaar, "media_mount");
+        // De kwaliteitscheck is strenger dan de algemene: een schrijfbare mediamap is daar "down" (F4.5.5).
+        Assert.Equal("down", Check(schrijfbaar, "quality_media_mount")["status"]!.GetValue<string>());
         Assert.Equal("degraded", media["status"]!.GetValue<string>());
         Assert.Equal("media_schrijfbaar", media["detail"]!["reden"]!.GetValue<string>());
         Assert.Equal(1, media["detail"]!["schrijfbaar"]!.GetValue<int>());
-        Assert.Equal("degraded", schrijfbaar.Json!["status"]!.GetValue<string>());
-        Assert.Equal("media_mount_degraded", schrijfbaar.Json["reason_code"]!.GetValue<string>());
+        Assert.Equal("down", schrijfbaar.Json!["status"]!.GetValue<string>());
+        Assert.Equal("quality_media_mount_down", schrijfbaar.Json["reason_code"]!.GetValue<string>());
 
         // Geen enkele check lekt een pad.
         Assert.DoesNotContain(_h.Map, schrijfbaar.Json.ToJsonString(), StringComparison.Ordinal);
@@ -175,7 +177,7 @@ public sealed class ConnectorTests : IDisposable
         quality.Onderdruk(item, "audio_clipping", gebruiker, _h.Klok.Nu);
 
         var teksten = new List<string>();
-        foreach (var type in new[] { "playback_stats", "device", "quality_summary", "quality_finding", "backups" })
+        foreach (var type in new[] { "playback_stats", "device", "quality_summary", "backups" })
         {
             var antwoord = await _h.RoepHub("connector.items", Token, query: "type=" + type);
             Assert.Equal(200, antwoord.Status);
@@ -199,10 +201,6 @@ public sealed class ConnectorTests : IDisposable
         Assert.Equal(1, stats["hardware_transcodes"]!.GetValue<long>());
         Assert.Equal(1, stats["direct_play"]!.GetValue<long>());
         Assert.Equal(1, stats["direct_stream"]!.GetValue<long>());
-
-        var bevinding = (await _h.RoepHub("connector.items", Token, query: "type=quality_finding")).Json!["items"]![0]!;
-        Assert.Matches("^o_[0-9a-f]{32}$", bevinding["item"]!.GetValue<string>());
-        Assert.True(bevinding["onderdrukt"]!.GetValue<bool>());
 
         var backups = (await _h.RoepHub("connector.items", Token, query: "type=backups")).Json!["items"]!.AsArray();
         Assert.Equal(["core", "devices", "quality"], backups.Select(b => b!["id"]!.GetValue<string>()));

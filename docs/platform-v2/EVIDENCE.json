@@ -1263,11 +1263,11 @@
     "id": "JLT-38",
     "status": "Bezig",
     "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS)",
-    "bewijs": "S-G3-16 (deel pluginpagina): browserproef in Chromium, Firefox en WebKit, Modern en Legacy, 360 en 1440 px tegen stock 12.4 met de plugin; zie B03-057.",
+    "bewijs": "S-G3-16 (deel pluginpagina): browserproef in Chromium, Firefox en WebKit, Modern en Legacy, 360 en 1440 px tegen stock 12.4 met de plugin; zie B03-057. S-G4-14 (deel connector): zie B03-058; QualityConnectorTests en schematest op verboden velden.",
     "blokkade": "NIET GEVALIDEERD (echte NAS). Clientmatrix en Hub-kaart volgen in golf 4.",
-    "opmerking": "Deel pluginpagina; clientmatrix en Hub-kaart volgen in golf 4.",
+    "opmerking": "Deel pluginpagina en deel connector; clientmatrix en Hub-kaart volgen in golf 4.",
     "repo": "jelly-leon",
-    "bijgewerkt": "2026-12-03"
+    "bijgewerkt": "2026-12-04"
   },
   {
     "id": "B03-049",
@@ -1286,6 +1286,16 @@
     "bewijs": "Serverdeel: zie B03-049 (ondertitelspoor_proef.py, 20 combinaties 0 fouten, negatieve proef rood).",
     "blokkade": "NIET GEVALIDEERD (echte NAS) en NIET GEVALIDEERD (hardware): clientmatrix op echte apparaten.",
     "opmerking": "Serverdeel; clients volgen in S-G4-30; machinevertaling volgt in P5.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-04"
+  },
+  {
+    "id": "B03-058",
+    "status": "Bezig",
+    "validatie": "Unit-getest; NIET GEVALIDEERD (echte Hub); NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "S-G4-14: serverdeel van de Hub-connector voor Quality. Itemtypen quality_summary (open per ernst, dekking per niveau, validatielabel) en quality_finding (willekeurig ondoorzichtig ID, type, ernst, status, tijdvensters; geen item-ID, titel, bestandsnaam, pad, logregel, gebruikers- of apparaatnaam) op /connector/v1/items; onderdrukte bevindingen bestaan voor de Hub niet. Route /connector/v1/evidence/{id}: alleen meetwaarden, tijdvensters, detector en verificatie (geen logfragment, geen beeld); onbekend of onderdrukt geeft 404 zonder inhoud. Events media.quality_finding.detected (na verificatie, hoog of middel) en .resolved (how rescan) via de ene outbox, drie segmenten, hooguit 16 KiB (groter wordt geweigerd), ontdubbeld op een stabiel source_event_id. Health-checks quality_worker, quality_media_mount (down bij schrijfbare mediamap) en quality_mediaguard, elk met de tijd van de meting; een verouderde of ontbrekende meting is nooit gezond. propose, apply en rollback geven 501 capability_unavailable. Tests: QualityConnectorTests (9) met schematest op verboden velden en waarden, zonder pin 401 not_linked, rol kind 403, 501 voor de drie mutaties, 404 voor onbekend of onderdrukt bewijs, te groot event geweigerd, ontdubbeling en health zonder verse meting; volledige pluginsuite 1365 van 1369, de 4 mislukte zijn de eigenaarfixturetests die alleen in CI draaien. OpenAPI bijgewerkt (schema ConnectorBewijs). Hub-kaart en incidenten volgen in S-G4-36; Hub-uitvoering van herstel via de MediaGuard-adapter: Geblokkeerd (contract; BG-05).",
+    "blokkade": "Hub-kaart en incidenten volgen in S-G4-36. Hub-uitvoering van herstel via de MediaGuard-adapter: Geblokkeerd (contract; BG-05).",
+    "opmerking": "Serverdeel (connector, bewijsroute, events en health-checks); Hub-kaart in S-G4-36.",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-12-04"
   }

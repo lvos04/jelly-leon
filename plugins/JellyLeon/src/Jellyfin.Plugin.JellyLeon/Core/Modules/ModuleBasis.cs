@@ -49,6 +49,8 @@ internal abstract class ModuleBasis : ModuleOverdracht, IJellyLeonModule
 
     public abstract IReadOnlyList<JsonObject> Items(string type, DateTimeOffset nu);
 
+    public virtual JsonObject? ConnectorBewijs(string id, DateTimeOffset nu) => null;
+
     public abstract int VerwijderGebruiker(Guid gebruiker);
 
     public abstract int TelGebruiker(Guid gebruiker);

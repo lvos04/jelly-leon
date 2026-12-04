@@ -172,6 +172,18 @@ internal sealed class ConnectorService
         };
     }
 
+    /// <summary>Het bewijs bij een ondoorzichtig ID (alleen meetwaarden, tijdvensters en detector); onbekend of onderdrukt is 404 zonder inhoud.</summary>
+    public JsonObject Bewijs(string id, DateTimeOffset nu)
+    {
+        var bewijs = _modules.Actief.Select(m => m.ConnectorBewijs(id, nu)).FirstOrDefault(b => b is not null) ?? throw Fouten.NietGevonden();
+        if (InhoudsBewaker.EersteOvertreding(bewijs) is { } pad)
+        {
+            throw new InvalidOperationException("Connector-bewijs bevat een verboden waarde op " + pad + ".");
+        }
+
+        return bewijs;
+    }
+
     public JsonObject Events(string? cursor, string? limiet)
     {
         var (na, aantal) = Pagina(cursor, limiet, 100);

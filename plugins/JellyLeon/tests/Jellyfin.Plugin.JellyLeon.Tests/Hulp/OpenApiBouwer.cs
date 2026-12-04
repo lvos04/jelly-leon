@@ -612,6 +612,17 @@ internal static partial class OpenApiBouwer
           "track_keys": { "type": "array", "items": { "type": "string" } }, "bytes_read": { "type": "integer", "minimum": 0 }
         }
       },
+      "ConnectorBewijs": {
+        "type": "object", "additionalProperties": false, "required": ["id", "finding_id", "observed_at", "created_at", "windows", "measurements", "detector", "verification"],
+        "description": "B03-058: bewijs bij een ondoorzichtig ID voor de Hub; alleen meetwaarden, tijdvensters en de detector; nooit een logfragment, pad, titel of beeld",
+        "properties": {
+          "id": { "type": "string" }, "finding_id": { "type": "string" }, "observed_at": { "type": "string", "format": "date-time" }, "created_at": { "type": "string", "format": "date-time" },
+          "windows": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["start_s", "end_s"], "properties": { "start_s": { "type": "number" }, "end_s": { "type": "number" } } } },
+          "measurements": { "type": "object" },
+          "detector": { "type": "object", "additionalProperties": false, "required": ["name", "version", "thresholds"], "properties": { "name": { "type": "string" }, "version": { "type": "string" }, "thresholds": { "type": "object" } } },
+          "verification": { "type": "object", "additionalProperties": false, "required": ["reproduced", "runs"], "properties": { "reproduced": { "type": "boolean" }, "runs": { "type": "integer", "minimum": 0 } } }
+        }
+      },
       "QualityFeedbackVerzoek": {
         "type": "object", "additionalProperties": false, "required": ["verdict", "scope"], "description": "Q6: oordeel met bereik; de notitie wordt gecontroleerd en niet bewaard",
         "properties": { "verdict": { "type": "string", "enum": ["bevestigd", "onterecht"] }, "scope": { "type": "string", "enum": ["bestand", "serie", "bibliotheek"] }, "note": { "type": "string", "maxLength": 500 } }

@@ -627,7 +627,7 @@ public sealed class WatchPrivacyTests : IDisposable
         Groep();
         foreach (var route in RouteTable.Alle.Where(r => r.Auth == JlAuth.Hub))
         {
-            var antwoord = await _h.RoepHub(route.Id, _h.Hub.Token(_h.Klok.Nu, "kind"));
+            var antwoord = await _h.RoepHub(route.Id, _h.Hub.Token(_h.Klok.Nu, "kind"), pad: Harnas.PadVoor(route));
             Assert.Equal((403, "forbidden", "role_kind"), (antwoord.Status, antwoord.Code, antwoord.Reden));
         }
     }

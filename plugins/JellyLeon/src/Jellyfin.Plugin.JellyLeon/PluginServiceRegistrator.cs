@@ -80,6 +80,7 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
             Bibliotheek = sp.GetRequiredService<IKwaliteitBron>(),
         });
         serviceCollection.AddSingleton<IJellyLeonModule>(sp => sp.GetRequiredService<QualityModule>());
+        serviceCollection.AddSingleton<IHealthBron, QualityHealthBron>();
         serviceCollection.AddSingleton<QualityDienst>();
         serviceCollection.AddHostedService<OpslagDienst<QualityDienst>>();
         serviceCollection.AddSingleton<ILibraryPostScanTask, KwaliteitNaScan>();
