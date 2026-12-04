@@ -309,3 +309,18 @@ def test_verwijderen_voorbereiden_eist_een_byte_gelijke_similar_volgorde(tmp_pat
     assert verslag.geslaagd is goed
     assert nep.schakels == [("recommendations", True), ("recommendations", False)]
     assert (opties.read_bytes() == b"<LibraryOptions></LibraryOptions>") is herstel
+
+
+def test_boom_zonder_encoderpad_negeert_alleen_het_encoderpad(tmp_path: Path) -> None:
+    """S-G4-03: de image wijst JELLYFIN_FFMPEG naar de lanewrapper; upstream schrijft dat pad in encoding.xml (U3)."""
+    def schrijf(wortel: Path, pad: str, extra: str = "") -> dict[str, str]:
+        (wortel / "config").mkdir(parents=True)
+        (wortel / "config" / "encoding.xml").write_text(
+            f"<EncodingOptions>\n  <EncoderAppPathDisplay>{pad}</EncoderAppPathDisplay>\n  <QsvDevice>{extra}</QsvDevice>\n</EncodingOptions>")
+        return proef.boom_zonder_encoderpad(wortel)
+
+    stock = schrijf(tmp_path / "a", "/usr/lib/jellyfin-ffmpeg/ffmpeg")
+    image = schrijf(tmp_path / "b", "/usr/lib/jelly-leon/lane/ffmpeg")
+    ander = schrijf(tmp_path / "c", "/usr/lib/jellyfin-ffmpeg/ffmpeg", "/dev/dri/renderD128")
+    assert stock["config/encoding.xml"] == image["config/encoding.xml"]
+    assert stock["config/encoding.xml"] != ander["config/encoding.xml"]

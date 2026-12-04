@@ -99,6 +99,20 @@ TOEGESTAAN_NIEUW = ("plugins/JellyLeon_", "plugins/configurations/Jellyfin.Plugi
                     "jelly-leon/datamap-versie", "log/")
 # Terug naar stock: zonder de pluginbundel blijven alleen deze gedocumenteerde restanten (TERUG_NAAR_STOCK.md).
 TERUG_RESTANTEN = tuple(p for p in TOEGESTAAN_NIEUW if p != "plugins/JellyLeon_")
+# Upstream schrijft EncoderAppPathDisplay bij elke start uit JELLYFIN_FFMPEG (U3); de image wijst naar de lanewrapper
+# (S-G4-03, ADR-0049), stock naar de echte ffmpeg. Alleen dat veld telt in encoding.xml niet mee (zoals de GPU-assistent).
+ENCODING_XML = "config/encoding.xml"
+ENCODERPAD = re.compile(rb"\s*<EncoderAppPathDisplay\s*/>|\s*<EncoderAppPathDisplay>[^<]*</EncoderAppPathDisplay>")
+
+
+def boom_zonder_encoderpad(wortel: Path) -> dict[str, str]:
+    """pl.boom, met de hash van encoding.xml zonder EncoderAppPathDisplay."""
+    uit = pl.boom(wortel)
+    if ENCODING_XML in uit:
+        uit[ENCODING_XML] = hashlib.sha256(ENCODERPAD.sub(b"", (wortel / ENCODING_XML).read_bytes())).hexdigest()
+    return uit
+
+
 # Tabellen waarvoor "ruis, geen uitspraak" niet genoeg is: hier moet de vergelijking echt slagen (HARDE EIS).
 BESCHERMD = ("UserData", "BaseItems", "Users", "Permissions", "Preferences", "DisplayPreferences", "MediaSegments",
              "ItemValues", "ItemValuesMap", "MediaStreamInfos", "Chapters", "Peoples", "PeopleBaseItemMap",
@@ -935,7 +949,7 @@ def vergelijk_databases(v: Verslag, werk: Path, a1: Server, a2: Server, b: Serve
 
 def vergelijk_bomen(v: Verslag, a1: Server, a2: Server, b: Server, toegestaan: tuple[str, ...] = TOEGESTAAN_NIEUW,
                     run: str = "B") -> None:
-    ba1, ba2, bb = pl.boom(a1.config), pl.boom(a2.config), pl.boom(b.config)
+    ba1, ba2, bb = (boom_zonder_encoderpad(s.config) for s in (a1, a2, b))
     nieuw = sorted(p for p in set(bb) - set(ba1) if not p.startswith(toegestaan))
     weg = sorted(p for p in set(ba1) - set(bb) if p in ba2 and not p.startswith("log/"))
     achter = "" if run == "B" else f" (run {run})"
