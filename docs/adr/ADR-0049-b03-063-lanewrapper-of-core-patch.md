@@ -129,6 +129,9 @@ de regel en vraagt de wrapper de socket.
   is een symlink naar de echte. `JELLYFIN_FFMPEG` wijst naar de wrapper (gaat vóór `encoding.xml`). Het manifest blijft
   ongewijzigd: geen extra apparaat, poort of recht. De levenscyclustest toetst eigenaar, modus, symlink, omgeving, dat
   568 niets kan overschrijven en dat `-version` doorgaat naar de echte ffmpeg.
+  Upstream schrijft het pad uit `JELLYFIN_FFMPEG` bij elke start als `EncoderAppPathDisplay` in `encoding.xml` (U3):
+  de pluginproef (JLT-65) laat alleen dat veld buiten de byte-vergelijking, zoals de GPU-assistent; terug naar stock
+  zet stock het zelf terug.
 - **Planner.** `Modules/Devices/LanePlanner` beantwoordt de socketvraag (protocol v2, `needs`) met de formule van
   F5.3.4: bezetting = Σ 1/max per node; op de MediaGuard-node is het plafond `max_concurrent_when_mg_active / max`
   zolang MediaGuard daar encodeert of dat onbekend is (BG-27 a); een node mag als `nieuw ≤ plafond`; gekozen wordt de
