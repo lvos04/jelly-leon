@@ -69,6 +69,25 @@ RUN --mount=type=secret,id=ca_bundle,required=false \
       -m:"${BUILD_JOBS}" -o /out/plugin; \
     test -x /out/server/jellyfin; test -f /out/plugin/Jellyfin.Plugin.JellyLeon.dll
 
+# ---------------------------------------------------------------- lanewrapper (B03-063, ADR-0049, S-G4-03)
+# NativeAOT-programma zonder shell; de SDK-image heeft geen clang, dus clang en zlib1g-dev alleen in deze bouwfase
+# (tools/jelly-leon/bouw_spike_lane.sh doet hetzelfde). Alleen plugins/ en baseline.json gaan erin (Directory.Build.props).
+FROM ${SDK_IMAGE} AS lane
+ENV DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
+WORKDIR /src
+COPY plugins/ plugins/
+COPY tools/jelly-leon/baseline.json tools/jelly-leon/baseline.json
+RUN --mount=type=secret,id=ca_bundle,required=false \
+    --mount=type=cache,target=/root/.nuget/packages \
+    set -eu; \
+    if [ -s /run/secrets/ca_bundle ]; then \
+      cp /run/secrets/ca_bundle /usr/local/share/ca-certificates/build-proxy-ca.crt && update-ca-certificates >/dev/null; \
+    fi; \
+    apt-get update -qq >/dev/null; apt-get install -y -qq --no-install-recommends clang zlib1g-dev >/dev/null; \
+    find plugins -depth -type d \( -name bin -o -name obj \) -exec rm -rf {} +; \
+    dotnet publish plugins/JellyLeon/lane/jl-ffmpeg-lane/jl-ffmpeg-lane.csproj -c Release -r linux-x64 -o /out/lane; \
+    test -x /out/lane/jl-ffmpeg-lane
+
 # ---------------------------------------------------------------- web-client (lvos04/jelly-leon-web)
 # jellyfin-web 12.x vraagt Node >= 24 en npm >= 11 (engine-strict); de image staat in jelly-leon-web baseline.json
 # toolchain.node_image. Hun .npmrc (o.a. ignore-scripts, engine-strict, min-release-age) gaat mee vóór `npm ci`.
@@ -130,7 +149,14 @@ COPY LICENSE CONTRIBUTORS.md /usr/share/doc/jelly-leon/
 COPY deploy/allinone/NOTICE.jelly-leon /usr/share/doc/jelly-leon/NOTICE.jelly-leon
 COPY deploy/allinone/entrypoint.sh /usr/local/bin/jelly-leon-entrypoint
 COPY deploy/allinone/healthcheck.sh /usr/local/bin/jelly-leon-healthcheck
+# S-G4-03: de server start ffmpeg via de lanewrapper (JELLYFIN_FFMPEG wint van encoding.xml). Eigendom root, 0755: niet
+# beschrijfbaar voor de servergebruiker 568. ffprobe leidt de server af uit hetzelfde pad: een koppeling naar de echte.
+COPY --from=lane /out/lane/jl-ffmpeg-lane /usr/lib/jelly-leon/lane/ffmpeg
+ENV JELLYFIN_FFMPEG=/usr/lib/jelly-leon/lane/ffmpeg
 RUN set -eu; \
+    chown -R 0:0 /usr/lib/jelly-leon; chmod 0755 /usr/lib/jelly-leon /usr/lib/jelly-leon/lane /usr/lib/jelly-leon/lane/ffmpeg; \
+    ln -s /usr/lib/jellyfin-ffmpeg/ffprobe /usr/lib/jelly-leon/lane/ffprobe; \
+    test -x /usr/lib/jelly-leon/lane/ffmpeg; test -x /usr/lib/jelly-leon/lane/ffprobe; \
     chmod 0755 /usr/local/bin/jelly-leon-entrypoint /usr/local/bin/jelly-leon-healthcheck; \
     printf '%s\n' "${FORK_VERSION}" > /usr/share/doc/jelly-leon/VERSION; \
     printf 'server %s\nweb %s\n' "${VCS_REF}" "${WEB_REF}" > /usr/share/doc/jelly-leon/SOURCE_REVISIONS; \

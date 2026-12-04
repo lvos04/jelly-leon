@@ -1,6 +1,6 @@
 # ADR-0049 — B03-063: lanewrapper of core-patch (spike F5-S2 (a))
 
-- **Status:** Aanvaard (2026-12-04, S-G4-01); aangevuld door S-G4-02 (zie onder). Uitkomst van spike F5-S2 (a) uit het bouwplan (B03 §F5.5.3, §F5.8, risico R15).
+- **Status:** Aanvaard (2026-12-04, S-G4-01); aangevuld door S-G4-02 en S-G4-03 (zie onder). Uitkomst van spike F5-S2 (a) uit het bouwplan (B03 §F5.5.3, §F5.8, risico R15).
 - **Werkpakket:** B03-063 (spike); JLT-44 (deel spikegate). Bouwt voort op B03-062 (GPU-assistent, ADR-0018) en ADR-0001
   (plugin en fork-eigen code vóór core-patch).
 - **Keuze:** **optie A**: lanewrapper `jl-ffmpeg-lane` als NativeAOT-programma met `execv`. Optie A′ (klein statisch
@@ -121,3 +121,33 @@ de regel en vraagt de wrapper de socket.
 - **Grens blijft.** Een exact token `-init_hw_device` als waarde van een willekeurige andere optie (bijvoorbeeld
   `-metadata`) leest de wrapper nog als vlag; upstream maakt zulke regels niet. De golden file toetst het geval waarin
   de waarde van `-hwaccel_device` zelf een vlagtoken is.
+
+## Aanvulling S-G4-03 (image en laneplanner)
+
+- **Image.** De bouwfase `lane` van `deploy/allinone/Dockerfile` publiceert `jl-ffmpeg-lane` als NativeAOT (clang en
+  zlib1g-dev alleen in die fase) en zet hem op `/usr/lib/jelly-leon/lane/ffmpeg` (root:root, 0755); `ffprobe` daarnaast
+  is een symlink naar de echte. `JELLYFIN_FFMPEG` wijst naar de wrapper (gaat vóór `encoding.xml`). Het manifest blijft
+  ongewijzigd: geen extra apparaat, poort of recht. De levenscyclustest toetst eigenaar, modus, symlink, omgeving, dat
+  568 niets kan overschrijven en dat `-version` doorgaat naar de echte ffmpeg.
+- **Planner.** `Modules/Devices/LanePlanner` beantwoordt de socketvraag (protocol v2, `needs`) met de formule van
+  F5.3.4: bezetting = Σ 1/max per node; op de MediaGuard-node is het plafond `max_concurrent_when_mg_active / max`
+  zolang MediaGuard daar encodeert of dat onbekend is (BG-27 a); een node mag als `nieuw ≤ plafond`; gekozen wordt de
+  kleinste `nieuw / plafond`, bij gelijkheid de laagste `node_id`. Alleen D08-bevestigde, aanwezige nodes met een
+  capaciteit voor de werkklasse doen mee; AV1-encode alleen op een node met AV1-capaciteit; DV profiel 5 vraagt VPP.
+- **Geen weigering (BG-28 a).** Past niets, is Devices uit, geeft de planner een fout of is er geen socket, dan is het
+  antwoord `null`: de wrapper start ffmpeg ongewijzigd (upstreamgedrag). De planner weigert nooit een transcode.
+- **Afstemming.** Elke 5 s: levend is wat de server als lopende job kent of wat als ffmpeg (argv[0] = echte ffmpeg) in
+  `/proc` staat; een ffmpeg op een node die de planner niet koos telt daar mee als `onbekend` (zwaarste klasse van die
+  node). Een nieuwe toewijzing telt 10 s zonder proces; zonder levend proces vervalt hij na 10 min. Zonder luisterende
+  socket of met Devices uit stemt de planner niets af (geen opslag nodig).
+- **Capabilities (E14).** `enforcement: wrapper` zodra de wrapper `JELLYFIN_FFMPEG` is en de socket luistert; elke lane
+  toont `live_running` en `work_classes`.
+- **Bewijs.** Unit-tests `DevicesLanePlannerTests` en `DevicesLaneSocketTests` (sim: twee GPU's, alles vol, node weg,
+  defecte node, AV1, DV5, afstemming); Intel-iGPU-proef in de image `tools/jelly-leon/e2e/lane_planner_proef.py`,
+  rapport `docs/platform-v2/test-evidence/s-g4-03-laneproef.json` (10/10: argv0 = echte ffmpeg, D08-toewijzing met
+  werkklasse, 3 starts boven de capaciteit zonder weigering, geen AV1 op de UHD 770-klasse).
+- **Grenzen.** Zonder hoogte in de serverregel valt de werkklasse in de 2160-klasse (voorzichtig); batch op de enige
+  MediaGuard-node gaat upstream; het DV-profiel komt alleen uit gevolgde afspeelsessies; een drempel voor herhaald
+  falen van een node is er nog niet (gezond = aanwezig, D08 en niet gemeten als defect). `BudgetBeslisser.KiesLive`
+  overlapt met de planner en wordt niet aangeroepen (samenvoegen in versie 2).
+- NIET GEVALIDEERD (hardware): echte twee-GPU-opstelling, A310 en UHD 770 (JLT-49, STAPPEN_P6.md).

@@ -428,9 +428,12 @@ public sealed class BudgetBeslisserTests : IDisposable
     }
 
     // B03-062 (F5.4.2): de GPU-assistent leest de render-nodes uit sysfs en zet na D08 het ene serverapparaat in encoding.xml.
-    // Dat is geen live nodekeuze per transcode; die blijft alleen in de beslisser. Precies deze twee bestanden, geen map.
+    // Dat is geen live nodekeuze per transcode; die blijft alleen in de beslisser. S-G4-03 (BOUWPLAN F5.3.4): de laneplanner is
+    // de ene plek die per transcode een node kiest (via de lanewrapper); hij leest de nodepaden ook terug uit /proc.
+    // Precies deze drie bestanden, geen map.
     private static readonly string[] GpuAssistentBestanden =
-        [Path.Combine("Modules", "Devices", "GpuDetectie.cs"), Path.Combine("Modules", "Devices", "GpuAssistent.cs")];
+        [Path.Combine("Modules", "Devices", "GpuDetectie.cs"), Path.Combine("Modules", "Devices", "GpuAssistent.cs"),
+            Path.Combine("Modules", "Devices", "LanePlanner.cs")];
 
     private static List<string> NodekeuzesBuitenBeslisser(string bron) => Directory
         .EnumerateFiles(bron, "*.cs", SearchOption.AllDirectories)

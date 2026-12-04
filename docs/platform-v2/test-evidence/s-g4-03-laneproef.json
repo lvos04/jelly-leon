@@ -1,0 +1,123 @@
+{
+  "proef": "S-G4-03 lanewrapper en laneplanner in de image (Intel-iGPU, ontwikkelmachine)",
+  "datum": "2026-12-04T20:33:20Z",
+  "image": "jelly-leon:s-g4-03",
+  "image_id": "sha256:d8dca4f9750a309e0b49b5aedbfed40886c5b866166f440930135e01ae67785b",
+  "uitkomst": "Intel-iGPU-getest",
+  "stappen": [
+    {
+      "naam": "bibliotheek: bronbestand gevonden",
+      "ok": true,
+      "detail": [
+        "Test_Jellyfin_1080p_AV1_10bit_10M.mp4",
+        "Test_Jellyfin_1080p_AV1_HDR10_10M.mp4",
+        "Test_Jellyfin_1080p_AVC_10M.mp4",
+        "Test_Jellyfin_1080p_DV_P5.mp4",
+        "Test_Jellyfin_1080p_DV_P8.1.mp4",
+        "Test_Jellyfin_1080p_DV_P8.4.mp4",
+        "Test_Jellyfin_1080p_HEVC_10bit_10M.mp4",
+        "Test_Jellyfin_1080p_HEVC_8bit_10M.mp4",
+        "Test_Jellyfin_1080p_HEVC_HDR10_10M.mp4",
+        "Test_Jellyfin_4K_DV_P8.1.mp4",
+        "Test_Jellyfin_4K_HEVC_HDR10_40M.mp4"
+      ]
+    },
+    {
+      "naam": "module Devices aan",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "fout": null
+      }
+    },
+    {
+      "naam": "capabilities: enforcement wrapper (wrapper als JELLYFIN_FFMPEG en socket luistert)",
+      "ok": true,
+      "detail": {
+        "enforcement": "wrapper",
+        "topology": "unknown"
+      }
+    },
+    {
+      "naam": "upstream (geen bevestigde node): segment 200, argv0 = echte ffmpeg (execv), nodepad renderD128",
+      "ok": true,
+      "detail": {
+        "segment": 200,
+        "argv0": [
+          [
+            "/usr/lib/jellyfin-ffmpeg/ffmpeg"
+          ]
+        ],
+        "wrapper_exe_gezien": 1
+      }
+    },
+    {
+      "naam": "upstream: zonder D08 geen lane en dus geen toewijzing van de planner",
+      "ok": true,
+      "detail": {
+        "lanes": [],
+        "topology": "unknown"
+      }
+    },
+    {
+      "naam": "D08-bevestiging uhd770_only",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "fout": null
+      }
+    },
+    {
+      "naam": "planner: segment 200 en de transcode staat met werkklasse op de bevestigde node",
+      "ok": true,
+      "detail": {
+        "segment": 200,
+        "live_running_max": 1,
+        "work_classes": {
+          "enc_h264_2160": 1
+        },
+        "argv0": [
+          [
+            "/usr/lib/jellyfin-ffmpeg/ffmpeg"
+          ]
+        ],
+        "nodepad": true
+      }
+    },
+    {
+      "naam": "alles vol: 3 starts kort na elkaar, 0 geweigerd (boven de capaciteit upstreamgedrag)",
+      "ok": true,
+      "detail": {
+        "segmenten": [
+          200,
+          200,
+          200
+        ],
+        "live_running_max": 4,
+        "work_classes": {
+          "enc_h264_2160": 1,
+          "onbekend": 3
+        },
+        "ffmpeg_gezien": 3
+      }
+    },
+    {
+      "naam": "AV1: geen enc_av1-toewijzing door de planner op een node zonder AV1-encode",
+      "ok": true,
+      "detail": {
+        "segment": 200,
+        "work_classes": {
+          "enc_h264_2160": 1,
+          "onbekend": 3
+        },
+        "fout": null
+      }
+    },
+    {
+      "naam": "serverlog: geen fout van de afstemming of de socket",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "niet_gevalideerd": "NIET GEVALIDEERD (hardware): echte twee-GPU-opstelling, A310 en UHD 770 (JLT-49, STAPPEN_P6.md)"
+}

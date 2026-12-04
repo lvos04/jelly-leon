@@ -29,12 +29,14 @@ internal sealed class DevicesListener : IHostedService, IDisposable
     private readonly ILogger<DevicesListener> _log;
     private readonly ITranscodeManager? _transcodes;
     private readonly IDeviceManager? _apparaten;
+    private readonly LanePlanner? _planner;
     private ITimer? _opruimer;
     private long _afgestemdOp = long.MinValue;
 
     public DevicesListener(ISessionManager sessies, DevicesModule module, ModuleRegistry modules, TimeProvider klok, ILogger<DevicesListener> log,
-        ITranscodeManager? transcodes = null, IDeviceManager? apparaten = null)
+        ITranscodeManager? transcodes = null, IDeviceManager? apparaten = null, LanePlanner? planner = null)
     {
+        _planner = planner;
         _sessies = sessies;
         _module = module;
         _modules = modules;
@@ -112,7 +114,10 @@ internal sealed class DevicesListener : IHostedService, IDisposable
             var hardware = transcode is { IsVideoDirect: false, HardwareAccelerationType: not null }
                 && !string.Equals(transcode.HardwareAccelerationType.ToString(), "none", StringComparison.OrdinalIgnoreCase);
             var nu = _klok.GetUtcNow();
-            _module.RegistreerStart(e.Users.Select(u => u.Id), e.DeviceId ?? "onbekend", Sessie(e), Methode(e.Session?.PlayState?.PlayMethod), hardware, nu);
+            // S-G4-03: node (als rol) en werkklasse van de laneplanner via het uitvoerpad van de job (job_key).
+            var pad = string.IsNullOrEmpty(e.PlaySessionId) ? null : _transcodes?.GetTranscodingJob(e.PlaySessionId)?.Path;
+            var lane = pad is null ? null : _planner?.Toewijzing(System.IO.Path.GetFileNameWithoutExtension(pad));
+            _module.RegistreerStart(e.Users.Select(u => u.Id), e.DeviceId ?? "onbekend", Sessie(e), Methode(e.Session?.PlayState?.PlayMethod), hardware, nu, lane);
             var waarneming = Neem(e);
             foreach (var gebruiker in e.Users)
             {

@@ -35,4 +35,4 @@ bash tools/jelly-leon/bouw_spike_lane.sh <uitvoermap> [nuget-cachemap]
 ```
 
 Bouwt in de vastgezette SDK-image van `deploy/allinone/Dockerfile` met clang en zlib1g-dev in een wegwerpcontainer;
-uitvoer: `<uitvoermap>/aot/jl-ffmpeg-lane`. De opname in de image volgt in S-G4-03.
+uitvoer: `<uitvoermap>/aot/jl-ffmpeg-lane`. In de image (S-G4-03) staat hij op `/usr/lib/jelly-leon/lane/ffmpeg` met `JELLYFIN_FFMPEG` erheen (ADR-0049).

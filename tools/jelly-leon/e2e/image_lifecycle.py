@@ -195,6 +195,38 @@ def process_problems(
     return problems
 
 
+LANE_WRAPPER = "/usr/lib/jelly-leon/lane/ffmpeg"
+LANE_SCRIPT = (
+    f"stat -c '%u:%g %a %F' /usr/lib/jelly-leon /usr/lib/jelly-leon/lane {LANE_WRAPPER}; "
+    "stat -c '%u:%g %F' /usr/lib/jelly-leon/lane/ffprobe; readlink /usr/lib/jelly-leon/lane/ffprobe; "
+    'echo "env $JELLYFIN_FFMPEG"; '
+    f'for p in /usr/lib/jelly-leon/lane {LANE_WRAPPER}; do if [ -w "$p" ]; then echo "schrijfbaar $p"; fi; done; '
+    f"{LANE_WRAPPER} -version | head -n 1; /usr/lib/jelly-leon/lane/ffprobe -version | head -n 1"
+)
+
+
+def lane_wrapper_problems(lines: list[str]) -> list[str]:
+    """S-G4-03 (B03-063): de lanewrapper in de image, gemeten als 568 met LANE_SCRIPT. Eigendom root en niet beschrijfbaar
+    voor 568, ffprobe een koppeling naar de echte, JELLYFIN_FFMPEG wijst naar de wrapper en zonder socket geeft de wrapper
+    de regel ongewijzigd door aan de echte ffmpeg (upstreamgedrag)."""
+    expected = [
+        "0:0 755 directory",
+        "0:0 755 directory",
+        "0:0 755 regular file",
+        "0:0 symbolic link",
+        "/usr/lib/jellyfin-ffmpeg/ffprobe",
+        f"env {LANE_WRAPPER}",
+    ]
+    problems = [f"regel {i + 1}: {lines[i] if i < len(lines) else '-'} (verwacht {want})"
+                for i, want in enumerate(expected) if i >= len(lines) or lines[i] != want]
+    rest = lines[len(expected):]
+    problems += [r for r in rest if r.startswith("schrijfbaar ")]
+    versions = [r for r in rest if not r.startswith("schrijfbaar ")]
+    if len(versions) != 2 or not versions[0].startswith("ffmpeg version ") or not versions[1].startswith("ffprobe version "):
+        problems.append(f"-version via de wrapper: {versions}")
+    return problems
+
+
 def healthcheck_problems(status_text: str, *, root_start: bool) -> list[str]:
     """Rechten waarmee de healthcheck curl start (uitvoer van `jelly-leon-healthcheck --toon-rechten`).
 
@@ -879,6 +911,13 @@ class Lifecycle:
                 ) and ok
         return ok
 
+    def check_lane_wrapper(self) -> bool:
+        lines = docker("run", "--rm", "--network", "none", "--user", f"{APP_UID}:{APP_UID}", "--entrypoint", "sh",
+                       self.args.image, "-c", LANE_SCRIPT, check=False).stdout.splitlines()
+        problems = lane_wrapper_problems(lines)
+        return self.add("lanewrapper: root-eigendom, niet beschrijfbaar voor 568, ffprobe-koppeling, JELLYFIN_FFMPEG, doorgifte",
+                        not problems, "; ".join(problems) or " | ".join(lines[-2:]))
+
     def run(self) -> bool:
         for directory in (self.config, self.cache, self.media):
             directory.mkdir(parents=True)
@@ -887,6 +926,7 @@ class Lifecycle:
         self.cache.chmod(0o755)
         self.media.chmod(0o755)  # anders weigert assert_private_dir een 775-mediamap (umask 0002) vóór de verwachte weigering
         self.check_storage_modes()
+        self.check_lane_wrapper()
         subprocess.run([sys.executable, str(MAKE_MEDIA), str(self.media)], check=True, capture_output=True)
         media_before = self.media_fingerprint()
         try:

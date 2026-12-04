@@ -23421,6 +23421,14 @@
                     "disabled",
                     "unknown"
                   ]
+                },
+                "work_classes": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "description": "S-G4-03: lopende transcodes van de laneplanner per werkklasse (onbekend = waargenomen zonder planner)"
                 }
               }
             }

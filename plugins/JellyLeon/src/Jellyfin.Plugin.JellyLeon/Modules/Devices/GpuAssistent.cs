@@ -186,7 +186,7 @@ internal sealed partial class GpuAssistent
                 ["work_class"] = r.Key,
                 ["additional"] = bezet is int b ? Math.Max(0, r.Value - b) : 0,
             })]),
-            // De lanewrapper (S-G4-01) bestaat nog niet: de server gebruikt het ingestelde apparaat, zonder sturing.
+            // Zonder laneplanner geen sturing; LanePlanner.VulAan zet "wrapper" als de wrapper actief is (S-G4-03).
             ["enforcement"] = "none_stock_image",
             ["mediaguard"] = new JsonObject
             {
@@ -197,6 +197,25 @@ internal sealed partial class GpuAssistent
             },
             ["observed_at"] = JlOutbox.Iso(nu),
         };
+    }
+
+    /// <summary>
+    /// De kandidaten van de laneplanner (S-G4-03): alleen nodes die nu zichtbaar zijn met een kloppende D08-bevestiging
+    /// (slot én pad), niet uitgeschakeld. AV1-encode: de bevestigde A310-klasse, of een gemeten AV1-capaciteit; de
+    /// UHD 770-klasse nooit. Gezond: niet als down gemeten (een node die weg is, staat hier niet meer in).
+    /// </summary>
+    public IReadOnlyList<Lanekandidaat> Lanekandidaten()
+    {
+        var gemeten = _module.GpuCapaciteiten();
+        return [.. Bevestigd(Nodes()).Where(b => b.Rol != "disabled").Select(b =>
+        {
+            var vanNode = gemeten.Where(c => c.PciSlot == b.Node.PciSlot).ToDictionary(c => c.Werkklasse, StringComparer.Ordinal);
+            var capaciteit = BudgetBeslisser.Werkklassen.ToDictionary(
+                k => k, k => vanNode.TryGetValue(k, out var c) ? (c.MaxConcurrent, c.Bron) : (Standaard(k), "default_unmeasured"), StringComparer.Ordinal);
+            var av1Gemeten = vanNode.Values.Any(c => c.Werkklasse.StartsWith("enc_av1", StringComparison.Ordinal) && c.Bron != "admin" && c.MaxConcurrent > 0);
+            var av1 = b.Rol != "uhd770_class" && (b.Rol == "a310_class" || av1Gemeten);
+            return new Lanekandidaat(b.Node.PciSlot, b.Node.RenderNode, b.Rol, Gezondheid(vanNode.Values) != "down", av1, IsMgNode(b.Rol), capaciteit);
+        })];
     }
 
     /// <summary>Ongemeten: 1 voor 2160p en OpenCL, 2 voor de rest (F5.3.4).</summary>

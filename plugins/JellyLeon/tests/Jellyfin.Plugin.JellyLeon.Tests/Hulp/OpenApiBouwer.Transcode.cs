@@ -31,7 +31,8 @@ internal static partial class OpenApiBouwer
           "lanes": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["lane_id", "node_id", "role", "live_running", "mg_running", "state"],
             "properties": {
               "lane_id": {"type": "string"}, "node_id": {"type": "string"}, "role": {"type": "string"}, "live_running": {"type": "integer", "minimum": 0},
-              "mg_running": {"type": "integer", "nullable": true}, "state": {"type": "string", "enum": ["ok", "full", "degraded", "disabled", "unknown"]}
+              "mg_running": {"type": "integer", "nullable": true}, "state": {"type": "string", "enum": ["ok", "full", "degraded", "disabled", "unknown"]},
+              "work_classes": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}, "description": "S-G4-03: lopende transcodes van de laneplanner per werkklasse (onbekend = waargenomen zonder planner)"}
             }}},
           "headroom": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["work_class", "additional"],
             "properties": {"work_class": {"$ref": "#/components/schemas/WorkClass"}, "additional": {"type": "integer", "minimum": 0}}}},

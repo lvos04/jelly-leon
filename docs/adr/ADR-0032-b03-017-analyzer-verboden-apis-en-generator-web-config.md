@@ -175,6 +175,9 @@ elke regel in deze tabel staat):
 | `TranscodingInfo` | `IsVideoDirect`, `HardwareAccelerationType` | `Modules.Devices.DevicesLiveBron` | Hardware- of softwaretranscode tellen. |
 | `ITranscodeManager` | `GetTranscodingJob` | `Modules.Devices.DevicesLiveBron` | Loopt er voor deze afspeelsessie een transcode? Alleen opvragen. |
 | `TranscodingJob` | `HasExited` | `Modules.Devices.DevicesLiveBron` | Automatische eigenschap, alleen gelezen. |
+| `TranscodingJob` | `Path`, `MediaSource` | `Modules.Devices.DevicesLiveBron` | S-G4-03: de laneplanner leest de job_key (stam van het uitvoerpad) en de bron van de lopende job; alleen gelezen. |
+| `MediaSourceInfo` | `VideoStream` | `Modules.Devices.DevicesLiveBron` | S-G4-03: het videospoor van de bron, alleen voor het DV-profiel; alleen gelezen. |
+| `MediaStream` | `DvProfile` | `Modules.Devices.DevicesLiveBron` | S-G4-03: geen VPP-tonemapping voor DV-profiel 5 (BOUWPLAN F5.3.4); alleen gelezen. |
 | `ISessionManager` | `PlaybackProgress` (abonneren en afmelden) | `Modules.Devices.DevicesListener` | B03-061: methodewissel en terugval tijdens het afspelen waarnemen; weigert of verlaagt nooit een start. |
 | `PlaybackProgressEventArgs` | `ClientName`, `Item`, `MediaInfo` | `Modules.Devices.DevicesListener` | B03-061: clientnaam voor het apparaatprofiel; het item alleen als pseudoniem (24 uur), nooit de titel. |
 | `BaseItem` | `Id` | `Modules.Devices.DevicesListener` | B03-061: item-ID, direct gepseudonimiseerd. |

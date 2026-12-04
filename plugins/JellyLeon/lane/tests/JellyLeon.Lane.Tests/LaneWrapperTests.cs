@@ -206,7 +206,10 @@ public sealed class LaneWrapperTests : IDisposable
 
     [Theory]
     [InlineData("/cache/transcodes/0f1e2d3c.m3u8", "0f1e2d3c", "live")]
-    [InlineData("/cache/transcodes/0f1e2d3c.mkv", "0f1e2d3c", "other")]
+    [InlineData("/cache/transcodes/0f1e2d3c.mkv", "0f1e2d3c", "live")]
+    [InlineData("/cache/transcodes/0f1e2d3c.mp4", "0f1e2d3c", "live")]
+    [InlineData("/cache/trickplay/320/img_%08d.jpg", "img_%08d", "batch")]
+    [InlineData("/cache/keyframes/abc.png", "abc", "batch")]
     [InlineData("/cache/transcodes/zonder", "zonder", "other")]
     [InlineData("pipe:1", "pipe:1", "other")]
     public void Verzoek_JobKeyIsDeStamVanHetUitvoerpad(string uitvoer, string jobKey, string kind)
@@ -214,6 +217,25 @@ public sealed class LaneWrapperTests : IDisposable
         var verzoek = JsonNode.Parse(Socketvraag.Verzoek(A("-init_hw_device", "vaapi=va:/dev/dri/renderD128", "-i", "x", uitvoer), "/dev/dri/renderD128"))!;
         Assert.Equal(jobKey, (string?)verzoek["job_key"]);
         Assert.Equal(kind, (string?)verzoek["kind"]);
+    }
+
+    /// <summary>S-G4-03: de needs (BOUWPLAN F5.5.3) uit echte serverregels; AV1 alleen bij een av1-hardware-encoder.</summary>
+    [Theory]
+    [InlineData("-codec:v:0", "h264_vaapi", "-vf", "hwupload=extra_hw_frames=64,scale_vaapi=w=1280:h=720", false, false, "none", 720, "enc_h264_1080")]
+    [InlineData("-codec:v:0", "hevc_qsv", "-vf", "setparams=color_primaries=bt2020,vpp_qsv=tonemap=1:format=nv12:async_depth=2", false, true, "vpp", 0, "tm_vpp_2160")]
+    [InlineData("-codec:v:0", "h264_qsv", "-vf", "scale_vaapi=w=3840:h=2160,tonemap_vaapi=format=nv12:p=bt709:t=bt709:m=bt709:extra_hw_frames=32", false, false, "vpp", 2160, "tm_vpp_2160")]
+    [InlineData("-codec:v:0", "h264_vaapi", "-vf", "hwmap=derive_device=opencl,tonemap_opencl=format=nv12:tonemap=bt2390:h=1080", false, false, "opencl", 1080, "tm_ocl_1080")]
+    [InlineData("-codec:v:0", "av1_qsv", "-vf", "vpp_qsv=w=1920:h=1080:format=nv12", true, false, "none", 1080, "enc_av1_1080")]
+    [InlineData("-codec:v:0", "libx264", "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", false, false, "none", 0, "decode_2160")]
+    [InlineData("-c:v", "av1_vaapi", "-metadata", "title=h=1080 tonemap_opencl", true, false, "none", 0, "enc_av1_2160")]
+    public void Behoefte_UitDeServerregel(string encVlag, string encoder, string fVlag, string filter, bool av1, bool hevc, string tonemap, int hoogte, string klasse)
+    {
+        var argv = A("-init_hw_device", "vaapi=va:/dev/dri/renderD128", "-i", "x", encVlag, encoder, fVlag, filter, "/cache/transcodes/a.m3u8");
+        Assert.Equal((av1, hevc, tonemap, hoogte, klasse), Argumenten.Behoefte(argv));
+        var needs = JsonNode.Parse(Socketvraag.Verzoek(argv, "/dev/dri/renderD128"))!["needs"]!;
+        Assert.Equal(klasse, (string?)needs["work_class"]);
+        Assert.Equal(av1, (bool)needs["av1_encode"]!);
+        Assert.Equal(tonemap, (string?)needs["tonemap"]);
     }
 
     // ------------------------------------------------------------------ de echte wrapper (execv)

@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Net.Sockets;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -17,7 +18,10 @@ namespace Jellyfin.Plugin.JellyLeon.Modules.Devices;
 /// <param name="JobKey">De stam van het uitvoerpad (sessiesleutel: spoelen en hervatten houden dezelfde node).</param>
 /// <param name="Kind">live, batch of other.</param>
 /// <param name="StandaardNode">De node die de server zelf in de regel zette.</param>
-internal sealed record LaneVerzoek(string JobKey, string Kind, string StandaardNode);
+/// <param name="Werkklasse">needs.work_class (een WorkClass), of null als het verzoek geen geldige needs had.</param>
+/// <param name="Av1">needs.av1_encode: de regel encodeert AV1.</param>
+/// <param name="Tonemap">needs.tonemap: vpp, opencl of none.</param>
+internal sealed record LaneVerzoek(string JobKey, string Kind, string StandaardNode, string? Werkklasse = null, bool Av1 = false, string Tonemap = "none");
 
 /// <summary>
 /// De socketdienst van de lanewrapper (B03-063, ADR-0049; transportklasse in <c>Regels.NetwerkKlassen</c>): een unix-socket
@@ -41,14 +45,15 @@ internal sealed class LaneSocket : IHostedService, IDisposable
     private readonly Func<string> _gebruiker;
     private readonly Func<LaneVerzoek, string?> _keuze;
     private readonly CancellationTokenSource _stop = new();
+    private readonly LanePlanner? _planner;
     private Socket? _luister;
     private Task? _lus;
     private string? _uid;
 
-    public LaneSocket(ILogger<LaneSocket> log)
-        // shortcut: zonder laneplanner (S-G4-03) is het antwoord altijd null = upstreamgedrag; de planner levert de keuze.
-        : this(log, Pad, () => JlPaths.RunMapFout(JlPaths.RunWortel), JlPaths.OpslagGebruiker, _ => null)
+    public LaneSocket(ILogger<LaneSocket> log, LanePlanner planner)
+        : this(log, Pad, () => JlPaths.RunMapFout(JlPaths.RunWortel), JlPaths.OpslagGebruiker, planner.Kies)
     {
+        _planner = planner;
     }
 
     internal LaneSocket(ILogger<LaneSocket> log, string pad, Func<string?> mapFout, Func<string> gebruiker, Func<LaneVerzoek, string?> keuze)
@@ -82,6 +87,7 @@ internal sealed class LaneSocket : IHostedService, IDisposable
             // Een volle wachtrij geeft de wrapper EAGAIN (ongewijzigde regel); 128 vangt een golf gelijktijdige starts op.
             socket.Listen(128);
             _luister = socket;
+            _planner?.SocketLuistert(true);
             _lus = Task.Run(() => LusAsync(socket, _stop.Token), CancellationToken.None);
         }
         catch (Exception fout) when (fout is SocketException or IOException or UnauthorizedAccessException or InvalidOperationException or PlatformNotSupportedException)
@@ -96,6 +102,7 @@ internal sealed class LaneSocket : IHostedService, IDisposable
     public async Task StopAsync(CancellationToken cancellationToken)
     {
         await _stop.CancelAsync().ConfigureAwait(false);
+        _planner?.SocketLuistert(false);
         if (Interlocked.Exchange(ref _luister, null) is not { } socket)
         {
             return;
@@ -125,7 +132,8 @@ internal sealed class LaneSocket : IHostedService, IDisposable
 
     /// <summary>
     /// Een geldig verzoek of null: een JSON-object met <c>v</c> = 2 (geheel getal), <c>job_key</c> (1 tot 256 tekens),
-    /// <c>kind</c> (live, batch, other) en <c>default_node</c> (een rendernode). Onbekende velden (needs, argv_digest) mogen.
+    /// <c>kind</c> (live, batch, other) en <c>default_node</c> (een rendernode). <c>needs</c> telt alleen als geheel geldig
+    /// (work_class, av1_encode, tonemap); onbekende velden (argv_digest, height) mogen.
     /// </summary>
     internal static LaneVerzoek? Ontleed(ReadOnlySpan<byte> regel)
     {
@@ -146,9 +154,22 @@ internal sealed class LaneSocket : IHostedService, IDisposable
             var sleutel = jobKey.GetString()!;
             var soort = kind.GetString()!;
             var standaard = node.GetString()!;
-            return sleutel.Length is > 0 and <= 256 && soort is "live" or "batch" or "other" && Lanenode.IsRendernode(standaard)
-                ? new LaneVerzoek(sleutel, soort, standaard)
-                : null;
+            if (sleutel.Length is not (> 0 and <= 256) || soort is not ("live" or "batch" or "other") || !Lanenode.IsRendernode(standaard))
+            {
+                return null;
+            }
+
+            // needs (S-G4-03) zijn alleen geldig als geheel; anders kiest de planner niets (upstreamgedrag, AV1-regel veilig).
+            if (o.TryGetProperty("needs", out var needs) && needs.ValueKind == JsonValueKind.Object
+                && needs.TryGetProperty("work_class", out var wk) && wk.ValueKind == JsonValueKind.String
+                && BudgetBeslisser.Werkklassen.Contains(wk.GetString()!, StringComparer.Ordinal)
+                && needs.TryGetProperty("av1_encode", out var av1) && av1.ValueKind is JsonValueKind.True or JsonValueKind.False
+                && needs.TryGetProperty("tonemap", out var tm) && tm.ValueKind == JsonValueKind.String && tm.GetString() is "vpp" or "opencl" or "none")
+            {
+                return new LaneVerzoek(sleutel, soort, standaard, wk.GetString(), av1.GetBoolean(), tm.GetString()!);
+            }
+
+            return new LaneVerzoek(sleutel, soort, standaard);
         }
         catch (Exception fout) when (fout is JsonException or InvalidOperationException)
         {
@@ -178,6 +199,14 @@ internal sealed class LaneSocket : IHostedService, IDisposable
             catch (SocketException fout)
             {
                 _log.LogWarning("Jelly Leon Devices: lanesocket accepteert niet ({Code}).", fout.SocketErrorCode);
+                await Task.Delay(TimeSpan.FromMilliseconds(100), CancellationToken.None).ConfigureAwait(false);
+                continue;
+            }
+#pragma warning disable CA1031 // Review S-G4-02 (R-TECH): een onverwachte fout mag de accept-lus niet stil stoppen.
+            catch (Exception fout)
+#pragma warning restore CA1031
+            {
+                _log.LogError(fout, "Jelly Leon Devices: onverwachte fout in de lanesocket; de lus gaat door.");
                 await Task.Delay(TimeSpan.FromMilliseconds(100), CancellationToken.None).ConfigureAwait(false);
                 continue;
             }
@@ -224,13 +253,39 @@ internal sealed class LaneSocket : IHostedService, IDisposable
                     return;
                 }
 
-                var node = _keuze(verzoek);
+                var node = await KiesAsync(verzoek).ConfigureAwait(false);
                 await verbinding.SendAsync(Antwoord(Lanenode.IsRendernode(node) ? node : null), SocketFlags.None, tijd.Token).ConfigureAwait(false);
             }
             catch (Exception fout) when (fout is SocketException or OperationCanceledException or ObjectDisposedException)
             {
                 // De wrapper heeft al opgehangen of de tijd is om: hij geeft de regel ongewijzigd door.
             }
+#pragma warning disable CA1031 // Review S-G4-02 (R-TECH): geen stille fout; de wrapper geeft na zijn time-out ongewijzigd door.
+            catch (Exception fout)
+#pragma warning restore CA1031
+            {
+                _log.LogError(fout, "Jelly Leon Devices: verzoek van de lanewrapper niet afgehandeld.");
+            }
+        }
+    }
+
+    /// <summary>
+    /// De planner buiten de accept-lus (Task.Yield) en afgeschermd: een fout van de planner wordt gelogd en geeft null
+    /// (upstreamgedrag, negatief (c) van S-G4-03); afspelen hangt nooit van de planner af.
+    /// </summary>
+    private async Task<string?> KiesAsync(LaneVerzoek verzoek)
+    {
+        await Task.Yield();
+        try
+        {
+            return _keuze(verzoek);
+        }
+#pragma warning disable CA1031 // Elke plannerfout betekent upstreamgedrag (review S-G4-02, R-VEILIG).
+        catch (Exception fout)
+#pragma warning restore CA1031
+        {
+            _log.LogError(fout, "Jelly Leon Devices: laneplanner faalde; de transcode gebruikt het apparaat van de server.");
+            return null;
         }
     }
 }

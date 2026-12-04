@@ -86,7 +86,7 @@ internal sealed partial class DevicesModule : ModuleBasis
     ];
 
     /// <summary>Legt het begin van een afspeelsessie vast. Methode: direct_play, direct_stream of transcode.</summary>
-    public void RegistreerStart(IEnumerable<Guid> gebruikers, string apparaatId, string sessieId, string methode, bool hardware, DateTimeOffset nu)
+    public void RegistreerStart(IEnumerable<Guid> gebruikers, string apparaatId, string sessieId, string methode, bool hardware, DateTimeOffset nu, Lanetoewijzing? lane = null)
     {
         var sessie = "o_" + _geheimen.OpaakId("sessie", sessieId);
         var apparaat = "o_" + _geheimen.OpaakId("apparaat", apparaatId);
@@ -111,7 +111,13 @@ internal sealed partial class DevicesModule : ModuleBasis
         });
         if (nieuw > 0 && methode == "transcode")
         {
-            _outbox.Meld(ModuleSlug, "media.transcode.started", "playback_session", sessie, new JsonObject { ["hardware"] = hardware });
+            _outbox.Meld(ModuleSlug, "media.transcode.started", "playback_session", sessie, new JsonObject
+            {
+                ["hardware"] = hardware,
+                ["lane_role"] = lane?.Rol,
+                ["work_class"] = lane?.Werkklasse,
+                ["routing"] = lane is { DoorPlanner: true } ? "planner" : "upstream",
+            });
         }
     }
 

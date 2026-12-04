@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -19,25 +20,38 @@ internal static class Program
     internal const string StandaardSocket = "/run/jelly-leon/lane.sock";
     internal const int TimeoutMs = 150;
 
-    public static int Main()
+    public static int Main(string[] ruw)
     {
-        // Ruwe bytes uit /proc/self/cmdline: string[] args zou ongeldige UTF-8 in paden vervangen (niet byte-gelijk).
-        byte[][] argv = Argumenten.Lees(File.ReadAllBytes("/proc/self/cmdline"));
-        // Vaste paden, geen omgevingsvariabele. Alleen de JIT-testbouw leest ze uit zijn runtimeconfig.json (AppContext);
-        // NativeAOT leest dat bestand niet en kent hier alleen de bij de bouw vastgelegde waarden (geen).
-        string doel = AppContext.GetData("JellyLeon.Lane.Ffmpeg") as string ?? StandaardFfmpeg;
-        string socket = AppContext.GetData("JellyLeon.Lane.Socket") as string ?? StandaardSocket;
-        byte[][] args = argv[1..];
-        if (Argumenten.Herschrijfbaar(args, out string? standaardNode))
+        string doel = StandaardFfmpeg;
+        byte[][]? origineel = null;
+        byte[][]? args = null;
+        try
         {
-            string? node = Socketvraag.VraagNode(socket, args, standaardNode!, TimeoutMs, Exec.EigenUid());
-            if (node is not null)
+            // Ruwe bytes uit /proc/self/cmdline: string[] args zou ongeldige UTF-8 in paden vervangen (niet byte-gelijk).
+            origineel = Argumenten.Lees(File.ReadAllBytes("/proc/self/cmdline"))[1..];
+            args = origineel;
+            // Vaste paden, geen omgevingsvariabele. Alleen de JIT-testbouw leest ze uit zijn runtimeconfig.json (AppContext);
+            // NativeAOT leest dat bestand niet en kent hier alleen de bij de bouw vastgelegde waarden (geen).
+            doel = AppContext.GetData("JellyLeon.Lane.Ffmpeg") as string ?? StandaardFfmpeg;
+            string socket = AppContext.GetData("JellyLeon.Lane.Socket") as string ?? StandaardSocket;
+            if (Argumenten.Herschrijfbaar(args, out string? standaardNode))
             {
-                args = Argumenten.Herschrijf(args, Encoding.ASCII.GetBytes(node));
+                string? node = Socketvraag.VraagNode(socket, args, standaardNode!, TimeoutMs, Exec.EigenUid());
+                if (node is not null)
+                {
+                    args = Argumenten.Herschrijf(args, Encoding.ASCII.GetBytes(node));
+                }
             }
         }
+#pragma warning disable CA1031 // Review S-G4-02 (R-VEILIG): elke fout vóór execv = ffmpeg met de ongewijzigde regel.
+        catch (Exception)
+#pragma warning restore CA1031
+        {
+            args = origineel;
+        }
 
-        return Exec.Voer(doel, args);
+        // Terugval: de ruwe argumenten van de runtime (alleen als /proc/self/cmdline niet te lezen of te ontleden was).
+        return Exec.Voer(doel, args ?? [.. ruw.Select(a => Encoding.UTF8.GetBytes(a))]);
     }
 }
 
@@ -91,6 +105,69 @@ internal static class Argumenten
         }
 
         return uit;
+    }
+
+    /// <summary>
+    /// De needs van BOUWPLAN F5.5.3 uit de regel die de server bouwde: videoencoder (<c>-codec:v:0</c>), tonemapping en
+    /// doelhoogte uit de filters. Hoogte 0 = niet in de regel (geen schaalfilter); dan telt de zwaardere 2160-klasse.
+    /// Tonemapping weegt zwaarder dan de encoder; zonder hardware-encoder blijft alleen decode over.
+    /// </summary>
+    public static (bool Av1, bool Hevc, string Tonemap, int Hoogte, string Werkklasse) Behoefte(byte[][] args)
+    {
+        string encoder = string.Empty;
+        var filters = new StringBuilder();
+        for (int i = 0; i < args.Length - 1; i++)
+        {
+            string vlag = Encoding.UTF8.GetString(args[i]);
+            if (vlag is "-codec:v:0" or "-codec:v" or "-c:v" or "-c:v:0" or "-vcodec")
+            {
+                encoder = Encoding.UTF8.GetString(args[++i]);
+            }
+            else if (vlag is "-vf" or "-filter:v" or "-filter:v:0" or "-filter_complex")
+            {
+                filters.Append(Encoding.UTF8.GetString(args[++i])).Append(',');
+            }
+        }
+
+        string f = filters.ToString();
+        bool av1 = encoder.StartsWith("av1_", StringComparison.Ordinal);
+        bool hevc = encoder.StartsWith("hevc_", StringComparison.Ordinal);
+        bool h264 = encoder.StartsWith("h264_", StringComparison.Ordinal);
+        string tonemap = f.Contains("tonemap_opencl", StringComparison.Ordinal) ? "opencl"
+            : f.Contains("tonemap_vaapi", StringComparison.Ordinal) || (f.Contains("vpp_qsv", StringComparison.Ordinal) && f.Contains("tonemap=1", StringComparison.Ordinal)) ? "vpp"
+            : "none";
+        int hoogte = Hoogte(f);
+        string res = hoogte is > 0 and <= 1440 ? "1080" : "2160";
+        string klasse = tonemap switch
+        {
+            "vpp" => "tm_vpp_",
+            "opencl" => "tm_ocl_",
+            _ => av1 ? "enc_av1_" : hevc ? "enc_hevc_" : h264 ? "enc_h264_" : "decode_",
+        };
+        return (av1, hevc, tonemap, hoogte, klasse + res);
+    }
+
+    /// <summary>De grootste <c>h=&lt;getal&gt;</c> na <c>:</c>, <c>=</c> of <c>,</c> in de filters (scale_vaapi, vpp_qsv, scale_qsv); anders 0.</summary>
+    private static int Hoogte(string filters)
+    {
+        int max = 0;
+        for (int i = filters.IndexOf("h=", StringComparison.Ordinal); i >= 0; i = filters.IndexOf("h=", i + 2, StringComparison.Ordinal))
+        {
+            if (i == 0 || filters[i - 1] is not (':' or '=' or ','))
+            {
+                continue;
+            }
+
+            int j = i + 2, waarde = 0;
+            while (j < filters.Length && j < i + 7 && char.IsAsciiDigit(filters[j]))
+            {
+                waarde = (waarde * 10) + (filters[j++] - '0');
+            }
+
+            max = Math.Max(max, waarde);
+        }
+
+        return max;
     }
 
     /// <summary>Elke plek met een nodepad: (index van het argument, begin, lengte, argument).</summary>
@@ -193,7 +270,13 @@ internal static class Socketvraag
             }
 
             s.Blocking = true;
-            s.SendTimeout = Rest(einde);
+            // SendTimeout 0 betekent oneindig: zonder resttijd niet meer versturen (review S-G4-02).
+            if (Rest(einde) <= 0)
+            {
+                return null;
+            }
+
+            s.SendTimeout = Math.Max(1, Rest(einde));
             s.Send(Verzoek(args, standaardNode));
             var buffer = new byte[4096];
             int gelezen = 0;
@@ -245,7 +328,7 @@ internal static class Socketvraag
         string naam = Encoding.UTF8.GetString(uitvoer[(Array.LastIndexOf(uitvoer, (byte)'/') + 1)..]);
         int punt = naam.LastIndexOf('.');
         string jobKey = punt > 0 ? naam[..punt] : naam;
-        string kind = naam.EndsWith(".m3u8", StringComparison.Ordinal) ? "live" : "other";
+        var (av1, hevc, tonemap, hoogte, werkklasse) = Argumenten.Behoefte(args);
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         foreach (var a in args)
         {
@@ -259,8 +342,15 @@ internal static class Socketvraag
             w.WriteStartObject();
             w.WriteNumber("v", 2);
             w.WriteString("job_key", jobKey);
-            w.WriteString("kind", kind);
+            w.WriteString("kind", Soort(naam, punt > 0 ? naam[(punt + 1)..] : string.Empty));
             w.WriteString("default_node", standaardNode);
+            w.WriteStartObject("needs");
+            w.WriteBoolean("av1_encode", av1);
+            w.WriteBoolean("hevc_encode", hevc);
+            w.WriteString("tonemap", tonemap);
+            w.WriteNumber("height", hoogte);
+            w.WriteString("work_class", werkklasse);
+            w.WriteEndObject();
             w.WriteString("argv_digest", Convert.ToHexStringLower(hash.GetHashAndReset()));
             w.WriteEndObject();
         }
@@ -268,6 +358,15 @@ internal static class Socketvraag
         ms.WriteByte((byte)'\n');
         return ms.ToArray();
     }
+
+    /// <summary>
+    /// BOUWPLAN F5.5.3: HLS- en progressieve uitvoer = live; beeldreeksen (trickplay, keyframe- en extractiepatronen met
+    /// <c>%</c> of een beeldextensie) = batch; de rest other. Patronen staan in de golden file.
+    /// </summary>
+    internal static string Soort(string naam, string extensie) =>
+        naam.Contains('%', StringComparison.Ordinal) || extensie is "jpg" or "jpeg" or "png" or "webp" or "bif" ? "batch"
+        : extensie is "m3u8" or "mkv" or "mp4" or "m4v" or "ts" or "webm" or "mov" or "ogv" ? "live"
+        : "other";
 
     internal static string? Lees(ReadOnlySpan<byte> regel)
     {

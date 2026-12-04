@@ -977,6 +977,11 @@ internal static class Regels
         new ServerWit("MediaBrowser.Model.Session.TranscodingInfo", "HardwareAccelerationType", PluginNamespace + ".Modules.Devices.DevicesLiveBron"),
         new ServerWit("MediaBrowser.Controller.MediaEncoding.ITranscodeManager", "GetTranscodingJob", PluginNamespace + ".Modules.Devices.DevicesLiveBron"),
         new ServerWit("MediaBrowser.Controller.MediaEncoding.TranscodingJob", "HasExited", PluginNamespace + ".Modules.Devices.DevicesLiveBron"),
+        // S-G4-03: de laneplanner leest de job_key (stam van het uitvoerpad) en het DV-profiel van de bron; alleen lezen.
+        new ServerWit("MediaBrowser.Controller.MediaEncoding.TranscodingJob", "Path", PluginNamespace + ".Modules.Devices.DevicesLiveBron"),
+        new ServerWit("MediaBrowser.Controller.MediaEncoding.TranscodingJob", "MediaSource", PluginNamespace + ".Modules.Devices.DevicesLiveBron"),
+        new ServerWit("MediaBrowser.Model.Dto.MediaSourceInfo", "VideoStream", PluginNamespace + ".Modules.Devices.DevicesLiveBron"),
+        new ServerWit("MediaBrowser.Model.Entities.MediaStream", "DvProfile", PluginNamespace + ".Modules.Devices.DevicesLiveBron"),
         // B03-061 (S-G2-30): uitkomsten waarnemen; alleen lezen (formaat van de bron, job, apparaatlijst voor de afstemming).
         new ServerWit("MediaBrowser.Controller.Session.ISessionManager", "PlaybackProgress", PluginNamespace + ".Modules.Devices.DevicesListener"),
         new ServerWit("MediaBrowser.Controller.Library.PlaybackProgressEventArgs", "ClientName", PluginNamespace + ".Modules.Devices.DevicesListener"),

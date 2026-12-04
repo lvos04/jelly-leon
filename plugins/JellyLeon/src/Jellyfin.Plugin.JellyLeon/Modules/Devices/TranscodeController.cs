@@ -30,7 +30,12 @@ public sealed class TranscodeController : ControllerBase
     /// <returns>De capabilities met de ETag van de bevestigde toewijzing.</returns>
     [HttpGet("capabilities")]
     [JlRoute("transcode.capabilities")]
-    public IActionResult Capabilities() => JlResult.Ok(Assistent.Capabilities(Klok.GetUtcNow()), Assistent.Etag());
+    public IActionResult Capabilities()
+    {
+        var antwoord = Assistent.Capabilities(Klok.GetUtcNow());
+        (_diensten.GetService(typeof(LanePlanner)) as LanePlanner)?.VulAan(antwoord);
+        return JlResult.Ok(antwoord, Assistent.Etag());
+    }
 
     /// <summary>E15: start de meting en het voorstel (202 met de taak).</summary>
     /// <returns>De taak-ID.</returns>

@@ -190,7 +190,8 @@ lezen), JLT-49/JLT-69 (NAS, *Geblokkeerd*).
   stream zolang er geen meting is. b = optie 1: de beheerder pauzeert MediaGuard zelf (actie `handmatig_in_mediaguard`);
   de assistent wacht alleen-lezend via de poller (15 min) en meet anders die node niet; of hij kiest bewust "meten met
   MediaGuard-last" (label `measured_with_mg_load`). Jelly Leon roept `/api/v1/app/control` nooit aan.
-- **Nog niet.** De budgetbeslisser leest de bevestigde topologie en de gemeten capaciteit nog niet (hij telt nog de
-  render-nodes) en de BG-27a-grens wordt nog niet afgedwongen: er is geen lanewrapper (`enforcement:
-  none_stock_image`, B03-063).
+- **S-G4-03.** De lanewrapper zit in de image en de laneplanner (`Modules/Devices/LanePlanner`) dwingt de
+  BG-27a-grens af voor live transcodes via het nodepad (`enforcement: wrapper`, ADR-0049 aanvulling S-G4-03); past
+  niets, dan upstreamgedrag (BG-28 a). De budgetbeslisser zelf telt nog de render-nodes; `KiesLive` overlapt met de
+  planner en wordt niet aangeroepen (samenvoegen in versie 2).
 - NIET GEVALIDEERD (hardware): A310 en UHD 770 en twee kaarten (D08 open); het NAS-deel staat in JLT-49.

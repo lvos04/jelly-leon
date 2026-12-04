@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Linq;
 using Jellyfin.Plugin.JellyLeon.Core.Budget;
 using Jellyfin.Plugin.JellyLeon.Core.Modules;
@@ -71,6 +72,33 @@ internal sealed class DevicesLiveBron : ILiveBron, IDisposable
         }
 
         return new LiveBeeld(hardware, software);
+    }
+
+    /// <summary>De job_keys (stam van het uitvoerpad) van de lopende transcodes volgens ITranscodeManager (laneplanner).</summary>
+    public IEnumerable<string> LopendeSleutels()
+    {
+        foreach (var afspeel in _actief.Keys)
+        {
+            if (_transcodes.GetTranscodingJob(afspeel) is { HasExited: false, Path: { Length: > 0 } pad })
+            {
+                yield return System.IO.Path.GetFileNameWithoutExtension(pad);
+            }
+        }
+    }
+
+    /// <summary>Het Dolby Vision-profiel van de bron van de lopende transcode met deze job_key; null als onbekend (laneplanner).</summary>
+    public int? DvProfiel(string sleutel)
+    {
+        foreach (var afspeel in _actief.Keys)
+        {
+            if (_transcodes.GetTranscodingJob(afspeel) is { HasExited: false, Path: { Length: > 0 } pad } job
+                && System.IO.Path.GetFileNameWithoutExtension(pad) == sleutel)
+            {
+                return job.MediaSource?.VideoStream?.DvProfile;
+            }
+        }
+
+        return null;
     }
 
     public void Dispose()

@@ -1,0 +1,395 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.Json.Nodes;
+using System.Threading;
+using System.Threading.Tasks;
+using Jellyfin.Plugin.JellyLeon.Core.Budget;
+using Jellyfin.Plugin.JellyLeon.Core.MediaGuard;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using JlOutbox = Jellyfin.Plugin.JellyLeon.Core.Outbox.Outbox;
+
+namespace Jellyfin.Plugin.JellyLeon.Modules.Devices;
+
+/// <summary>
+/// Eén bevestigde, niet uitgeschakelde node voor de laneplanner (D08). <paramref name="Capaciteit"/>: per werkklasse de
+/// gemeten of standaardcapaciteit met haar bron (GpuAssistent, F5.3.4).
+/// </summary>
+internal sealed record Lanekandidaat(string NodeId, string RenderNode, string Rol, bool Gezond, bool Av1Encode, bool MgNode,
+    IReadOnlyDictionary<string, (int Max, string Bron)> Capaciteit);
+
+/// <summary>Een toewijzing van een job_key aan een node; <c>Levend</c> volgt uit de afstemming (ITranscodeManager en /proc).</summary>
+internal sealed record Lanetoewijzing(string NodeId, string Rol, string? Werkklasse, bool DoorPlanner, DateTimeOffset Gemaakt, DateTimeOffset Gezien, bool Levend);
+
+/// <summary>
+/// De laneplanner (B03-063, B03-004 aanvulling F5 delen 1, 3 en 4; BOUWPLAN F5.3.4 en F5.5.3; ADR-0049): kiest per nieuwe
+/// transcode de node met de laagste relatieve bezetting na toevoegen, onder de geschikte nodes. Geen geschikte node met
+/// ruimte: null (upstreamgedrag, BG-28 a) plus <c>media.gpu_lane.saturated</c>; nooit weigeren. Een job_key houdt zijn node
+/// (spoelen, hervatten) zolang die node gezond en geschikt is. Bezetting komt niet uit de wrapper maar uit de afstemming
+/// elke 5 s met ITranscodeManager en <c>/proc/&lt;pid&gt;/cmdline</c> van de ffmpeg-processen. Zonder bevestigde nodes,
+/// zonder needs of met module Devices uit: altijd null.
+/// </summary>
+internal sealed class LanePlanner : IHostedService, IDisposable
+{
+    /// <summary>Het pad van de wrapper in de image (B03-063); <c>JELLYFIN_FFMPEG</c> wijst hiernaar.</summary>
+    public const string WrapperPad = "/usr/lib/jelly-leon/lane/ffmpeg";
+
+    /// <summary>De echte ffmpeg; na execv staat dit pad als argv[0] in /proc.</summary>
+    public const string FfmpegPad = "/usr/lib/jellyfin-ffmpeg/ffmpeg";
+
+    private static readonly TimeSpan _interval = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan _opstart = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan _vasthouden = TimeSpan.FromMinutes(10);
+
+    private readonly Func<IReadOnlyList<Lanekandidaat>> _kandidaten;
+    private readonly Func<MgBeeld> _mediaGuard;
+    private readonly Func<bool> _aan;
+    private readonly Func<IEnumerable<string>> _lopend;
+    private readonly Func<string, int?> _dvProfiel;
+    private readonly Func<JlOutbox?> _outbox;
+    private readonly TimeProvider _klok;
+    private readonly ILogger _log;
+    private readonly object _slot = new();
+    private readonly Dictionary<string, Lanetoewijzing> _toewijzingen = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _verzadigd = new(StringComparer.Ordinal);
+    private ITimer? _timer;
+    private volatile bool _socket;
+
+    public LanePlanner(Func<IReadOnlyList<Lanekandidaat>> kandidaten, Func<MgBeeld> mediaGuard, Func<bool> aan, Func<IEnumerable<string>> lopend,
+        Func<string, int?> dvProfiel, Func<JlOutbox?> outbox, TimeProvider klok, ILogger log)
+    {
+        _kandidaten = kandidaten;
+        _mediaGuard = mediaGuard;
+        _aan = aan;
+        _lopend = lopend;
+        _dvProfiel = dvProfiel;
+        _outbox = outbox;
+        _klok = klok;
+        _log = log;
+    }
+
+    /// <summary>Gets or sets de procesmap (alleen een test kiest een nagebootste).</summary>
+    internal string ProcMap { get; set; } = "/proc";
+
+    /// <summary>Gets or sets het wrapperpad dat de server gebruikt (standaard uit <c>JELLYFIN_FFMPEG</c>).</summary>
+    internal string? ServerFfmpeg { get; set; } = Environment.GetEnvironmentVariable("JELLYFIN_FFMPEG");
+
+    /// <summary>Gets a value indicating whether de server via de wrapper start en de socket luistert (E14 <c>enforcement</c>).</summary>
+    public bool Afgedwongen => _socket && string.Equals(ServerFfmpeg, WrapperPad, StringComparison.Ordinal);
+
+    public void SocketLuistert(bool luistert) => _socket = luistert;
+
+    /// <summary>De keuze voor één verzoek van de wrapper: een rendernode, of null = upstreamgedrag.</summary>
+    public string? Kies(LaneVerzoek verzoek)
+    {
+        if (verzoek.Werkklasse is not { } werkklasse || !_aan())
+        {
+            return null;
+        }
+
+        var nu = _klok.GetUtcNow();
+        var nodes = _kandidaten();
+        var mg = _mediaGuard();
+        var mgBezig = mg.Status != MgStatus.Ok || mg.Lanes.FirstOrDefault(l => l.Lane == "gpu")?.Running is not 0;
+        // BOUWPLAN F5.3.4: geen VPP-tonemapping voor DV-profiel 5 (upstream kiest dan zelf OpenCL; hier geen node).
+        var dv5Vpp = verzoek.Tonemap == "vpp" && _dvProfiel(verzoek.JobKey) == 5;
+        lock (_slot)
+        {
+            if (_toewijzingen.TryGetValue(verzoek.JobKey, out var vast)
+                && nodes.FirstOrDefault(n => n.NodeId == vast.NodeId) is { } zelfde
+                && !dv5Vpp && Geschikt(zelfde, werkklasse, verzoek.Av1, verzoek.Kind == "batch", mgBezig))
+            {
+                // Spoelen of hervatten: dezelfde job_key houdt zijn node (I8), ook als die inmiddels vol is.
+                _toewijzingen[verzoek.JobKey] = vast with { Werkklasse = werkklasse, Gezien = nu };
+                return zelfde.RenderNode;
+            }
+
+            var bezetting = Bezetting(nodes, nu, verzoek.JobKey);
+            var (keuze, reden) = dv5Vpp ? ((Lanekandidaat?)null, "dv5_vpp") : KiesNode(nodes, bezetting, werkklasse, verzoek.Av1, verzoek.Kind == "batch", mgBezig);
+            if (keuze is null)
+            {
+                _toewijzingen.Remove(verzoek.JobKey);
+                if (reden == "vol" && _verzadigd.Add(werkklasse))
+                {
+                    var topologie = GpuDetectie.Topologie(nodes.Count, [.. nodes.Select(n => n.Rol)]);
+                    _outbox()?.Meld(DevicesModule.ModuleSlug, "media.gpu_lane.saturated", "gpu_lane", topologie, new JsonObject
+                    {
+                        ["work_class"] = werkklasse,
+                        ["topology"] = topologie,
+                        ["action"] = "upstream",
+                    });
+                }
+
+                return null;
+            }
+
+            _verzadigd.Remove(werkklasse);
+            _toewijzingen[verzoek.JobKey] = new Lanetoewijzing(keuze.NodeId, keuze.Rol, werkklasse, true, nu, nu, false);
+            return keuze.RenderNode;
+        }
+    }
+
+    /// <summary>
+    /// BOUWPLAN F5.3.4: geschikt = gezond, de werkklasse kan op de node (capaciteit &gt; 0, AV1 alleen met AV1-encode) en
+    /// batch nooit op de MediaGuard-node terwijl MediaGuard daar (mogelijk) encodeert.
+    /// </summary>
+    internal static bool Geschikt(Lanekandidaat node, string werkklasse, bool av1, bool batch, bool mgBezig) =>
+        node.Gezond
+        && (!(av1 || werkklasse.StartsWith("enc_av1", StringComparison.Ordinal)) || node.Av1Encode)
+        && node.Capaciteit.TryGetValue(werkklasse, out var c) && c.Max > 0
+        && !(batch && node.MgNode && mgBezig);
+
+    /// <summary>
+    /// De rekenregel van BOUWPLAN F5.3.4: kies onder de geschikte nodes met <c>nieuw ≤ plafond</c> de laagste
+    /// <c>nieuw / plafond</c>; plafond = de MediaGuard-capaciteit (BG-27 a) als MediaGuard daar encodeert of onbekend is.
+    /// Reden: <c>ruimte</c>, <c>geen_geschikte_node</c> of <c>vol</c>.
+    /// </summary>
+    internal static (Lanekandidaat? Node, string Reden) KiesNode(IReadOnlyList<Lanekandidaat> nodes, IReadOnlyDictionary<string, double> bezetting,
+        string werkklasse, bool av1, bool batch, bool mgBezig)
+    {
+        var geschikt = nodes.Where(n => Geschikt(n, werkklasse, av1, batch, mgBezig)).ToList();
+        if (geschikt.Count == 0)
+        {
+            return (null, "geen_geschikte_node");
+        }
+
+        var keuze = geschikt
+            .Select(n =>
+            {
+                var (max, bron) = n.Capaciteit[werkklasse];
+                var nieuw = bezetting.GetValueOrDefault(n.NodeId) + (1.0 / max);
+                var plafond = n.MgNode && mgBezig ? (double)GpuAssistent.MetMg(max, bron) / max : 1.0;
+                return (Node: n, Nieuw: nieuw, Plafond: plafond);
+            })
+            .Where(k => k.Plafond > 0 && k.Nieuw <= k.Plafond + 1e-9)
+            .OrderBy(k => k.Nieuw / k.Plafond)
+            .ThenBy(k => k.Node.NodeId, StringComparer.Ordinal)
+            .Select(k => k.Node)
+            .FirstOrDefault();
+        return keuze is null ? (null, "vol") : (keuze, "ruimte");
+    }
+
+    /// <summary>De toewijzing van een job_key (voor <c>media.transcode.started</c>); null als de planner hem niet kent.</summary>
+    public Lanetoewijzing? Toewijzing(string jobKey)
+    {
+        lock (_slot)
+        {
+            return _toewijzingen.GetValueOrDefault(jobKey);
+        }
+    }
+
+    /// <summary>Lopende transcodes per node en werkklasse (E14); een waargenomen proces zonder planner telt als <c>onbekend</c>.</summary>
+    public IReadOnlyList<(string NodeId, string Werkklasse, int Aantal)> Lopend()
+    {
+        var nu = _klok.GetUtcNow();
+        lock (_slot)
+        {
+            return [.. _toewijzingen.Values
+                .Where(t => Telt(t, nu))
+                .GroupBy(t => (t.NodeId, t.Werkklasse ?? "onbekend"))
+                .OrderBy(g => g.Key.NodeId, StringComparer.Ordinal).ThenBy(g => g.Key.Item2, StringComparer.Ordinal)
+                .Select(g => (g.Key.NodeId, g.Key.Item2, g.Count()))];
+        }
+    }
+
+    /// <summary>
+    /// E14 (S-G4-03): <c>enforcement</c> volgt uit wrapper en socket; elke lane toont de lopende transcodes van de planner
+    /// (<c>live_running</c>) en per werkklasse (<c>work_classes</c>).
+    /// </summary>
+    public void VulAan(JsonObject capabilities)
+    {
+        capabilities["enforcement"] = Afgedwongen ? "wrapper" : "none_stock_image";
+        var lopend = Lopend();
+        foreach (var lane in capabilities["lanes"]?.AsArray().OfType<JsonObject>() ?? [])
+        {
+            var vanNode = lopend.Where(l => l.NodeId == (string?)lane["node_id"]).ToList();
+            // Bij de reserveringen van de budgetbeslisser (G2–G5) op; die blijven zo zichtbaar.
+            lane["live_running"] = (lane["live_running"]?.GetValue<int>() ?? 0) + vanNode.Sum(l => l.Aantal);
+            var klassen = new JsonObject();
+            foreach (var l in vanNode)
+            {
+                klassen[l.Werkklasse] = l.Aantal;
+            }
+
+            lane["work_classes"] = klassen;
+        }
+    }
+
+    /// <summary>
+    /// De afstemming (elke 5 s): levend is wat ITranscodeManager als lopende job kent of wat als ffmpeg in /proc staat. Een
+    /// ffmpeg met een nodepad dat de planner niet koos (time-out, upstream) telt mee op die node; een toewijzing die
+    /// /proc op een andere node ziet, volgt /proc. Toewijzingen zonder levend proces vervallen na 10 min.
+    /// </summary>
+    public void Stem()
+    {
+        var nu = _klok.GetUtcNow();
+        var nodes = _kandidaten();
+        var processen = Processen(ProcMap);
+        var levend = new HashSet<string>(_lopend(), StringComparer.Ordinal);
+        levend.UnionWith(processen.Keys);
+        lock (_slot)
+        {
+            foreach (var (sleutel, pad) in processen)
+            {
+                if (nodes.FirstOrDefault(n => n.RenderNode == pad) is not { } node)
+                {
+                    continue;
+                }
+
+                _toewijzingen[sleutel] = _toewijzingen.TryGetValue(sleutel, out var t)
+                    ? t.NodeId == node.NodeId ? t : t with { NodeId = node.NodeId, Rol = node.Rol, DoorPlanner = false }
+                    : new Lanetoewijzing(node.NodeId, node.Rol, null, false, nu, nu, true);
+            }
+
+            foreach (var (sleutel, t) in _toewijzingen.ToList())
+            {
+                if (levend.Contains(sleutel))
+                {
+                    _toewijzingen[sleutel] = t with { Gezien = nu, Levend = true };
+                }
+                else if (nu - t.Gezien > _vasthouden)
+                {
+                    _toewijzingen.Remove(sleutel);
+                }
+                else if (t.Levend)
+                {
+                    _toewijzingen[sleutel] = t with { Levend = false };
+                }
+            }
+        }
+    }
+
+    /// <summary>job_key → nodepad van elke ffmpeg (argv[0] = de echte ffmpeg) in <paramref name="proc"/>; onleesbaar = overslaan.</summary>
+    internal static Dictionary<string, string> Processen(string proc)
+    {
+        var uit = new Dictionary<string, string>(StringComparer.Ordinal);
+        IEnumerable<string> mappen;
+        try
+        {
+            mappen = Directory.EnumerateDirectories(proc).ToList();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return uit;
+        }
+
+        foreach (var map in mappen)
+        {
+            if (!int.TryParse(Path.GetFileName(map), out _))
+            {
+                continue;
+            }
+
+            byte[] cmdline;
+            try
+            {
+                cmdline = File.ReadAllBytes(Path.Combine(map, "cmdline"));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                continue;
+            }
+
+            var argv = Encoding.UTF8.GetString(cmdline).TrimEnd('\0').Split('\0');
+            if (argv.Length < 3 || argv[0] != FfmpegPad || Nodepad(argv) is not { } pad)
+            {
+                continue;
+            }
+
+            var naam = Path.GetFileName(argv[^1]);
+            var punt = naam.LastIndexOf('.');
+            uit[punt > 0 ? naam[..punt] : naam] = pad;
+        }
+
+        return uit;
+    }
+
+    /// <summary>Het eerste nodepad op de plekken die de wrapper herschrijft (vaapi=/drm=, -hwaccel_device).</summary>
+    internal static string? Nodepad(string[] argv)
+    {
+        for (var i = 1; i < argv.Length - 1; i++)
+        {
+            var w = argv[i + 1];
+            if (argv[i] == "-hwaccel_device" && Lanenode.IsRendernode(w))
+            {
+                return w;
+            }
+
+            if (argv[i] == "-init_hw_device" && (w.StartsWith("vaapi=", StringComparison.Ordinal) || w.StartsWith("drm=", StringComparison.Ordinal)))
+            {
+                int dp = w.IndexOf(':', StringComparison.Ordinal), at = w.IndexOf('@', StringComparison.Ordinal);
+                var node = dp > 0 && (at < 0 || at > dp) ? w[(dp + 1)..].Split(',')[0] : null;
+                if (Lanenode.IsRendernode(node))
+                {
+                    return node;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
+        _timer = _klok.CreateTimer(_ => StemVeilig(), null, _interval, _interval);
+        return Task.CompletedTask;
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        _timer?.Dispose();
+        _timer = null;
+        return Task.CompletedTask;
+    }
+
+    public void Dispose() => _timer?.Dispose();
+
+    /// <summary>Relatieve bezetting per node: Σ 1/max over de tellende toewijzingen (zonder <paramref name="zonder"/>).</summary>
+    private Dictionary<string, double> Bezetting(IReadOnlyList<Lanekandidaat> nodes, DateTimeOffset nu, string zonder)
+    {
+        var perNode = nodes.ToDictionary(n => n.NodeId, StringComparer.Ordinal);
+        var uit = new Dictionary<string, double>(StringComparer.Ordinal);
+        foreach (var (sleutel, t) in _toewijzingen)
+        {
+            if (sleutel == zonder || !Telt(t, nu) || !perNode.TryGetValue(t.NodeId, out var node))
+            {
+                continue;
+            }
+
+            // Onbekende werkklasse (waargenomen zonder planner): de zwaarste klasse van die node (kleinste capaciteit).
+            var max = t.Werkklasse is { } k && node.Capaciteit.TryGetValue(k, out var c) && c.Max > 0
+                ? c.Max
+                : node.Capaciteit.Values.Where(v => v.Max > 0).Select(v => v.Max).DefaultIfEmpty(1).Min();
+            uit[t.NodeId] = uit.GetValueOrDefault(t.NodeId) + (1.0 / max);
+        }
+
+        return uit;
+    }
+
+    /// <summary>Telt mee: levend bij de laatste afstemming, of net toegewezen (het proces kan nog starten).</summary>
+    private static bool Telt(Lanetoewijzing t, DateTimeOffset nu) => t.Levend || nu - t.Gemaakt < _opstart;
+
+    private void StemVeilig()
+    {
+        // Zonder luisterende socket of met Devices uit (ook bij een onveilige opslag) kiest de planner niets: niets af te
+        // stemmen, geen sessiebron, geen GPU-assistent en geen opslag nodig (één opslagmelding, OpslagTerugvalTests).
+        if (!_socket || !_aan())
+        {
+            return;
+        }
+
+        try
+        {
+            Stem();
+        }
+#pragma warning disable CA1031 // De afstemming mag de server nooit raken; volgende ronde opnieuw.
+        catch (Exception fout)
+#pragma warning restore CA1031
+        {
+            _log.LogWarning(fout, "Jelly Leon Devices: afstemming van de lanes mislukt.");
+        }
+    }
+}

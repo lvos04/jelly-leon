@@ -140,7 +140,23 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
             sp.GetRequiredService<ILogger<UserDeletedConsumer>>()));
         serviceCollection.AddSingleton<DevicesListener>();
         serviceCollection.AddHostedService<OpslagDienst<DevicesListener>>();
-        // De socketdienst van de lanewrapper (B03-063, ADR-0049): start alleen met een veilige /run/jelly-leon.
+        // De laneplanner (S-G4-03) en de socketdienst van de lanewrapper (B03-063, ADR-0049); de socket start alleen met een
+        // veilige /run/jelly-leon. Zonder bevestigde nodes, needs of met Devices uit kiest de planner niets (upstreamgedrag).
+        serviceCollection.AddSingleton(sp =>
+        {
+            // De sessiebron lui: bij een onveilige opslag abonneert de host zich niet op de sessies (OpslagTerugvalTests).
+            return new LanePlanner(
+                () => sp.GetRequiredService<GpuAssistent>().Lanekandidaten(),
+                () => sp.GetRequiredService<MediaGuardClient>().Beeld,
+                () => sp.GetRequiredService<IModuleSwitches>().IsAan(DevicesModule.ModuleSlug),
+                () => sp.GetRequiredService<DevicesLiveBron>().LopendeSleutels(),
+                sleutel => sp.GetRequiredService<DevicesLiveBron>().DvProfiel(sleutel),
+                // Lui: de outbox hangt aan de opslag; bij onveilige opslag moet de host toch starten (Devices staat dan uit).
+                () => sp.GetRequiredService<Outbox>(),
+                sp.GetRequiredService<TimeProvider>(),
+                sp.GetRequiredService<ILogger<LanePlanner>>());
+        });
+        serviceCollection.AddHostedService(sp => sp.GetRequiredService<LanePlanner>());
         serviceCollection.AddHostedService<LaneSocket>();
 
         // De ene MediaGuard-viewerclient (B03-009, ADR-0034). Standaard is er geen weg naar MediaGuard: status onbekend.
@@ -167,7 +183,8 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<Core.Overname.OvernameDienst>();
         serviceCollection.AddSingleton<ISessieBron, ServerSessies>();
         serviceCollection.AddSingleton<LeesfoutBreker>();
-        serviceCollection.AddSingleton<ILiveBron, DevicesLiveBron>();
+        serviceCollection.AddSingleton<DevicesLiveBron>();
+        serviceCollection.AddSingleton<ILiveBron>(sp => sp.GetRequiredService<DevicesLiveBron>());
         serviceCollection.AddSingleton(sp => new BudgetBeslisser(sp.GetRequiredService<ILiveBron>(), sp.GetRequiredService<Outbox>()));
         serviceCollection.AddSingleton<IHealthBron, BudgetHealthBron>();
         serviceCollection.AddSingleton<BatchPlanner>();

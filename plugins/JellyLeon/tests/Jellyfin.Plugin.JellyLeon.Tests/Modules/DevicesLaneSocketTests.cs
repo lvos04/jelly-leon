@@ -169,6 +169,33 @@ public sealed class DevicesLaneSocketTests : IDisposable
         Assert.Null(LaneSocket.Ontleed(Encoding.UTF8.GetBytes("{\"v\":2,\"job_key\":\"" + new string('k', 257) + "\",\"kind\":\"live\",\"default_node\":\"/dev/dri/renderD1\"}")));
     }
 
+    /// <summary>S-G4-03 negatief (c): een planner die faalt geeft null (upstream), de dienst blijft antwoorden.</summary>
+    [Fact]
+    public async Task FalendePlanner_GeeftUpstreamEnDeDienstBlijftLuisteren()
+    {
+        using var dienst = await StartAsync(EigenUid(), _ => throw new InvalidOperationException("proef"));
+        for (var i = 0; i < 2; i++)
+        {
+            var antwoord = JsonNode.Parse(await VraagAsync(WrapperVerzoek))!.AsObject();
+            Assert.True(antwoord.ContainsKey("node"));
+            Assert.Null(antwoord["node"]);
+        }
+
+        Assert.True(dienst.Luistert);
+    }
+
+    /// <summary>S-G4-03: needs alleen als geheel; een onvolledig of ongeldig needs-object valt terug op een verzoek zonder needs.</summary>
+    [Fact]
+    public void Ontleed_NeedsAlleenAlsGeheel()
+    {
+        Assert.Equal(new LaneVerzoek("k", "live", "/dev/dri/renderD128", "enc_av1_1080", true, "none"),
+            LaneSocket.Ontleed("{\"v\":2,\"job_key\":\"k\",\"kind\":\"live\",\"default_node\":\"/dev/dri/renderD128\",\"needs\":{\"av1_encode\":true,\"hevc_encode\":false,\"tonemap\":\"none\",\"height\":1080,\"work_class\":\"enc_av1_1080\"}}"u8));
+        Assert.Equal(new LaneVerzoek("k", "live", "/dev/dri/renderD128"),
+            LaneSocket.Ontleed("{\"v\":2,\"job_key\":\"k\",\"kind\":\"live\",\"default_node\":\"/dev/dri/renderD128\",\"needs\":{\"av1_encode\":true,\"tonemap\":\"none\",\"work_class\":\"enc_av1_9999\"}}"u8));
+        Assert.Equal(new LaneVerzoek("k", "live", "/dev/dri/renderD128"),
+            LaneSocket.Ontleed("{\"v\":2,\"job_key\":\"k\",\"kind\":\"live\",\"default_node\":\"/dev/dri/renderD128\",\"needs\":{\"av1_encode\":\"ja\",\"tonemap\":7,\"work_class\":\"enc_av1_1080\"}}"u8));
+    }
+
     private string? Kies(LaneVerzoek verzoek)
     {
         _gevraagd.Enqueue(verzoek);
