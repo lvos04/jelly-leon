@@ -1,0 +1,58 @@
+{
+ "schema": "jelly-leon/syncplay-genodigde/1",
+ "begin": "2026-12-04T06:14:09.628234+00:00",
+ "image": "jelly-leon:s-g3-27-65e2d208d3",
+ "controles": [
+  {
+   "controle": "alle modules aan",
+   "ok": true,
+   "detail": "devices, metadata, quality, recommendations, segments, subtitles, watch"
+  },
+  {
+   "controle": "Watch Together-decorator actief",
+   "ok": true,
+   "detail": "True"
+  },
+  {
+   "controle": "groep zichtbaar voor de eigenaar in E1",
+   "ok": true,
+   "detail": "1 groep(en)"
+  },
+  {
+   "controle": "negatief: zonder uitnodiging staat de priv\u00e9groep niet in de gewone lijst",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "controle": "negatief: join zonder uitnodiging maakt geen lid",
+   "ok": true,
+   "detail": "deelnemers=1"
+  },
+  {
+   "controle": "uitnodiging aangemaakt (E4)",
+   "ok": true,
+   "detail": "HTTP 201; b'{\"invites\":[{\"invite_id\":\"2b7806be-c403-4308-ba1c-67655510a8d5\",\"group_id\":\"4b690f4d-fa49-4b54-879f-8f58c94176c0\",\"user_id\":\"8cb076bc-0094-4c13-abf1-92c6572116ea\",\"status\":\"open\",\"expires_at\":\"2026-12-04T08:14:19Z\",\"notified_sessions\":1}],\"skipped\":[]}'"
+  },
+  {
+   "controle": "met uitnodiging staat de groep in de gewone SyncPlay-lijst",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "controle": "uitnodiging staat open (E6)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "controle": "de genodigde joint via de gewone route",
+   "ok": true,
+   "detail": "HTTP 204; deelnemers=2"
+  },
+  {
+   "controle": "join geldt als accepteren",
+   "ok": true,
+   "detail": "geaccepteerd"
+  }
+ ],
+ "validatie": "Sim-getest (lokale testserver)"
+}

@@ -1,0 +1,352 @@
+{
+ "schema": "jelly-leon/b03-016-diffrun/1",
+ "begin": "2026-12-04T05:58:22Z",
+ "negatieve_proef": true,
+ "meetslot_wacht_s": 0.0,
+ "images": {
+  "a": "docker.io/jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771",
+  "b": "jelly-leon:s-g3-27-65e2d208d3"
+ },
+ "scenario": {
+  "a": {
+   "handelingen": 14,
+   "items": 17,
+   "gebruikers": 1
+  },
+  "b": {
+   "handelingen": 15,
+   "items": 17,
+   "gebruikers": 1,
+   "actieve_modules": [
+    "devices",
+    "metadata",
+    "quality",
+    "recommendations",
+    "segments",
+    "subtitles",
+    "watch"
+   ],
+   "publicatie": {
+    "item": "/media/movies/blender/hero/hero.mp4",
+    "sporen_voor": 0,
+    "sporen_na": 1,
+    "nieuw_spoor": {
+     "Index": 0,
+     "Language": "nld",
+     "Title": "Gesynchroniseerd",
+     "IsDefault": false,
+     "IsExternal": true
+    }
+   }
+  }
+ },
+ "vaste_uitzonderingen": {
+  "Users": [
+   "InvalidLoginAttemptCount",
+   "LastActivityDate",
+   "LastLoginDate",
+   "RowVersion"
+  ],
+  "BaseItems": [
+   "DateLastMediaAdded",
+   "DateLastRefreshed",
+   "DateLastSaved"
+  ],
+  "Devices": [
+   "AccessToken",
+   "DateCreated",
+   "DateLastActivity",
+   "DateModified",
+   "Id"
+  ],
+  "DeviceOptions": [
+   "Id"
+  ],
+  "ActivityLogs": [
+   "DateCreated",
+   "Id",
+   "Overview",
+   "RowVersion",
+   "ShortOverview"
+  ],
+  "UserData": [
+   "LastPlayedDate"
+  ],
+  "__EFMigrationsHistory": []
+ },
+ "toegestaan_module": {
+  "MediaStreamInfos": [
+   "*"
+  ],
+  "BaseItems": [
+   "Data",
+   "DateLastMediaAdded",
+   "DateLastRefreshed",
+   "DateLastSaved"
+  ]
+ },
+ "rapport": {
+  "tabellen": {
+   "AccessSchedules": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "ActivityLogs": {
+    "rijen_a": 7,
+    "rijen_b": 7,
+    "genegeerde_kolommen": [
+     "Id",
+     "Overview",
+     "ShortOverview",
+     "DateCreated",
+     "RowVersion"
+    ]
+   },
+   "AncestorIds": {
+    "rijen_a": 105,
+    "rijen_b": 105,
+    "genegeerde_kolommen": []
+   },
+   "ApiKeys": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "AttachmentStreamInfos": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "BaseItemImageInfos": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "BaseItemMetadataFields": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "BaseItemProviders": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "BaseItemTrailerTypes": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "BaseItems": {
+    "rijen_a": 33,
+    "rijen_b": 33,
+    "genegeerde_kolommen": [
+     "Data",
+     "DateLastMediaAdded",
+     "DateLastRefreshed",
+     "DateLastSaved"
+    ]
+   },
+   "Chapters": {
+    "rijen_a": 23,
+    "rijen_b": 23,
+    "genegeerde_kolommen": []
+   },
+   "CustomItemDisplayPreferences": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "DeviceOptions": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": [
+     "Id"
+    ]
+   },
+   "Devices": {
+    "rijen_a": 1,
+    "rijen_b": 1,
+    "genegeerde_kolommen": [
+     "Id",
+     "AccessToken",
+     "DateCreated",
+     "DateModified",
+     "DateLastActivity"
+    ]
+   },
+   "DisplayPreferences": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "HomeSection": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "ImageInfos": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "ItemDisplayPreferences": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "ItemValues": {
+    "rijen_a": 1,
+    "rijen_b": 1,
+    "genegeerde_kolommen": []
+   },
+   "ItemValuesMap": {
+    "rijen_a": 3,
+    "rijen_b": 3,
+    "genegeerde_kolommen": []
+   },
+   "KeyframeData": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "LinkedChildren": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "MediaSegments": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "MediaStreamInfos": {
+    "rijen_a": 38,
+    "rijen_b": 39,
+    "geheel_toegestaan": true
+   },
+   "PeopleBaseItemMap": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "Peoples": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "Permissions": {
+    "rijen_a": 24,
+    "rijen_b": 24,
+    "genegeerde_kolommen": []
+   },
+   "Preferences": {
+    "rijen_a": 13,
+    "rijen_b": 13,
+    "genegeerde_kolommen": []
+   },
+   "TrickplayInfos": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   },
+   "UserData": {
+    "rijen_a": 17,
+    "rijen_b": 17,
+    "genegeerde_kolommen": [
+     "LastPlayedDate"
+    ],
+    "alleen_in_a": [
+     [
+      "FC6E3835-4255-F976-AE22-EBBA8B68B0A8",
+      "A2539DF0-2855-407D-A5A3-C7B16FA02975",
+      "fc6e3835-4255-f976-ae22-ebba8b68b0a8",
+      null,
+      0,
+      null,
+      1,
+      0,
+      1,
+      null,
+      null,
+      null
+     ]
+    ],
+    "alleen_in_b": [
+     [
+      "FC6E3835-4255-F976-AE22-EBBA8B68B0A8",
+      "A2539DF0-2855-407D-A5A3-C7B16FA02975",
+      "fc6e3835-4255-f976-ae22-ebba8b68b0a8",
+      null,
+      1,
+      null,
+      1,
+      0,
+      1,
+      null,
+      null,
+      null
+     ]
+    ],
+    "verschil_rijen": 2
+   },
+   "Users": {
+    "rijen_a": 1,
+    "rijen_b": 1,
+    "genegeerde_kolommen": [
+     "InvalidLoginAttemptCount",
+     "LastActivityDate",
+     "LastLoginDate",
+     "RowVersion"
+    ]
+   },
+   "__EFMigrationsHistory": {
+    "rijen_a": 105,
+    "rijen_b": 105,
+    "genegeerde_kolommen": []
+   },
+   "__EFMigrationsLock": {
+    "rijen_a": 0,
+    "rijen_b": 0,
+    "genegeerde_kolommen": []
+   }
+  },
+  "verschillen_buiten_uitzonderingen": 2,
+  "uitzonderingen_geraakt": {
+   "ActivityLogs": [
+    "DateCreated"
+   ],
+   "BaseItems": [
+    "Data",
+    "DateLastSaved"
+   ],
+   "Devices": [
+    "AccessToken",
+    "DateCreated",
+    "DateModified",
+    "DateLastActivity"
+   ],
+   "MediaStreamInfos": [
+    "*"
+   ],
+   "UserData": [
+    "LastPlayedDate"
+   ],
+   "Users": [
+    "LastActivityDate",
+    "LastLoginDate"
+   ]
+  }
+ },
+ "publicatie": true,
+ "bewaakt": {
+  "MediaSegments": 0,
+  "TrickplayInfos": 0,
+  "KeyframeData": 0,
+  "Chapters": 0,
+  "UserData": 2
+ },
+ "uitkomst": "2 verschillen buiten de uitzonderingen",
+ "validatie": "Sim-getest (lokale testcontainers op kopieën van dezelfde datamap)"
+}

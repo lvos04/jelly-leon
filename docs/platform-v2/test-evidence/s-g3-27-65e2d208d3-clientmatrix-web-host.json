@@ -1,0 +1,119 @@
+{
+ "schema": "jelly-leon/b03-016-clientmatrix/1",
+ "begin": "2026-12-04T06:10:14Z",
+ "eind": "2026-12-04T06:10:58Z",
+ "server": "jelly-leon:s-g3-27-65e2d208d3",
+ "image_id": "sha256:4b988dbb1515f569a4dcee59585f6e8bb84948a66a21153a791bd7a44b2b3d3b",
+ "alle_modules": false,
+ "actieve_modules": {},
+ "testitem": "bron/blender/hero/hero.mp4 (CC BY 4.0)",
+ "clients": [
+  {
+   "id": "web-chromium",
+   "client": "chromium 153.0.8010.12 (Playwright 1.63, headless)",
+   "rol": "Jelly Leon-webclient (ingebouwd in de jelly-leon-image)",
+   "browser": "chromium 153.0.8010.12",
+   "aantal_pogingen": 1,
+   "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.8010.12 Safari/537.36",
+   "besluit": "DirectPlay",
+   "orakel_ok": true,
+   "eerste_frame_ms": 494,
+   "tijd_tot_2s_ms": 2544,
+   "audio_gedecodeerd": true,
+   "laatste_stand": {
+    "ct": 2.058269,
+    "w": 2048,
+    "rs": 4,
+    "err": null,
+    "p": false,
+    "ab": 38305,
+    "ma": null,
+    "t": 2544.2999997138977,
+    "fout": false
+   },
+   "orakel_reden": null,
+   "fout": null,
+   "profiel_directplay": null,
+   "status": "Sim-getest (rooktest speelt af)",
+   "opmerking": ""
+  },
+  {
+   "id": "web-firefox",
+   "client": "firefox 155.0 (Playwright 1.63, headless)",
+   "rol": "Jelly Leon-webclient (ingebouwd in de jelly-leon-image)",
+   "browser": "firefox 155.0",
+   "aantal_pogingen": 1,
+   "ua": "Mozilla/5.0 (X11; Linux x86_64; rv:155.0) Gecko/20100101 Firefox/155.0",
+   "besluit": "DirectPlay",
+   "orakel_ok": true,
+   "eerste_frame_ms": 431,
+   "tijd_tot_2s_ms": 2500,
+   "audio_gedecodeerd": true,
+   "laatste_stand": {
+    "ct": 2.048,
+    "w": 2048,
+    "rs": 4,
+    "err": null,
+    "p": false,
+    "ab": null,
+    "ma": true,
+    "t": 2500,
+    "fout": false
+   },
+   "orakel_reden": null,
+   "fout": null,
+   "profiel_directplay": null,
+   "status": "Sim-getest (rooktest speelt af)",
+   "opmerking": ""
+  },
+  {
+   "id": "web-webkit",
+   "client": "webkit 26.6 (Playwright 1.63, headless)",
+   "rol": "Jelly Leon-webclient (ingebouwd in de jelly-leon-image)",
+   "browser": "webkit 26.6",
+   "aantal_pogingen": 1,
+   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6 Safari/605.1.15",
+   "besluit": "DirectPlay",
+   "orakel_ok": true,
+   "eerste_frame_ms": 760,
+   "tijd_tot_2s_ms": 2848,
+   "audio_gedecodeerd": null,
+   "laatste_stand": {
+    "ct": 2.071868,
+    "w": 2048,
+    "rs": 4,
+    "err": null,
+    "p": false,
+    "ab": null,
+    "ma": null,
+    "t": 2848,
+    "fout": false
+   },
+   "orakel_reden": null,
+   "fout": null,
+   "profiel_directplay": null,
+   "status": "Sim-getest (rooktest speelt af)",
+   "opmerking": "WebKit op Linux is geen Safari"
+  }
+ ],
+ "desktop": {
+  "client": "jellyfin-desktop 2.0.0 onder Xvfb",
+  "status": "zie b03-016-desktop-spike.json"
+ },
+ "niet_hier": [
+  {
+   "client": "Swiftfin 1.6.1 (iOS/tvOS), Safari, Apple TV",
+   "rol": "stock-native",
+   "status": "NIET GEVALIDEERD (Mac/Xcode)",
+   "reden": "geen Mac/Xcode in deze bouwomgeving"
+  },
+  {
+   "client": "echte tv's, telefoons, tablets, receivers, Chromecast, DLNA",
+   "rol": "alle",
+   "status": "NIET GEVALIDEERD (hardware)",
+   "reden": "geen echte apparaten; D15 onbekend (JLT-69)"
+  }
+ ],
+ "logproxy": false,
+ "streaminlog": false
+}
