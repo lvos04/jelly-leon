@@ -24,8 +24,7 @@ import uuid
 from contextlib import ExitStack
 from pathlib import Path
 
-from plugin_proef import TOESTEL_BEHEER, client
-from b03h.jfapi import Http  # noqa: E402,I001 - plugin_proef zet het zoekpad
+from plugin_proef import TOESTEL_BEHEER, Http, client
 from profiel_proef import kijkdata, maak_corpus
 from profiel_proef import zaai as zaai_bibliotheek
 from similar_proef import appopslag, draai, eis, sessie
