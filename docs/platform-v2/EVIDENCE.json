@@ -30,6 +30,16 @@
     "bijgewerkt": "2026-12-03"
   },
   {
+    "id": "B03-011",
+    "status": "Bezig",
+    "validatie": "Sim-getest; NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "Serverdeel (S-G4-51, besluit Z-20). A-VERKEN: upstream dwingt het al af, dus er is geen plugin- of upstreamcode bijgekomen. Downloadroute Items/{id}/Download eist het beleid EnableContentDownloading (ingetrokken recht werkt direct door op een bestaande token), zoekt het item per gebruiker (boven de grens of onbestaand geeft dezelfde 404), en AuthService weigert ingetrokken tokens en uitgezette accounts; een gebruiker uitzetten trekt zijn tokens in. Vastgelegd met vijf ankers UG-GEM-22 t/m UG-GEM-26 (upstream_gedrag_check) en de proef tools/jelly-leon/e2e/download_proef.py op een wegwerpserver met synthetische media: 7 controles, exit 0, zowel op de fork-image met plugin als op stock 12.4 zonder plugin met dezelfde uitkomst (test-evidence/s-g4-51-download-proef.json en -stock.json). (a) uitgezet account: oude token 401, nieuwe aanmelding 403; (b) kind met MaxParentalRating 6: Sintel (NL-12) 404 gelijk aan een onbestaand item; (c) ingetrokken token 401, ingetrokken recht 403 en weer aan 200; (d) toegestane download 200 met gelijke sha256; zonder token 401; kijkgegevens gelijk voor en na. B03-011_OFFLINE_DOWNLOADEN.md.",
+    "blokkade": "NIET GEVALIDEERD (hardware): echte telefoons, versleutelde opslag, quota en downloadoverzicht in de client (S-G4-52, STAPPEN_P6.md N-P6-09). NIET GEVALIDEERD (echte NAS).",
+    "opmerking": "Vervolgpunt, geen bouw: de statische stream (Videos/{id}/stream?static=true en Audio) geeft het bronbestand zonder het recht EnableContentDownloading; bij stock is dat zo en spelers gebruiken die route. Afdwingen kan alleen met een upstreamwijziging of een wijziging van het stockgedrag: niet gebouwd (stopregel van S-G4-51). Het streaminlogfilter (B03-010, standaard uit) eist alleen aanmelding, geen downloadrecht. Verlopen rechten bestaan alleen als beleid dat een beheerder intrekt; upstream-tokens verlopen niet vanzelf.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-04"
+  },
+  {
     "id": "B03-013",
     "status": "Bezig",
     "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware)",
