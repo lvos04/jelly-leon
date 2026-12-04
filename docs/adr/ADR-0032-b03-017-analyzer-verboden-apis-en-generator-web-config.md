@@ -306,6 +306,11 @@ WT-1 voegt de volgende klassegebonden leden toe. De drie groepsmutaties en het a
 | `GroupInfoDto` | `GroupId`, `GroupName`, `Participants`, `State` | `Modules.WatchTogether.WatchController` | Leest de servertoestand voor lidmaatschap, de zelftest of de gebruikersroute. |
 | `IUserManager` | `GetUsers` | `Modules.WatchTogether.WatchBewaking` | Leest de servertoestand voor lidmaatschap, de zelftest of de gebruikersroute. |
 | `ISessionManager` | `SessionEnded` | `Modules.WatchTogether.WatchBewaking` | Leest de servertoestand voor lidmaatschap, de zelftest of de gebruikersroute. |
+| `ISessionManager` | `Sessions` | `Modules.WatchTogether.WatchBewaking` | Leest alleen aantallen voor de Hub-stand (B03-029): sessies per groep, netwerkklasse en afspeelmethode. |
+| `SessionInfo` | `Id` | `Modules.WatchTogether.WatchBewaking` | Leest alleen aantallen voor de Hub-stand (B03-029): sessies per groep, netwerkklasse en afspeelmethode. |
+| `SessionInfo` | `RemoteEndPoint` | `Modules.WatchTogether.WatchBewaking` | Leest alleen aantallen voor de Hub-stand (B03-029): sessies per groep, netwerkklasse en afspeelmethode. |
+| `SessionInfo` | `PlayState` | `Modules.WatchTogether.WatchBewaking` | Leest alleen aantallen voor de Hub-stand (B03-029): sessies per groep, netwerkklasse en afspeelmethode. |
+| `PlayerStateInfo` | `PlayMethod` | `Modules.WatchTogether.WatchBewaking` | Leest alleen aantallen voor de Hub-stand (B03-029): sessies per groep, netwerkklasse en afspeelmethode. |
 | `SessionEventArgs` | `SessionInfo` | `Modules.WatchTogether.WatchBewaking` | Leest de servertoestand voor lidmaatschap, de zelftest of de gebruikersroute. |
 | `SyncPlayGroupDoesNotExistUpdate` | `new` | `Modules.WatchTogether.WatchDecorator` | B03-022 (ADR-0046): een join op een niet-zichtbare groep krijgt exact het upstream-antwoord voor een onbekende groep; het versturen staat als JL0001-uitzondering (`SendSyncPlayGroupUpdate`) in `JellyLeon.AnalyzerUitzonderingen.txt`. |
 | `ISyncPlayManager` | `LeaveGroup` | `Modules.WatchTogether.DeelnemerVerwijderaar` | B03-022 E8: de enige plek met een zelfgemaakt verzoek, en alleen voor LeaveGroup (de analyzer weigert hier JoinGroup, NewGroup en HandleRequest en elders een zelfgemaakt verzoek). |

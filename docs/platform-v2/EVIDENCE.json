@@ -1318,5 +1318,25 @@
     "opmerking": "Niet in deze stap: topologieën, seek houdt de node, AV1-plaatsing, alle nodes vol, defecte node binnen 15 s, imagetest op eigenaar en rechten, software-fps binnen --cpus 4 (S-G4-02 en S-G4-03).",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-12-04"
+  },
+  {
+    "id": "B03-029",
+    "status": "Bezig",
+    "validatie": "Unit-getest; NIET GEVALIDEERD (echte Hub); NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "S-G4-11 (serverdeel): itemtype watch_together_stats op /connector/v1/items (alleen aantallen: actieve groepen, deelnemers, volgers, VPN, extern, transcoderend, p95-drift over 24 uur, haperingen, decoratorstatus; geen naam, titel, pad, IP of chattekst); events media.watchgroup.started, .ended, .degraded (laggard, follower_lost) en .blocked (not_invited, kid_vpn_mix) via de ene outbox, classificatie internal, met ondoorzichtig groeps-ID en vaste reden; uurlijkse G8-koppelcontrole watch_together_mediaguard via de bestaande MediaGuard-viewerclient (alleen GET), onbekend of verouderd is unknown. Hub-JWT na gepinde sleutelset: zonder pin 401 not_linked, rol kind 403. Tests WatchConnectorTests (schematest op items en events, negatief a-e), WatchHaperTests en WatchVolgTests; plugin-suite 1384/1384; schema WatchTogetherStatsItem in de OpenAPI van de plugin.",
+    "blokkade": "Hub-kaart volgt in S-G4-33; clientmatrix volgt in S-G4-39. Tegen de echte Hub: NIET GEVALIDEERD tot S-G4-33 de items uitleest.",
+    "opmerking": "Serverdeel. Niet gebouwd: degraded-reden drift (geen drempel in het plan) en blocked-reden external_not_allowed (geen regel voor extern); de ended-payload is niet uitgebreid.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-04"
+  },
+  {
+    "id": "JLT-09",
+    "status": "Bezig",
+    "validatie": "Unit-getest; NIET GEVALIDEERD (echte Hub); NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "Deel connector (S-G4-11): zie B03-029; WatchConnectorTests en schematest op verboden velden.",
+    "blokkade": "Tegen de echte Hub: NIET GEVALIDEERD tot S-G4-33 de items uitleest.",
+    "opmerking": "deel: alleen de connector-items en events voor Watch Together; Hub-kaart in S-G4-33, clientmatrix in S-G4-39.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-04"
   }
 ]

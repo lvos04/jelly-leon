@@ -21,6 +21,12 @@ internal sealed class WatchTogetherModule : ModuleOverdracht, IJellyLeonModule
     /// <summary>BG-11 (genomen 2026-11-27, optie 1): een nieuwe groep is standaard alleen voor het huishouden zichtbaar.</summary>
     public const string StandaardZichtbaarheid = "huishouden";
     public const int MaxUitnodigingenPerUur = 20;
+
+    /// <summary>Het connector-itemtype voor de Hub (B03-029): alleen aantallen.</summary>
+    public const string StatsType = "watch_together_stats";
+
+    private static readonly string[] _blokkadeRedenen = ["kid_vpn_mix", "not_invited"];
+    private static readonly string[] _degradedRedenen = ["laggard", "follower_lost"];
     private const int AuditBewaarDagen = 180;
     private const string Zout = "wt-hmac.key";
     private const int TelemetrieIntervalMs = 10_000;
@@ -33,6 +39,9 @@ internal sealed class WatchTogetherModule : ModuleOverdracht, IJellyLeonModule
     private readonly Dictionary<string, long> _tempo = new(StringComparer.Ordinal);
     private long _tempoOpruim;
     private bool _gestart;
+
+    /// <summary>De levende stand (decorator, sessies, volgers) voor de Hub-items; ingesteld door de registratie. Zonder bron blijft de stand onbekend.</summary>
+    internal Func<WatchLive>? Live { get; set; }
 
     public WatchTogetherModule(JlPaths paden, SecretStore geheimen, Outbox outbox, IModuleSwitches instellingen)
     {
@@ -88,8 +97,8 @@ internal sealed class WatchTogetherModule : ModuleOverdracht, IJellyLeonModule
     public override string Slug => ModuleSlug;
     protected override bool HadVersielozeExport => true;
     public string Naam => "Watch Together";
-    public IReadOnlyList<string> ItemTypes => [];
-    public IReadOnlyList<string> EventTypes => ["media.watchgroup.ended", "media.watchgroup.degraded"];
+    public IReadOnlyList<string> ItemTypes => [StatsType];
+    public IReadOnlyList<string> EventTypes => ["media.watchgroup.started", "media.watchgroup.ended", "media.watchgroup.degraded", "media.watchgroup.blocked"];
     public IReadOnlyList<string> JobTypes => [];
     public IReadOnlyList<PersoonsgegevenRegel> Persoonsgegevens =>
         [
@@ -102,7 +111,99 @@ internal sealed class WatchTogetherModule : ModuleOverdracht, IJellyLeonModule
             new(Slug, "configuratie", "KidGuardians", "Verzorgers per kind: met wie een kind samen kijkt (B03-023)", "Tot verwijdering van instelling of account", "account als kind en als verzorger uit de lijst wissen"),
         ];
 
-    public IReadOnlyList<JsonObject> Items(string type, DateTimeOffset nu) => [];
+    /// <summary>
+    /// B03-029: één item met alleen aantallen. Is de decorator-status niet te bepalen (geen bron of een fout), dan staat er <c>unknown</c>
+    /// en nooit een goede status. De p95-drift is de 95e percentiel van de p95-waarden van de vensters van de laatste 24 uur
+    /// (nearest-rank); zonder vensters <c>null</c>. <c>laggard_events_24h</c> telt de bufferingen die de vensters melden.
+    /// </summary>
+    public IReadOnlyList<JsonObject> Items(string type, DateTimeOffset nu)
+    {
+        WatchLive? live = null;
+        try
+        {
+            live = Live?.Invoke();
+        }
+        catch (Exception fout) when (fout is JlException or InvalidOperationException)
+        {
+            // Onbekend, geen gesimuleerd succes: de status hieronder wordt unknown.
+        }
+
+        var (p95, haperingen) = Drift24u(nu);
+        var groepen = live?.Groepen ?? [];
+        return
+        [
+            new JsonObject
+            {
+                ["id"] = StatsType, // één item per server; het ID is de vaste naam, nooit een groep of gebruiker
+                ["type"] = StatsType,
+                ["observed_at"] = Outbox.Iso(nu),
+                ["active_groups"] = Actief().Count,
+                ["participants"] = groepen.Sum(g => g.Deelnemers),
+                ["followers"] = groepen.Sum(g => g.Volgers),
+                ["vpn_participants"] = groepen.Sum(g => g.Vpn),
+                ["external_participants"] = groepen.Sum(g => g.Extern),
+                ["transcoding_participants"] = groepen.Sum(g => g.Transcoderend),
+                ["p95_drift_ms_24h"] = p95,
+                ["laggard_events_24h"] = haperingen,
+                ["decorator_active"] = live?.DecoratorActief ?? false,
+                ["decorator_status"] = live?.DecoratorStatus ?? "unknown",
+            },
+        ];
+    }
+
+    /// <summary>Het p95 van de venster-p95's en de som van de bufferingen over de laatste 24 uur.</summary>
+    private (long? P95, long Haperingen) Drift24u(DateTimeOffset nu) => !_db.Bestaat ? (null, 0) : _db.Met(v =>
+    {
+        var grens = nu.AddHours(-24).ToUnixTimeSeconds();
+        var waarden = JlDatabase.Rijen(v, "SELECT drift_p95 FROM wt_metric_agg WHERE ontvangen >= $g ORDER BY drift_p95", ("$g", grens)).Select(r => (long)r[0]!).ToList();
+        var haperingen = JlDatabase.Getal(v, "SELECT COALESCE(SUM(buffer_events), 0) FROM wt_metric_agg WHERE ontvangen >= $g", ("$g", grens));
+        return (waarden.Count == 0 ? (long?)null : waarden[(int)Math.Ceiling(waarden.Count * 0.95) - 1], haperingen);
+    });
+
+    /// <summary>
+    /// <c>media.watchgroup.started</c>: de groep heeft twee of meer deelnemers. Het event-ID volgt uit de groep, zodat een tweede melding
+    /// voor dezelfde groep door de outbox wordt ontdubbeld. Alleen aantallen en de zichtbaarheid.
+    /// </summary>
+    internal void MeldStart(WatchGroepStand stand) => _outbox.Meld(Slug, "media.watchgroup.started", "watch_group", GroepRef(stand.Groep),
+        new JsonObject
+        {
+            ["participants"] = stand.Deelnemers,
+            ["followers"] = stand.Volgers,
+            ["vpn"] = stand.Vpn,
+            ["external"] = stand.Extern,
+            ["visibility"] = LeesMeta(stand.Groep, Guid.Empty).Zichtbaarheid,
+        }, vasteEventId: VastId("wt-start", stand.Groep.ToString("N")));
+
+    /// <summary>
+    /// <c>media.watchgroup.blocked</c>: een join is geweigerd (<c>kid_vpn_mix</c> bij de kinderregel, <c>not_invited</c> bij zichtbaarheid of uitnodiging).
+    /// Ontdubbeld per groep, reden en tijdvak van 5 minuten, zodat herhaald proberen de outbox niet vult. Nooit een gebruiker of sessie.
+    /// </summary>
+    internal void MeldBlokkade(Guid groep, string reden, DateTimeOffset nu)
+    {
+        if (!_blokkadeRedenen.Contains(reden))
+        {
+            throw new ArgumentException("Onbekende blokkaderedenen worden geweigerd.", nameof(reden));
+        }
+
+        _outbox.Meld(Slug, "media.watchgroup.blocked", "watch_group", GroepRef(groep), new JsonObject { ["reason"] = reden },
+            vasteEventId: VastId("wt-blocked", $"{groep:N}|{reden}|{nu.ToUnixTimeSeconds() / 300}"));
+    }
+
+    /// <summary><c>media.watchgroup.degraded</c> voor een groep: <c>laggard</c> (haperbeleid toegepast, waarde = wachttijd in s) of <c>follower_lost</c>.</summary>
+    internal void MeldDegraded(Guid groep, string reden, long waarde)
+    {
+        if (!_degradedRedenen.Contains(reden))
+        {
+            throw new ArgumentException("Onbekende degraded-redenen worden geweigerd.", nameof(reden));
+        }
+
+        _outbox.Meld(Slug, "media.watchgroup.degraded", "watch_group", GroepRef(groep), new JsonObject { ["reason"] = reden, ["value"] = waarde });
+    }
+
+    private string GroepRef(Guid groep) => "o_" + _geheimen.OpaakId(Slug, groep.ToString("N"));
+
+    private static Guid VastId(string soort, string sleutel) => new(SHA256.HashData(Encoding.UTF8.GetBytes(soort + "|" + sleutel))[..16]);
+
     protected override Herstelplan LeesHerstel(BodyLezer lezer) => new(new JsonObject(), () =>
     {
         if (_db.Bestaat)
@@ -464,3 +565,9 @@ internal sealed record WatchUitnodiging(Guid Id, Guid Groep, Guid Uitnodiger, Gu
 /// <summary>Eén telemetrievenster: alleen aantallen, tijden en vaste woorden.</summary>
 internal sealed record WatchTelemetrie(Guid Groep, Guid Venster, DateTimeOffset Start, int VensterS, int Samples, int P50, int P95, int Max,
     int Snelheid, int Sprong, int Buffer, string Speler, string Zaad);
+
+/// <summary>De levende stand van één groep: alleen aantallen.</summary>
+internal sealed record WatchGroepStand(Guid Groep, int Deelnemers, int Volgers, int Vpn, int Extern, int Transcoderend);
+
+/// <summary>De levende stand van Watch Together voor de Hub-items en het started-event.</summary>
+internal sealed record WatchLive(bool DecoratorActief, string DecoratorStatus, IReadOnlyList<WatchGroepStand> Groepen);

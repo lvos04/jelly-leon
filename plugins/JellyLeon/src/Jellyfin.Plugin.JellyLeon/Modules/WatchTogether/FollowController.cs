@@ -61,6 +61,9 @@ internal sealed class FollowController(ISessionManager sessies, TimeProvider klo
     private readonly Dictionary<string, Volger> _volgers = new(StringComparer.OrdinalIgnoreCase);
     private WatchDecorator? _decorator;
 
+    /// <summary>Een koppeling stopte zonder dat de gebruiker dat vroeg (groep); de Hub hoort er alleen een aantal van. Wordt onder het slot geroepen.</summary>
+    public event Action<Guid>? VolgerVerloren;
+
     /// <summary>Koppelt de decorator: bron van het groepslidmaatschap en van de verzoeken die gespiegeld worden.</summary>
     /// <param name="decorator">De Watch Together-decorator.</param>
     public void Koppel(WatchDecorator decorator)
@@ -432,6 +435,10 @@ internal sealed class FollowController(ISessionManager sessies, TimeProvider klo
             v.Reden = reden;
             v.Gestopt = klok.GetUtcNow();
             v.Verwacht = null;
+            if (reden != "ontkoppeld")
+            {
+                VolgerVerloren?.Invoke(v.Groep);
+            }
         }
     }
 

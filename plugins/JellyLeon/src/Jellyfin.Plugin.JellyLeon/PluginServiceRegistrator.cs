@@ -114,7 +114,11 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<IPublicatieServer, JellyfinPublicatieServer>();
         serviceCollection.AddSingleton<PublicatieDienst>();
         serviceCollection.AddHostedService<OpslagDienst<PublicatieDienst>>();
-        serviceCollection.AddSingleton<WatchTogetherModule>();
+        serviceCollection.AddSingleton(sp => new WatchTogetherModule(sp.GetRequiredService<JlPaths>(), sp.GetRequiredService<SecretStore>(),
+            sp.GetRequiredService<Outbox>(), sp.GetRequiredService<IModuleSwitches>())
+        {
+            Live = () => sp.GetRequiredService<WatchBewaking>().Lees(),
+        });
         serviceCollection.AddSingleton<IJellyLeonModule>(sp => sp.GetRequiredService<WatchTogetherModule>());
         RegistreerWatchTogether(serviceCollection);
 

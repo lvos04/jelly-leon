@@ -612,6 +612,18 @@ internal static partial class OpenApiBouwer
           "track_keys": { "type": "array", "items": { "type": "string" } }, "bytes_read": { "type": "integer", "minimum": 0 }
         }
       },
+      "WatchTogetherStatsItem": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "type", "observed_at", "active_groups", "participants", "followers", "vpn_participants", "external_participants", "transcoding_participants", "p95_drift_ms_24h", "laggard_events_24h", "decorator_active", "decorator_status"],
+        "description": "B03-029: connector-item watch_together_stats; alleen aantallen en vaste woorden, nooit een naam, titel, pad, IP-adres of chattekst. decorator_status is unknown als de decorator niet te bepalen is",
+        "properties": {
+          "id": { "type": "string", "enum": ["watch_together_stats"] }, "type": { "type": "string", "enum": ["watch_together_stats"] }, "observed_at": { "type": "string", "format": "date-time" },
+          "active_groups": { "type": "integer", "minimum": 0 }, "participants": { "type": "integer", "minimum": 0 }, "followers": { "type": "integer", "minimum": 0 },
+          "vpn_participants": { "type": "integer", "minimum": 0 }, "external_participants": { "type": "integer", "minimum": 0 }, "transcoding_participants": { "type": "integer", "minimum": 0 },
+          "p95_drift_ms_24h": { "type": "integer", "minimum": 0, "nullable": true }, "laggard_events_24h": { "type": "integer", "minimum": 0 },
+          "decorator_active": { "type": "boolean" }, "decorator_status": { "type": "string", "enum": ["healthy", "degraded", "down", "unknown"] }
+        }
+      },
       "ConnectorBewijs": {
         "type": "object", "additionalProperties": false, "required": ["id", "finding_id", "observed_at", "created_at", "windows", "measurements", "detector", "verification"],
         "description": "B03-058: bewijs bij een ondoorzichtig ID voor de Hub; alleen meetwaarden, tijdvensters en de detector; nooit een logfragment, pad, titel of beeld",

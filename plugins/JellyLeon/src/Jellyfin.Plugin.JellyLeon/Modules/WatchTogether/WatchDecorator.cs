@@ -80,9 +80,17 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
         lock (_slot)
         {
             // Zichtbaarheid hangt niet af van bibliotheekrechten: anders zou SyncPlayLibraryAccessDeniedUpdate het bestaan verraden.
-            if (!Zichtbaar(session, request.GroupId, inner.GetGroup(session, request.GroupId)))
+            var info = inner.GetGroup(session, request.GroupId);
+            if (!Zichtbaar(session, request.GroupId, info))
             {
                 log.LogInformation("Watch Together weigerde een join op een niet-zichtbare groep.");
+                if (info is not null)
+                {
+                    // B03-029: de Hub hoort van een geweigerde join op een bestaande groep (niet van een onbekende), zonder wie of waarom naar een persoon.
+                    var reden = KindVeilig(session, huishouden.Lees(session.UserId), request.GroupId, info) ? "not_invited" : "kid_vpn_mix";
+                    Bewaar(() => opslag().MeldBlokkade(request.GroupId, reden, klok.GetUtcNow()));
+                }
+
                 _ = sessies.SendSyncPlayGroupUpdate(session.Id, new SyncPlayGroupDoesNotExistUpdate(Guid.Empty, string.Empty), CancellationToken.None);
                 return;
             }
@@ -337,6 +345,7 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
                 }
 
                 GroepHervatter.Hervat(inner, namens);
+                Bewaar(() => opslag().MeldDegraded(groep, "laggard", (long)wachttijd.TotalSeconds));
                 _haper[groep] = (true, null);
                 _foutGemeld.Remove(groep);
                 log.LogInformation("Watch Together hervatte een groep na {Wachttijd} s wachten op een haperende deelnemer.", wachttijd.TotalSeconds);
@@ -495,6 +504,16 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
             }
 
             return weg.Distinct().ToList();
+        }
+    }
+
+    /// <summary>Alle bekende leden van alle groepen (groep, sessie), alleen voor de aantallen van de Hub-items.</summary>
+    /// <returns>Per sessie de groep.</returns>
+    public IReadOnlyList<(Guid Groep, string Sessie)> AlleLeden()
+    {
+        lock (_slot)
+        {
+            return _leden.Select(p => (p.Value.Groep, p.Key)).ToList();
         }
     }
 

@@ -18,7 +18,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.JellyLeon.Modules.WatchTogether;
 
-internal sealed class WatchBewaking(Func<ISyncPlayManager?> manager, ISessionManager sessies, IServiceProvider diensten,
+internal sealed partial class WatchBewaking(Func<ISyncPlayManager?> manager, ISessionManager sessies, IServiceProvider diensten,
     IModuleSwitches schakelaars, WatchTogetherModule module, Outbox outbox, TimeProvider klok,
     ILogger<WatchBewaking> log) : BackgroundService, IHealthBron
 {
@@ -33,15 +33,7 @@ internal sealed class WatchBewaking(Func<ISyncPlayManager?> manager, ISessionMan
             var status = "healthy";
             if (!actief)
             {
-                try
-                {
-                    status = schakelaars.HeeftGasten || diensten.GetRequiredService<IUserManager>().GetUsers().Any(u => diensten.GetRequiredService<KidPolicy>().IsKid(u)) ? "down" : "degraded";
-                }
-                catch (JlException)
-                {
-                    status = "down";
-                }
-
+                status = ZonderDecorator();
                 if (_vorigeStatus != status)
                 {
                     try
@@ -63,12 +55,26 @@ internal sealed class WatchBewaking(Func<ISyncPlayManager?> manager, ISessionMan
         }
     }
 
+    // Zonder decorator zijn privé-groepen niet af te dwingen: down als gasten of kinderen zijn ingesteld, anders degraded.
+    private string ZonderDecorator()
+    {
+        try
+        {
+            return schakelaars.HeeftGasten || diensten.GetRequiredService<IUserManager>().GetUsers().Any(u => diensten.GetRequiredService<KidPolicy>().IsKid(u)) ? "down" : "degraded";
+        }
+        catch (JlException)
+        {
+            return "down";
+        }
+    }
+
     public IEnumerable<JsonObject> Checks(DateTimeOffset nu)
     {
         if (schakelaars.IsAan(module.Slug))
         {
             var (actief, status) = Meet();
             yield return ConnectorService.Check("watch_together", status, nu, new JsonObject { ["decorator_active"] = actief });
+            yield return MediaGuardKoppeling(nu);
         }
     }
 
@@ -80,6 +86,7 @@ internal sealed class WatchBewaking(Func<ISyncPlayManager?> manager, ISessionMan
         sessies.SessionEnded += SessieEinde;
         // B03-026: elke seconde de volgers bewaken; het volgen stopt zo binnen 1 s na het einde van de controlerende sessie (eis 15 s).
         var volg = diensten.GetRequiredService<FollowController>();
+        volg.VolgerVerloren += MeldVolgerVerloren;
         using var volgTik = klok.CreateTimer(_ => Stap(volg.Tik), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
         // B03-025 route 1: elke seconde, zodat een groep ten hoogste LaggardGraceSeconds + 2 s stilstaat.
         using var haper = klok.CreateTimer(_ => Stap(() => decorator?.HaperTik()), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
@@ -117,6 +124,7 @@ internal sealed class WatchBewaking(Func<ISyncPlayManager?> manager, ISessionMan
                     if (schakelaars.IsAan(module.Slug))
                     {
                         Meet();
+                        MeldStarts();
                     }
                 });
             }
@@ -124,6 +132,7 @@ internal sealed class WatchBewaking(Func<ISyncPlayManager?> manager, ISessionMan
         }
         finally
         {
+            volg.VolgerVerloren -= MeldVolgerVerloren;
             sessies.SessionEnded -= SessieEinde;
         }
     }

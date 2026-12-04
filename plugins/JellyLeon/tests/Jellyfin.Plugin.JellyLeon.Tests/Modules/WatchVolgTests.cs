@@ -488,10 +488,13 @@ public sealed class WatchVolgTests : IDisposable
         var groep = Groep("eigenaar", "lid");
         var tv = Tv("eigenaar");
         await Koppel("eigenaar", groep.GroupId, tv);
+        var verloren = new List<Guid>();
+        Volg.VolgerVerloren += verloren.Add; // S-G4-11: de bewaking maakt hier een degraded-event (follower_lost) van
         _rol.Remove("eigenaar");
         Volg.Tik();
         var info = Assert.Single(Volg.Volgers(groep.GroupId));
         Assert.Equal(("gestopt", "controller_weg"), (info.Status, info.Reden));
+        Assert.Equal([groep.GroupId], verloren);
         Manager.HandleRequest(_rol["lid"], new SeekGroupRequest(Seconde), CancellationToken.None);
         Manager.HandleRequest(_rol["lid"], new PauseGroupRequest(), CancellationToken.None);
         Assert.Empty(_verzonden);

@@ -87,6 +87,9 @@ public sealed class WatchHaperTests : IDisposable
         var verzoek = Assert.Single(_upstream.Log, l => l.Module);
         Assert.Equal(PlaybackRequestType.Unpause, verzoek.Soort);
         Assert.Contains(verzoek.Sessie, new[] { a.Id, c.Id }); // namens een deelnemer die klaar is, nooit de haperaar
+        // S-G4-11: de hervatting gaat als degraded-event (reden laggard, alleen de wachttijd in s) naar de Hub.
+        var gemeld = Assert.Single(_h.Dienst<Jellyfin.Plugin.JellyLeon.Core.Outbox.Outbox>().Lees(0, 100).Events, e => (string?)e["event_type"] == "media.watchgroup.degraded");
+        Assert.Equal("laggard", (string)gemeld["payload"]!["reason"]!);
     }
 
     [Fact]
