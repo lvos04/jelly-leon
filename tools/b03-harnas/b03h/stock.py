@@ -57,6 +57,9 @@ def render_gid() -> int | None:
         return None
 
 
+PLUGIN_UID = 568  # de plugin weigert opslag voor elke andere gebruiker
+
+
 def docker(*args: str, check: bool = True, timeout: float = 600) -> subprocess.CompletedProcess[str]:
     return subprocess.run(["docker", *args], capture_output=True, text=True, check=check, timeout=timeout)
 
@@ -69,7 +72,7 @@ class StockServer:
     def __init__(self, naam: str, *, image: str = STOCK_IMAGE, gpu: bool = True, corpus: Path = CORPUS,
                  koppelingen: dict[str, str] | None = None, werk: Path = WERK, geheugen: str = "3g",
                  webdir: Path | None = None, cpus: str | None = None, web_over: Path | None = None,
-                 gpu_verplicht: bool = False, omgeving: dict[str, str] | None = None) -> None:
+                 gpu_verplicht: bool = False, omgeving: dict[str, str] | None = None, plugin: Path | None = None) -> None:
         self.naam = f"b03016-{naam}-{uuid.uuid4().hex}"
         self.image = image
         # Bij een verplichte hardwaremeting toetst Docker de rendernode bij het starten van de testserver.
@@ -85,6 +88,8 @@ class StockServer:
         self.cpus = cpus
         # Extra omgevingsvariabelen voor de container (bijvoorbeeld een spikeschakelaar, ADR-0039); standaard geen.
         self.omgeving = dict(omgeving or {})
+        # Gebouwde plugin-DLL (Jelly Leon) die in de datamap van de wegwerpserver komt te staan; alleen voor proeven op stock.
+        self.plugin = plugin
         self.poort = 0
         self.container_id = ""
         self.jf: Jellyfin | None = None
@@ -97,11 +102,24 @@ class StockServer:
 
     def start(self, schoon: bool = True) -> StockServer:
         if schoon:
+            if self.plugin and (self.map / "config").exists():
+                self._eigenaar(f"{os.getuid()}:{os.getgid()}")  # restant van een eerdere run (eigenaar 568)
             shutil.rmtree(self.map, ignore_errors=True)
         for sub in ("config", "cache"):
             (self.map / sub).mkdir(parents=True, exist_ok=True)
+        if self.plugin:
+            # De plugin eist 0700 op de data- en cachemap en proces-uid 568 (ADR-0032); anders 503 storage_unavailable.
+            for sub in ("config", "cache"):
+                (self.map / sub).chmod(0o700)
+            doel = self.map / "config" / "plugins" / "JellyLeon_0.1.0.0"
+            doel.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(self.plugin, doel / self.plugin.name)
+            for map_ in (doel.parent, doel):  # geen groepsschrijfrecht op de pluginmappen (de configuratiecontrole weigert dat)
+                map_.chmod(0o755)
+            self._eigenaar(f"{PLUGIN_UID}:{PLUGIN_UID}")
         self.poort = vrije_poort()
-        cmd = ["create", "--name", self.naam, "--user", f"{os.getuid()}:{os.getgid()}", "--memory", self.geheugen,
+        gebruiker = f"{PLUGIN_UID}:{PLUGIN_UID}" if self.plugin else f"{os.getuid()}:{os.getgid()}"
+        cmd = ["create", "--name", self.naam, "--user", gebruiker, "--memory", self.geheugen,
                "--security-opt", "no-new-privileges", "--cap-drop", "ALL", "-p", f"127.0.0.1:{self.poort}:8096",
                "-v", f"{self.map / 'config'}:/config", "-v", f"{self.map / 'cache'}:/cache", "-e", "TZ=UTC"]
         if self.cpus:
@@ -152,10 +170,17 @@ class StockServer:
     def stop(self) -> None:
         docker("stop", "-t", "20", self.naam, check=False)
 
+    def _eigenaar(self, eigenaar: str) -> None:
+        """Zet de eigenaar van de data- en cachemap via een wegwerpcontainer van dezelfde image (zonder sudo)."""
+        docker("run", "--rm", "--user", "0", "--cap-drop", "ALL", "--cap-add", "CHOWN", "--cap-add", "DAC_OVERRIDE", "--entrypoint", "chown",
+               "-v", f"{self.map}:/m", self.image, "-R", eigenaar, "/m/config", "/m/cache")
+
     def verwijder(self, data: bool = True) -> None:
         if self.container_id:
             docker("rm", "-f", "-v", self.container_id, check=False)
             self.container_id = ""
+        if data and self.plugin and self.map.exists():
+            self._eigenaar(f"{os.getuid()}:{os.getgid()}")
         if data:
             shutil.rmtree(self.map, ignore_errors=True)
 

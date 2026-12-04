@@ -197,6 +197,28 @@ public sealed class WatchVolgTests : IDisposable
     }
 
     [Fact]
+    public async Task VolgendeAfleveringGaatAlsPlayVanDeWachtrijEnOpHetLaatsteItemAlsNextTrack()
+    {
+        var groep = Groep("eigenaar", "lid");
+        var tv = Tv("eigenaar");
+        await Koppel("eigenaar", groep.GroupId, tv);
+        FollowController.StopPlayPauze = TimeSpan.Zero;
+        var wachtrij = new[] { Guid.NewGuid(), Guid.NewGuid() };
+        Zet(tv, 0);
+        Manager.HandleRequest(_rol["lid"], new PlayGroupRequest(wachtrij, 0, 10 * Seconde), CancellationToken.None);
+        _verzonden.Clear();
+        Manager.HandleRequest(_rol["lid"], new NextItemGroupRequest(Guid.NewGuid()), CancellationToken.None);
+        Assert.Equal([("playstate", "Stop", (long?)null), ("play", "PlayNow", (long?)0L)], _verzonden.Select(v => (v.Soort, v.Opdracht, v.Positie)).ToArray());
+
+        _verzonden.Clear();
+        Zet(tv, 0);
+        Verloop(20);
+        Manager.HandleRequest(_rol["lid"], new NextItemGroupRequest(Guid.NewGuid()), CancellationToken.None);
+        Assert.Equal([("playstate", "NextTrack", (long?)null)], _verzonden.Select(v => (v.Soort, v.Opdracht, v.Positie)).ToArray());
+        ControleerControllers();
+    }
+
+    [Fact]
     public async Task PauzeOpEenVolgerDieAlPauzeertKrijgtGeenCommandoEnWisselDusNietTerug()
     {
         var groep = Groep();

@@ -315,6 +315,8 @@ internal sealed class FollowController(ISessionManager sessies, TimeProvider klo
             case PlayGroupRequest p:
                 v.Verwacht = null;
                 v.LaatsteCorrectie = nu;
+                v.Wachtrij = [.. p.PlayingQueue];
+                v.Index = p.PlayingItemPosition;
                 Verzend(v, () => sessies.SendPlayCommand(v.Controller, v.Sessie, new PlayRequest
                 {
                     ItemIds = [.. p.PlayingQueue], StartIndex = p.PlayingItemPosition, StartPositionTicks = p.StartPositionTicks, PlayCommand = PlayCommand.PlayNow,
@@ -338,6 +340,27 @@ internal sealed class FollowController(ISessionManager sessies, TimeProvider klo
                 }
 
                 v.LaatsteCorrectie = nu;
+                if (v.Wachtrij is { } wachtrij && v.Index + 1 < wachtrij.Length)
+                {
+                    // androidtv negeert NextTrack voor een videowachtrij (gemeten in de emulator, S-G3-21): de volgende aflevering gaat als
+                    // Play van dezelfde wachtrij vanaf het volgende item.
+                    v.Index++;
+                    // Een Play midden in het afspelen laat androidtv zijn eigen afspeelscherm sluiten en de nieuwe sessie meenemen
+                    // (gemeten): daarom eerst Stop, na een korte pauze de Play. androidtv negeert ook StartIndex: de wachtrij begint daarom bij het volgende item.
+                    var index = v.Index;
+                    Verzend(v, async () =>
+                    {
+                        await sessies.SendPlaystateCommand(v.Controller, v.Sessie, new PlaystateRequest { Command = PlaystateCommand.Stop }, CancellationToken.None);
+                        await Task.Delay(StopPlayPauze);
+                        await sessies.SendPlayCommand(v.Controller, v.Sessie, new PlayRequest
+                        {
+                            ItemIds = wachtrij[index..], StartIndex = 0, StartPositionTicks = 0, PlayCommand = PlayCommand.PlayNow,
+                        }, CancellationToken.None);
+                    });
+                    break;
+                }
+
+                // shortcut: zonder bekende wachtrij (of op het laatste item) blijft het NextTrack; wachtrijwijzigingen na de eerste Play volgt dit niet.
                 Verzend(v, () => sessies.SendPlaystateCommand(v.Controller, v.Sessie, new PlaystateRequest { Command = PlaystateCommand.NextTrack }, CancellationToken.None));
                 break;
             case PauseGroupRequest or UnpauseGroupRequest:
@@ -364,6 +387,8 @@ internal sealed class FollowController(ISessionManager sessies, TimeProvider klo
     }
 
     // De ene plek met een Send-commando. De controlerende sessie is hier al getoetst (Geldig) en nooit leeg.
+    internal static TimeSpan StopPlayPauze { get; set; } = TimeSpan.FromSeconds(2);
+
     private void Verzend(Volger v, Func<Task> commando)
     {
         if (string.IsNullOrEmpty(v.Controller))
@@ -463,5 +488,10 @@ internal sealed class FollowController(ISessionManager sessies, TimeProvider klo
         public DateTimeOffset VerwachtSinds { get; set; }
 
         public bool Herhaald { get; set; }
+
+        // De wachtrij van de laatste gespiegelde Play en de plek daarin, voor de volgende aflevering.
+        public Guid[]? Wachtrij { get; set; }
+
+        public int Index { get; set; }
     }
 }

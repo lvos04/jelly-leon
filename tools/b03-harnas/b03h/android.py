@@ -97,7 +97,8 @@ class Knoop:
 
 class Emulator:
     def __init__(self, soort: str, gpu: str = "swiftshader_indirect", geheugen_gib: int = 4, *, netwerk: str = "host",
-                 avd_map: Path = AVD_MAP) -> None:
+                 avd_map: Path = AVD_MAP, adb_poort: int | None = None) -> None:
+        self.adb_poort = adb_poort  # eigen adb-serverpoort: op het hostnetwerk gebruikt de container anders een adb-server van de host
         self.netwerk = netwerk
         self.avd_map = avd_map
         self.soort = soort
@@ -119,6 +120,7 @@ class Emulator:
         self.cid = docker("run", "-d", "--device", "/dev/kvm", "--group-add", str(kvm_gid),
                           "--memory", f"{self.geheugen_gib}g", "--memory-swap", f"{self.geheugen_gib}g", "--network", self.netwerk,
                           "--security-opt", "no-new-privileges",
+                          *(["-e", f"ANDROID_ADB_SERVER_PORT={self.adb_poort}"] if self.adb_poort else []),
                           "-e", f"ANDROID_AVD_HOME={self.avd_map}", "-e", f"ANDROID_SDK_ROOT={SDK}", "-e", "HOME=/tmp",
                           "-v", f"{SDK}:{SDK}:ro", "-v", f"{self.avd_map}:{self.avd_map}", "-v", f"{apk_map}:/apk:ro",
                           DEBIAN, "sleep", "infinity").stdout.strip()

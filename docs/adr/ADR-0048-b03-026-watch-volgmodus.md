@@ -49,4 +49,11 @@
 
 Gevolgen en grenzen: de koppelingen staan alleen in het geheugen (na een herstart opnieuw koppelen). Pause en Unpause bij
 androidtv zijn niet te onderscheiden van wisselen; de toestandscontrole voorkomt de meeste fouten maar is op echte tv's
-NIET GEVALIDEERD (hardware). Swiftfin NIET GEVALIDEERD (Mac en Xcode ontbreken). Emulatorbewijs volgt in S-G3-21.
+NIET GEVALIDEERD (hardware). Swiftfin NIET GEVALIDEERD (Mac en Xcode ontbreken). Emulatorbewijs: S-G3-21 (JLT-07, `docs/platform-v2/test-evidence/jlt-07-volgmodus.json`).
+
+Wijziging uit S-G3-21: de emulatorproef liet zien dat de stock-androidtv (0.19.10) een `NextTrack` voor een videowachtrij
+negeert (de tv bleef in de oude aflevering). De volgende aflevering gaat daarom als `Play` (PlayNow) van dezelfde wachtrij
+vanaf het volgende item, met de wachtrij van de laatste gespiegelde Play. Een Play midden in het afspelen laat androidtv zijn eigen
+afspeelscherm sluiten en de nieuwe sessie meenemen, en StartIndex wordt genegeerd (beide gemeten): de volger krijgt daarom eerst
+Stop, na 2 s een Play van de rest van de wachtrij vanaf het volgende item; zonder bekende wachtrij of op het laatste item
+blijft het `NextTrack`. Wijzigingen aan de wachtrij na de eerste Play volgt de volger niet (VERSIE 2).

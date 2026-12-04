@@ -17,6 +17,7 @@ Gereedschap voor de **ontwikkelmachine en CI** (nooit op de NAS, nooit in de Jel
 | desktop-spike | `python -m b03h desktop [--stap bouw\|draai\|alles]` | jellyfin-desktop 2.0.0 (bron uit jelly-leon-clients, alleen-lezen) onder Xvfb, ruwe CDP (`desktop/cdp.mjs`); Geblokkeerd zonder geslaagde spike |
 | rapport | `python -m b03h rapport <baseline.json>` | baselinebewijs als Markdown-tabel |
 | recall Quality (B03-052, JLT-30/31) | `python -m b03h qc-recall feiten …` en `… qc-recall tel …` | de echte werker in de image over T-QC, N-QC-rommelig en de schone N-QC-bestanden; oordelen met de Detectie van de plugin; recall per klasse met n en Wilson-ondergrens. Zie "Recall Quality" hieronder |
+| volgmodus (B03-026, JLT-07) | `python -m b03h volgmodus --plugin-dll … --uit …json [--jl-apk …]` | webgroep (nagebootst) + Android TV-app in de emulator als volger (E12); p95-positieverschil over ≥ 30 acties. Zie "Volgmodus in de emulator" hieronder |
 | spikes F5-S2 (c), (f) | `python -m b03h spike-f5s2 --uit …json` | `dynamic-range` via CDP en het stilte-orakel (AnalyserNode) op een wegwerp-stockserver; besluit in ADR-0039 |
 
 Voorbereiden (eenmalig, niets committen):
@@ -159,6 +160,44 @@ Het rapport geeft per type de mediaan en p95 van de absolute grensfout, het aand
 De publicatie mag maximaal twee seconden inhoud per uur onterecht overslaan. De unie van overlappende voorspellingen telt één keer. Voor mid-credit, post-credit en previews geldt nultolerantie bij minstens 30 beschermde scènes. De uitvoer bevat de overlaptijd, het aantal scènes met ten minste 0,1 s overlap en de Wilson-bovengrens. Een correct als Preview getypeerde preview geldt als beschermd bij een overslaand Intro, Outro, Recap of Commercial. De eindpoort vereist nul beschermde overlaptijd.
 
 De verwachte stockuitkomst is nul segmenten. Alleen een geldige meting levert een stockcijfer. Bij een ontbrekende definitieve baseline of te hoge éénminuutbelasting (grens 4,0) eindigt het commando met exitcode 3 en `NIET GEMETEN (machinelast)`. Bij een ontbrekende of onbruikbare IS-laadproef blijft baseline (b) Geblokkeerd. Echte series vragen twee onafhankelijk gelabelde rondes, menselijke bevestiging voor Pioneer One en een eigen bibliotheeksteekproef.
+
+## Volgmodus in de emulator (S-G3-21, JLT-07, B03-026)
+
+Bewijs dat een Android TV-app zonder SyncPlay de webgroep volgt (BG-10 optie 1: volgmodus, geen clientpatch). Het harnas
+start een wegwerpserver (stock Jellyfin 12.4 op de vastgezette digest met de gebouwde plugin-DLL), schakelt Watch Together
+aan, laat de tv-app inloggen via Quick Connect (emulator, KVM, 4 GiB, één emulator tegelijk) en koppelt haar via E12
+(`POST /media/v1/watch/groups/{id}/followers`). Een nagebootste websessie (SyncPlay via REST en WebSocket, met Ready en
+voortgangsmeldingen; geen echte browser) bedient de groep met ten minste 30 acties: pauze, hervatten, spoelen en volgende
+aflevering (3 afleveringen van de framecode-testset, 34 acties). 4 en 17 s na elke actie leest het harnas het
+framenummer uit een schermafdruk van de emulator en vergelijkt de afspeelpositie met de referentieklok van de groep; de
+meetonzekerheid is de duur van de schermafdruk (half) plus één frame. Gate: p95 van het absolute verschil na correctie
+(17 s) ≤ 2 s, met n erbij; telt n < 30, dan is het een smoke-gate. Eerst de stock-app (androidtv 0.19.10, publiek pakket,
+sha256 in het bewijs), daarna de Jelly Leon-build uit `jelly-leon-clients` (alleen gelezen, niets gewijzigd).
+
+Negatieve proeven in dezelfde run: (a) geen pauze/hervat-lus: wissels van de pauzestand per actie (server) en het aantal
+Pause/Unpause-commando's dat de tv ontving (WebSocket-berichten uit logcat) blijven binnen één herhaling per actie; (b) de
+controlerende websessie meldt zich af: de tv staat binnen 15 s niet meer als volger (E11) en ontvangt daarna geen enkel
+commando meer (de plugin stuurt nooit een commando met een lege controllingSessionId; de analyzer en WatchVolgTests dwingen
+dat af); (c) de diagnose (E9) toont het label "Volgen (±2 s)" met status actief.
+
+Voorwaarden: `/dev/kvm`, de Android-SDK met de `tv`-AVD (`b03h/android.py`), docker, en de framecode-testset
+(`python -m b03h corpus maak f1-framecode --schaal vol`). De run neemt zelf `gradle.lock` (één emulator tegelijk) en hoort
+achter `stack.lock`; een machinelast boven 4 maakt de run ongeldig (NIET GEMETEN). Geen echte browser, Swiftfin en echte tv's
+blijven NIET GEVALIDEERD. Mislukt de emulator, dan staat er `Sim-mislukt` met de oorzaak in het bewijs, niet mooier gemaakt.
+
+Het exacte bewijscommando (vanuit de werkmap van het platform, in de repo `jelly-leon`):
+
+```bash
+flock .lokaal/stack.lock nice -n 10 python -m b03h volgmodus \
+  --plugin-dll plugins/JellyLeon/src/Jellyfin.Plugin.JellyLeon/bin/Release/net10.0/Jellyfin.Plugin.JellyLeon.dll \
+  --jl-apk ../jelly-leon-clients/androidtv/app/build/outputs/apk/debug/jellyfin-androidtv-v0.0.0-dev.1-debug.apk \
+  --uit docs/platform-v2/test-evidence/jlt-07-volgmodus.json
+```
+
+Het bewijs (schema `b03-016-baseline/1`, validatie `Sim-getest` of `Sim-mislukt`) staat per app in `metingen` (id
+`JLT-07-stock` en `JLT-07-jelly-leon`); de meetpunten, de tv-commando's en de logs staan in de map `…-bijlagen` ernaast.
+Rekendelen (raster lezen, plan, p95 met onzekerheid, wissels, lus, stoptijd, commandotelling, nagebootste websessie) staan in
+`tests/test_volgmodus.py`.
 
 ## Pluginpagina Metadata-suggesties (S-G3-29)
 

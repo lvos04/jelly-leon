@@ -196,11 +196,11 @@ def _inloggen_telefoon(emu: Emulator, url: str, gebruiker: str = ANDROID_GEBRUIK
     return stappen
 
 
-def _inloggen_tv(emu: Emulator, url: str, server: StockServer) -> list[str]:
+def _inloggen_tv(emu: Emulator, url: str, server: StockServer, pakket: str = "org.jellyfin.androidtv") -> list[str]:
     """Gemeten flow van androidtv 0.19.10: 'Enter server address' → adres → 'Add account' → Quick Connect-code; de code
     wordt via de officiële route POST /QuickConnect/Authorize door de testgebruiker goedgekeurd (geen wachtwoord typen)."""
     stappen = []
-    emu.sh("monkey -p org.jellyfin.androidtv -c android.intent.category.LEANBACK_LAUNCHER 1 >/dev/null 2>&1")
+    emu.sh(f"monkey -p {pakket} -c android.intent.category.LEANBACK_LAUNCHER 1 >/dev/null 2>&1")
     knop = emu.wacht_op(r"^Enter server address$", timeout=90)
     if not knop:
         raise RuntimeError(f"geen startscherm van de tv-app; scherm: {emu.teksten()}")

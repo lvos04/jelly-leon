@@ -15,7 +15,7 @@ SCHEMA = "jelly-leon/b03-016-baseline/1"
 LABELS = {"voormeting-12.4", "definitief-forkbasis"}
 SYSTEMEN = {"stock-standaard", "stock-best", "jelly-leon"}
 SOORTEN = {"proportie", "continu", "telling"}
-VALIDATIE = {"Sim-getest", "NIET GEVALIDEERD (echte NAS)", "NIET GEVALIDEERD (hardware)", "NIET GEVALIDEERD (Mac/Xcode)"}
+VALIDATIE = {"Sim-getest", "Sim-mislukt", "NIET GEVALIDEERD (echte NAS)", "NIET GEVALIDEERD (hardware)", "NIET GEVALIDEERD (Mac/Xcode)"}
 DIGEST_RE = re.compile(r"@sha256:[0-9a-f]{64}$")
 
 
