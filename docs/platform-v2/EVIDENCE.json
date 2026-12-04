@@ -1298,5 +1298,25 @@
     "opmerking": "Serverdeel (connector, bewijsroute, events en health-checks); Hub-kaart in S-G4-36.",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-12-04"
+  },
+  {
+    "id": "B03-063",
+    "status": "Bezig",
+    "validatie": "Sim-getest; Intel-iGPU-getest (ontwikkelmachine); NIET GEVALIDEERD (hardware)",
+    "bewijs": "spike; ADR-0049; keuze optie A (NativeAOT-lanewrapper jl-ffmpeg-lane met execv, geen core-patch). S-G4-01: proefversie tools/jelly-leon/lane-spike/jl-ffmpeg-lane (bouw tools/jelly-leon/bouw_spike_lane.sh in de vastgezette SDK-image met clang), meting tools/jelly-leon/e2e/spike_lane.py met golden file spike_lane_golden.json (18 gevallen per nodeklasse: vaapi=, drm=, qsv=…@va, opencl=…@va, -hwaccel_device, -filter_hw_device, leeg apparaat, plus negatieve gevallen) en tools/jelly-leon/tests/test_spike_lane.py; rapport docs/platform-v2/test-evidence/f5-s2-spike-a-lane.json: 19/19 uitspraken. Starttijd n=200 per variant: mediaan extra 2,97 ms zonder nodepad en 6,36 ms met socketantwoord (gate 50 ms). Popen-PID = ffmpeg, q en Kill() zonder wees, signaalstand en fd's gelijk aan rechtstreeks. Serverproef op stock 12.4 met JELLYFIN_FFMPEG naar de wrapper: drie QSV-transcodes, ffmpeg kind van de server, geen wrapperproces, job_key = stam van het uitvoerpad, na stop geen ffmpeg. Socket afwezig, zwijgend (154 ms) of misvormd: ongewijzigde regel.",
+    "blokkade": "Echte twee-GPU-opstelling NIET GEVALIDEERD (hardware): A310 en UHD 770; alleen één Intel-rendernode van de ontwikkelmachine.",
+    "opmerking": "Alleen de spike. Wrapper en socketdienst (S-G4-02), image en laneplanner (S-G4-03) volgen. Bevinding: met een leeg QsvDevice (stock-best) staat geen nodepad in de regel en routeert de wrapper niets; de GPU-assistent (B03-062) vult het pad.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-04"
+  },
+  {
+    "id": "JLT-44",
+    "status": "Bezig",
+    "validatie": "Sim-getest; Intel-iGPU-getest (ontwikkelmachine); NIET GEVALIDEERD (hardware)",
+    "bewijs": "deel spikegate (S-G4-01, ADR-0049, docs/platform-v2/test-evidence/f5-s2-spike-a-lane.json): NativeAOT-wrapper 200 starts per variant, mediaan extra 2,97 ms (doorgang) en 6,36 ms (met socket) tegen ≤ 50 ms; PID-vergelijking (Popen zoals TranscodingJob.Process, en in stock 12.4 PPID = server, geen wrapperproces); stop met q en met Kill() zonder wees; golden ffmpeg-regels per nodeklasse en drie echte serverregels byte-gelijk door de wrapper; socket weg of zwijgend → ongewijzigde regel zonder fout.",
+    "blokkade": "Echte twee-GPU-opstelling NIET GEVALIDEERD (hardware).",
+    "opmerking": "Niet in deze stap: topologieën, seek houdt de node, AV1-plaatsing, alle nodes vol, defecte node binnen 15 s, imagetest op eigenaar en rechten, software-fps binnen --cpus 4 (S-G4-02 en S-G4-03).",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-04"
   }
 ]

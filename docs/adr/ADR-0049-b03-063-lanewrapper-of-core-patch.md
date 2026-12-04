@@ -1,0 +1,93 @@
+# ADR-0049 — B03-063: lanewrapper of core-patch (spike F5-S2 (a))
+
+- **Status:** Aanvaard (2026-12-04, S-G4-01). Uitkomst van spike F5-S2 (a) uit het bouwplan (B03 §F5.5.3, §F5.8, risico R15).
+- **Werkpakket:** B03-063 (spike); JLT-44 (deel spikegate). Bouwt voort op B03-062 (GPU-assistent, ADR-0018) en ADR-0001
+  (plugin en fork-eigen code vóór core-patch).
+- **Keuze:** **optie A**: lanewrapper `jl-ffmpeg-lane` als NativeAOT-programma met `execv`. Optie A′ (klein statisch
+  C-programma) en optie B (core-patch `IHardwareDeviceSelector` in `EncodingHelper`) zijn niet nodig.
+- **Bewijs:** proefversie `tools/jelly-leon/lane-spike/jl-ffmpeg-lane/` (bouw: `tools/jelly-leon/bouw_spike_lane.sh`),
+  meetscript `tools/jelly-leon/e2e/spike_lane.py`, golden file `tools/jelly-leon/e2e/spike_lane_golden.json`,
+  unit-tests `tools/jelly-leon/tests/test_spike_lane.py` en het rapport
+  `docs/platform-v2/test-evidence/f5-s2-spike-a-lane.json` (19/19 uitspraken, "SPIKEGATE GEHAALD"). Sim-getest;
+  Intel-iGPU-getest (ontwikkelmachine, `/dev/dri/renderD128`); echte twee-GPU-opstelling NIET GEVALIDEERD (hardware).
+
+## Context
+
+Jellyfin 12.4 kent één apparaat per transcode (`VaapiDevice`/`QsvDevice` in `encoding.xml`). Om sessies over twee GPU's te
+verdelen (B03-063) moet het nodepad per job kunnen wisselen. De ladder van het bouwplan: eerst een wrapper rond ffmpeg
+zonder core-patch (A), dan dezelfde wrapper in C (A′), pas dan een core-patch (B). Open vragen uit R15 en J-COMPAT F5-3:
+kan de bouwcontainer NativeAOT bouwen, is de koude start van .NET klein genoeg, en breekt `execv` iets aan PID, `q` of
+`Kill()`?
+
+## Meting
+
+**Bouw.** De vastgezette SDK-image van de image-build (`deploy/allinone/Dockerfile`, `ARG SDK_IMAGE`, SDK 10.0.403 op
+digest) heeft geen clang. Met `apt-get install clang zlib1g-dev` in een wegwerpcontainer bouwt
+`dotnet publish -r linux-x64 -p:PublishAot=true` zonder fouten of waarschuwingen (clang 18.1.3). Uitkomst: één ELF van
+2,3 MB (gestript), gelinkt tegen glibc tot `GLIBC_2.34`; draait op de host en in stock `jellyfin/jellyfin:12.4`
+(Debian 13, glibc 2.41). De wrapper laadt OpenSSL alleen voor de `argv_digest` (SHA-256); de image heeft `libssl.so.3`.
+
+**Proefversie.** Leest de ruwe argumenten uit `/proc/self/cmdline` (`string[] args` zou ongeldige UTF-8 in een pad
+vervangen en dan is de regel niet byte-gelijk). Vraagt de socket alleen voor een job: een argument `-i` én minstens één
+nodepad. Vervangt uitsluitend het nodepad in `-init_hw_device vaapi=<alias>:<node>[,…]`, `drm=<alias>:<node>` en de
+waarde van `-hwaccel_device`, en alleen door een antwoord van de vorm `/dev/dri/renderD<n>`. Eén JSON-regel heen
+(`v`, `job_key` = stam van het laatste argument, `kind`, `default_node`, `argv_digest`), één terug; elke fout, een
+afwezige socket, een misvormd antwoord of de time-out van 150 ms = ongewijzigd doorgeven. Zet SIGPIPE terug op standaard
+en maakt het signaalmasker leeg (de runtime negeert SIGPIPE en dat erft over `execv`), en roept daarna `execv` aan.
+
+| Meting (rapport `f5-s2-spike-a-lane.json`, host-ffmpeg 8.0.1, loadavg 2,8) | Uitkomst |
+|---|---|
+| Starttijd, n = 200 per variant, afwisselend, 0 fouten | mediaan rechtstreeks 22,27 ms; wrapper zonder nodepad 25,24 ms (**+2,97 ms**); met nodepad 21,87 ms tegen wrapper met socketantwoord 28,23 ms (**+6,36 ms**); p95 +4,0 en +7,9 ms. Gate ≤ 50 ms |
+| Golden file, 18 gevallen | byte-gelijk: vaapi= (Intel iHD en AMD), drm= (AMD Vulkan), `qsv=qs@va` en `opencl=ocl@va` blijven, `-hwaccel_device`, `-filter_hw_device` blijft, leeg apparaat (`vaapi=va:,vendor_id=…` en `kernel_driver=…`) zonder socket, apparaatprobes van `EncoderValidator` zonder socket, software zonder socket, nodepad op een andere plek niet herschreven, shelltekens en een lege waarde letterlijk, ongeldige UTF-8 byte-gelijk, antwoord buiten `/dev/dri/renderD<n>` en `null` = ongewijzigd |
+| Negatief | socket afwezig: ongewijzigd na 5,7 ms; socket die zwijgt: ongewijzigd na 154,4 ms (time-out); misvormd antwoord: ongewijzigd na 6,1 ms; telkens exit 0 |
+| Proces zoals `TranscodeManager` (start met stdin-pijp) | Popen-PID = het ffmpeg-proces (`/proc/<pid>/exe`), één proces per run; `q` op stdin: exit 0; `Kill()`: SIGKILL; geen wees. Signaalstand (SigIgn, SigBlk, SigCgt) en open fd's gelijk aan rechtstreeks |
+| Server: stock 12.4 (vaste digest) met `JELLYFIN_FFMPEG=/opt/jl-lane/ffmpeg`, `ffprobe` als symlink naar de echte, stock-best (QSV) | drie echte HLS-transcodes met segment (HEVC 8-bit; HEVC-HDR10 met VPP-tonemapping); ffmpeg is direct kind van de server (PPID = serverproces, dus `Process.Id` van upstream = ffmpeg), geen wrapperproces; `job_key` = stam van het uitvoerpad (`<md5>.m3u8`); na `DELETE /Videos/ActiveEncodings` (upstream: `q`, na 5 s `Kill()`) geen ffmpeg meer; de drie echte regels gaan daarna byte-gelijk herschreven door de wrapper |
+
+**Bevinding stock-best.** Met een leeg `QsvDevice` maakt 12.4 `-init_hw_device vaapi=va:,vendor_id=0x8086,driver=iHD`:
+er staat dan geen nodepad in de regel en de wrapper kan niets routeren (gemeten: geen socketvraag, regel ongewijzigd).
+Pas met `QsvDevice` gevuld (zoals de GPU-assistent B03-062 het voorstel maakt) staat `vaapi=va:/dev/dri/renderD128,…` in
+de regel en vraagt de wrapper de socket.
+
+## Besluit
+
+1. **Optie A.** De lanewrapper wordt een NativeAOT-programma in C# met `execv` via P/Invoke. De spikegate is ruim gehaald
+   (mediaan +3 ms zonder en +6 ms met socket tegen 50 ms); PID, `q` en `Kill()` bereiken de echte ffmpeg zonder wees.
+   Geen core-patch, dus geen patchregistratie in `docs/platform-v2/PATCHES.md`.
+2. **Map (vastgelegd voor S-G4-02):** `plugins/JellyLeon/lane/jl-ffmpeg-lane/` (fork-eigen pad onder `plugins/`, buiten
+   de plugin-solution, met eigen `Directory.Build.props`) en de tests ernaast in `plugins/JellyLeon/lane/tests/`. De
+   proefversie in `tools/jelly-leon/lane-spike/` blijft tot S-G4-02 als referentie en verdwijnt daar.
+3. **Bouw:** NativeAOT in de vastgezette SDK-image met clang en zlib1g-dev in de bouwfase van de image (S-G4-03); geen
+   tweede SDK-image.
+4. **Regels voor S-G4-02**, uit de meting:
+   - argumenten uit `/proc/self/cmdline`, niet uit `string[] args` (byte-gelijkheid);
+   - de socket alleen bij een job (`-i` plus een nodepad); apparaatprobes van `EncoderValidator` (`-init_hw_device`
+     zonder invoer) gaan ongewijzigd en zonder socket door, zodat de server zijn eigen apparaat blijft toetsen;
+   - alleen een antwoord `/dev/dri/renderD<n>` wordt gebruikt;
+   - SIGPIPE op standaard en een leeg signaalmasker vóór `execv`;
+   - `-hwaccel_device` maakt upstream 12.4 niet zelf, maar blijft ondersteund (B03-063);
+   - de omgevingsvariabelen `JL_LANE_FFMPEG` en `JL_LANE_SOCKET` zijn alleen voor de spikemeting; de definitieve wrapper
+     heeft vaste paden (`/usr/lib/jellyfin-ffmpeg/ffmpeg`, `/run/jelly-leon/lane.sock`).
+5. **Routeren vraagt een gevuld `QsvDevice`/`VaapiDevice`.** Zonder nodepad in de regel blijft het upstreamgedrag (één
+   apparaat, geen fout). De laneplanner (S-G4-03) toont dat als "lanes niet actief" en de GPU-assistent zet het pad.
+
+## Grenzen
+
+- Eén rendernode (Intel Meteor Lake, i915). De socket antwoordde in de server dezelfde node; het herschrijven naar een
+  andere node is alleen met de golden file en de echte serverregels door de wrapper getoetst, niet met een transcode op
+  een tweede GPU. Echte twee-GPU-opstelling (A310 en UHD 770) NIET GEVALIDEERD (hardware).
+- De starttijd is gemeten met de host-ffmpeg (`-version`, stopt vóór het openen van een apparaat), niet in de container.
+- In de serverproef is niet onderscheiden of upstream met `q` of pas na 5 s met `Kill()` stopte; beide stoppaden zijn wel
+  apart gemeten in de procesproef. De signaalstand in de server (SigIgn `0x1000`, SigBlk 0) is niet naast een
+  serverrun zonder wrapper gelegd; in de procesproef is ze gelijk aan rechtstreeks.
+- `SO_PEERCRED`, de `needs`-velden, `kind` voor batchpatronen en de planner zelf horen bij S-G4-02 en S-G4-03; de spike
+  beantwoordt elk verzoek met een vaste node.
+- Een exact token `-init_hw_device` of `-hwaccel_device` op de plek van een waarde van een andere optie zou de wrapper als
+  vlag lezen. Upstream maakt zulke regels niet; S-G4-02 toetst het met golden files.
+
+## Alternatieven
+
+- *Optie A′ (statisch C-programma):* niet nodig; A haalt de gate ruim. Blijft de terugval als een latere .NET-versie de
+  starttijd of het `execv`-gedrag verandert.
+- *Optie B (core-patch `IHardwareDeviceSelector`):* niet nodig; vergroot de patchlast (ADR-0001, ADR-0002).
+- *Wrapper als shellscript of met fork in plaats van `execv`:* afgewezen; een shell opent extra aanvalsruimte en fork geeft
+  een tweede PID, waardoor `q` en `Kill()` van upstream de wrapper raken en ffmpeg als wees kan achterblijven.

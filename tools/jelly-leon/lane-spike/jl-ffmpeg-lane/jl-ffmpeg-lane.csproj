@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Spike F5-S2 (a), ADR-0049: lanewrapper als NativeAOT-programma; herschrijft alleen het nodepad en start ffmpeg met execv. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>jl-ffmpeg-lane</AssemblyName>
+    <RootNamespace>JellyLeon.Lane</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+    <StripSymbols>true</StripSymbols>
+    <OptimizationPreference>Speed</OptimizationPreference>
+    <EventSourceSupport>false</EventSourceSupport>
+    <DebuggerSupport>false</DebuggerSupport>
+  </PropertyGroup>
+</Project>

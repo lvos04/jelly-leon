@@ -1,0 +1,318 @@
+// Spike F5-S2 (a), ADR-0049: proefversie van de lanewrapper jl-ffmpeg-lane (NativeAOT, execv zonder shell).
+// Herschrijft uitsluitend het nodepad in "-init_hw_device vaapi=<alias>:<node>", "drm=<alias>:<node>" en
+// "-hwaccel_device <node>"; alle andere argumenten blijven byte-gelijk. Elke fout of time-out = ongewijzigd doorgeven.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Net.Sockets;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+
+namespace JellyLeon.Lane;
+
+/// <summary>Ingang: lees de ruwe argumenten, vraag zo nodig de node en voer ffmpeg uit met execv.</summary>
+internal static class Program
+{
+    private const string StandaardFfmpeg = "/usr/lib/jellyfin-ffmpeg/ffmpeg";
+    private const string StandaardSocket = "/run/jelly-leon/lane.sock";
+    private const int TimeoutMs = 150;
+
+    public static int Main()
+    {
+        // Ruwe bytes uit /proc/self/cmdline: string[] args zou ongeldige UTF-8 in paden vervangen (niet byte-gelijk).
+        byte[][] argv = Argumenten.Lees(File.ReadAllBytes("/proc/self/cmdline"));
+        // Alleen voor de spikemeting overschrijfbaar; de definitieve bouw (S-G4-02) legt ze vast.
+        string doel = Environment.GetEnvironmentVariable("JL_LANE_FFMPEG") ?? StandaardFfmpeg;
+        string socket = Environment.GetEnvironmentVariable("JL_LANE_SOCKET") ?? StandaardSocket;
+        byte[][] args = argv[1..];
+        if (Argumenten.Herschrijfbaar(args, out string? standaardNode))
+        {
+            string? node = Socketvraag.VraagNode(socket, args, standaardNode!, TimeoutMs);
+            if (node is not null)
+            {
+                args = Argumenten.Herschrijf(args, Encoding.ASCII.GetBytes(node));
+            }
+        }
+
+        return Exec.Voer(doel, args);
+    }
+}
+
+/// <summary>Zuivere argumentlogica (bytes in, bytes uit).</summary>
+internal static class Argumenten
+{
+    private static readonly byte[] InitHwDevice = "-init_hw_device"u8.ToArray();
+    private static readonly byte[] HwaccelDevice = "-hwaccel_device"u8.ToArray();
+    private static readonly byte[] Invoer = "-i"u8.ToArray();
+    private static readonly byte[] DevDri = "/dev/dri/"u8.ToArray();
+
+    public static byte[][] Lees(byte[] cmdline)
+    {
+        var uit = new List<byte[]>();
+        int begin = 0;
+        for (int i = 0; i < cmdline.Length; i++)
+        {
+            if (cmdline[i] == 0)
+            {
+                uit.Add(cmdline[begin..i]);
+                begin = i + 1;
+            }
+        }
+
+        return uit.ToArray();
+    }
+
+    /// <summary>Een job (met "-i") met minstens één nodepad. Probes zonder invoer gaan zonder socket door.</summary>
+    public static bool Herschrijfbaar(byte[][] args, out string? standaardNode)
+    {
+        standaardNode = null;
+        bool invoer = false;
+        foreach (var (_, begin, lengte, waarde) in Nodes(args))
+        {
+            standaardNode ??= Encoding.ASCII.GetString(waarde, begin, lengte);
+        }
+
+        for (int i = 0; i < args.Length - 1 && !invoer; i++)
+        {
+            invoer = args[i].AsSpan().SequenceEqual(Invoer);
+        }
+
+        return invoer && standaardNode is not null;
+    }
+
+    public static byte[][] Herschrijf(byte[][] args, byte[] node)
+    {
+        var uit = (byte[][])args.Clone();
+        foreach (var (index, begin, lengte, waarde) in Nodes(args))
+        {
+            uit[index] = [.. waarde.AsSpan(0, begin), .. node, .. waarde.AsSpan(begin + lengte)];
+        }
+
+        return uit;
+    }
+
+    /// <summary>Elke plek met een nodepad: (index van het argument, begin, lengte, argument).</summary>
+    private static IEnumerable<(int Index, int Begin, int Lengte, byte[] Waarde)> Nodes(byte[][] args)
+    {
+        for (int i = 0; i < args.Length - 1; i++)
+        {
+            var vlag = args[i].AsSpan();
+            byte[] w = args[i + 1];
+            if (vlag.SequenceEqual(HwaccelDevice) && IsNode(w, 0, w.Length))
+            {
+                yield return (i + 1, 0, w.Length, w);
+                i++;
+            }
+            else if (vlag.SequenceEqual(InitHwDevice))
+            {
+                var s = w.AsSpan();
+                if (s.StartsWith("vaapi="u8) || s.StartsWith("drm="u8))
+                {
+                    int dp = s.IndexOf((byte)':');
+                    int at = s.IndexOf((byte)'@');
+                    if (dp > 0 && (at < 0 || at > dp))
+                    {
+                        int eind = s[(dp + 1)..].IndexOf((byte)',');
+                        int lengte = eind < 0 ? s.Length - dp - 1 : eind;
+                        if (IsNode(w, dp + 1, lengte))
+                        {
+                            yield return (i + 1, dp + 1, lengte, w);
+                        }
+                    }
+                }
+
+                i++;
+            }
+        }
+    }
+
+    private static bool IsNode(byte[] w, int begin, int lengte) =>
+        lengte > DevDri.Length && w.AsSpan(begin, lengte).StartsWith(DevDri);
+
+    /// <summary>Alleen een rendernode komt terug in de regel; elk ander antwoord betekent ongewijzigd doorgeven.</summary>
+    public static bool GeldigAntwoord(string node)
+    {
+        const string Voorvoegsel = "/dev/dri/renderD";
+        if (!node.StartsWith(Voorvoegsel, StringComparison.Ordinal) || node.Length == Voorvoegsel.Length || node.Length > Voorvoegsel.Length + 4)
+        {
+            return false;
+        }
+
+        for (int i = Voorvoegsel.Length; i < node.Length; i++)
+        {
+            if (node[i] is < '0' or > '9')
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+}
+
+/// <summary>Eén JSON-regel heen, één terug, binnen de time-out; elke fout geeft null.</summary>
+internal static class Socketvraag
+{
+    public static string? VraagNode(string pad, byte[][] args, string standaardNode, int timeoutMs)
+    {
+        long einde = Environment.TickCount64 + timeoutMs;
+        try
+        {
+            using var s = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+            s.Blocking = false;
+            try
+            {
+                s.Connect(new UnixDomainSocketEndPoint(pad));
+            }
+            catch (SocketException e) when (e.SocketErrorCode is SocketError.WouldBlock or SocketError.InProgress)
+            {
+                if (!s.Poll(Rest(einde) * 1000, SelectMode.SelectWrite) || !s.Connected)
+                {
+                    return null;
+                }
+            }
+
+            s.Blocking = true;
+            s.SendTimeout = Rest(einde);
+            s.Send(Verzoek(args, standaardNode));
+            var buffer = new byte[4096];
+            int gelezen = 0;
+            while (gelezen < buffer.Length)
+            {
+                int rest = Rest(einde);
+                if (rest <= 0)
+                {
+                    return null;
+                }
+
+                s.ReceiveTimeout = rest;
+                int n = s.Receive(buffer, gelezen, buffer.Length - gelezen, SocketFlags.None);
+                if (n == 0)
+                {
+                    break;
+                }
+
+                gelezen += n;
+                if (Array.IndexOf(buffer, (byte)'\n', 0, gelezen) >= 0)
+                {
+                    break;
+                }
+            }
+
+            int nl = Array.IndexOf(buffer, (byte)'\n', 0, gelezen);
+            return Lees(buffer.AsSpan(0, nl < 0 ? gelezen : nl));
+        }
+        catch (Exception e) when (e is SocketException or IOException or ObjectDisposedException or ArgumentException or JsonException or InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    private static int Rest(long einde) => (int)Math.Max(0, einde - Environment.TickCount64);
+
+    private static byte[] Verzoek(byte[][] args, string standaardNode)
+    {
+        byte[] uitvoer = args[^1];
+        string naam = Encoding.UTF8.GetString(uitvoer[(Array.LastIndexOf(uitvoer, (byte)'/') + 1)..]);
+        int punt = naam.LastIndexOf('.');
+        string jobKey = punt > 0 ? naam[..punt] : naam;
+        string kind = naam.EndsWith(".m3u8", StringComparison.Ordinal) ? "live" : "other";
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        foreach (var a in args)
+        {
+            hash.AppendData(a);
+            hash.AppendData([0]);
+        }
+
+        using var ms = new MemoryStream();
+        using (var w = new Utf8JsonWriter(ms))
+        {
+            w.WriteStartObject();
+            w.WriteNumber("v", 2);
+            w.WriteString("job_key", jobKey);
+            w.WriteString("kind", kind);
+            w.WriteString("default_node", standaardNode);
+            w.WriteString("argv_digest", Convert.ToHexStringLower(hash.GetHashAndReset()));
+            w.WriteEndObject();
+        }
+
+        ms.WriteByte((byte)'\n');
+        return ms.ToArray();
+    }
+
+    private static string? Lees(ReadOnlySpan<byte> regel)
+    {
+        var reader = new Utf8JsonReader(regel);
+        using var doc = JsonDocument.ParseValue(ref reader);
+        if (doc.RootElement.ValueKind != JsonValueKind.Object
+            || !doc.RootElement.TryGetProperty("v", out var v) || v.ValueKind != JsonValueKind.Number || v.GetInt32() != 2
+            || !doc.RootElement.TryGetProperty("node", out var node) || node.ValueKind != JsonValueKind.String)
+        {
+            return null;
+        }
+
+        string waarde = node.GetString()!;
+        return Argumenten.GeldigAntwoord(waarde) ? waarde : null;
+    }
+}
+
+/// <summary>execv zonder shell: hetzelfde PID, zodat upstream met "q" en Kill() de echte ffmpeg bereikt.</summary>
+internal static unsafe class Exec
+{
+    private const int SigSetmask = 2;
+    private const int SigPipe = 13;
+
+    public static int Voer(string doel, byte[][] args)
+    {
+        byte[] pad = [.. Encoding.UTF8.GetBytes(doel), 0];
+        var houders = new List<GCHandle>();
+        var argv = new IntPtr[args.Length + 2];
+        try
+        {
+            argv[0] = Vast([.. pad], houders);
+            for (int i = 0; i < args.Length; i++)
+            {
+                argv[i + 1] = Vast([.. args[i], 0], houders);
+            }
+
+            // De runtime negeert SIGPIPE en dat erft over execv; ffmpeg moet de stand van een rechtstreekse start krijgen.
+            _ = signal(SigPipe, IntPtr.Zero);
+            byte* leeg = stackalloc byte[128];
+            new Span<byte>(leeg, 128).Clear();
+            _ = sigprocmask(SigSetmask, leeg, null);
+            fixed (byte* p = pad)
+            fixed (IntPtr* a = argv)
+            {
+                _ = execv(p, a);
+            }
+
+            Console.Error.WriteLine("jl-ffmpeg-lane: execv mislukt, errno " + Marshal.GetLastPInvokeError());
+            return 127;
+        }
+        finally
+        {
+            foreach (var h in houders)
+            {
+                h.Free();
+            }
+        }
+    }
+
+    private static IntPtr Vast(byte[] bytes, List<GCHandle> houders)
+    {
+        var h = GCHandle.Alloc(bytes, GCHandleType.Pinned);
+        houders.Add(h);
+        return h.AddrOfPinnedObject();
+    }
+
+    [DllImport("libc", SetLastError = true)]
+    private static extern int execv(byte* path, IntPtr* argv);
+
+    [DllImport("libc")]
+    private static extern IntPtr signal(int signum, IntPtr handler);
+
+    [DllImport("libc")]
+    private static extern int sigprocmask(int how, byte* set, byte* oldset);
+}
