@@ -661,8 +661,8 @@ class Plugin:
             self.fout("JLT-68", f"vrijgestelde route met dezelfde sleutel geeft {status}",
                       self.hub_vraag("POST", "/connector/v1/propose", token, body={}, idempotentiesleutel=idem), status, code, reden)
         self._laatste = ("GET", "/connector/v1/evidence/{id}")
-        self.fout("JLT-68", "GET /connector/v1/evidence/{id} → 501",
-                  self.hub_vraag("GET", "/connector/v1/evidence/abc", hub.token()), 501, "capability_unavailable")
+        self.fout("JLT-68", "GET /connector/v1/evidence/{id} met onbekend id → 404 zonder inhoud",
+                  self.hub_vraag("GET", "/connector/v1/evidence/abc", hub.token()), 404, "not_found")
         self._laatste = ("POST", "/connector/v1/propose")
         self.fout("JLT-68", "connector: body groter dan 1 MiB → 413",
                   self.hub_vraag("POST", "/connector/v1/propose", hub.token(), body={"x": "a" * 1_100_000}), 413, "payload_too_large")
