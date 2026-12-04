@@ -683,11 +683,11 @@
     "id": "JLT-57",
     "status": "Bezig",
     "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS)",
-    "bewijs": "Familieroutes en labels: SegmentFamilieTests (stabiel id en label bij nieuwe analyse, effect op alle leden, ignore trekt terug, 403 not_editor en kid_profile, 428/412/422).",
+    "bewijs": "Familieroutes en labels: SegmentFamilieTests (stabiel id en label bij nieuwe analyse, effect op alle leden, ignore trekt terug, 403 not_editor en kid_profile, 428/412/422). Rapport: <WERKMAP>/.lokaal/ketens/S-G3-22/RAPPORT-A-BOUW.md (commit df2f2480c0, deel ronde 1); review ronde 2: <WERKMAP>/.lokaal/ketens/S-G3-22/REVIEW-R2.md (DOORLATEN, op d0b6551119; Segment-tests 108 van 108); volledige CI groen op d0b6551119 (run 1015).",
     "blokkade": "NIET GEVALIDEERD (echte NAS): eigen bibliotheek.",
     "opmerking": "Cues zijn zwak bewijs en zetten nooit een grens; gewichten niet gekalibreerd op echte data; geen meting op de bevroren set. Open: een gewijzigd extern .srt zit niet in de groepsvingerafdruk; familielabels staan niet in de exportbundel.",
     "repo": "jelly-leon",
-    "bijgewerkt": "2026-12-01"
+    "bijgewerkt": "2026-12-04"
   },
   {
     "id": "JLT-50",
@@ -1005,9 +1005,9 @@
     "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
     "bewijs": "S-G3-28, ADR-0044: module Metadata (eigen schakelaar, eigen metadata.db) met externe ID's en afleveringskoppeling {season, episode, absolute} per item met versie, zekerheid (0,8 eerste waarneming, 0,5 gewijzigd, 1,0 correctie) en bron; correcties van de beheerder en een conflictlijst; routes GET /media/v1/metadata/items/{itemId}, POST .../corrections, GET /media/v1/metadata/conflicts en POST /media/v1/metadata/conflicts/{conflictId}/resolve (alleen beheerder, module uit = 404, additief in de OpenAPI). Vertraagde achtergrondscan via de ene planner (jobtype metadata.scan, CpuLicht). De module schrijft niets in Jellyfin, jellyfin.db, de kijkgegevens of MediaGuard; analyzer JL0001 kent in Modules.Metadata alleen lezende leden. Tests MetadataTests (synthetische testserie zonder echte media, BG-37): S01E01 versus absolute E13 blijft correct gelinkt na twee metadataverversingen; correctie (ook provider-ID) overleeft een verversing; gezien-status en hervatpunt van een testgebruiker voor en na gelijk, 0 SaveUserData en alleen lezende bibliotheekaanroepen; 0 aanroepen naar een bereikbare MediaGuard; niet-beheerder 403 op alle vier routes; module uit 404 en geen achtergrondwerk; 409 episode_taken; 422-validatie; planner weigert = wachtrij blijft. Schermdeel (S-G3-29): pluginpagina Metadata-suggesties (JellyLeonMetadata, alleen beheerders, niet in het hoofdmenu) met per open conflict de bron en de zekerheid, Aannemen (accept_observed) en Afwijzen (keep_correction, of de huidige waarde vastleggen als eigen wijziging), eigen wijzigingen gemarkeerd als eigen, en de toestanden laden, leeg, fout, geen rechten en module uit (zonder verzoek naar de metadataroutes). Tests: tools/jelly-leon/tests/test_metadata_pagina.py (Node, 12 tests) en de browserproef tools/jelly-leon/e2e/metadatapagina_proef.py met tools/b03-harnas/playwright/pluginpagina.mjs in Chromium, Firefox en WebKit tegen stock Jellyfin 12.4 met de plugin en synthetische afleveringen.",
     "blokkade": "NIET GEVALIDEERD (echte NAS): echte anime-bibliotheek en metadatabronnen; zie STAPPEN_P6.md, N-P6-09.",
-    "opmerking": "Serverdeel en schermdeel (pluginpagina) aanwezig; schermdeel: pluginpagina, ADR-0044 kop 'Beheerpagina'. Geen terugschrijven naar Jellyfin (bewust, harde eis); segmenten volgen de nummers van Jellyfin, geen herberekening. EX37 blijft bij S-P6-15.",
+    "opmerking": "Serverdeel en schermdeel (pluginpagina) aanwezig; schermdeel: pluginpagina, ADR-0044 kop 'Beheerpagina'. Geen terugschrijven naar Jellyfin (bewust, harde eis); segmenten volgen de nummers van Jellyfin, geen herberekening. EX37 blijft bij S-P6-15. Scope Z-20 per onderdeel (S-G3-28, S-G3-29): provider-ID's per item en afleveringsnummering (airdate, dvd, absolute) doet upstream al (Series.cs DisplayOrder), niet opnieuw gebouwd; externe ID's met versie en zekerheid, correcties en conflictlijst, vertraagde scans via de planner en de beheerpagina zijn gebouwd; terugschrijven naar Jellyfin, 403 op de pagina zelf (vraagt een kernpatch) en paginering zijn niet gebouwd; echte anime-bibliotheek en metadatabronnen alleen met echte NAS (NIET GEVALIDEERD). Volledig: <WERKMAP>/.lokaal/ketens/S-G3-28/SCOPE-Z20.md en <WERKMAP>/.lokaal/ketens/S-G3-29/SCOPE-Z20.md.",
     "repo": "jelly-leon",
-    "bijgewerkt": "2026-12-01"
+    "bijgewerkt": "2026-12-04"
   },
   {
     "id": "B03-002",
@@ -1033,11 +1033,11 @@
     "id": "JLT-23",
     "status": "Bezig",
     "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS)",
-    "bewijs": "S-G3-07: beslisregels voor ondertitels (Modules/Subtitles/Beslisregels.cs, F3.3.7) en leesroute policy.effective in de MediaGuard-viewerclient (witte lijst, veldenlijst config.audio.nl_subtitles_wanted, een poller, Retry-After volledig gevolgd); mediaserver.subtitles.missing staat op de witte lijst maar wordt in v1 niet gelezen. Regels in volgorde: menselijke NL-ondertitel, machine-NL, NL niet gewenst (niet_mogelijk), 72 uur wachten vanaf DateCreated (met MediaGuard: bron bekend; zonder MediaGuard met reden 'MediaGuard: onbekend'), geen tekstspoor, actieve sessie wacht, anders in_wachtrij. Vertaling starten blijft uit (TranslationEnabled=false, P4). Itemantwoord kreeg wait_until, mediaguard.subtitle_source en searched_at (al in de OpenAPI). Gezondheidscontrole subtitles.mediaguard: onbekend bij storing, 401 of 429, wat via de Hub een incident geeft. Tests BeslisregelsTests (o.a. 71 u/72 u, operatorrol, 401/429/tijdslimiet, Retry-After, verzoeklog alleen witte lijst, veldenfilter, geen waarde in database of log) en bijgewerkte MediaGuardTests/SubtitlesTests; volledige plugin-suite 1013/1013 als uid 568. Analyzer JL0001: vijf leesleden toegevoegd (ADR-0032).",
+    "bewijs": "S-G3-07: beslisregels voor ondertitels (Modules/Subtitles/Beslisregels.cs, F3.3.7) en leesroute policy.effective in de MediaGuard-viewerclient (witte lijst, veldenlijst config.audio.nl_subtitles_wanted, een poller, Retry-After volledig gevolgd); mediaserver.subtitles.missing staat op de witte lijst maar wordt in v1 niet gelezen. Regels in volgorde: menselijke NL-ondertitel, machine-NL, NL niet gewenst (niet_mogelijk), 72 uur wachten vanaf DateCreated (met MediaGuard: bron bekend; zonder MediaGuard met reden 'MediaGuard: onbekend'), geen tekstspoor, actieve sessie wacht, anders in_wachtrij. Vertaling starten blijft uit (TranslationEnabled=false, P4). Itemantwoord kreeg wait_until, mediaguard.subtitle_source en searched_at (al in de OpenAPI). Gezondheidscontrole subtitles.mediaguard: onbekend bij storing, 401 of 429, wat via de Hub een incident geeft. Tests BeslisregelsTests (o.a. 71 u/72 u, operatorrol, 401/429/tijdslimiet, Retry-After, verzoeklog alleen witte lijst, veldenfilter, geen waarde in database of log) en bijgewerkte MediaGuardTests/SubtitlesTests; volledige plugin-suite 1013/1013 als uid 568. Analyzer JL0001: vijf leesleden toegevoegd (ADR-0032). Rapport: <WERKMAP>/.lokaal/ketens/S-G3-07/RAPPORT-A-BOUW.md (commits b7e8c0bc45, 4b3a32bae0, 5779229c89); review ronde 2: <WERKMAP>/.lokaal/ketens/S-G3-07/REVIEW-R2.md (DOORLATEN, op 5779229c89); volledige CI groen op tip d0b6551119 (run 1015).",
     "blokkade": "NIET GEVALIDEERD: echte MediaGuard met viewerrol (delta-verzoek MG-AUTH) nodig; getest tegen simulator. Er is nog geen Hub-vervoer (BG-04), dus de routes zijn alleen met nagebootst vervoer beproefd. NIET GEVALIDEERD (echte NAS). Regel 4b (wachttijd vanaf searched_at van MediaGuard) is NIET GEVALIDEERD en VERSIE 2: provider_id is een intern arr-ID, koppelen vraagt /api/v1/library op de witte lijst (ADR-0034, aanvulling).",
     "opmerking": "Alleen lezen via de viewerclient; geen schrijvende routes; kijkgeschiedenis, MediaGuard-voortgang en Emby blijven onaangeroerd. Niet uitgevoerd: tegen echte MediaGuard met viewerrol (MG-AUTH), de wachttijd vanaf searched_at (regel 4b) en een echt Hub-vervoer; alleen de nagebootste MediaGuard in de vorm van de echte antwoorden.",
     "repo": "jelly-leon",
-    "bijgewerkt": "2026-12-01"
+    "bijgewerkt": "2026-12-04"
   },
   {
     "id": "B03-022",
@@ -1120,6 +1120,16 @@
     "bijgewerkt": "2026-12-01"
   },
   {
+    "id": "JLT-08",
+    "status": "Geblokkeerd",
+    "validatie": "NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "geen; S-G3-23 vervalt omdat BG-09 'nee' is (geen externe deelnemers via VPN; ExternalMode blijft uit en is niet gebouwd). Vastgelegd in .lokaal/plan/uit/VOORTGANG.md (S-G3-23 [-], 2026-12-04) en <WERKMAP>/.lokaal/ketens/GATE-GOLF-3/RAPPORT-A-GATE.md (afvinklijst punt 2).",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): wacht op besluit BG-09 (nu 'nee'). Deblokkeren vraagt: BG-09 door de gebruiker op 'aan'; daarna bouw en gesimuleerde proef van S-G3-23 (netwerkklassen, ExternalMode); en een gevalideerde Tailscale op de echte NAS (B10-005) met echte apparaten (zie STAPPEN_P6.md, N-P6-10).",
+    "opmerking": "Niet uitgevoerd: de gesimuleerde VPN-proef en de meting met echte Tailscale.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-04"
+  },
+  {
     "id": "JLT-32",
     "status": "Bezig",
     "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
@@ -1178,6 +1188,16 @@
     "opmerking": "Deel; simulator achter loggende proxy.",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-12-03"
+  },
+  {
+    "id": "JLT-37",
+    "status": "Bezig",
+    "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte Hub); NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "Alleen het Jelly Leon-deel (S-G3-15, zie B03-056): de viewerclient leest alleen (GET en POST audio/inspect), geen muterende aanroep naar MediaGuard. MediaGuardIntegratieTests (45, simulator achter een loggende proxy: 0 muterende aanroepen; negatief a tot en met f: operator-sleutel geweigerd en niet opgeslagen, 401 geeft connector onbekend (EX16), noodstop geeft 409 emergency_stop_active (EX06), 429 volgt Retry-After, adres buiten het toegestane bereik of redirect geweigerd, verboden velden niet in log of database); koppeling met ambiguous_mg_item bij twijfel; herstel altijd handmatig_in_mediaguard met deeplink. Rode proef: Failed 3 van 45 zonder de herstelwijziging; volledige pluginsuite 1293 van 1293. Rapporten: <WERKMAP>/.lokaal/ketens/S-G3-15/RAPPORT-A-BOUW.md (commit 95ec648cbe), <WERKMAP>/.lokaal/ketens/S-G3-15/RAPPORT-R2.md (commit 023ce94271); reviews <WERKMAP>/.lokaal/ketens/S-G3-15/REVIEW-adversarial-reviewer.md en REVIEW-R2.md (DOORLATEN, 4 punten DICHT); volledige CI groen op ccr-tip c0da0e5cb9 (run 1181).",
+    "blokkade": "NIET GEVALIDEERD (echte Hub); NIET GEVALIDEERD (echte NAS): geen Hub-vervoer (BG-04, ADR-0032), dus geen meting tegen een echte MediaGuard met viewer-sleutel.",
+    "opmerking": "Deel; simulator achter loggende proxy. Niet uitgevoerd: een echte MediaGuard (MG-AUTH) en de echte NAS. Verder zie B03-056.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-04"
   },
   {
     "id": "B03-025",
