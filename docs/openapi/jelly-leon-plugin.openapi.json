@@ -24870,6 +24870,23 @@
                   }
                 }
               },
+              "occupancy": {
+                "type": "string",
+                "enum": [
+                  "known",
+                  "unknown"
+                ],
+                "description": "B03-064: unknown = MediaGuard-bezetting onbekend, de MediaGuard-node is dan alleen overloop"
+              },
+              "conflict": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "conflict",
+                  "unknown"
+                ],
+                "description": "G7: MediaGuard gebruikt een node die Jelly Leon niet als MediaGuard-node kent"
+              },
               "observed_at": {
                 "type": "string",
                 "format": "date-time",

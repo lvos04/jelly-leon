@@ -224,10 +224,14 @@ public sealed class BudgetBeslisserTests : IDisposable
     }
 
     [Fact]
-    public void G7_ConflictcontroleIsOnbekendZolangCapabilitiesGeenVeldenHeeft()
+    public void G7_ConflictIsOnbekendTotDeLaneplannerHemVaststelt()
     {
-        Assert.False(MediaGuardWitteLijst.Alle.Single(r => r.Id == "encoding.capabilities").Bruikbaar);
-        Assert.Equal("onbekend", Beslisser(GpuTopologie.SingleOther).Status(Vrij(), _nu)["conflict"]!.GetValue<string>());
+        // S-G4-04: capabilities is leesbaar; de stand komt van de laneplanner (DevicesLanePlannerTests), zonder planner "onbekend".
+        Assert.True(MediaGuardWitteLijst.Alle.Single(r => r.Id == "encoding.capabilities").Bruikbaar);
+        var beslisser = Beslisser(GpuTopologie.SingleOther);
+        Assert.Equal("onbekend", beslisser.Status(Vrij(), _nu)["conflict"]!.GetValue<string>());
+        beslisser.Conflict = "conflict";
+        Assert.Equal("conflict", beslisser.Status(Vrij(), _nu)["conflict"]!.GetValue<string>());
     }
 
     [Theory]

@@ -37,7 +37,21 @@ internal static class MediaGuardWitteLijst
 
     public static readonly MgRoute AppStatus = new("app.status", "GET", "/api/v1/app/status", ["encoder.reachable", "encoder.lanes[].lane", "encoder.lanes[].running", "encoder.lanes[].slots", "encoder.lanes[].paused"]);
 
-    public static readonly MgRoute MediaserverStatus = new("mediaserver.status", "GET", "/api/v1/mediaserver/status", ["kind", "url", "connected", "hold.active", "subtitles.source", "subtitles.nl_wanted", "subtitles.nl_auto", "subtitles.missing"]);
+    /// <summary>
+    /// De koppelstatus (G8, B03-064): voor de koppelcontrole alleen deze vier velden. De ondertitelvelden van
+    /// <see cref="MediaserverStatus"/> leest de client alleen als module Subtitles aan staat (S-G3-07).
+    /// </summary>
+    public static readonly IReadOnlyList<string> KoppelVelden = ["kind", "url", "connected", "hold.active"];
+
+    public static readonly MgRoute MediaserverStatus = new("mediaserver.status", "GET", "/api/v1/mediaserver/status", [.. KoppelVelden, "subtitles.source", "subtitles.nl_wanted", "subtitles.nl_auto", "subtitles.missing"]);
+
+    /// <summary>De bronnen van MediaGuard (B03-064, elke 5 minuten): plekken per baan, CPU-aandeel en stille uren; niets over bestanden of kijkers.</summary>
+    public static readonly MgRoute EncodingResources = new("encoding.resources", "GET", "/api/v1/encoding/resources",
+        ["encoder_reachable", "cpu_percent", "desired.cpu_workers", "desired.gpu_workers", "desired.quiet_start", "desired.quiet_end"]);
+
+    /// <summary>De mogelijkheden van de encoder (B03-064, bij de start): welke render-node MediaGuard gebruikt en of zijn GPU-baan aan staat (G7).</summary>
+    public static readonly MgRoute EncodingCapabilities = new("encoding.capabilities", "GET", "/api/v1/encoding/capabilities",
+        ["available", "capabilities.render_node.path", "capabilities.lanes.gpu.enabled"]);
 
     /// <summary>De noodstop van MediaGuard (G6d): actief = geen nieuwe analyse.</summary>
     public static readonly MgRoute Status = new("status", "GET", "/api/v1/status", ["emergency_stop.active"]);
@@ -83,8 +97,8 @@ internal static class MediaGuardWitteLijst
         EventsRecent,
         RecoveryTransaction,
         QuarantaineLijst,
-        new("encoding.resources", "GET", "/api/v1/encoding/resources", []),
-        new("encoding.capabilities", "GET", "/api/v1/encoding/capabilities", []),
+        EncodingResources,
+        EncodingCapabilities,
         SubtitlesMissing,
         PolicyEffective,
         new("audio.inspect", "POST", "/api/v1/audio/inspect", []),

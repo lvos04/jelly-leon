@@ -511,9 +511,45 @@ public sealed class DevicesGpuAssistentTests : IDisposable
     }
 
     /// <summary>MediaGuard-simulator met verzoeklog: alleen de routes van de witte lijst, met een instelbare GPU-baan.</summary>
+    /// <summary>S-G4-04 (B03-064): E14 toont de MediaGuard-bezetting (bekend/onbekend) en het G7-conflict, met de lane op degraded.</summary>
+    [Fact]
+    public async Task Capabilities_ToontBezettingEnConflictVanMediaGuard()
+    {
+        Assert.Equal(200, (await Bevestig("single_other", (Slot, Pad, "other"))).Status);
+        _mg.GpuRunning = 1;
+        await _h.Dienst<MediaGuardClient>().VerversAsync(TestContext.Current.CancellationToken);
+        var e14 = (await _h.Roep("transcode.capabilities")).Json!;
+        Assert.Equal("known", (string?)e14["mediaguard"]!["occupancy"]);
+        Assert.Equal("none", (string?)e14["mediaguard"]!["conflict"]);
+        Assert.Equal("ok", (string?)e14["lanes"]![0]!["state"]);
+        Assert.Empty(SchemaControle.Afwijkingen(_openapi, "Capabilities", e14));
+
+        // Dezelfde node als UHD 770-klasse bevestigd terwijl MediaGuard hem gebruikt: conflict en degraded.
+        Assert.Equal(200, (await Bevestig("uhd770_only", (Slot, Pad, "uhd770_class"))).Status);
+        e14 = (await _h.Roep("transcode.capabilities")).Json!;
+        Assert.Equal("conflict", (string?)e14["mediaguard"]!["conflict"]);
+        Assert.Equal("degraded", (string?)e14["lanes"]![0]!["state"]);
+        Assert.Empty(SchemaControle.Afwijkingen(_openapi, "Capabilities", e14));
+
+        // Onbereikbaar: bezetting en conflict eerlijk onbekend.
+        _mg.Bereikbaar = false;
+        _h.Klok.Nu = _h.Klok.Nu.AddSeconds(MediaGuardClient.PollSeconds);
+        await _h.Dienst<MediaGuardClient>().VerversAsync(TestContext.Current.CancellationToken);
+        e14 = (await _h.Roep("transcode.capabilities")).Json!;
+        Assert.Equal("unknown", (string?)e14["mediaguard"]!["occupancy"]);
+        Assert.Equal("unknown", (string?)e14["mediaguard"]!["conflict"]);
+        Assert.False(e14["mediaguard"]!["reachable"]!.GetValue<bool>());
+        Assert.Empty(SchemaControle.Afwijkingen(_openapi, "Capabilities", e14));
+    }
+
     private sealed class MgSimulator : IMediaGuardVervoer
     {
         public int GpuRunning { get; set; }
+
+        /// <summary>Gets or sets de render-node die MediaGuard volgens <c>encoding/capabilities</c> gebruikt (S-G4-04, G7).</summary>
+        public string RenderNode { get; set; } = "/dev/dri/renderD128";
+
+        public bool Bereikbaar { get; set; } = true;
 
         public List<string> Verzoeken { get; } = [];
 
@@ -526,11 +562,18 @@ public sealed class DevicesGpuAssistentTests : IDisposable
                 Verzoeken.Add(route.Methode + " " + route.Pad);
             }
 
+            if (!Bereikbaar)
+            {
+                return Task.FromException<MgAntwoord>(new IOException("verbinding geweigerd"));
+            }
+
             var body = route.Id switch
             {
                 "auth.me" => """{"role":"viewer"}""",
                 "app.status" => $$$"""{"encoder":{"reachable":true,"lanes":[{"lane":"gpu","running":{{{GpuRunning}}},"slots":1,"paused":false},{"lane":"cpu","running":0,"slots":2,"paused":false}]}}""",
                 "mediaserver.status" => """{"kind":"jellyfin","connected":true,"hold":{"active":false}}""",
+                "encoding.capabilities" => $$$"""{"available":true,"capabilities":{"render_node":{"path":"{{{RenderNode}}}"},"lanes":{"gpu":{"enabled":true}} }}""",
+                "encoding.resources" => """{"encoder_reachable":true,"desired":{"cpu_workers":2,"gpu_workers":1}}""",
                 _ => MgF6Antwoorden.Standaard(route) ?? throw new InvalidOperationException("Onverwachte MediaGuard-route: " + route.Id),
             };
             return Task.FromResult(new MgAntwoord(200, Encoding.UTF8.GetBytes(body)));

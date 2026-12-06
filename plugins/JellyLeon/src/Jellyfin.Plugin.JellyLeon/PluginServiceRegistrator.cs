@@ -154,7 +154,11 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
                 // Lui: de outbox hangt aan de opslag; bij onveilige opslag moet de host toch starten (Devices staat dan uit).
                 () => sp.GetRequiredService<Outbox>(),
                 sp.GetRequiredService<TimeProvider>(),
-                sp.GetRequiredService<ILogger<LanePlanner>>());
+                sp.GetRequiredService<ILogger<LanePlanner>>())
+            {
+                // Lui om dezelfde reden als de outbox: de G7-stand komt alleen met Devices aan (veilige opslag).
+                Budget = () => sp.GetRequiredService<BudgetBeslisser>(),
+            };
         });
         serviceCollection.AddHostedService(sp => sp.GetRequiredService<LanePlanner>());
         serviceCollection.AddHostedService<LaneSocket>();

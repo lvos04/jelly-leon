@@ -111,6 +111,8 @@ internal sealed partial class GpuAssistent
         var beeld = _mediaGuard.Beeld;
         var mgGpu = beeld.Status == MgStatus.Ok ? beeld.Lanes.FirstOrDefault(l => l.Lane == "gpu") : null;
         var mgBezig = MgBezig();
+        // G7: dezelfde vaststelling als de laneplanner; de node die MediaGuard ongemeld gebruikt, staat op degraded.
+        var (conflict, conflictNode) = LanePlanner.Conflict(Lanekandidaten(), beeld);
         var live = _budget.Live;
         var reserveringen = _budget.Reserveringen(nu);
         var lijst = new JsonArray();
@@ -170,7 +172,7 @@ internal sealed partial class GpuAssistent
                     ["role"] = rol,
                     ["live_running"] = reserveringen.GetValueOrDefault(laneId),
                     ["mg_running"] = IsMgNode(rol) ? mgGpu?.Running : 0,
-                    ["state"] = rol == "disabled" ? "disabled" : IsMgNode(rol) && mgGpu?.Running is null ? "unknown" : "ok",
+                    ["state"] = rol == "disabled" ? "disabled" : conflictNode?.NodeId == node.PciSlot ? "degraded" : IsMgNode(rol) && mgGpu?.Running is null ? "unknown" : "ok",
                 });
             }
         }
@@ -193,6 +195,9 @@ internal sealed partial class GpuAssistent
                 ["reachable"] = beeld.Status switch { MgStatus.Ok => true, MgStatus.Onbekend => null, _ => false },
                 ["linked_to_this_server"] = BudgetBeslisser.Koppeling(beeld) switch { "gekoppeld" => true, "niet_gekoppeld" => false, _ => null },
                 ["gpu_lane"] = new JsonObject { ["running"] = mgGpu?.Running, ["slots"] = mgGpu?.Slots, ["paused"] = mgGpu?.Paused },
+                // B03-064: "bezetting onbekend" zolang MediaGuard niets bruikbaars meldt; dan is de MediaGuard-node alleen overloop.
+                ["occupancy"] = mgGpu?.Running is null ? "unknown" : "known",
+                ["conflict"] = conflict switch { "conflict" => "conflict", "geen" => "none", _ => "unknown" },
                 ["observed_at"] = beeld.GemetenOp is DateTimeOffset g ? JlOutbox.Iso(g) : null,
             },
             ["observed_at"] = JlOutbox.Iso(nu),
@@ -221,7 +226,10 @@ internal sealed partial class GpuAssistent
     /// <summary>Ongemeten: 1 voor 2160p en OpenCL, 2 voor de rest (F5.3.4).</summary>
     internal static int Standaard(string klasse) => klasse.EndsWith("_2160", StringComparison.Ordinal) || klasse.StartsWith("tm_ocl", StringComparison.Ordinal) ? 1 : 2;
 
-    internal static int MetMg(int max, string bron) => bron == "default_unmeasured" ? 1 : max <= 0 ? 0 : Math.Max(1, max / 2);
+    /// <summary>BG-27 a, F5.3.4 <c>CapacityWhenMgActive</c>: het deel van de gemeten capaciteit dat live op de MediaGuard-node krijgt zolang MediaGuard daar (mogelijk) encodeert.</summary>
+    public const double CapacityWhenMgActive = 0.5;
+
+    internal static int MetMg(int max, string bron) => bron == "default_unmeasured" ? 1 : max <= 0 ? 0 : Math.Max(1, (int)Math.Floor(max * CapacityWhenMgActive));
 
     private static string Gezondheid(IEnumerable<GpuCapaciteit> gemeten)
     {
@@ -253,6 +261,7 @@ internal sealed partial class GpuAssistent
             _module.ZetGpuToewijzingen([.. invoer.Select(i => new GpuToewijzing(i.Slot, i.Pad, i.Rol, nu))]);
             _voorstel = null;
             _outbox.Meld(DevicesModule.ModuleSlug, "media.gpu_lane.configured", "gpu_lane", topologie, new JsonObject { ["action"] = "mapping", ["topology"] = topologie });
+            _mediaGuard.VernieuwMogelijkheden(); // G7: na een nieuwe toewijzing de render-node van MediaGuard opnieuw lezen
         }
 
         return Capabilities(nu);
@@ -609,6 +618,7 @@ internal sealed partial class GpuAssistent
 
             _voorstel = null;
             _outbox.Meld(DevicesModule.ModuleSlug, "media.gpu_lane.configured", "gpu_lane", v.Topologie, new JsonObject { ["action"] = "apply", ["mode"] = v.Modus, ["topology"] = v.Topologie });
+            _mediaGuard.VernieuwMogelijkheden(); // G7: na een nieuwe toewijzing de render-node van MediaGuard opnieuw lezen
             return new JsonObject { ["applied"] = true, ["backup_id"] = backup, ["readback"] = new JsonObject { ["fields"] = gelezen, ["equal"] = true } };
         }
     }
@@ -628,6 +638,7 @@ internal sealed partial class GpuAssistent
             var gelijk = Masker(_encoding.Lees() ?? []).AsSpan().SequenceEqual(Masker(backup));
             var topologie = Topologie(Nodes());
             _outbox.Meld(DevicesModule.ModuleSlug, "media.gpu_lane.configured", "gpu_lane", topologie, new JsonObject { ["action"] = "revert", ["topology"] = topologie });
+            _mediaGuard.VernieuwMogelijkheden(); // G7: na een nieuwe toewijzing de render-node van MediaGuard opnieuw lezen
             return new JsonObject { ["reverted"] = true, ["readback"] = new JsonObject { ["byte_equal"] = gelijk } };
         }
     }

@@ -84,9 +84,9 @@ internal sealed class BudgetBeslisser
         new("G6", "batch zonder sessie, met vrije MediaGuard-lane, niet tijdens noodstop, nooit op de MediaGuard-node; GPU pas na D08",
             "batch nooit op een GPU; zolang MediaGuard ergens encodeert geen batch (welk bestand is onbekend: veilige stand)"),
         new("G7", "conflict: MediaGuard op een node die Jelly Leon niet als MediaGuard-node kent",
-            "onbekend: encoding/capabilities heeft nog geen veldenlijst; stand 'onbekend', geen stil gedeeld gebruik aangenomen"),
+            "render-node uit encoding/capabilities tegen de bevestigde nodes: conflict -> health degraded, media.gpu_budget.conflict (same_node) en die node telt als MediaGuard-node; zonder meting 'onbekend'"),
         new("G8", "koppelcontrole: mediaserver/status kind=jellyfin en connected",
-            "gelezen uit de ene viewerclient (1x per uur); stand gekoppeld, niet_gekoppeld of onbekend"),
+            "gelezen uit de ene viewerclient (1x per uur); stand gekoppeld, niet_gekoppeld of onbekend; niet_gekoppeld -> media.gpu_budget.conflict (not_linked)"),
         new("G9", "telemetrie media.transcode.started/stopped zonder namen",
             "module Devices meldt ze met ondoorzichtige sessie-ID; de beslisser meldt alleen aantallen"),
         new("G10", "na B14-003 volgen de regels de Hub-reserveringen; zonder Hub de lokale regels",
@@ -110,6 +110,9 @@ internal sealed class BudgetBeslisser
         _outbox = outbox;
         _topologie = topologie ?? (() => Bepaal(TelRenderNodes()));
     }
+
+    /// <summary>Gets or sets de G7-stand van de laneplanner: <c>geen</c>, <c>conflict</c> of <c>onbekend</c> (zonder planner of meting).</summary>
+    public string Conflict { get; set; } = "onbekend";
 
     /// <summary>Gets de gemeten live-capaciteit per node (gelijktijdige sessies). Leeg tot F5 meet: dan geen sturing.</summary>
     public IReadOnlyDictionary<string, int> GemetenCapaciteit { get; init; } = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -340,7 +343,7 @@ internal sealed class BudgetBeslisser
             ["hold_minuten"] = GroupPauseLaneHoldMinutes,
             ["live"] = live is null ? null : new JsonObject { ["hardware"] = live.HardwareTranscodes, ["software"] = live.SoftwareTranscodes },
             ["koppeling"] = Koppeling(mediaGuard),
-            ["conflict"] = "onbekend",
+            ["conflict"] = Conflict,
             ["verzadigd"] = verzadigd,
         };
     }

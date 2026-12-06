@@ -23,7 +23,9 @@ internal sealed class BudgetHealthBron(BudgetBeslisser budget, MediaGuardClient 
         var nodig = modules.Actief.Any(m => m.JobTypes.Count > 0);
         var onbekend = status["topologie"]!.GetValue<string>() == "onbekend" || status["live"] is null;
         var reserveringen = status["reserveringen"]!.AsObject().Sum(r => r.Value!.GetValue<int>());
-        yield return ConnectorService.Check("gpu.lanes", nodig && onbekend ? "unknown" : "healthy", nu, new JsonObject
+        // G7: MediaGuard op een node die Jelly Leon niet als MediaGuard-node kent is altijd degraded, ook zonder batchwerk.
+        var conflict = status["conflict"]!.GetValue<string>() == "conflict";
+        yield return ConnectorService.Check("gpu.lanes", conflict ? "degraded" : nodig && onbekend ? "unknown" : "healthy", nu, new JsonObject
         {
             ["nodig"] = nodig,
             ["topologie"] = status["topologie"]!.DeepClone(),
@@ -33,6 +35,7 @@ internal sealed class BudgetHealthBron(BudgetBeslisser budget, MediaGuardClient 
             ["live_software"] = status["live"]?["software"]?.DeepClone(),
             ["reserveringen"] = reserveringen,
             ["koppeling"] = status["koppeling"]!.DeepClone(),
+            ["conflict"] = status["conflict"]!.DeepClone(),
             ["verzadigd"] = status["verzadigd"]!.DeepClone(),
         });
     }

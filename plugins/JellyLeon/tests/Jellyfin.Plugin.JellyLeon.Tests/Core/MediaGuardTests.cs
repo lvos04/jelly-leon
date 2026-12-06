@@ -49,6 +49,9 @@ public sealed class MediaGuardTests : IDisposable
         "GET /api/v1/encoding/jobs?status=handing_off&limit=50", "GET /api/v1/events/recent?limit=100",
     ];
 
+    /// <summary>De budgetroutes van B03-064 (S-G4-04) in de eerste ronde: bronnen (elke 5 min) en mogelijkheden (bij de start).</summary>
+    private static readonly string[] BudgetVerzoeken = ["GET /api/v1/encoding/resources", "GET /api/v1/encoding/capabilities"];
+
     public void Dispose() => _h.Dispose();
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -97,7 +100,7 @@ public sealed class MediaGuardTests : IDisposable
         Assert.True(beeld.KijkpauzeActief);
         Assert.True(beeld.ServerVerbonden);
         Assert.Equal("emby", beeld.ServerSoort);
-        Assert.Equal(["GET /api/v1/auth/me", "GET /api/v1/mediaserver/status", "GET /api/v1/app/status", .. F6Verzoeken], mg.Verzoeken);
+        Assert.Equal(["GET /api/v1/auth/me", "GET /api/v1/mediaserver/status", "GET /api/v1/app/status", .. F6Verzoeken, .. BudgetVerzoeken], mg.Verzoeken);
 
         // Niets van wat MediaGuard over kijkers of titels zegt komt in het beeld terecht.
         var tekst = JsonSerializer.Serialize(beeld);
@@ -128,7 +131,9 @@ public sealed class MediaGuardTests : IDisposable
         Assert.Equal(2, client.Aanroepen["mediaserver.status"]);
         Assert.Equal(4, client.Aanroepen["app.status"]);
         Assert.All(mg.Verzoeken, v => Assert.StartsWith("GET ", v, StringComparison.Ordinal));
-        Assert.Equal(8, client.Aanroepen.Count); // plus noodstop, drie jobstatussen en events (F6)
+        Assert.Equal(2, client.Aanroepen["encoding.resources"]); // bij de start en weer na 5 min (hier na een uur), niet elke ronde
+        Assert.Equal(1, client.Aanroepen["encoding.capabilities"]); // alleen bij de start
+        Assert.Equal(10, client.Aanroepen.Count); // plus noodstop, drie jobstatussen en events (F6) en de twee budgetroutes (S-G4-04)
     }
 
     [Theory]
@@ -152,6 +157,11 @@ public sealed class MediaGuardTests : IDisposable
         Assert.Equal((MgStatus.Geweigerd, "rol_niet_viewer"), (client.Beeld.Status, client.Beeld.Reden));
         Assert.Empty(client.Beeld.Lanes);
         Assert.Equal(["GET /api/v1/auth/me"], mg.Verzoeken);
+
+        // S-G4-04 (e): een sleutel met een hogere rol dan viewer levert niets op: geen budgetroute, niets bewaard.
+        Assert.Null(client.Beeld.Bronnen);
+        Assert.Null(client.Beeld.Mogelijkheden);
+        Assert.Null(client.Beeld.ServerSoort);
 
         // Na een uur wordt alleen de rol opnieuw gevraagd; is die dan viewer, dan mag de rest weer.
         _h.Klok.Nu = _h.Klok.Nu.AddMinutes(30);
@@ -217,7 +227,7 @@ public sealed class MediaGuardTests : IDisposable
         Assert.Equal("POST", MediaGuardWitteLijst.Alle.Single(r => r.Id == "audio.inspect").Methode);
         Assert.Equal(MediaGuardWitteLijst.Alle.Count, MediaGuardWitteLijst.Alle.Select(r => r.Id).Distinct().Count());
         Assert.Equal(
-            ["app.status", "auth.me", "encoding.jobs.handing_off", "encoding.jobs.running", "encoding.jobs.verifying", "events.recent", "mediaserver.status", "mediaserver.subtitles.missing", "policy.effective", "quarantine.list", "recovery.transaction", "status"],
+            ["app.status", "auth.me", "encoding.capabilities", "encoding.jobs.handing_off", "encoding.jobs.running", "encoding.jobs.verifying", "encoding.resources", "events.recent", "mediaserver.status", "mediaserver.subtitles.missing", "policy.effective", "quarantine.list", "recovery.transaction", "status"],
             MediaGuardWitteLijst.Alle.Where(r => r.Bruikbaar).Select(r => r.Id).Order(StringComparer.Ordinal));
 
         // Een route die er net zo uitziet maar niet het object van de lijst is, telt niet.
@@ -226,6 +236,15 @@ public sealed class MediaGuardTests : IDisposable
         foreach (var verboden in new[] { "sessions", "reason", "actions", "tests", "last" })
         {
             Assert.DoesNotContain(MediaGuardWitteLijst.Alle.SelectMany(r => r.Velden), v => v.Split('.').Contains(verboden));
+        }
+
+        // B03-064 (V-046): precies deze velden voor het GPU-budget, niets over bestanden, titels of kijkers.
+        Assert.Equal(["encoder_reachable", "cpu_percent", "desired.cpu_workers", "desired.gpu_workers", "desired.quiet_start", "desired.quiet_end"], MediaGuardWitteLijst.EncodingResources.Velden);
+        Assert.Equal(["available", "capabilities.render_node.path", "capabilities.lanes.gpu.enabled"], MediaGuardWitteLijst.EncodingCapabilities.Velden);
+        Assert.Equal(["kind", "url", "connected", "hold.active"], MediaGuardWitteLijst.KoppelVelden);
+        foreach (var verboden in new[] { "naam", "devices", "reason", "effective", "source_nl", "sync_nl" })
+        {
+            Assert.DoesNotContain(MediaGuardWitteLijst.EncodingResources.Velden.Concat(MediaGuardWitteLijst.EncodingCapabilities.Velden), v => v.Split('.').Contains(verboden));
         }
     }
 
@@ -515,7 +534,7 @@ public sealed class MediaGuardTests : IDisposable
         using var client = new MediaGuardClient(mg, _h.Klok);
         var leeg = MediaGuardWitteLijst.Alle.Where(r => !r.Bruikbaar).ToList();
         Assert.Equal(
-            ["audio.inspect", "encoding.capabilities", "encoding.resources"],
+            ["audio.inspect"],
             leeg.Select(r => r.Id).Order(StringComparer.Ordinal));
         foreach (var route in leeg)
         {
@@ -654,6 +673,180 @@ public sealed class MediaGuardTests : IDisposable
     }
 
     /// <summary>Een nagebootste MediaGuard met antwoorden die méér bevatten dan Jelly Leon mag overnemen.</summary>
+    [Fact]
+    public async Task Budget_bronnen_en_mogelijkheden_alleen_de_velden_van_de_witte_lijst()
+    {
+        var mg = new NepMediaGuard();
+        using var client = new MediaGuardClient(mg, _h.Klok);
+
+        await client.VerversAsync(Ct);
+
+        var beeld = client.Beeld;
+        Assert.Equal(new MgBronnen(true, 2, 1, 42, "23:00", "07:00", _h.Klok.Nu), beeld.Bronnen);
+        Assert.Equal(new MgMogelijkheden(true, "/dev/dri/renderD129", true, _h.Klok.Nu), beeld.Mogelijkheden);
+        var tekst = JsonSerializer.Serialize(beeld);
+        foreach (var merk in new[] { Merk, "Uniek-sessions-5101", "192.0.2.", "i915", "0x56a6" })
+        {
+            Assert.DoesNotContain(merk, tekst, StringComparison.Ordinal);
+        }
+
+        // Ook rechtstreeks: het gefilterde antwoord heeft precies de velden van de lijst (V-046).
+        var r = (await client.LeesAsync(MediaGuardWitteLijst.EncodingResources, Ct))!;
+        Assert.Equal(["cpu_percent", "desired", "encoder_reachable"], r.Select(p => p.Key).Order(StringComparer.Ordinal));
+        Assert.Equal(["cpu_workers", "gpu_workers", "quiet_end", "quiet_start"], r["desired"]!.AsObject().Select(p => p.Key).Order(StringComparer.Ordinal));
+        var c = await client.LeesAsync(MediaGuardWitteLijst.EncodingCapabilities, Ct);
+        Assert.Equal("""{"available":true,"capabilities":{"render_node":{"path":"/dev/dri/renderD129"},"lanes":{"gpu":{"enabled":true}}}}""", c!.ToJsonString());
+    }
+
+    [Theory]
+    [InlineData("/dev/dri/../../etc/passwd", "25:00")]
+    [InlineData("Geheime-Titel-9917", "Geheime-Titel-9917")]
+    [InlineData("/dev/dri/card0", "7:00")]
+    public async Task Budget_een_ongeldig_pad_of_tijdstip_wordt_niet_overgenomen(string pad, string tijd)
+    {
+        var mg = new NepMediaGuard
+        {
+            Bronnen = $$"""{"desired":{"cpu_workers":2,"gpu_workers":1,"quiet_start":"{{tijd}}","quiet_end":"07:00"},"encoder_reachable":true,"cpu_percent":1}""",
+            Mogelijkheden = $$$"""{"available":true,"capabilities":{"render_node":{"path":"{{{pad}}}"},"lanes":{"gpu":{"enabled":true}} }}""",
+        };
+        using var client = new MediaGuardClient(mg, _h.Klok);
+
+        await client.VerversAsync(Ct);
+
+        Assert.Null(client.Beeld.Bronnen!.StilVan);
+        Assert.Null(client.Beeld.Mogelijkheden!.RenderNode);
+        Assert.DoesNotContain(Merk, JsonSerializer.Serialize(client.Beeld), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Budget_ritme_bronnen_elke_vijf_minuten_mogelijkheden_bij_de_start_en_na_configuratie()
+    {
+        var mg = new NepMediaGuard();
+        using var client = new MediaGuardClient(mg, _h.Klok);
+
+        // 15 rondes van 20 s = 5 minuten: bronnen alleen bij de start en precies na 5 minuten.
+        for (var ronde = 0; ronde <= 15; ronde++)
+        {
+            await client.VerversAsync(Ct);
+            _h.Klok.Nu = _h.Klok.Nu.AddSeconds(MediaGuardClient.PollSeconds);
+        }
+
+        Assert.Equal(2, client.Aanroepen["encoding.resources"]);
+        Assert.Equal(1, client.Aanroepen["encoding.capabilities"]);
+        Assert.Equal(16, client.Aanroepen["app.status"]);
+
+        // Na media.gpu_lane.configured: de volgende ronde leest de mogelijkheden één keer opnieuw.
+        client.VernieuwMogelijkheden();
+        await client.VerversAsync(Ct);
+        await client.VerversAsync(Ct);
+        Assert.Equal(2, client.Aanroepen["encoding.capabilities"]);
+    }
+
+    [Fact]
+    public async Task Budget_een_mislukte_budgetroute_verstoort_de_ronde_niet_en_houdt_de_vorige_meting()
+    {
+        var mg = new NepMediaGuard();
+        using var client = new MediaGuardClient(mg, _h.Klok);
+        mg.Antwoord["encoding.capabilities"] = new MgAntwoord(500, Encoding.UTF8.GetBytes(Merk));
+        await client.VerversAsync(Ct);
+        Assert.Equal(MgStatus.Ok, client.Beeld.Status);
+        Assert.Null(client.Beeld.Mogelijkheden);
+        var eerste = client.Beeld.Bronnen;
+        Assert.NotNull(eerste);
+
+        // Een mislukte meting van de mogelijkheden wordt na 5 minuten herkanst, niet elke ronde.
+        mg.Antwoord.Clear();
+        _h.Klok.Nu = _h.Klok.Nu.AddSeconds(MediaGuardClient.PollSeconds);
+        await client.VerversAsync(Ct);
+        Assert.Equal(1, client.Aanroepen["encoding.capabilities"]);
+        mg.Antwoord["encoding.resources"] = new MgAntwoord(500, Encoding.UTF8.GetBytes(Merk));
+        _h.Klok.Nu = _h.Klok.Nu.AddMinutes(MediaGuardClient.BronnenMinuten);
+        await client.VerversAsync(Ct);
+        Assert.Equal(2, client.Aanroepen["encoding.capabilities"]);
+        Assert.NotNull(client.Beeld.Mogelijkheden);
+        Assert.Equal(eerste, client.Beeld.Bronnen);
+        Assert.Equal(MgStatus.Ok, client.Beeld.Status);
+    }
+
+    [Theory]
+    [InlineData(401)]
+    [InlineData(403)]
+    public async Task Een_401_of_403_is_fail_closed_en_heet_sleutel_geweigerd(int code)
+    {
+        var mg = new NepMediaGuard();
+        using var client = new MediaGuardClient(mg, _h.Klok);
+        mg.Antwoord["app.status"] = new MgAntwoord(code, Encoding.UTF8.GetBytes("""{"detail":"Rol 'operator' vereist"}"""));
+
+        await client.VerversAsync(Ct);
+        Assert.Equal((MgStatus.Onbereikbaar, "sleutel_geweigerd"), (client.Beeld.Status, client.Beeld.Reden));
+        Assert.Empty(client.Beeld.Lanes);
+
+        // Tijdens de wachttijd geen enkele aanroep.
+        var aantal = mg.Verzoeken.Count;
+        _h.Klok.Nu = _h.Klok.Nu.AddSeconds(MediaGuardClient.PollSeconds);
+        await client.VerversAsync(Ct);
+        Assert.Equal(aantal, mg.Verzoeken.Count);
+        Assert.Equal("sleutel_geweigerd", client.Beeld.Reden);
+
+        mg.Antwoord.Clear();
+        _h.Klok.Nu = _h.Klok.Nu.AddSeconds(MediaGuardClient.StandaardWachtSeconden);
+        await client.VerversAsync(Ct);
+        Assert.Equal((MgStatus.Ok, "gemeten"), (client.Beeld.Status, client.Beeld.Reden));
+    }
+
+    [Fact]
+    public async Task Een_429_op_een_budgetroute_stopt_de_hele_ronde_en_volgt_retry_after()
+    {
+        var mg = new NepMediaGuard();
+        using var client = new MediaGuardClient(mg, _h.Klok);
+        mg.Antwoord["encoding.resources"] = new MgAntwoord(429, ReadOnlyMemory<byte>.Empty, TimeSpan.FromSeconds(300));
+
+        await client.VerversAsync(Ct);
+        // V-042: na de 429 vraagt de client in deze ronde niets meer (geen capabilities).
+        Assert.Equal("GET /api/v1/encoding/resources", mg.Verzoeken[^1]);
+        Assert.False(client.Aanroepen.ContainsKey("encoding.capabilities"));
+
+        var aantal = mg.Verzoeken.Count;
+        for (var t = 0; t < 14; t++)
+        {
+            _h.Klok.Nu = _h.Klok.Nu.AddSeconds(MediaGuardClient.PollSeconds);
+            await client.VerversAsync(Ct);
+            Assert.Equal((MgStatus.Onbereikbaar, "wacht_op_retry_after"), (client.Beeld.Status, client.Beeld.Reden));
+        }
+
+        Assert.Equal(aantal, mg.Verzoeken.Count);
+        mg.Antwoord.Clear();
+        _h.Klok.Nu = _h.Klok.Nu.AddSeconds(MediaGuardClient.PollSeconds);
+        await client.VerversAsync(Ct);
+        Assert.Equal(MgStatus.Ok, client.Beeld.Status);
+        Assert.NotNull(client.Beeld.Mogelijkheden);
+    }
+
+    [Fact]
+    public async Task Koppelstatus_hooguit_een_keer_per_uur_en_zonder_ondertitels_alleen_vier_velden()
+    {
+        var mg = new NepMediaGuard();
+        using var client = new MediaGuardClient(mg, _h.Klok);
+
+        // (f) Twee uur lang elke 20 s een ronde: de koppelstatus alleen bij de start en na een uur.
+        for (var ronde = 0; ronde < 360; ronde++)
+        {
+            await client.VerversAsync(Ct);
+            _h.Klok.Nu = _h.Klok.Nu.AddSeconds(MediaGuardClient.PollSeconds);
+        }
+
+        Assert.Equal(2, client.Aanroepen["mediaserver.status"]);
+        Assert.Equal(2, mg.Verzoeken.Count(v => v == "GET /api/v1/mediaserver/status"));
+
+        // Alleen kind, url, connected en hold.active; geen sessies, titels, ondertitels of redenen.
+        var koppel = await client.LeesAsync(MediaGuardWitteLijst.MediaserverStatus, Ct, MediaGuardWitteLijst.KoppelVelden);
+        Assert.Equal("""{"kind":"emby","url":"http://192.0.2.10:8096","connected":true,"hold":{"active":true}}""", koppel!.ToJsonString());
+
+        // Een veldenlijst buiten de route is net zo verboden als een route buiten de lijst.
+        await Assert.ThrowsAsync<InvalidOperationException>(() => client.LeesAsync(MediaGuardWitteLijst.MediaserverStatus, Ct, ["sessions"]));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => client.LeesAsync(MediaGuardWitteLijst.MediaserverStatus, Ct, []));
+    }
+
     private sealed class NepMediaGuard : IMediaGuardVervoer
     {
         public const string Mediaserver = """
@@ -691,6 +884,24 @@ public sealed class MediaGuardTests : IDisposable
 
         public string? Storing { get; set; }
 
+        /// <summary>Gets een vast antwoord per route-ID (bijvoorbeeld 403 of 429), vóór alle andere regels.</summary>
+        public Dictionary<string, MgAntwoord> Antwoord { get; } = new(StringComparer.Ordinal);
+
+        /// <summary>Gets or sets het ruwe antwoord van <c>encoding/resources</c> (vorm van MediaGuard 1.3.3, met titels en namen erin).</summary>
+        public string Bronnen { get; set; } = """
+            {"desired":{"cpu_percent":50,"cpu_workers":2,"gpu_workers":1,"max_cpu_temp":85,"nice":10,"quiet_start":"23:00","quiet_end":"07:00"},
+             "effective":{"cpu_workers":2,"gpu_workers":1,"titel":"Geheime-Titel-9917"},"encoder_reachable":true,"parallel_encodes":3,
+             "cpu_percent":42,"engine_cpu_percent":12.5,"in_sync":true,"repushed":false,"cores_total":8,"cores_allowed":4,
+             "cores_nl":"Geheime-Titel-9917","sync_nl":"Uniek-sessions-5101","source_nl":"192.0.2.20"}
+            """;
+
+        /// <summary>Gets or sets het ruwe antwoord van <c>encoding/capabilities</c> (vorm van MediaGuard 1.3.3).</summary>
+        public string Mogelijkheden { get; set; } = """
+            {"available":true,"capabilities":{"devices":[{"node":"/dev/dri/renderD129","naam":"Geheime-Titel-9917","pci_device":"0x56a6","kerneldriver":"i915","av1_encode":true,"gebruikt":true}],
+             "render_node":{"path":"/dev/dri/renderD129","present":true,"rw":true},
+             "lanes":{"cpu":{"enabled":true,"reason":"Uniek-sessions-5101"},"gpu":{"enabled":true,"reason":"Geheime-Titel-9917","state":"ok","severity":"info"}}}}
+            """;
+
         public List<string> Verzoeken { get; } = [];
 
         /// <summary>Gets or sets een vast ruw antwoord (200) voor elke route.</summary>
@@ -701,6 +912,11 @@ public sealed class MediaGuardTests : IDisposable
         public Task<MgAntwoord> VraagAsync(MgRoute route, CancellationToken annulering)
         {
             Verzoeken.Add(route.Methode + " " + route.Pad);
+            if (Antwoord.TryGetValue(route.Id, out var vast))
+            {
+                return Task.FromResult(vast);
+            }
+
             var body = route.Id switch
             {
                 "auth.me" => AuthMe ?? "{\"role\":\"" + Rol + "\",\"name\":\"Geheime-Titel-9917\",\"key_id\":\"k1\"}",
@@ -709,6 +925,8 @@ public sealed class MediaGuardTests : IDisposable
                 "status" => StatusJson,
                 "events.recent" => Events,
                 "quarantine.list" => Quarantaine,
+                "encoding.resources" => Bronnen,
+                "encoding.capabilities" => Mogelijkheden,
                 "recovery.transaction" => Transacties.GetValueOrDefault(long.Parse(route.Pad[(route.Pad.LastIndexOf('/') + 1)..], CultureInfo.InvariantCulture), string.Empty),
                 _ when route.Id.StartsWith("encoding.jobs.", StringComparison.Ordinal) => Jobs.GetValueOrDefault(route.Id["encoding.jobs.".Length..], "[]"),
                 _ => throw new InvalidOperationException("De client vroeg een route op die niet bruikbaar is: " + route.Id),

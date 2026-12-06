@@ -42,6 +42,8 @@ internal static partial class OpenApiBouwer
               "reachable": {"type": "boolean", "nullable": true}, "linked_to_this_server": {"type": "boolean", "nullable": true},
               "gpu_lane": {"type": "object", "additionalProperties": false, "required": ["running", "slots", "paused"],
                 "properties": {"running": {"type": "integer", "nullable": true}, "slots": {"type": "integer", "nullable": true}, "paused": {"type": "boolean", "nullable": true}}},
+              "occupancy": {"type": "string", "enum": ["known", "unknown"], "description": "B03-064: unknown = MediaGuard-bezetting onbekend, de MediaGuard-node is dan alleen overloop"},
+              "conflict": {"type": "string", "enum": ["none", "conflict", "unknown"], "description": "G7: MediaGuard gebruikt een node die Jelly Leon niet als MediaGuard-node kent"},
               "observed_at": {"type": "string", "format": "date-time", "nullable": true}
             }},
           "observed_at": {"type": "string", "format": "date-time"}

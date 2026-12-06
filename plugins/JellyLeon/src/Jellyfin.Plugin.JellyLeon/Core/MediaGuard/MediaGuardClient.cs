@@ -7,8 +7,10 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using Jellyfin.Plugin.JellyLeon.Core.Budget;
 using Jellyfin.Plugin.JellyLeon.Core.Connector;
 using Jellyfin.Plugin.JellyLeon.Core.Errors;
 using Jellyfin.Plugin.JellyLeon.Core.Modules;
@@ -49,7 +51,9 @@ internal sealed record MgBeeld(
     bool? ServerVerbonden,
     string? ServerSoort,
     bool? Noodstop = null,
-    IReadOnlyList<string>? InEncode = null)
+    IReadOnlyList<string>? InEncode = null,
+    MgBronnen? Bronnen = null,
+    MgMogelijkheden? Mogelijkheden = null)
 {
     /// <summary>Encodeert of verifieert MediaGuard dit bestand nu?</summary>
     public bool Encodeert(string pad) => InEncode is { Count: > 0 } lijst && lijst.Contains(MediaGuardClient.BestandSleutel(pad), StringComparer.Ordinal);
@@ -59,11 +63,23 @@ internal sealed record MgBeeld(
 }
 
 /// <summary>
+/// De bronnen van MediaGuard (<c>encoding/resources</c>, B03-064, elke 5 minuten): plekken per baan, CPU-aandeel en stille uren
+/// (alleen "HH:MM"). Null = niet gemeten of onbruikbaar.
+/// </summary>
+internal sealed record MgBronnen(bool? EncoderBereikbaar, int? CpuPlekken, int? GpuPlekken, int? CpuProcent, string? StilVan, string? StilTot, DateTimeOffset GemetenOp);
+
+/// <summary>
+/// De mogelijkheden van de encoder (<c>encoding/capabilities</c>, B03-064, G7): de render-node die MediaGuard gebruikt (alleen
+/// een geldig render-node-pad, <see cref="Lanenode.IsRendernode"/>) en of zijn GPU-baan aan staat. Null = niet gemeten of onbruikbaar.
+/// </summary>
+internal sealed record MgMogelijkheden(bool? Beschikbaar, string? RenderNode, bool? GpuAan, DateTimeOffset GemetenOp);
+
+/// <summary>
 /// De ene MediaGuard-viewerclient van de plugin (B03-009, contract 1.3 §2.3, ADR-0034). Alleen rol viewer (controle via
 /// <c>auth/me</c> bij de start en daarna elk uur; een andere rol is fail-closed), alleen routes en velden van de witte
 /// lijst, alleen lezen. Ruwe antwoorden verlaten deze klasse niet: ze worden niet gelogd en niet bewaard.
 /// </summary>
-internal sealed class MediaGuardClient : IDisposable
+internal sealed partial class MediaGuardClient : IDisposable
 {
     /// <summary>Interval van de poller in seconden (plan §10.5: <c>MediaGuard.PollSeconds</c>).</summary>
     public const int PollSeconds = 20;
@@ -83,6 +99,9 @@ internal sealed class MediaGuardClient : IDisposable
     /// <summary>Hooguit zoveel vervangtransacties per ronde; de rest volgt de volgende ronde.</summary>
     public const int MaxTransacties = 10;
 
+    /// <summary>Interval van <c>encoding/resources</c> in minuten (B03-064); ook de herkansing van <c>encoding/capabilities</c> na een mislukte meting.</summary>
+    public const int BronnenMinuten = 5;
+
     private readonly IMediaGuardVervoer _vervoer;
     private readonly TimeProvider _klok;
     private readonly ConcurrentDictionary<string, int> _aanroepen = new(StringComparer.Ordinal);
@@ -97,6 +116,11 @@ internal sealed class MediaGuardClient : IDisposable
     private DateTimeOffset _wachtTot = DateTimeOffset.MinValue;
     private volatile MgOndertitels? _ondertitels;
     private volatile bool _sleutelAfgewezen;
+    private MgBronnen? _bronnen;
+    private DateTimeOffset? _bronnenPoging;
+    private MgMogelijkheden? _mogelijkheden;
+    private DateTimeOffset? _mogelijkhedenPoging;
+    private volatile bool _mogelijkhedenVernieuwen = true;
 
     public MediaGuardClient(IMediaGuardVervoer vervoer, TimeProvider klok)
     {
@@ -139,6 +163,9 @@ internal sealed class MediaGuardClient : IDisposable
         : _ondertitels is { GemetenOp: DateTimeOffset op } meting && _klok.GetUtcNow() - op < TimeSpan.FromHours(OndertitelsGeldigUren)
             ? meting
             : MgOndertitels.Zonder(MgStatus.Onbekend, "nog_niet_gemeten");
+
+    /// <summary>Na <c>media.gpu_lane.configured</c>: de volgende ronde leest <c>encoding/capabilities</c> opnieuw (G7).</summary>
+    public void VernieuwMogelijkheden() => _mogelijkhedenVernieuwen = true;
 
     /// <summary>Gets a value indicating whether er een weg naar MediaGuard is (anders hoeft niemand te pollen).</summary>
     public bool HeeftVervoer => _vervoer.Beschikbaar;
@@ -206,7 +233,9 @@ internal sealed class MediaGuardClient : IDisposable
 
             if (rolAanDeBeurt)
             {
-                _server = await LeesAsync(MediaGuardWitteLijst.MediaserverStatus, annulering).ConfigureAwait(false);
+                // Koppelstatus hooguit elk uur; zonder module Subtitles alleen de vier koppelvelden.
+                // shortcut: gaat Subtitles binnen het uur aan, dan wachten de ondertitelvelden op de volgende rolcontrole (hooguit een uur).
+                _server = await LeesAsync(MediaGuardWitteLijst.MediaserverStatus, annulering, ondertitels ? null : MediaGuardWitteLijst.KoppelVelden).ConfigureAwait(false);
             }
 
             var app = await LeesAsync(MediaGuardWitteLijst.AppStatus, annulering).ConfigureAwait(false);
@@ -239,6 +268,7 @@ internal sealed class MediaGuardClient : IDisposable
                 _ondertitels = await LeesOndertitelsAsync(annulering).ConfigureAwait(false);
             }
 
+            await LeesBudgetAsync(nu, annulering).ConfigureAwait(false);
             var lanes = new List<MgLane>();
             foreach (var lane in app["encoder"]?["lanes"] as JsonArray ?? [])
             {
@@ -258,7 +288,9 @@ internal sealed class MediaGuardClient : IDisposable
                 WaarOnwaar(_server?["connected"]),
                 Tekst(_server?["kind"]),
                 noodstop,
-                inEncode.Distinct(StringComparer.Ordinal).ToList());
+                inEncode.Distinct(StringComparer.Ordinal).ToList(),
+                _bronnen,
+                _mogelijkheden);
         }
         catch (OperationCanceledException) when (annulering.IsCancellationRequested)
         {
@@ -276,9 +308,10 @@ internal sealed class MediaGuardClient : IDisposable
     /// Vraagt één route op en geeft alleen de velden van de witte lijst terug; <c>null</c> bij elk onbruikbaar antwoord. Een
     /// route buiten de lijst of zonder veldenlijst wordt geweigerd vóór het vervoer iets ziet. Internal voor de tests.
     /// </summary>
-    internal async Task<JsonObject?> LeesAsync(MgRoute route, CancellationToken annulering)
+    internal async Task<JsonObject?> LeesAsync(MgRoute route, CancellationToken annulering, IReadOnlyList<string>? velden = null)
     {
-        if (!MediaGuardWitteLijst.Bevat(route) || !route.Bruikbaar || route.Pad.Contains('{', StringComparison.Ordinal))
+        if (!MediaGuardWitteLijst.Bevat(route) || !route.Bruikbaar || route.Pad.Contains('{', StringComparison.Ordinal)
+            || (velden is not null && (velden.Count == 0 || velden.Except(route.Velden, StringComparer.Ordinal).Any())))
         {
             throw new InvalidOperationException("Deze MediaGuard-route staat niet op de witte lijst: " + route.Id);
         }
@@ -301,9 +334,10 @@ internal sealed class MediaGuardClient : IDisposable
             throw;
         }
 
-        if (antwoord.Status is 401 or 429)
+        if (antwoord.Status is 401 or 403 or 429)
         {
-            _sleutelAfgewezen |= antwoord.Status == 401;
+            // 403: de sleutel mag deze leesroute niet (beperkte scope of rol); net zo fail-closed als een afgewezen sleutel.
+            _sleutelAfgewezen |= antwoord.Status is 401 or 403;
             // Fail-closed: geen enkele route tot het einde van de wachttijd, ook niet de volgende pollronde.
             Wacht(nu, antwoord.RetryAfter);
             return null;
@@ -318,7 +352,7 @@ internal sealed class MediaGuardClient : IDisposable
         {
             // Een lijst als antwoord (encoding/jobs, events/recent) heet voor de veldenlijst "items".
             var ruw = JsonNode.Parse(antwoord.Body.Span);
-            return MediaGuardWitteLijst.Filter(ruw is JsonArray ? new JsonObject { ["items"] = ruw } : ruw, route.Velden);
+            return MediaGuardWitteLijst.Filter(ruw is JsonArray ? new JsonObject { ["items"] = ruw } : ruw, velden ?? route.Velden);
         }
         catch (JsonException)
         {
@@ -335,6 +369,68 @@ internal sealed class MediaGuardClient : IDisposable
             _wachtTot = tot;
         }
     }
+
+    /// <summary>
+    /// Het GPU-budget (B03-064): <c>encoding/resources</c> elke <see cref="BronnenMinuten"/> minuten en <c>encoding/capabilities</c>
+    /// bij de start en na <see cref="VernieuwMogelijkheden"/> (bij een mislukte meting opnieuw na <see cref="BronnenMinuten"/>
+    /// minuten). Een mislukte bronnenmeting laat de vorige staan; een mislukte route verstoort de rest van de ronde niet.
+    /// </summary>
+    private async Task LeesBudgetAsync(DateTimeOffset nu, CancellationToken annulering)
+    {
+        var interval = TimeSpan.FromMinutes(BronnenMinuten);
+        if (_bronnenPoging is not DateTimeOffset b || nu - b >= interval)
+        {
+            _bronnenPoging = nu;
+            if (await LeesVeiligAsync(MediaGuardWitteLijst.EncodingResources, annulering).ConfigureAwait(false) is { } r)
+            {
+                _bronnen = new MgBronnen(
+                    WaarOnwaar(r["encoder_reachable"]),
+                    Getal(r["desired"]?["cpu_workers"]),
+                    Getal(r["desired"]?["gpu_workers"]),
+                    Getal(r["cpu_percent"]),
+                    Klokuur(r["desired"]?["quiet_start"]),
+                    Klokuur(r["desired"]?["quiet_end"]),
+                    nu);
+            }
+        }
+
+        if (_mogelijkhedenVernieuwen || (_mogelijkheden is null && (_mogelijkhedenPoging is not DateTimeOffset m || nu - m >= interval)))
+        {
+            _mogelijkhedenVernieuwen = false;
+            _mogelijkhedenPoging = nu;
+            // Mislukt = onbekend (G7 neemt dan niets aan) en over BronnenMinuten opnieuw; nooit een oude node als actueel.
+            var c = await LeesVeiligAsync(MediaGuardWitteLijst.EncodingCapabilities, annulering).ConfigureAwait(false);
+            var pad = Tekst(c?["capabilities"]?["render_node"]?["path"]);
+            _mogelijkheden = c is null ? null : new MgMogelijkheden(
+                WaarOnwaar(c["available"]),
+                Lanenode.IsRendernode(pad) ? pad : null,
+                WaarOnwaar(c["capabilities"]?["lanes"]?["gpu"]?["enabled"]),
+                nu);
+        }
+    }
+
+    private async Task<JsonObject?> LeesVeiligAsync(MgRoute route, CancellationToken annulering)
+    {
+        try
+        {
+            return await LeesAsync(route, annulering).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (annulering.IsCancellationRequested)
+        {
+            throw;
+        }
+#pragma warning disable CA1031 // Een storing in een budgetroute mag de rest van de ronde niet verstoren.
+        catch (Exception)
+#pragma warning restore CA1031
+        {
+            return null;
+        }
+    }
+
+    private static string? Klokuur(JsonNode? node) => Tekst(node) is string t && KlokuurPatroon().IsMatch(t) ? t : null;
+
+    [GeneratedRegex(@"\A([01][0-9]|2[0-3]):[0-5][0-9]\z", RegexOptions.CultureInvariant)]
+    private static partial Regex KlokuurPatroon();
 
     /// <summary>
     /// Beleid (NL gewenst) en ondertitelbron voor de beslisregels van module Subtitles. Een mislukte

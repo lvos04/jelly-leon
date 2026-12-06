@@ -59,6 +59,8 @@ internal sealed class LanePlanner : IHostedService, IDisposable
     private ITimer? _timer;
     private long _batchVolgnummer;
     private volatile bool _socket;
+    private string? _gemeldConflict;
+    private bool _gemeldNietGekoppeld;
 
     public LanePlanner(Func<IReadOnlyList<Lanekandidaat>> kandidaten, Func<MgBeeld> mediaGuard, Func<bool> aan, Func<IEnumerable<string>> lopend,
         Func<string, int?> dvProfiel, Func<JlOutbox?> outbox, TimeProvider klok, ILogger log)
@@ -72,6 +74,9 @@ internal sealed class LanePlanner : IHostedService, IDisposable
         _klok = klok;
         _log = log;
     }
+
+    /// <summary>Gets de budgetbeslisser die de G7-stand krijgt (<c>conflict</c> in de status en health <c>degraded</c>); null = niet doorgeven.</summary>
+    internal Func<BudgetBeslisser?> Budget { get; init; } = () => null;
 
     /// <summary>Gets or sets de procesmap (alleen een test kiest een nagebootste).</summary>
     internal string ProcMap { get; set; } = "/proc";
@@ -93,9 +98,11 @@ internal sealed class LanePlanner : IHostedService, IDisposable
         }
 
         var nu = _klok.GetUtcNow();
-        var nodes = _kandidaten();
         var mg = _mediaGuard();
-        var mgBezig = mg.Status != MgStatus.Ok || mg.Lanes.FirstOrDefault(l => l.Lane == "gpu")?.Running is not 0;
+        var nodes = MetConflict(_kandidaten(), mg);
+        var mgRunning = mg.Status == MgStatus.Ok ? mg.Lanes.FirstOrDefault(l => l.Lane == "gpu")?.Running : null;
+        var mgBezig = mgRunning is not 0;
+        var mgOnbekend = mgRunning is null;
         // BOUWPLAN F5.3.4: geen VPP-tonemapping voor DV-profiel 5 (alleen zodra bekend uit gevolgde afspeelsessies; upstream kiest dan zelf OpenCL).
         var dv5Vpp = verzoek.Tonemap == "vpp" && _dvProfiel(verzoek.JobKey) == 5;
         var isBatch = verzoek.Kind == "batch";
@@ -114,7 +121,7 @@ internal sealed class LanePlanner : IHostedService, IDisposable
             // Onafhankelijke batch-jobs (zoals trickplay) houden geen node vast en delen nooit één teller of toewijzing.
             var sleutel = isBatch ? UniekeBatchSleutel(verzoek.JobKey) : verzoek.JobKey;
             var bezetting = Bezetting(nodes, nu, sleutel);
-            var (keuze, reden) = dv5Vpp ? ((Lanekandidaat?)null, "dv5_vpp") : KiesNode(nodes, bezetting, werkklasse, verzoek.Av1, isBatch, mgBezig);
+            var (keuze, reden) = dv5Vpp ? ((Lanekandidaat?)null, "dv5_vpp") : KiesNode(nodes, bezetting, werkklasse, verzoek.Av1, isBatch, mgBezig, mgOnbekend);
             if (keuze is null)
             {
                 _toewijzingen.Remove(sleutel);
@@ -151,10 +158,11 @@ internal sealed class LanePlanner : IHostedService, IDisposable
     /// <summary>
     /// De rekenregel van BOUWPLAN F5.3.4: kies onder de geschikte nodes met <c>nieuw ≤ plafond</c> de laagste
     /// <c>nieuw / plafond</c>; plafond = de MediaGuard-capaciteit (BG-27 a) als MediaGuard daar encodeert of onbekend is.
-    /// Reden: <c>ruimte</c>, <c>geen_geschikte_node</c> of <c>vol</c>.
+    /// Is de MediaGuard-bezetting onbekend (<paramref name="mgOnbekend"/>), dan is de MediaGuard-node alleen overloop: eerst
+    /// elke andere node met ruimte. Reden: <c>ruimte</c>, <c>geen_geschikte_node</c> of <c>vol</c>.
     /// </summary>
     internal static (Lanekandidaat? Node, string Reden) KiesNode(IReadOnlyList<Lanekandidaat> nodes, IReadOnlyDictionary<string, double> bezetting,
-        string werkklasse, bool av1, bool batch, bool mgBezig)
+        string werkklasse, bool av1, bool batch, bool mgBezig, bool mgOnbekend = false)
     {
         var geschikt = nodes.Where(n => Geschikt(n, werkklasse, av1, batch, mgBezig)).ToList();
         if (geschikt.Count == 0)
@@ -171,11 +179,88 @@ internal sealed class LanePlanner : IHostedService, IDisposable
                 return (Node: n, Nieuw: nieuw, Plafond: plafond);
             })
             .Where(k => k.Plafond > 0 && k.Nieuw <= k.Plafond + 1e-9)
-            .OrderBy(k => k.Nieuw / k.Plafond)
+            .OrderBy(k => mgOnbekend && k.Node.MgNode)
+            .ThenBy(k => k.Nieuw / k.Plafond)
             .ThenBy(k => k.Node.NodeId, StringComparer.Ordinal)
             .Select(k => k.Node)
             .FirstOrDefault();
         return keuze is null ? (null, "vol") : (keuze, "ruimte");
+    }
+
+    /// <summary>
+    /// G7 (B03-064): welke node MediaGuard volgens <c>encoding/capabilities</c> gebruikt, tegen de bevestigde nodes.
+    /// <c>geen</c>: MediaGuard gebruikt geen GPU of de bevestigde MediaGuard-node; <c>conflict</c>: MediaGuard gebruikt een
+    /// node die Jelly Leon niet als MediaGuard-node kent (een andere bevestigde node, of een niet-bevestigde: dan zonder
+    /// node); <c>onbekend</c>: geen bruikbare meting of geen bevestigde nodes (dan wordt niets aangenomen).
+    /// shortcut: een node die de beheerder voor Jelly Leon uitschakelde staat niet in de kandidaten en geeft dus ook conflict (alleen een waarschuwing); onderscheid pas als dat in de praktijk stoort.
+    /// shortcut: vergelijkt het render-pad zoals beide containers het zien; wijkt de koppeling van /dev/dri per container af, dan is G7 onbetrouwbaar (echte NAS: NIET GEVALIDEERD).
+    /// </summary>
+    internal static (string Stand, Lanekandidaat? Node) Conflict(IReadOnlyList<Lanekandidaat> nodes, MgBeeld mg)
+    {
+        if (mg.Status != MgStatus.Ok || mg.Mogelijkheden is not { GpuAan: bool gpuAan } m || nodes.Count == 0)
+        {
+            return ("onbekend", null);
+        }
+
+        if (!gpuAan)
+        {
+            return ("geen", null);
+        }
+
+        if (m.RenderNode is null)
+        {
+            return ("onbekend", null);
+        }
+
+        var node = nodes.FirstOrDefault(n => n.RenderNode == m.RenderNode);
+        return node is { MgNode: true } ? ("geen", null) : ("conflict", node);
+    }
+
+    /// <summary>Bij een G7-conflict telt de node die MediaGuard echt gebruikt als MediaGuard-node (veilige kant: gedeelde capaciteit, geen batch).</summary>
+    internal static IReadOnlyList<Lanekandidaat> MetConflict(IReadOnlyList<Lanekandidaat> nodes, MgBeeld mg) =>
+        Conflict(nodes, mg) is ("conflict", { } c) ? [.. nodes.Select(n => n.NodeId == c.NodeId ? n with { MgNode = true } : n)] : nodes;
+
+    /// <summary>
+    /// De conflictcontrole (G7 en G8, elke afstemming): zet de stand in de budgetbeslisser en meldt
+    /// <c>media.gpu_budget.conflict</c> één keer per overgang naar conflict of niet-gekoppeld; zonder titels of namen.
+    /// </summary>
+    public void Controleer()
+    {
+        var mg = _mediaGuard();
+        // Zonder bruikbaar MediaGuard-beeld niets te vergelijken: dan ook geen opslag of GPU-assistent nodig.
+        IReadOnlyList<Lanekandidaat> nodes = mg.Status == MgStatus.Ok ? _kandidaten() : [];
+        var (stand, node) = Conflict(nodes, mg);
+        if (Budget() is { } budget)
+        {
+            budget.Conflict = stand;
+        }
+
+        var topologie = GpuDetectie.Topologie(nodes.Count, [.. nodes.Select(n => n.Rol)]);
+        var conflictSleutel = stand == "conflict" ? node?.NodeId ?? "onbevestigd" : null;
+        if (conflictSleutel is not null && conflictSleutel != _gemeldConflict)
+        {
+            _outbox()?.Meld(DevicesModule.ModuleSlug, "media.gpu_budget.conflict", "gpu_lane", topologie, new JsonObject
+            {
+                ["node_class"] = node?.Rol ?? "unknown",
+                ["kind"] = "same_node",
+            });
+        }
+
+        _gemeldConflict = conflictSleutel;
+        var nietGekoppeld = mg.Status == MgStatus.Ok && BudgetBeslisser.Koppeling(mg) == "niet_gekoppeld";
+        if (nietGekoppeld && !_gemeldNietGekoppeld)
+        {
+            _outbox()?.Meld(DevicesModule.ModuleSlug, "media.gpu_budget.conflict", "gpu_lane", topologie, new JsonObject
+            {
+                ["node_class"] = nodes.FirstOrDefault(n => n.MgNode)?.Rol ?? "unknown",
+                ["kind"] = "not_linked",
+            });
+        }
+
+        if (mg.Status == MgStatus.Ok)
+        {
+            _gemeldNietGekoppeld = nietGekoppeld;
+        }
     }
 
     /// <summary>De toewijzing van een job_key (voor <c>media.transcode.started</c>); null als de planner hem niet kent.</summary>
@@ -445,14 +530,19 @@ internal sealed class LanePlanner : IHostedService, IDisposable
     {
         // Zonder luisterende socket of met Devices uit (ook bij een onveilige opslag) kiest de planner niets: niets af te
         // stemmen, geen sessiebron, geen GPU-assistent en geen opslag nodig (één opslagmelding, OpslagTerugvalTests).
-        if (!_socket || !_aan())
+        if (!_aan())
         {
             return;
         }
 
         try
         {
-            Stem();
+            // G7/G8 ook zonder wrapper: de stand hoort in de status en health, ook als de server upstream kiest.
+            Controleer();
+            if (_socket)
+            {
+                Stem();
+            }
         }
 #pragma warning disable CA1031 // De afstemming mag de server nooit raken; volgende ronde opnieuw.
         catch (Exception fout)
