@@ -79,6 +79,10 @@ internal sealed partial class QualityModule : ModuleBasis, IBatchBron, ITaakKost
         "CREATE TABLE qc_herstel(id INTEGER PRIMARY KEY AUTOINCREMENT, request_id TEXT NOT NULL UNIQUE, item_id TEXT NOT NULL, finding_ids TEXT NOT NULL, state TEXT NOT NULL,"
         + " reason_code TEXT NOT NULL, gemaakt INTEGER NOT NULL, bijgewerkt INTEGER NOT NULL);"
         + "INSERT INTO qc_schema(versie, toegepast) VALUES(8, CAST(strftime('%s', 'now') AS INTEGER));",
+
+        // Versie 9 (S-G4-14-HERSTEL): hoeveel Hub-events (detected, resolved, detected, ...) er voor een bevinding zijn uitgestuurd; oneven = incident open op de Hub.
+        "ALTER TABLE qc_findings ADD COLUMN gemeld INTEGER NOT NULL DEFAULT 0;"
+        + "INSERT INTO qc_schema(versie, toegepast) VALUES(9, CAST(strftime('%s', 'now') AS INTEGER));",
     ];
 
     private static readonly string[] _ernst = ["info", "waarschuwing", "fout"];
@@ -95,7 +99,7 @@ internal sealed partial class QualityModule : ModuleBasis, IBatchBron, ITaakKost
                 new("findings", "id", "item", "code", "ernst", "gemaakt"),
                 new("suppressions", "item", "code", "gebruiker", "gemaakt"),
                 new("scans", "id", "klaar", "bestanden", "bevindingen"),
-                new("qc_findings", "id", "finding_id", "item_id", "bibliotheek", "sleutel", "type", "categorie", "ernst", "status", "niveau", "log_bron", "reden", "bereiken", "metingen", "vingerafdruk", "runs", "gereproduceerd", "gemaakt", "bijgewerkt", "bewijs_id", "bewijs", "ernst_oorspronkelijk", "serie"),
+                new("qc_findings", "id", "finding_id", "item_id", "bibliotheek", "sleutel", "type", "categorie", "ernst", "status", "niveau", "log_bron", "reden", "bereiken", "metingen", "vingerafdruk", "runs", "gereproduceerd", "gemaakt", "bijgewerkt", "bewijs_id", "bewijs", "ernst_oorspronkelijk", "serie", "gemeld"),
                 new("qc_file", "item_id", "pad_sleutel", "grootte", "mtime", "vingerafdruk", "niveaus", "laatst"),
                 new("qc_aanvragen", "id", "gemaakt"),
                 new("qc_checkpoint", "item_id", "pad_sleutel", "grootte", "mtime", "vingerafdruk", "van", "brokken", "bijgewerkt"),

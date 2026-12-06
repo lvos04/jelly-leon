@@ -80,8 +80,8 @@ public sealed class QualityFundamentTests : IDisposable
         }
 
         using var v = Open(Pad);
-        Assert.Equal(8, JlDatabase.Getal(v, "PRAGMA user_version"));
-        Assert.Equal([1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L], JlDatabase.Rijen(v, "SELECT versie FROM qc_schema ORDER BY versie").Select(r => Convert.ToInt64(r[0], System.Globalization.CultureInfo.InvariantCulture)));
+        Assert.Equal(9, JlDatabase.Getal(v, "PRAGMA user_version"));
+        Assert.Equal([1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L], JlDatabase.Rijen(v, "SELECT versie FROM qc_schema ORDER BY versie").Select(r => Convert.ToInt64(r[0], System.Globalization.CultureInfo.InvariantCulture)));
     }
 
     [Fact]
@@ -103,9 +103,9 @@ public sealed class QualityFundamentTests : IDisposable
         }
 
         using var nieuw = Open(Pad);
-        Assert.Equal(8, JlDatabase.Getal(nieuw, "PRAGMA user_version"));
+        Assert.Equal(9, JlDatabase.Getal(nieuw, "PRAGMA user_version"));
         Assert.Equal(1, JlDatabase.Getal(nieuw, "SELECT COUNT(*) FROM findings"));
-        Assert.Equal(8, JlDatabase.Getal(nieuw, "SELECT COUNT(*) FROM qc_schema"));
+        Assert.Equal(9, JlDatabase.Getal(nieuw, "SELECT COUNT(*) FROM qc_schema"));
     }
 
     [Fact]

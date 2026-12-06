@@ -262,6 +262,74 @@ public sealed class QualityConnectorTests : IDisposable
         Assert.Equal((string)opgelost["entity"]!["id"]!, (string)opgelost["payload"]!["finding_id"]!);
     }
 
+    private async Task<int> Aantal(string soort) => (await _h.RoepHub("connector.events", Token)).Json!["items"]!.AsArray().Count(e => (string)e!["event_type"]! == soort);
+
+    [Fact]
+    public async Task Onderdrukt_VoorDeVerificatie_GeeftGeenDetected_EnDaarnaGeenResolved()
+    {
+        var pad = Path.Combine(_map, "Onderdrukt (2020).mkv");
+        File.WriteAllBytes(pad, [1, 2, 3, 4]);
+        var item = new KwaliteitItem(Guid.NewGuid(), _bib, pad, [new("video", "h264", "eng"), new("audio", "ac3", "eng")], null, null);
+        _bron.Items.Add(item);
+        await _h.Roep("quality.scan", "{\"level\":\"1.5\",\"reason\":\"handmatig\"}", ["Idempotency-Key: " + Guid.NewGuid()], new() { ["itemId"] = item.Id.ToString("N") });
+        var regel = await _h.Roep("quality.suppression.create", $"{{\"scope\":{{\"kind\":\"bibliotheek\",\"id\":\"{_bib:N}\"}},\"detector\":\"decode_error\",\"params\":{{}}}}", ["Idempotency-Key: " + Guid.NewGuid()]);
+        Assert.Equal(201, regel.Status);
+        var eerste = Neem();
+        _h.Dienst<BatchWachtrij>().MeldAfgerond(eerste, Uitkomst(eerste), null);
+        var tweede = Neem();
+        _h.Dienst<BatchWachtrij>().MeldAfgerond(tweede, Uitkomst(tweede), null);
+        Assert.Equal(0, await Aantal("media.quality_finding.detected"));
+
+        await _h.Roep("quality.scan", "{\"level\":\"1.5\",\"reason\":\"handmatig\"}", ["Idempotency-Key: " + Guid.NewGuid()], new() { ["itemId"] = item.Id.ToString("N") });
+        _h.Klok.Nu = _h.Klok.Nu.AddMinutes(1);
+        var schoon = Fixture("referentie");
+        var taak = Neem();
+        schoon["vingerafdruk"]!["grootte"] = new FileInfo(taak.Bron).Length;
+        _h.Dienst<BatchWachtrij>().MeldAfgerond(taak, schoon, null);
+        Assert.Equal(0, await Aantal("media.quality_finding.resolved"));
+    }
+
+    [Fact]
+    public async Task Vervallen_NaEenDetected_MeldtResolved_ZonderDetectedNiet()
+    {
+        var (item, _) = await GeverifieerdeBevinding();
+        Assert.Equal(1, await Aantal("media.quality_finding.detected"));
+
+        _h.Dienst<QualityModule>().Vervallen(item.Id, _h.Klok.Nu);
+        _h.Dienst<QualityModule>().Vervallen(item.Id, _h.Klok.Nu);
+
+        var events = (await _h.RoepHub("connector.events", Token)).Json!["items"]!.AsArray();
+        var opgelost = Assert.Single(events, e => (string)e!["event_type"]! == "media.quality_finding.resolved")!;
+        Assert.Equal("file_removed", (string)opgelost["payload"]!["how"]!);
+        Assert.Equal((string)opgelost["entity"]!["id"]!, (string)opgelost["payload"]!["finding_id"]!);
+    }
+
+    [Fact]
+    public async Task Vervallen_ZonderDetected_MeldtGeenResolved()
+    {
+        var module = _h.Dienst<QualityModule>();
+        var item = Guid.NewGuid();
+        module.BewaarUitkomst(item, _bib, Path.Combine(_map, "x.mkv"), 4, 0, null, "1", [new Bevinding("truncated", "video", "hoog", "1", "demuxer", null, [], [])], _h.Klok.Nu);
+
+        module.Vervallen(item, _h.Klok.Nu);
+
+        Assert.Equal(0, await Aantal("media.quality_finding.resolved"));
+    }
+
+    [Fact]
+    public async Task Heropend_NaResolved_KrijgtWeerEenDetected()
+    {
+        var (item, _) = await GeverifieerdeBevinding();
+        _h.Dienst<QualityModule>().Vervallen(item.Id, _h.Klok.Nu);
+        Assert.Equal(1, await Aantal("media.quality_finding.resolved"));
+        _bron.Items.Add(item);
+        await _h.Roep("quality.scan", "{\"level\":\"1.5\",\"reason\":\"handmatig\"}", ["Idempotency-Key: " + Guid.NewGuid()], new() { ["itemId"] = item.Id.ToString("N") });
+        var taak = Neem();
+        _h.Dienst<BatchWachtrij>().MeldAfgerond(taak, Uitkomst(taak), null);
+
+        Assert.Equal(2, await Aantal("media.quality_finding.detected"));
+    }
+
     [Fact]
     public async Task Health_DrieChecksMetLeeftijd_NooitGezondZonderVerseMeting()
     {

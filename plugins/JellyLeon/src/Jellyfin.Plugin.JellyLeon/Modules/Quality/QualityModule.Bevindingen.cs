@@ -35,7 +35,8 @@ internal sealed partial class QualityModule
         // Niveau 2 en 3 dekken alleen zichzelf: de structuur- en steekproefbevindingen van niveau 1 en 1,5 blijven van hun eigen runs.
         var gedekt = niveau is "2" or "3" ? [niveau] : _niveauVolgorde.TakeWhile(n => n != niveau).Append(niveau).Where(n => n != "0" || niveau == "0").ToArray();
         var itemTekst = item.ToString("N");
-        var opgelost = new List<string>();
+        var opgelost = new List<(string Id, long Gemeld)>();
+        var heropend = new List<(string Id, long Gemeld, string Niveau, Bevinding B)>();
         var uitkomst = Db.Transactioneel(v =>
         {
             var nieuw = new List<Bevinding>();
@@ -63,22 +64,31 @@ internal sealed partial class QualityModule
                 else
                 {
                     // herstel_aangevraagd: nog gezien na een nieuwe scan, dus niet (aantoonbaar) hersteld; er is geen readback (shortcut: tot readback bestaat).
-                    var status = (string)bestaand[0][0]! is "vervallen" or "opgelost" or "herstel_aangevraagd" ? "heropend" : (string)bestaand[0][0]!;
+                    var oudeStatus = (string)bestaand[0][0]!;
+                    var status = oudeStatus is "vervallen" or "opgelost" or "herstel_aangevraagd" ? "heropend" : oudeStatus;
                     JlDatabase.Voer(
                         v,
                         "UPDATE qc_findings SET status = $st, bereiken = $br, metingen = $m, vingerafdruk = $v, log_bron = $l, bijgewerkt = $nu, bewijs = COALESCE($bw, bewijs),"
                         + " bewijs_id = CASE WHEN $bw IS NULL THEN bewijs_id ELSE COALESCE(bewijs_id, $bi) END, serie = COALESCE($se, serie) WHERE item_id = $i AND sleutel = $s",
                         ("$st", status), ("$br", Bereiken(b)), ("$m", Detectie.Veilig(b.Metingen).ToJsonString()), ("$v", vingerafdruk), ("$l", b.LogBron), ("$nu", tijd), ("$i", itemTekst), ("$s", b.Sleutel),
                         ("$bw", bewijs), ("$bi", Guid.NewGuid().ToString("D")), ("$se", serie?.ToString("N")));
+
+                    // Eerder gemeld en op de Hub al opgelost (even aantal events): een heropende bevinding krijgt weer een detected, tenzij onderdrukt.
+                    var rij = JlDatabase.Rijen(v, $"SELECT finding_id, gemeld, niveau, ernst, {OnderdruktUitdrukking} FROM qc_findings WHERE item_id = $i AND sleutel = $s", ("$i", itemTekst), ("$s", b.Sleutel))[0];
+                    var gemeld = Convert.ToInt64(rij[1], CultureInfo.InvariantCulture);
+                    if (oudeStatus is "vervallen" or "opgelost" && gemeld > 0 && gemeld % 2 == 0 && (string)rij[3]! is "hoog" or "middel" && Convert.ToInt64(rij[4], CultureInfo.InvariantCulture) == 0)
+                    {
+                        heropend.Add(((string)rij[0]!, gemeld, (string)rij[2]!, b));
+                    }
                 }
             }
 
             var gezien = gevonden.Select(b => b.Sleutel).ToHashSet(StringComparer.Ordinal);
-            foreach (var rij in JlDatabase.Rijen(v, "SELECT sleutel, niveau, finding_id FROM qc_findings WHERE item_id = $i AND status IN ('open', 'geverifieerd', 'heropend', 'herstel_aangevraagd')", ("$i", itemTekst)))
+            foreach (var rij in JlDatabase.Rijen(v, "SELECT sleutel, niveau, finding_id, gemeld FROM qc_findings WHERE item_id = $i AND status IN ('open', 'geverifieerd', 'heropend', 'herstel_aangevraagd')", ("$i", itemTekst)))
             {
                 if (!gezien.Contains((string)rij[0]!) && gedekt.Contains((string)rij[1]!))
                 {
-                    opgelost.Add((string)rij[2]!);
+                    opgelost.Add(((string)rij[2]!, Convert.ToInt64(rij[3], CultureInfo.InvariantCulture)));
                     JlDatabase.Voer(v, "UPDATE qc_findings SET status = 'vervallen', bijgewerkt = $nu WHERE item_id = $i AND sleutel = $s", ("$nu", tijd), ("$i", itemTekst), ("$s", (string)rij[0]!));
                 }
             }
@@ -95,9 +105,10 @@ internal sealed partial class QualityModule
         });
 
         // Na de transactie: de outbox is een eigen database. Dezelfde bevinding op hetzelfde moment meldt één keer (stabiel event-ID).
-        foreach (var finding in opgelost)
+        MeldResolved(opgelost, tijd, "rescan");
+        foreach (var (id, gemeld, niv, b) in heropend)
         {
-            MeldBevindingEvent("media.quality_finding.resolved", finding, tijd.ToString(CultureInfo.InvariantCulture), new JsonObject { ["finding_id"] = Opaak("quality_finding", finding), ["how"] = "rescan" });
+            MeldDetected(id, gemeld, BevindingEventLading(Opaak("quality_finding", id), b, niv));
         }
 
         return uitkomst;
@@ -121,21 +132,22 @@ internal sealed partial class QualityModule
         {
             if (teruggekomen)
             {
-                var voor = JlDatabase.Rijen(v, "SELECT finding_id, status, niveau FROM qc_findings WHERE item_id = $i AND sleutel = $s", ("$i", itemTekst), ("$s", eerste.Sleutel)).FirstOrDefault();
+                var voor = JlDatabase.Rijen(v, $"SELECT finding_id, status, niveau, gemeld, {OnderdruktUitdrukking} FROM qc_findings WHERE item_id = $i AND sleutel = $s", ("$i", itemTekst), ("$s", eerste.Sleutel)).FirstOrDefault();
                 JlDatabase.Voer(v, "UPDATE qc_findings SET status = CASE WHEN status = 'open' THEN 'geverifieerd' ELSE status END, runs = 2, gereproduceerd = 1, bijgewerkt = $nu WHERE item_id = $i AND sleutel = $s", ("$nu", tijd), ("$i", itemTekst), ("$s", eerste.Sleutel));
-                return voor is not null && (string)voor[1]! == "open" ? ((string)voor[0]!, (string)voor[2]!) : ((string, string)?)null;
+                // Een onderdrukte bevinding bestaat voor de Hub niet: geen detected, dus ook geen vals incident.
+                return voor is not null && (string)voor[1]! == "open" && Convert.ToInt64(voor[4], CultureInfo.InvariantCulture) == 0 ? ((string)voor[0]!, (string)voor[2]!, Convert.ToInt64(voor[3], CultureInfo.InvariantCulture)) : ((string, string, long)?)null;
             }
 
             var nieuweSleutel = eerste.Type + ":not_reproducible";
             JlDatabase.Voer(v, "DELETE FROM qc_findings WHERE item_id = $i AND sleutel = $n", ("$i", itemTekst), ("$n", nieuweSleutel));
             JlDatabase.Voer(v, "UPDATE qc_findings SET ernst = 'aanwijzing', reden = 'not_reproducible', sleutel = $n, runs = 2, gereproduceerd = 0, bijgewerkt = $nu WHERE item_id = $i AND sleutel = $s", ("$n", nieuweSleutel), ("$nu", tijd), ("$i", itemTekst), ("$s", eerste.Sleutel));
-            return ((string, string)?)null;
+            return ((string, string, long)?)null;
         });
 
         // Alleen een bevestigde bevinding van ernst hoog of middel gaat naar de Hub ("na verificatie").
-        if (nieuwGeverifieerd is var (findingId, niveau) && eerste.VraagtVerificatie)
+        if (nieuwGeverifieerd is var (findingId, niveau, gemeld) && eerste.VraagtVerificatie)
         {
-            MeldBevindingEvent("media.quality_finding.detected", findingId, "1", BevindingEventLading(Opaak("quality_finding", findingId), eerste, niveau));
+            MeldDetected(findingId, gemeld, BevindingEventLading(Opaak("quality_finding", findingId), eerste, niveau));
         }
     }
 
@@ -143,12 +155,37 @@ internal sealed partial class QualityModule
     public void Vervallen(Guid item, DateTimeOffset nu)
     {
         var itemTekst = item.ToString("N");
+        var opgelost = new List<(string Id, long Gemeld)>();
         Db.Transactioneel(v =>
         {
+            foreach (var rij in JlDatabase.Rijen(v, "SELECT finding_id, gemeld FROM qc_findings WHERE item_id = $i AND status IN ('open', 'geverifieerd', 'heropend', 'herstel_aangevraagd')", ("$i", itemTekst)))
+            {
+                opgelost.Add(((string)rij[0]!, Convert.ToInt64(rij[1], CultureInfo.InvariantCulture)));
+            }
+
             JlDatabase.Voer(v, "UPDATE qc_findings SET status = 'vervallen', bijgewerkt = $nu WHERE item_id = $i AND status IN ('open', 'geverifieerd', 'heropend', 'herstel_aangevraagd')", ("$nu", nu.ToUnixTimeSeconds()), ("$i", itemTekst));
             JlDatabase.Voer(v, "DELETE FROM qc_checkpoint WHERE item_id = $i", ("$i", itemTekst));
             return JlDatabase.Voer(v, "DELETE FROM qc_file WHERE item_id = $i", ("$i", itemTekst));
         });
+
+        MeldResolved(opgelost, nu.ToUnixTimeSeconds(), "file_removed");
+    }
+
+    /// <summary>Meldt detected (versie = aantal eerdere events plus 1) en onthoudt dat het incident op de Hub open staat.</summary>
+    private void MeldDetected(string findingId, long gemeld, JsonObject lading)
+    {
+        MeldBevindingEvent("media.quality_finding.detected", findingId, (gemeld + 1).ToString(CultureInfo.InvariantCulture), lading);
+        Db.Met(v => JlDatabase.Voer(v, "UPDATE qc_findings SET gemeld = $g WHERE finding_id = $f", ("$g", gemeld + 1), ("$f", findingId)));
+    }
+
+    /// <summary>Meldt resolved alleen voor bevindingen waarvan de laatste melding een detected was.</summary>
+    private void MeldResolved(IEnumerable<(string Id, long Gemeld)> bevindingen, long tijd, string hoe)
+    {
+        foreach (var (id, gemeld) in bevindingen.Where(b => b.Gemeld % 2 == 1))
+        {
+            MeldBevindingEvent("media.quality_finding.resolved", id, tijd.ToString(CultureInfo.InvariantCulture), new JsonObject { ["finding_id"] = Opaak("quality_finding", id), ["how"] = hoe });
+            Db.Met(v => JlDatabase.Voer(v, "UPDATE qc_findings SET gemeld = $g WHERE finding_id = $f", ("$g", gemeld + 1), ("$f", id)));
+        }
     }
 
     /// <summary>
