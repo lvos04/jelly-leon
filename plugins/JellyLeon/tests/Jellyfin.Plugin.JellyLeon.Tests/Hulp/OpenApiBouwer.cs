@@ -1646,18 +1646,28 @@ internal static partial class OpenApiBouwer
         "properties": {"accepted": {"type": "boolean", "enum": [true]}, "rule_changes": {"type": "array", "items": {"type": "string"}}}
       },
       "AfspeelUitleg": {
-        "type": "object", "additionalProperties": false, "required": ["play_session_id", "method", "role", "reasons", "applied_rules", "outcome", "fallback_from", "combination", "hardware", "quality_label"],
+        "type": "object", "additionalProperties": false, "required": ["play_session_id", "method", "role", "reasons", "reasons_nl", "applied_rules", "rules_nl", "outcome", "fallback_from", "combination", "hardware", "audio", "subtitle", "bandwidth", "quality_label", "feedback_requested"],
         "properties": {
-          "play_session_id": {"type": "string"}, "method": {"type": "string", "enum": ["DirectPlay", "DirectStream", "Transcode"]}, "role": {"type": "string", "enum": ["unknown"]},
-          "reasons": {"type": "array", "items": {"type": "string", "description": "upstream TranscodeReason-namen"}}, "applied_rules": {"type": "array", "items": {"type": "string"}},
+          "play_session_id": {"type": "string"}, "method": {"type": "string", "enum": ["DirectPlay", "DirectStream", "Transcode"]},
+          "role": {"type": "string", "enum": ["jelly_leon_web", "jelly_leon_app", "official_app_serverweb", "stock_native", "unknown"]},
+          "reasons": {"type": "array", "items": {"type": "string", "description": "upstream TranscodeReason-namen"}}, "reasons_nl": {"type": "array", "items": {"type": "string"}},
+          "applied_rules": {"type": "array", "items": {"type": "string"}}, "rules_nl": {"type": "array", "items": {"type": "string"}},
           "outcome": {"type": "string", "enum": ["onbekend", "ok", "stall", "decode_error", "network_error", "unsupported", "user_abort"]},
           "fallback_from": {"type": "string", "enum": ["DirectPlay", "DirectStream", null], "nullable": true},
           "combination": {"$ref": "#/components/schemas/Combinatie"},
-          "hardware": {"type": "object", "additionalProperties": false, "required": ["acceleration", "lane_role", "routing"],
-            "properties": {"acceleration": {"type": "string"}, "lane_role": {"type": "string", "enum": ["single_node", "software", "unknown"]}, "routing": {"type": "string", "enum": ["passthrough"]}}},
-          "quality_label": {"type": "object", "additionalProperties": false, "required": ["code", "text_nl", "reasons"],
-            "properties": {"code": {"type": "string", "enum": ["original", "audio_transcoded", "video_transcoded", "software_transcode"]}, "text_nl": {"type": "string"},
-              "reasons": {"type": "array", "items": {"type": "string"}}}}
+          "hardware": {"type": "object", "additionalProperties": false, "required": ["acceleration", "lane_role", "node_id", "work_class", "routing"],
+            "properties": {"acceleration": {"type": "string"}, "lane_role": {"type": "string", "enum": ["uhd770_class", "a310_class", "single_node", "software", "unknown"]},
+              "node_id": {"type": "string", "nullable": true}, "work_class": {"type": "string", "nullable": true}, "routing": {"type": "string", "enum": ["planned", "passthrough"]}}},
+          "audio": {"type": "object", "additionalProperties": false, "required": ["action", "channels_from", "channels_to"],
+            "properties": {"action": {"type": "string", "enum": ["direct", "transcode", "downmix"]}, "channels_from": {"type": "integer", "nullable": true}, "channels_to": {"type": "integer", "nullable": true}}},
+          "subtitle": {"type": "object", "additionalProperties": false, "required": ["delivery", "burn_in_reason"],
+            "properties": {"delivery": {"type": "string", "enum": ["External", "Encode", null], "nullable": true}, "burn_in_reason": {"type": "string", "nullable": true}}},
+          "bandwidth": {"type": "object", "additionalProperties": false, "required": ["max_streaming_bitrate", "bitrate_test_kbps"],
+            "properties": {"max_streaming_bitrate": {"type": "integer", "nullable": true}, "bitrate_test_kbps": {"type": "integer", "nullable": true}}},
+          "quality_label": {"type": "object", "nullable": true, "additionalProperties": false, "required": ["code", "text_nl", "reasons"],
+            "properties": {"code": {"type": "string", "enum": ["audio_transcoded", "audio_downmix", "video_transcoded", "software_transcode", "hdr_to_sdr", "dolby_vision_converted", "subtitle_burned_in"]}, "text_nl": {"type": "string"},
+              "reasons": {"type": "array", "items": {"type": "string"}}}},
+          "feedback_requested": {"type": "boolean"}
         }
       },
       "AfspeelStatistiek": {

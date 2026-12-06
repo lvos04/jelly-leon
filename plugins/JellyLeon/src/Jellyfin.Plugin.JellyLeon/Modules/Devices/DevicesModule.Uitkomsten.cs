@@ -12,10 +12,11 @@ using Microsoft.Data.Sqlite;
 namespace Jellyfin.Plugin.JellyLeon.Modules.Devices;
 
 /// <summary>Wat de server over één afspeelsessie weet (uit de sessiegebeurtenis en de transcodejob). Geen titel, geen pad.</summary>
-internal sealed record Waarneming(string Methode, string Combinatie, string Redenen, bool Hardware, string? Versneller, bool VideoDirect, bool JobLoopt);
+internal sealed record Waarneming(string Methode, string Combinatie, string Redenen, bool Hardware, string? Versneller, bool VideoDirect, bool JobLoopt,
+    bool AudioDirect = true, int? AudioKanalenNaar = null, long? BitrateKbps = null);
 
 /// <summary>Een uitkomst zoals een client die meldt (E3, F5.5.2).</summary>
-internal sealed record ClientUitkomst(string SessieId, string ItemId, string Methode, string Uitkomst, int? EersteBeeldMs, int? HaperMs, string? TerugvalVan, string? Combinatie);
+internal sealed record ClientUitkomst(string SessieId, string ItemId, string Methode, string Uitkomst, int? EersteBeeldMs, int? HaperMs, string? TerugvalVan, string? Combinatie, int? BandbreedteTestKbps = null);
 
 /// <summary>
 /// F5-S1 (B03-061): afspeeluitkomsten van alle clients. Een uitkomst bewaart een combinatiesleutel en nooit een titel; het
@@ -42,6 +43,17 @@ internal sealed partial class DevicesModule
         + "CREATE TABLE outcome_aggregate(apparaat TEXT NOT NULL, combinatie TEXT NOT NULL, methode TEXT NOT NULL, uitkomst TEXT NOT NULL, "
         + "aantal INTEGER NOT NULL, laatst_dag INTEGER NOT NULL, PRIMARY KEY(apparaat, combinatie, methode, uitkomst));";
 
+    // Toevoegend (migratie 7, B03-067): debuggegevens per sessie; kolommen met standaardwaarde, bestaande rijen blijven.
+    private const string Migratie7 =
+        "ALTER TABLE playback_outcome ADD COLUMN audio_direct INTEGER NOT NULL DEFAULT 1;"
+        + "ALTER TABLE playback_outcome ADD COLUMN audio_kanalen_naar INTEGER;"
+        + "ALTER TABLE playback_outcome ADD COLUMN bitrate_kbps INTEGER;"
+        + "ALTER TABLE playback_outcome ADD COLUMN bandbreedte_test_kbps INTEGER;"
+        + "ALTER TABLE playback_outcome ADD COLUMN lane_rol TEXT;"
+        + "ALTER TABLE playback_outcome ADD COLUMN werkklasse TEXT;"
+        + "ALTER TABLE playback_outcome ADD COLUMN node TEXT;"
+        + "ALTER TABLE playback_outcome ADD COLUMN door_planner INTEGER NOT NULL DEFAULT 0;";
+
     // Eén SQL voor de tabellen en de pre-migratiekopieën: eerst alles van de apparaten van dit account, dan zijn eigen rijen.
     private const string WisHmacSql = """
         DELETE FROM playback_outcome WHERE gebruiker_hmac = $g OR apparaat IN (SELECT apparaat FROM device_profile WHERE gebruiker_hmac = $g);
@@ -64,7 +76,7 @@ internal sealed partial class DevicesModule
     public string GebruikerHmac(Guid gebruiker) => _geheimen.AccountPseudoniem(gebruiker);
 
     /// <summary>Begin van een afspeelsessie (PlaybackStart): apparaat bijwerken en één uitkomstrij per sessie.</summary>
-    public void RegistreerWaarneming(Guid gebruiker, string apparaatId, string client, string clientVersie, string sessieId, string? itemId, Waarneming w, DateTimeOffset nu)
+    public void RegistreerWaarneming(Guid gebruiker, string apparaatId, string client, string clientVersie, string sessieId, string? itemId, Waarneming w, DateTimeOffset nu, Lanetoewijzing? lane = null)
     {
         var apparaat = ApparaatPseudoniem(apparaatId);
         var hmac = GebruikerHmac(gebruiker);
@@ -73,12 +85,14 @@ internal sealed partial class DevicesModule
         {
             WerkApparaatBij(v, apparaat, hmac, client, clientVersie, nu);
             JlDatabase.Voer(v, """
-                INSERT INTO playback_outcome(sessie, apparaat, gebruiker_hmac, item, combinatie, methode, redenen, hardware, versneller, video_direct, job, uitkomst, gestart, bijgewerkt)
-                VALUES($s, $a, $g, $i, $c, $m, $r, $h, $x, $vd, $j, $u, $nu, $nu)
+                INSERT INTO playback_outcome(sessie, apparaat, gebruiker_hmac, item, combinatie, methode, redenen, hardware, versneller, video_direct, job, uitkomst, gestart, bijgewerkt,
+                  audio_direct, audio_kanalen_naar, bitrate_kbps, lane_rol, werkklasse, node, door_planner)
+                VALUES($s, $a, $g, $i, $c, $m, $r, $h, $x, $vd, $j, $u, $nu, $nu, $ad, $ak, $bk, $lr, $wk, $nd, $dp)
                 ON CONFLICT(sessie) DO NOTHING
                 """, ("$s", SessiePseudoniem(sessieId)), ("$a", apparaat), ("$g", hmac), ("$i", item), ("$c", w.Combinatie), ("$m", w.Methode),
                 ("$r", w.Redenen), ("$h", w.Hardware ? 1 : 0), ("$x", w.Versneller), ("$vd", w.VideoDirect ? 1 : 0), ("$j", w.JobLoopt ? 1 : 0),
-                ("$u", Onbekend), ("$nu", nu.ToUnixTimeSeconds()));
+                ("$u", Onbekend), ("$nu", nu.ToUnixTimeSeconds()), ("$ad", w.AudioDirect ? 1 : 0), ("$ak", w.AudioKanalenNaar), ("$bk", w.BitrateKbps),
+                ("$lr", lane?.Rol), ("$wk", lane?.Werkklasse), ("$nd", lane?.NodeId), ("$dp", lane is { DoorPlanner: true } ? 1 : 0));
         });
     }
 
@@ -87,11 +101,12 @@ internal sealed partial class DevicesModule
         UPDATE playback_outcome SET
           terugval_van = CASE WHEN methode <> $m AND terugval_van IS NULL AND methode <> 'transcode' THEN methode ELSE terugval_van END,
           methode = $m, redenen = $r, hardware = $h, versneller = $x, video_direct = $vd, job = $j,
+          audio_direct = $ad, audio_kanalen_naar = COALESCE($ak, audio_kanalen_naar), bitrate_kbps = COALESCE($bk, bitrate_kbps),
           combinatie = CASE WHEN $c = $leeg THEN combinatie ELSE $c END, bijgewerkt = $nu
         WHERE sessie = $s AND gestopt IS NULL
-          AND (methode <> $m OR redenen <> $r OR hardware <> $h OR job <> $j OR video_direct <> $vd OR ($c <> $leeg AND combinatie <> $c))
+          AND (methode <> $m OR audio_direct <> $ad OR redenen <> $r OR hardware <> $h OR job <> $j OR video_direct <> $vd OR ($c <> $leeg AND combinatie <> $c))
         """, ("$s", SessiePseudoniem(sessieId)), ("$m", w.Methode), ("$r", w.Redenen), ("$h", w.Hardware ? 1 : 0), ("$x", w.Versneller),
-        ("$vd", w.VideoDirect ? 1 : 0), ("$j", w.JobLoopt ? 1 : 0), ("$c", w.Combinatie), ("$leeg", Combinatie.Leeg), ("$nu", nu.ToUnixTimeSeconds())));
+        ("$vd", w.VideoDirect ? 1 : 0), ("$j", w.JobLoopt ? 1 : 0), ("$ad", w.AudioDirect ? 1 : 0), ("$ak", w.AudioKanalenNaar), ("$bk", w.BitrateKbps), ("$c", w.Combinatie), ("$leeg", Combinatie.Leeg), ("$nu", nu.ToUnixTimeSeconds())));
 
     /// <summary>PlaybackStopped: het einde vastleggen. Een uitkomst die de client meldde blijft staan.</summary>
     public void SluitWaarneming(string sessieId, DateTimeOffset nu) => Db.Met(v => JlDatabase.Voer(v,
@@ -142,9 +157,9 @@ internal sealed partial class DevicesModule
 
             var bijgewerkt = JlDatabase.Voer(v, """
                 UPDATE playback_outcome SET uitkomst = $u, eerste_beeld_ms = COALESCE($ef, eerste_beeld_ms), haper_ms = COALESCE($hm, haper_ms),
-                  terugval_van = COALESCE($t, terugval_van), combinatie = CASE WHEN $c IS NULL THEN combinatie ELSE $c END, bijgewerkt = $nu
-                WHERE sessie = $s AND uitkomst <> $u
-                """, ("$s", sessie), ("$u", u.Uitkomst), ("$ef", u.EersteBeeldMs), ("$hm", u.HaperMs), ("$t", u.TerugvalVan), ("$c", u.Combinatie),
+                  terugval_van = COALESCE($t, terugval_van), bandbreedte_test_kbps = COALESCE($bt, bandbreedte_test_kbps), combinatie = CASE WHEN $c IS NULL THEN combinatie ELSE $c END, bijgewerkt = $nu
+                WHERE sessie = $s AND (uitkomst <> $u OR ($bt IS NOT NULL AND bandbreedte_test_kbps IS NULL))
+                """, ("$s", sessie), ("$u", u.Uitkomst), ("$bt", u.BandbreedteTestKbps), ("$ef", u.EersteBeeldMs), ("$hm", u.HaperMs), ("$t", u.TerugvalVan), ("$c", u.Combinatie),
                 ("$nu", nu.ToUnixTimeSeconds()));
             string? regel = null;
             if (bijgewerkt > 0 && (_mislukt.Contains(u.Uitkomst) || u.TerugvalVan == "direct_play"))
@@ -208,12 +223,23 @@ internal sealed partial class DevicesModule
         });
     }
 
-    /// <summary>E5: uitleg voor de eigen sessie (zelfde apparaat of zelfde account) of voor een beheerder; anders 403, onbekend 404.</summary>
+    /// <summary>
+    /// E5 ("Waarom?"): uitleg voor de eigen sessie (zelfde apparaat of zelfde account) of voor een beheerder; anders 403, onbekend 404.
+    /// Het kwaliteitslabel is <c>null</c> als beeld en geluid origineel zijn (BG-29 a); <c>feedback_requested</c> is alleen waar als
+    /// het afspelen mislukte (BG-29 b). De regels (<c>applied_rules</c>) komen alleen waar het profieladvies aan staat.
+    /// </summary>
     public JsonObject Uitleg(string sessieId, string? apparaatId, Guid? gebruiker, bool beheerder)
     {
-        var rij = Db.Met(v => JlDatabase.Rijen(v,
-            "SELECT apparaat, gebruiker_hmac, methode, redenen, hardware, versneller, video_direct, uitkomst, terugval_van, combinatie FROM playback_outcome WHERE sessie = $s",
-            ("$s", SessiePseudoniem(sessieId))).FirstOrDefault()) ?? throw Fouten.NietGevonden();
+        var (rij, rol, optIn, rapport) = Db.Met(v =>
+        {
+            var r = JlDatabase.Rijen(v,
+                "SELECT apparaat, gebruiker_hmac, methode, redenen, hardware, versneller, video_direct, uitkomst, terugval_van, combinatie, "
+                + "audio_direct, audio_kanalen_naar, bitrate_kbps, bandbreedte_test_kbps, lane_rol, werkklasse, node, door_planner FROM playback_outcome WHERE sessie = $s",
+                ("$s", SessiePseudoniem(sessieId))).FirstOrDefault() ?? throw Fouten.NietGevonden();
+            var d = JlDatabase.Rijen(v, "SELECT rol, client_advice FROM device_profile WHERE apparaat = $a", ("$a", (string)r[0]!)).FirstOrDefault();
+            var p = JlDatabase.Scalar(v, "SELECT rapport FROM playback_capability WHERE apparaat = $a ORDER BY ontvangen DESC, rowid DESC LIMIT 1", ("$a", (string)r[0]!)) as string;
+            return (r, ClientRol.Bepaal((string?)d?[0]), d is not null && Convert.ToInt64(d[1], CultureInfo.InvariantCulture) == 1, p is null ? null : JsonNode.Parse(p) as JsonObject);
+        });
         var eigen = (apparaatId is not null && (string)rij[0]! == ApparaatPseudoniem(apparaatId))
             || (gebruiker is { } g && (string)rij[1]! == GebruikerHmac(g));
         if (!eigen && !beheerder)
@@ -221,27 +247,52 @@ internal sealed partial class DevicesModule
             throw Fouten.Verboden("other_session");
         }
 
+        long Getal(int i) => Convert.ToInt64(rij[i], CultureInfo.InvariantCulture);
+        long? OptGetal(int i) => rij[i] is null ? null : Getal(i);
         var methode = (string)rij[2]!;
+        var transcode = methode == "transcode";
         var redenen = ((string)rij[3]!).Split(',', StringSplitOptions.RemoveEmptyEntries);
-        var hardware = Convert.ToInt64(rij[4], CultureInfo.InvariantCulture) == 1;
-        var (code, tekst) = Kwaliteit(methode, hardware, Convert.ToInt64(rij[6], CultureInfo.InvariantCulture) == 1);
+        var hardware = Getal(4) == 1;
+        var videoDirect = Getal(6) == 1;
+        var audioDirect = Getal(10) == 1;
+        var uitkomst = (string)rij[7]!;
+        var combinatie = (JsonObject)JsonNode.Parse((string)rij[9]!)!;
+        var kanalenVan = (int?)combinatie["audio_channels"];
+        var kanalenNaar = (int?)OptGetal(11);
+        var ondertitel = (string?)combinatie["subtitle_format"];
+        var ingebrand = ondertitel is not null && transcode && !videoDirect && redenen.Contains("SubtitleCodecNotSupported");
+        var label = Kwaliteit(transcode, hardware, videoDirect, audioDirect, (string?)combinatie["video_range"], redenen, ingebrand, kanalenVan, kanalenNaar);
+        var besluit = AfspeelRegels.Beslis(AfspeelRegels.Invoer(ClientRol.AdviesAan(rol, optIn), combinatie, rapport));
+        var lane = (string?)rij[14];
         return new JsonObject
         {
             ["play_session_id"] = sessieId,
             ["method"] = ApiMethode(methode),
-            ["role"] = "unknown",
+            ["role"] = rol,
             ["reasons"] = new JsonArray(redenen.Select(r => (JsonNode)r).ToArray()),
-            ["applied_rules"] = new JsonArray(),
-            ["outcome"] = (string)rij[7]!,
+            ["reasons_nl"] = new JsonArray(AfspeelRegels.RedenenNl(redenen).Select(r => (JsonNode)r).ToArray()),
+            ["applied_rules"] = new JsonArray(besluit.Regels.Select(r => (JsonNode)r.Code).ToArray()),
+            ["rules_nl"] = new JsonArray(besluit.Regels.Select(r => (JsonNode)r.TekstNl).ToArray()),
+            ["outcome"] = uitkomst,
             ["fallback_from"] = rij[8] is string van ? ApiMethode(van) : null,
-            ["combination"] = JsonNode.Parse((string)rij[9]!),
+            ["combination"] = combinatie,
             ["hardware"] = new JsonObject
             {
-                ["acceleration"] = methode == "transcode" ? (string?)rij[5] ?? "none" : "none",
-                ["lane_role"] = methode != "transcode" ? "unknown" : hardware ? "single_node" : "software",
-                ["routing"] = "passthrough",
+                ["acceleration"] = transcode ? (string?)rij[5] ?? "none" : "none",
+                ["lane_role"] = !transcode ? "unknown" : lane ?? (hardware ? "single_node" : "software"),
+                ["node_id"] = (string?)rij[16],
+                ["work_class"] = (string?)rij[15],
+                ["routing"] = Getal(17) == 1 ? "planned" : "passthrough",
             },
-            ["quality_label"] = new JsonObject { ["code"] = code, ["text_nl"] = tekst, ["reasons"] = new JsonArray(redenen.Select(r => (JsonNode)r).ToArray()) },
+            ["audio"] = new JsonObject { ["action"] = audioDirect ? "direct" : kanalenVan is { } v && kanalenNaar is { } n && n < v ? "downmix" : "transcode", ["channels_from"] = (long?)kanalenVan, ["channels_to"] = (long?)(audioDirect ? kanalenVan : kanalenNaar) },
+            ["subtitle"] = new JsonObject
+            {
+                ["delivery"] = ondertitel is null ? null : ingebrand ? "Encode" : "External",
+                ["burn_in_reason"] = ingebrand ? AfspeelRegels.RedenNl("SubtitleCodecNotSupported") : null,
+            },
+            ["bandwidth"] = new JsonObject { ["max_streaming_bitrate"] = OptGetal(12), ["bitrate_test_kbps"] = OptGetal(13) },
+            ["quality_label"] = label is null ? null : new JsonObject { ["code"] = label.Value.Code, ["text_nl"] = label.Value.Tekst, ["reasons"] = new JsonArray(redenen.Select(r => (JsonNode)r).ToArray()) },
+            ["feedback_requested"] = _mislukt.Contains(uitkomst),
         };
     }
 
@@ -330,13 +381,42 @@ internal sealed partial class DevicesModule
         _ => "DirectPlay",
     };
 
-    internal static (string Code, string Tekst) Kwaliteit(string methode, bool hardware, bool videoDirect) => methode switch
+    /// <summary>BG-29 a: een label alleen als beeld of geluid afwijkt van het origineel; anders <c>null</c>.</summary>
+    internal static (string Code, string Tekst)? Kwaliteit(bool transcode, bool hardware, bool videoDirect, bool audioDirect, string? bereik, string[] redenen, bool ingebrand, int? kanalenVan, int? kanalenNaar)
     {
-        "transcode" when videoDirect => ("audio_transcoded", "Beeld origineel, geluid omgezet"),
-        "transcode" when !hardware => ("software_transcode", "Omgezet zonder hardwareversnelling"),
-        "transcode" => ("video_transcoded", "Beeld omgezet"),
-        _ => ("original", "Origineel"),
-    };
+        if (!transcode && audioDirect)
+        {
+            return null;
+        }
+
+        var plek = hardware ? "GPU" : "software";
+        if (ingebrand)
+        {
+            return ("subtitle_burned_in", "Ondertitel ingebrand");
+        }
+
+        if (!videoDirect)
+        {
+            var dolby = bereik?.StartsWith("DOVI", StringComparison.Ordinal) == true;
+            if (redenen.Contains("VideoRangeTypeNotSupported") && (dolby || bereik is "HDR10" or "HDR10Plus" or "HLG"))
+            {
+                return dolby ? ("dolby_vision_converted", $"Dolby Vision omgezet ({plek})") : ("hdr_to_sdr", $"HDR → SDR omgezet ({plek})");
+            }
+
+            return hardware ? ("video_transcoded", "Beeld omgezet (GPU)") : ("software_transcode", "Omgezet zonder hardwareversnelling");
+        }
+
+        if (!audioDirect)
+        {
+            return kanalenVan is { } v && kanalenNaar is { } n && n < v
+                ? ("audio_downmix", $"Geluid omgezet: {Kanalen(v)} → {Kanalen(n)}")
+                : ("audio_transcoded", "Beeld origineel, geluid omgezet");
+        }
+
+        return null;
+    }
+
+    private static string Kanalen(int n) => n switch { 1 => "mono", 2 => "stereo", 6 => "5.1", 8 => "7.1", _ => n + " kanalen" };
 
     private static void WerkApparaatBij(SqliteConnection v, string apparaat, string hmac, string client, string clientVersie, DateTimeOffset nu)
     {
@@ -376,7 +456,14 @@ internal sealed partial class DevicesModule
 
     private static JsonObject LegeGroep(string sleutel) => new()
     {
-        ["key"] = sleutel, ["starts"] = 0, ["direct_play_ok"] = 0, ["direct_stream"] = 0, ["transcode"] = 0, ["failed"] = 0, ["hw_share"] = null, ["avg_first_frame_ms"] = null,
+        ["key"] = sleutel,
+        ["starts"] = 0,
+        ["direct_play_ok"] = 0,
+        ["direct_stream"] = 0,
+        ["transcode"] = 0,
+        ["failed"] = 0,
+        ["hw_share"] = null,
+        ["avg_first_frame_ms"] = null,
     };
 
     /// <summary>Bewaartermijnen: item na 24 uur leeg; ruwe rij na bewaar_dagen naar het aggregaat; aggregaat 365 dagen.</summary>

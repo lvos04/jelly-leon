@@ -1428,5 +1428,35 @@
     "opmerking": "deel correctie en voorkeur; niet uitgevoerd: heranalyse en leren met ≥ 5 varianten (S-G4-40), speler en beheerpagina (S-G4-46, S-G4-16), echte afleveringen.",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-12-06"
+  },
+  {
+    "id": "B03-067",
+    "status": "Bezig",
+    "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (hardware)",
+    "bewijs": "S-G4-08 (serverdeel): AfspeelRegels (pure beslisregels, alleen waar profieladvies aan staat; anders exact upstream): tonemapping alleen bij bevestigd SDR-scherm zonder client-tonemapping; DV-profiel 5 naar DV-client of OpenCL (nooit VPP); 8.1 naar HDR10-basis, 8.4 naar HLG-basis, AV1 profiel 10 naar HDR10-basis, anders tonemapping; audio: doorgifte alleen na bevestiging, anders kanalen behouden tot gemeten maximum, downmix met het upstream-algoritme; tekstondertitels extern (0 keer ingebrand), ASS en PGS door de client, inbranden alleen als laatste stap met Nederlandse reden. E5 (GET /media/v1/playback/sessions/{id}/explain) levert reasons_nl, applied_rules, rules_nl, role, hardware (lane_role, node_id, work_class, routing), audio, subtitle, bandwidth (stream en BitrateTest) en quality_label volgens BG-29 (null als beeld en geluid origineel zijn; feedback_requested alleen als het afspelen mislukte). Migratie 7 alleen toevoegend (8 kolommen met standaardwaarde op playback_outcome). Tests: DevicesAfspeelRegelsTests (negatief a: DV5 nooit VPP, 48 combinaties; b: geen HDR-uitvoer naar bevestigd SDR-scherm zonder client-tonemapping; c: tekstondertitels 0 keer ingebrand, 24 combinaties; d: stock-native, onbekend en officiële app zonder opt-in krijgen geen advies, geen regels en niets afwijkends) met mutatieproef (terugdraaien van de regels maakt de tests rood). OpenAPI van de plugin alleen toevoegend/uitgebreid (AfspeelUitleg).",
+    "blokkade": "NIET GEVALIDEERD (hardware): echte tv's en apparaten. Het corpus is nagebootst met representatieve combinaties (DV 5, 8.1, 8.4, AV1 profiel 10, HDR10, HLG, Sintel met 10 SRT-sporen, ToS NL/EN), niet met echte mediabestanden door ffprobe. Het kwaliteitslabel en 'Waarom?' in de webclient volgen in S-G4-22; de kanalenoptie wordt niet aan het advies toegevoegd (clientdeel).",
+    "opmerking": "Serverdeel; webdeel in S-G4-22.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-06"
+  },
+  {
+    "id": "JLT-47",
+    "status": "Bezig",
+    "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (hardware)",
+    "bewijs": "Serverdeel van JLT-47: zie B03-067 (DevicesAfspeelRegelsTests, negatief a t/m d).",
+    "blokkade": "Geblokkeerd tot er een testbestand met licentie is: PGS/VobSub, TrueHD/DTS/Atmos en DV-profiel 7 (voor DV-profiel 7 bestaat bewust geen regel; upstream beslist). Echte apparaten: NIET GEVALIDEERD (hardware).",
+    "opmerking": "Atmos-label ('Atmos niet behouden') niet gebouwd: de spatial-informatie ontbreekt in de combinatie.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-06"
+  },
+  {
+    "id": "B03-005",
+    "status": "Bezig",
+    "validatie": "Unit-getest; NIET GEVALIDEERD (hardware)",
+    "bewijs": "Aanvulling F5 (S-G4-08): uitlegroute E5 met Nederlandse redenen, regels, debuggegevens per sessie en kwaliteitslabel volgens BG-29; zie B03-067.",
+    "blokkade": "Echte DV-apparaten en tv's: NIET GEVALIDEERD (hardware) tot JLT-49.",
+    "opmerking": "Webdeel (label in de OSD, Waarom? in Playback Info) volgt in S-G4-22.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-06"
   }
 ]

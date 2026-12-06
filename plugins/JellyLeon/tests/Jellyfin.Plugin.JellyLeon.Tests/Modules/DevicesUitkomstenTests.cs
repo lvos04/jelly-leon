@@ -315,7 +315,7 @@ public sealed class DevicesUitkomstenTests : IDisposable
             JlDatabase.Voer(v, "INSERT INTO playback_sessions VALUES('o_1', $g, 'o_2', 'transcode', 1, $nu, NULL)", ("$g", _ik.ToString("N")), ("$nu", _h.Klok.Nu.ToUnixTimeSeconds())));
 
         Assert.Equal(1, Module.Status(_h.Klok.Nu)["sessies"]!.GetValue<long>());
-        Assert.Equal(7, Getal("PRAGMA user_version"));
+        Assert.Equal(8, Getal("PRAGMA user_version"));
         // Migratie 6 (S-G4-07): server_correction staat standaard uit.
         Assert.Equal(1, Getal("SELECT COUNT(*) FROM pragma_table_info('device_profile') WHERE name = 'server_correction' AND dflt_value = '0' AND \"notnull\" = 1"));
         Assert.Equal(1, Getal("SELECT COUNT(*) FROM playback_sessions"));

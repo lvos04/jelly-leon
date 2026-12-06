@@ -45,11 +45,11 @@ public sealed class PlaybackController : ControllerBase
         var haper = NulOfGeheel(lezer, "stall_ms");
         var terugval = lezer.Node("fallback_from", false) is null ? null : Keuze(lezer, "fallback_from", false, ["DirectPlay", "DirectStream"]);
         var combinatie = Combinatie.Lees(lezer, lezer.Node("combination", false));
-        NulOfGeheel(lezer, "bitrate_test_kbps");
+        var bandbreedte = NulOfGeheel(lezer, "bitrate_test_kbps");
         lezer.Klaar();
         var apparaat = wie.ApparaatId ?? throw Fouten.Verboden("device_required");
         var regels = Module.MeldClientUitkomst(wie.GebruikerId!.Value, apparaat, new ClientUitkomst(sessie!, item!, Intern(methode!), uitkomst!, eersteBeeld, haper,
-            terugval is null ? null : Intern(terugval), combinatie), Klok.GetUtcNow());
+            terugval is null ? null : Intern(terugval), combinatie, bandbreedte), Klok.GetUtcNow());
         return new JlResult(202, new JsonObject { ["accepted"] = true, ["rule_changes"] = regels });
     }
 

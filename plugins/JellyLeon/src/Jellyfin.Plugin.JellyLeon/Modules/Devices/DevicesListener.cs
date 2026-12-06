@@ -122,7 +122,7 @@ internal sealed class DevicesListener : IHostedService, IDisposable
             foreach (var gebruiker in e.Users)
             {
                 _module.RegistreerWaarneming(gebruiker.Id, e.DeviceId ?? "onbekend", e.ClientName ?? "onbekend", e.Session?.ApplicationVersion ?? "onbekend",
-                    Sessie(e), e.Item?.Id.ToString("N") ?? e.MediaInfo?.Id.ToString("N"), waarneming, nu);
+                    Sessie(e), e.Item?.Id.ToString("N") ?? e.MediaInfo?.Id.ToString("N"), waarneming, nu, lane);
             }
         }
         catch (JlException fout)
@@ -183,7 +183,8 @@ internal sealed class DevicesListener : IHostedService, IDisposable
         var versneller = info?.HardwareAccelerationType?.ToString().ToLowerInvariant();
         var hardware = methode == "transcode" && info is { IsVideoDirect: false } && versneller is not null and not "none";
         return new Waarneming(methode, combinatie, info is null ? string.Empty : Combinatie.Redenen(info.TranscodeReasons), hardware,
-            methode == "transcode" ? versneller ?? "none" : null, methode != "transcode" || info is not { IsVideoDirect: false }, loopt);
+            methode == "transcode" ? versneller ?? "none" : null, methode != "transcode" || info is not { IsVideoDirect: false }, loopt,
+            methode != "transcode" || info is not { IsAudioDirect: false }, methode == "transcode" ? info?.AudioChannels : null, info?.Bitrate is { } bps ? bps / 1000 : null);
     }
 
     private static string Sessie(PlaybackProgressEventArgs e) =>

@@ -186,6 +186,9 @@ elke regel in deze tabel staat):
 | `MediaSourceInfo` | `Id`, `Container`, `MediaStreams` | `Modules.Devices.DevicesListener` | B03-061: de gekozen bron en haar stromen; alleen gelezen. |
 | `PlayerStateInfo` | `AudioStreamIndex`, `SubtitleStreamIndex` | `Modules.Devices.DevicesListener` | B03-061: de gekozen audio- en ondertitelstroom. |
 | `TranscodingInfo` | `TranscodeReasons` | `Modules.Devices.DevicesListener` | B03-061: de upstream-redenen als vaste namen. |
+| `TranscodingInfo` | `IsAudioDirect` | `Modules.Devices.DevicesListener` | B03-067: of het geluid onaangeroerd blijft (uitleg E5). |
+| `TranscodingInfo` | `AudioChannels` | `Modules.Devices.DevicesListener` | B03-067: kanalen na omzetten (uitleg E5). |
+| `TranscodingInfo` | `Bitrate` | `Modules.Devices.DevicesListener` | B03-067: bandbreedte van de stream (uitleg E5). |
 | `ITranscodeManager` | `GetTranscodingJob` | `Modules.Devices.DevicesListener` | B03-061: loopt de job (GetTranscodingJob); alleen opvragen, geen pad of PID opgeslagen. |
 | `TranscodingJob` | `HasExited`, `Path`, `MediaSource` | `Modules.Devices.DevicesListener` | B03-061: job loopt ja of nee en de bron van de job; het pad wordt alleen op leegte getest. |
 | `IDeviceManager` | `GetDevices` | `Modules.Devices.DevicesListener` | B03-061: dagelijkse afstemming; verdwenen apparaten worden inactief, nooit gewist (met stroomonderbreker). |

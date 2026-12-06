@@ -24250,12 +24250,18 @@
           "method",
           "role",
           "reasons",
+          "reasons_nl",
           "applied_rules",
+          "rules_nl",
           "outcome",
           "fallback_from",
           "combination",
           "hardware",
-          "quality_label"
+          "audio",
+          "subtitle",
+          "bandwidth",
+          "quality_label",
+          "feedback_requested"
         ],
         "properties": {
           "play_session_id": {
@@ -24272,6 +24278,10 @@
           "role": {
             "type": "string",
             "enum": [
+              "jelly_leon_web",
+              "jelly_leon_app",
+              "official_app_serverweb",
+              "stock_native",
               "unknown"
             ]
           },
@@ -24282,7 +24292,19 @@
               "description": "upstream TranscodeReason-namen"
             }
           },
+          "reasons_nl": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "applied_rules": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rules_nl": {
             "type": "array",
             "items": {
               "type": "string"
@@ -24318,6 +24340,8 @@
             "required": [
               "acceleration",
               "lane_role",
+              "node_id",
+              "work_class",
               "routing"
             ],
             "properties": {
@@ -24327,21 +24351,101 @@
               "lane_role": {
                 "type": "string",
                 "enum": [
+                  "uhd770_class",
+                  "a310_class",
                   "single_node",
                   "software",
                   "unknown"
                 ]
               },
+              "node_id": {
+                "type": "string",
+                "nullable": true
+              },
+              "work_class": {
+                "type": "string",
+                "nullable": true
+              },
               "routing": {
                 "type": "string",
                 "enum": [
+                  "planned",
                   "passthrough"
                 ]
               }
             }
           },
+          "audio": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "channels_from",
+              "channels_to"
+            ],
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "direct",
+                  "transcode",
+                  "downmix"
+                ]
+              },
+              "channels_from": {
+                "type": "integer",
+                "nullable": true
+              },
+              "channels_to": {
+                "type": "integer",
+                "nullable": true
+              }
+            }
+          },
+          "subtitle": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "delivery",
+              "burn_in_reason"
+            ],
+            "properties": {
+              "delivery": {
+                "type": "string",
+                "enum": [
+                  "External",
+                  "Encode",
+                  null
+                ],
+                "nullable": true
+              },
+              "burn_in_reason": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          },
+          "bandwidth": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "max_streaming_bitrate",
+              "bitrate_test_kbps"
+            ],
+            "properties": {
+              "max_streaming_bitrate": {
+                "type": "integer",
+                "nullable": true
+              },
+              "bitrate_test_kbps": {
+                "type": "integer",
+                "nullable": true
+              }
+            }
+          },
           "quality_label": {
             "type": "object",
+            "nullable": true,
             "additionalProperties": false,
             "required": [
               "code",
@@ -24352,10 +24456,13 @@
               "code": {
                 "type": "string",
                 "enum": [
-                  "original",
                   "audio_transcoded",
+                  "audio_downmix",
                   "video_transcoded",
-                  "software_transcode"
+                  "software_transcode",
+                  "hdr_to_sdr",
+                  "dolby_vision_converted",
+                  "subtitle_burned_in"
                 ]
               },
               "text_nl": {
@@ -24368,6 +24475,9 @@
                 }
               }
             }
+          },
+          "feedback_requested": {
+            "type": "boolean"
           }
         }
       },
