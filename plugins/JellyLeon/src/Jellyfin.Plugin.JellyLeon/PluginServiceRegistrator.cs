@@ -197,6 +197,10 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
         // B03-010 (ADR-0042): inlog op de statische stream- en ondertitelroutes; standaard uit, zelftest altijd beschikbaar.
         StreamInlogRegistratie.Registreer(serviceCollection, Environment.GetEnvironmentVariable);
 
+        // B03-068 (ADR-0050): de serverzijdige correctie voor stock-clients. Altijd in de pijplijn, maar zonder opt-in van een
+        // beheerder (server_correction) wijzigt het filter niets.
+        ServerCorrectieRegistratie.Registreer(serviceCollection);
+
         // Spike (ADR-0033): 1 MiB vóór routing en authenticatie; standaard uit, de controle per route blijft altijd staan.
         if (JlStartupFilterSpike.IsAan(Environment.GetEnvironmentVariable))
         {

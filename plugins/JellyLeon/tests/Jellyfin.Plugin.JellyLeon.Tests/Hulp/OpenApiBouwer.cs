@@ -1589,15 +1589,30 @@ internal static partial class OpenApiBouwer
         "type": "object", "additionalProperties": false, "required": ["client_advice", "role"],
         "properties": {"client_advice": {"type": "boolean"}, "role": {"$ref": "#/components/schemas/ClientRol"}}
       },
+      "CorrectieBeheerVerzoek": {
+        "type": "object", "additionalProperties": false, "minProperties": 1,
+        "properties": {
+          "client_advice": {"type": "boolean", "description": "Opt-in voor profieladvies (officiële app met serverweb)"},
+          "server_correction": {"type": "boolean", "description": "Serverzijdige correctie: alleen een stock-client, alleen beperkend (Direct Play uit voor een combinatie met een actieve weigerregel); nooit de MediaGuard-afspeeltest"}
+        }
+      },
+      "CorrectieBeheer": {
+        "type": "object", "additionalProperties": false, "required": ["client_advice", "server_correction", "effective_rules"],
+        "properties": {
+          "client_advice": {"type": "boolean"}, "server_correction": {"type": "boolean"},
+          "effective_rules": {"type": "array", "items": {"type": "string", "pattern": "^r_[0-9a-f]{32}$"}, "description": "Weigerregels die de server voor dit apparaat toepast"}
+        }
+      },
       "ApparaatZelf": {
-        "type": "object", "additionalProperties": false, "required": ["device_id", "role", "client", "client_version", "state", "first_seen", "last_seen", "rules", "client_advice", "observed_at"],
-        "description": "Het eigen apparaat; stats ontbreekt voor een kinderprofiel. Rol en opt-in uit de laatste probe en E8b; alle geleerde regels (B03-066), ook ingetrokken.",
+        "type": "object", "additionalProperties": false, "required": ["device_id", "role", "client", "client_version", "state", "first_seen", "last_seen", "rules", "client_advice", "server_correction", "observed_at"],
+        "description": "Het eigen apparaat; stats ontbreekt voor een kinderprofiel. Rol en opt-in uit de laatste probe, E8b en E12; alle geleerde regels (B03-066), ook ingetrokken.",
         "properties": {
           "device_id": {"type": "string", "pattern": "^o_[0-9a-f]{32}$"}, "role": {"$ref": "#/components/schemas/ClientRol"},
           "client": {"type": "string", "nullable": true}, "client_version": {"type": "string", "nullable": true},
           "state": {"type": "string", "enum": ["actief", "inactief", "onbekend"]},
           "first_seen": {"type": "string", "format": "date-time", "nullable": true}, "last_seen": {"type": "string", "format": "date-time", "nullable": true},
           "rules": {"type": "array", "items": {"$ref": "#/components/schemas/Regel"}}, "client_advice": {"type": "boolean"},
+          "server_correction": {"type": "boolean", "description": "Opt-in van een beheerder voor de serverzijdige correctie (B03-068); alleen beperkend"},
           "stats": {"$ref": "#/components/schemas/AfspeelGroep"}, "observed_at": {"type": "string", "format": "date-time"}
         }
       },
@@ -1693,6 +1708,14 @@ internal static partial class OpenApiBouwer
       "ModuleWisResultaat": {
         "type": "object", "additionalProperties": false, "required": ["counts", "applied"],
         "properties": { "counts": { "$ref": "#/components/schemas/ModuleAantallen" }, "applied": { "type": "boolean" } }
+      },
+      "ModuleWisAllesResultaat": {
+        "type": "object", "additionalProperties": false, "required": ["counts", "applied", "also_removed", "remaining"],
+        "properties": {
+          "counts": { "$ref": "#/components/schemas/ModuleAantallen" }, "applied": { "type": "boolean" },
+          "also_removed": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 }, "description": "Rijen buiten de export: GPU-toewijzing, capaciteit en de back-up van encoding.xml" },
+          "remaining": { "type": "array", "items": { "type": "string" }, "description": "Wat bewust blijft (F5.4.3)" }
+        }
       },
       "ModuleInstellingen": {
         "type": "object", "additionalProperties": false, "required": ["bewaar_dagen"],

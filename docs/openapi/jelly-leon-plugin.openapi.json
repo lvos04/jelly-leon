@@ -5354,6 +5354,291 @@
         }
       }
     },
+    "/media/v1/devices/{deviceId}/correction": {
+      "put": {
+        "operationId": "JlDevicesCorrection",
+        "summary": "Devices: opt-in per apparaat door een beheerder (E12): client_advice en server_correction (alleen stock-client, alleen beperkend; MediaGuard uitgesloten)",
+        "tags": [
+          "devices"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie van een volwassen beheerder.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "De ETag van de laatste GET"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectieBeheerVerzoek"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Devices: opt-in per apparaat door een beheerder (E12): client_advice en server_correction (alleen stock-client, alleen beperkend; MediaGuard uitgesloten)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorrectieBeheer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Een verzoek met dezelfde Idempotency-Key wordt nog verwerkt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "If-Match klopt niet meer; details.huidige_etag geeft de huidige ETag.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match ontbreekt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/devices/data/remove-all": {
+      "post": {
+        "operationId": "JlDevicesRemove_all",
+        "summary": "Devices: alles van F5 verwijderen na verificatie van de actuele export (ook GPU-toewijzing, capaciteit en back-up van encoding.xml)",
+        "tags": [
+          "beheer"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie van een volwassen beheerder.",
+        "parameters": [
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true
+            },
+            "description": "Standaard een voorbeeld. Alleen false voert de verwijdering uit."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleWisVerzoek"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Devices: alles van F5 verwijderen na verificatie van de actuele export (ook GPU-toewijzing, capaciteit en back-up van encoding.xml)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModuleWisAllesResultaat"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Export ontbreekt, is beschadigd of verlopen (export_required), gegevens of schema zijn gewijzigd (export_changed, export_schema_changed), de verwijdering zou andere rijen raken (purge_conflict), of de idempotentiesleutel is in gebruik.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/media/v1/devices": {
       "get": {
         "operationId": "JlDevicesList",
@@ -23685,6 +23970,46 @@
           }
         }
       },
+      "CorrectieBeheerVerzoek": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "client_advice": {
+            "type": "boolean",
+            "description": "Opt-in voor profieladvies (officiële app met serverweb)"
+          },
+          "server_correction": {
+            "type": "boolean",
+            "description": "Serverzijdige correctie: alleen een stock-client, alleen beperkend (Direct Play uit voor een combinatie met een actieve weigerregel); nooit de MediaGuard-afspeeltest"
+          }
+        }
+      },
+      "CorrectieBeheer": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "client_advice",
+          "server_correction",
+          "effective_rules"
+        ],
+        "properties": {
+          "client_advice": {
+            "type": "boolean"
+          },
+          "server_correction": {
+            "type": "boolean"
+          },
+          "effective_rules": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^r_[0-9a-f]{32}$"
+            },
+            "description": "Weigerregels die de server voor dit apparaat toepast"
+          }
+        }
+      },
       "ApparaatZelf": {
         "type": "object",
         "additionalProperties": false,
@@ -23698,9 +24023,10 @@
           "last_seen",
           "rules",
           "client_advice",
+          "server_correction",
           "observed_at"
         ],
-        "description": "Het eigen apparaat; stats ontbreekt voor een kinderprofiel. Rol en opt-in uit de laatste probe en E8b; alle geleerde regels (B03-066), ook ingetrokken.",
+        "description": "Het eigen apparaat; stats ontbreekt voor een kinderprofiel. Rol en opt-in uit de laatste probe, E8b en E12; alle geleerde regels (B03-066), ook ingetrokken.",
         "properties": {
           "device_id": {
             "type": "string",
@@ -23743,6 +24069,10 @@
           },
           "client_advice": {
             "type": "boolean"
+          },
+          "server_correction": {
+            "type": "boolean",
+            "description": "Opt-in van een beheerder voor de serverzijdige correctie (B03-068); alleen beperkend"
           },
           "stats": {
             "$ref": "#/components/schemas/AfspeelGroep"
@@ -24218,6 +24548,39 @@
           },
           "applied": {
             "type": "boolean"
+          }
+        }
+      },
+      "ModuleWisAllesResultaat": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "counts",
+          "applied",
+          "also_removed",
+          "remaining"
+        ],
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/ModuleAantallen"
+          },
+          "applied": {
+            "type": "boolean"
+          },
+          "also_removed": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Rijen buiten de export: GPU-toewijzing, capaciteit en de back-up van encoding.xml"
+          },
+          "remaining": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Wat bewust blijft (F5.4.3)"
           }
         }
       },

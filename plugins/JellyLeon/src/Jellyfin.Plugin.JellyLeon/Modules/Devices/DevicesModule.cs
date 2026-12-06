@@ -32,6 +32,7 @@ internal sealed partial class DevicesModule : ModuleBasis
         Migratie3,
         Migratie4,
         Migratie5,
+        Migratie6,
     ];
 
     private readonly SecretStore _geheimen;

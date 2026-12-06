@@ -336,7 +336,8 @@ internal sealed partial class DevicesModule
     private static bool AdviesAan(SqliteConnection v, string apparaat)
     {
         var rij = JlDatabase.Rijen(v, "SELECT rol, client_advice FROM device_profile WHERE apparaat = $a", ("$a", apparaat)).FirstOrDefault();
-        return rij is not null && ClientRol.AdviesAan(ClientRol.Bepaal((string?)rij[0]), Convert.ToInt64(rij[1], CultureInfo.InvariantCulture) == 1);
+        // Leren voor de serverzijdige correctie (B03-068) mag alleen met de opt-in van een beheerder op een stock-client.
+        return rij is not null && (ClientRol.AdviesAan(ClientRol.Bepaal((string?)rij[0]), Convert.ToInt64(rij[1], CultureInfo.InvariantCulture) == 1) || CorrectieAan(v, apparaat));
     }
 
     private static void Audit(SqliteConnection v, string regel, string apparaat, string rol, string door, long nu, string wat, string? waarom) =>

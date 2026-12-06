@@ -34,7 +34,7 @@ internal static class ModuleRoutes
         return JlResult.Download(http.Response, bestand, sha256);
     }
 
-    public static JlResult Wis(ModuleBasis module, HttpContext http, TimeProvider klok)
+    public static JlResult Wis(ModuleBasis module, HttpContext http, TimeProvider klok, Func<string, bool, TimeProvider, JsonObject>? wis = null)
     {
         var lezer = new BodyLezer(JlContext.Van(http).Body);
         var sha256 = lezer.Tekst("export_sha256", true, 64);
@@ -50,7 +50,7 @@ internal static class ModuleRoutes
         }
 
         lezer.Klaar();
-        var resultaat = module.Gegevensbeheer.Wis(sha256!, dryRun, klok);
+        var resultaat = (wis ?? module.Gegevensbeheer.Wis)(sha256!, dryRun, klok);
         if (!dryRun)
         {
             http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Jellyfin.Plugin.JellyLeon")

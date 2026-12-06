@@ -184,7 +184,7 @@ internal sealed partial class DevicesModule
     {
         return Db.Met(v =>
         {
-            var rij = JlDatabase.Rijen(v, "SELECT client, client_versie, staat, eerst, laatst, rol, client_advice FROM device_profile WHERE apparaat = $a", ("$a", apparaat)).FirstOrDefault();
+            var rij = JlDatabase.Rijen(v, "SELECT client, client_versie, staat, eerst, laatst, rol, client_advice, server_correction FROM device_profile WHERE apparaat = $a", ("$a", apparaat)).FirstOrDefault();
             var json = new JsonObject
             {
                 ["device_id"] = apparaat,
@@ -196,6 +196,7 @@ internal sealed partial class DevicesModule
                 ["last_seen"] = rij is null ? null : Core.Outbox.Outbox.Iso(DateTimeOffset.FromUnixTimeSeconds(Convert.ToInt64(rij[4], CultureInfo.InvariantCulture))),
                 ["rules"] = AlleRegels(v, apparaat),
                 ["client_advice"] = rij is not null && Convert.ToInt64(rij[6], CultureInfo.InvariantCulture) == 1,
+                ["server_correction"] = rij is not null && Convert.ToInt64(rij[7], CultureInfo.InvariantCulture) == 1,
                 ["observed_at"] = Core.Outbox.Outbox.Iso(nu),
             };
             if (!kind)

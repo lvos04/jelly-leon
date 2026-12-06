@@ -138,8 +138,9 @@ def hardwareversnelling_standaard_uit(c: Ctx) -> tuple[bool, str]:
     return enc.get("HardwareAccelerationType") == "none", f"HardwareAccelerationType={enc.get('HardwareAccelerationType')}"
 
 
-def _playbackinfo(c: Ctx, selectie: dict[str, Any]) -> dict[str, Any]:
-    status, raw, _ = c.a.ruw("POST", f"/Items/{c.video_id}/PlaybackInfo", body={"DeviceProfile": PROFIEL, **selectie})
+def _playbackinfo(c: Ctx, selectie: dict[str, Any], query: dict[str, Any] | None = None) -> dict[str, Any]:
+    body = {"DeviceProfile": PROFIEL, **selectie}
+    status, raw, _ = c.a.ruw("POST", f"/Items/{c.video_id}/PlaybackInfo", query, body={k: v for k, v in body.items() if v is not None})
     if status != 200:
         raise RuntimeError(f"PlaybackInfo gaf HTTP {status}")
     resultaat = json.loads(raw)
@@ -169,7 +170,39 @@ def transcode_sleutel_gemaskeerd(c: Ctx) -> tuple[bool, str]:
     return verborgen, f"ApiKey bevat de sessiesleutel={aanwezig}; uitvoer maskeert hem={verborgen}"
 
 
+def _direct(bron: dict[str, Any]) -> bool:
+    return bron.get("SupportsDirectPlay") is True and not bron.get("TranscodingUrl")
+
+
+def playbackinfo_acties(c: Ctx) -> tuple[bool, str]:
+    """UG-F5-8: de PlaybackInfo-acties heten nog GetPostedPlaybackInfo en OpenLiveStream (het correctiefilter, ADR-0050)."""
+    ids = {op.get("operationId") for pad in c.openapi.get("paths", {}).values() for op in pad.values() if isinstance(op, dict)}
+    pad = c.openapi.get("paths", {})
+    ok = {"GetPostedPlaybackInfo", "OpenLiveStream"} <= ids and "post" in pad.get("/Items/{itemId}/PlaybackInfo", {}) \
+        and "post" in pad.get("/LiveStreams/Open", {})
+    return ok, f"GetPostedPlaybackInfo={'GetPostedPlaybackInfo' in ids}, OpenLiveStream={'OpenLiveStream' in ids}"
+
+
+def playbackinfo_query_wint(c: Ctx) -> tuple[bool, str]:
+    """UG-F5-11: EnableDirectPlay=false in de body zet Direct Play uit; een queryargument enableDirectPlay wint van de body."""
+    gewoon = _direct(_playbackinfo(c, {}))
+    body_uit = _direct(_playbackinfo(c, {"EnableDirectPlay": False}))
+    query_wint = _direct(_playbackinfo(c, {"EnableDirectPlay": True}, {"enableDirectPlay": "false"}))
+    ok = gewoon and not body_uit and not query_wint
+    return ok, f"standaard Direct Play={gewoon}; body uit Direct Play={body_uit}; query uit met body aan Direct Play={query_wint}"
+
+
+def playbackinfo_profiel_uit_body(c: Ctx) -> tuple[bool, str]:
+    """UG-F5-12: het DeviceProfile uit de body bepaalt de keuze (een profiel zonder Direct Play-profielen geeft geen Direct Play)."""
+    met = _direct(_playbackinfo(c, {}))
+    zonder = _direct(_playbackinfo(c, {"DeviceProfile": {**PROFIEL, "DirectPlayProfiles": []}}))
+    return met and not zonder, f"profiel met mkv/h264/aac Direct Play={met}; profiel zonder Direct Play-profielen Direct Play={zonder}"
+
+
 CHECKS: dict[str, Callable[[Ctx], tuple[bool, str]]] = {
+    "playbackinfo_acties": playbackinfo_acties,
+    "playbackinfo_query_wint": playbackinfo_query_wint,
+    "playbackinfo_profiel_uit_body": playbackinfo_profiel_uit_body,
     "legacy_auth_uit": legacy_auth_uit,
     "watch_decorator": watch_decorator,
     "stream_zonder_token": stream_zonder_token,

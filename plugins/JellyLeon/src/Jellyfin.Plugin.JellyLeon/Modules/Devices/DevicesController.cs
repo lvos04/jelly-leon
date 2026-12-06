@@ -195,6 +195,31 @@ public sealed class DevicesController : ControllerBase
         return JlResult.Ok(regel, etag);
     }
 
+    /// <summary>
+    /// De opt-in van een apparaat door een beheerder (E12, B03-068): <c>client_advice</c> en/of <c>server_correction</c>.
+    /// <c>server_correction</c> alleen voor een stock-client (409 <c>not_stock_client</c>) en nooit voor de MediaGuard-afspeeltest
+    /// (409 <c>device_excluded</c>). If-Match is de ETag van E10.
+    /// </summary>
+    /// <param name="deviceId">Het pseudoniem van het apparaat.</param>
+    /// <returns>De nieuwe stand met de toegepaste regels en ETag.</returns>
+    [HttpPut("{deviceId}/correction")]
+    [JlRoute("devices.correction")]
+    public IActionResult BeheerCorrectie([FromRoute] string deviceId)
+    {
+        var context = JlContext.Van(HttpContext);
+        var lezer = new BodyLezer(context.Body);
+        var advies = lezer.Bool("client_advice", false);
+        var correctie = lezer.Bool("server_correction", false);
+        if (advies is null && correctie is null)
+        {
+            lezer.Fout("server_correction", "verplicht", "Geef client_advice of server_correction.");
+        }
+
+        lezer.Klaar();
+        var (stand, etag) = Module.ZetBeheerCorrectie(ApparaatId(deviceId), advies, correctie, context.IfMatch!, Klok.GetUtcNow());
+        return JlResult.Ok(stand, etag);
+    }
+
     private static string Keuze(BodyLezer lezer, string naam, string[] toegestaan)
     {
         var waarde = lezer.Tekst(naam, true, 16);
@@ -249,4 +274,13 @@ public sealed class DevicesController : ControllerBase
     [HttpPost("data/purge")]
     [JlRoute("devices.purge")]
     public IActionResult Wis() => ModuleRoutes.Wis(Module, HttpContext, Klok);
+
+    /// <summary>
+    /// "Alles van F5 verwijderen" (B03-068, F5.4.3): als de opruimactie, en daarna ook de GPU-toewijzing, de capaciteit en de
+    /// back-up van encoding.xml. Meldt welke restanten bewust blijven.
+    /// </summary>
+    /// <returns>Het aantal rijen per tabel, of de wijziging is toegepast en de restanten.</returns>
+    [HttpPost("data/remove-all")]
+    [JlRoute("devices.remove_all")]
+    public IActionResult WisAlles() => ModuleRoutes.Wis(Module, HttpContext, Klok, Module.WisAlles);
 }

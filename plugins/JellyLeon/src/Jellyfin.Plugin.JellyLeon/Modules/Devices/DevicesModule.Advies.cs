@@ -38,6 +38,9 @@ internal static class ClientRol
         OfficieelServerweb => clientAdvice,
         _ => false,
     };
+
+    /// <summary>Of de rol een stock-client is (stock-native of onbekend): alleen daar mag een beheerder <c>server_correction</c> zetten.</summary>
+    public static bool IsStock(string rol) => rol is StockNative or Onbekend;
 }
 
 /// <summary>

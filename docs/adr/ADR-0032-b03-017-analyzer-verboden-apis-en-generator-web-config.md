@@ -194,6 +194,9 @@ elke regel in deze tabel staat):
 | `Device` | `DeviceId` | `Modules.Devices.DevicesListener` | B03-061: het apparaat-ID, direct gepseudonimiseerd. |
 | `MediaStream` | `Type`, `Index`, `IsDefault`, `VideoRangeType`, `DvProfile`, `Codec`, `Profile`, `Height`, `Channels` | `Modules.Devices.Combinatie` | B03-061: alleen formaatkenmerken voor de combinatiesleutel; geen titel, taal of pad. |
 | `AuthorizationInfo` | `DeviceId` | `Core.Http.JellyfinSessionAuthenticator` | B03-061: het eigen apparaat van de sessie voor devices/self en uitkomstmeldingen. |
+| `ILibraryManager` | `GetItemById` | `Modules.Devices.ServerCorrectieFilter` | B03-068, ADR-0050: het item van een PlaybackInfo-verzoek opzoeken, alleen voor een apparaat met `server_correction`; alleen lezen. |
+| `IMediaSourceManager` | `GetStaticMediaSources` | `Modules.Devices.ServerCorrectieFilter` | B03-068: de mediabronnen van dat item voor de combinatiesleutel; alleen lezen. |
+| `MediaSourceInfo` | `Id`, `Container`, `Path`, `MediaStreams` | `Modules.Devices.ServerCorrectieFilter` | B03-068: de gevraagde bron en haar formaatkenmerken; van `Path` alleen de bestandsextensie (de container zoals de item-DTO van upstream hem toont), nooit gelogd of bewaard; geen titel. |
 | `IApplicationPaths` | `ConfigurationDirectoryPath` | `Modules.Devices.EncodingAssistantApplier` | B03-062: het pad van `encoding.xml` (zelfde opbouw als de server) om de back-up te maken en terug te lezen; alleen lezen. |
 | `IXmlSerializer` | `DeserializeFromBytes` | `Modules.Devices.EncodingAssistantApplier` | B03-062: de voorgestelde of teruggezette XML omzetten naar `EncodingOptions` voor `SaveConfiguration("encoding", …)`; de enige schrijfuitzondering van F5 staat in `JellyLeon.AnalyzerUitzonderingen.txt` (BOUWPLAN F5.4.2). |
 
@@ -462,7 +465,7 @@ namespace (ook `Core.Storage`, `Core.Secrets` en `Core.Werker`):
    `Configure<T>(configuratie)` en `AddOptions<T>().Bind(…)`, die zonder één lid binden, `IOptions<JsonOptions>.Value`,
    `new ConfigureOptions<T>(…)`, `typeof(IConfigureOptions<JsonOptions>)`), en een eigen type dat zo'n type implementeert of ervan
    afleidt, ook als typeargument (`IConfigureOptions<T>`, `IPostConfigureOptions<T>`, `IConfigureNamedOptions<T>`). Behalve wat
-   op `Regels.HostOptieWitteLijst` staat (per klasse); **die lijst bevat sinds S-G3-10 (B03-010, ADR-0042) precies één regel**, `Configure` met `MvcOptions` in `Core.Http.StreamInlogRegistratie`, en een test eist dat. Aanleiding (herreview 8):
+   op `Regels.HostOptieWitteLijst` staat (per klasse); **die lijst bevat sinds S-G4-07 (B03-068, ADR-0050) precies twee regels**, `Configure` met `MvcOptions` in `Core.Http.StreamInlogRegistratie` (B03-010, ADR-0042) en in `Modules.Devices.ServerCorrectieRegistratie`, en een test eist dat. Aanleiding (herreview 8):
    `PostConfigure<JsonOptions>` met een eigen converter gaf geen JL-fout, en bij het draaien kreeg een actie met de handtekening van
    `PlaystateController.ReportPlaybackStopped` `PositionTicks` 360000000000000000 in plaats van 36000000000. Een `PostConfigure`
    komt na de instelling van de server (`AddJellyfinApi`, met `Converters.Clear()`), een gewone `Configure` ervoor. In de serverbron
@@ -503,6 +506,10 @@ in `DoorstuurWacht` (`ContainsKey` en `Remove`):
 | `AuthorizationPolicy` | `AuthenticationSchemes` | `Core.Http.StreamInlogFilter` | De schema's van dat beleid meegeven aan de uitdaging of weigering (401/403 zoals de server zelf). |
 | `IPolicyEvaluator` | `AuthenticateAsync`, `AuthorizeAsync` | `Core.Http.StreamInlogFilter` | Het standaardbeleid beoordelen zoals de autorisatiemiddleware dat doet; de uitkomst wordt alleen gelezen. |
 | `PolicyAuthorizationResult` | `Succeeded`, `Forbidden`, `Challenged` | `Core.Http.StreamInlogFilter` | De uitkomst lezen: toegestaan laat de actie lopen, anders 401 of 403 (een onbekende uitkomst geeft 401, fail-closed). |
+| `MvcOptions` | `Filters` | `Modules.Devices.ServerCorrectieRegistratie` | B03-068, ADR-0050: voegt alleen `ServerCorrectieFilter` toe. Elk ander lid van `MvcOptions` blijft JL0001. |
+| `IAsyncActionFilter` | implementeert | `Modules.Devices.ServerCorrectieFilter` | B03-068, ADR-0050: het globale filter dat op precies twee upstream-acties (`MediaInfoController.GetPostedPlaybackInfo` en `OpenLiveStream`) alleen `enableDirectPlay` op `false` kan zetten, en alleen voor een stock-client met de opt-in `server_correction` van een beheerder en een actieve weigerregel. Nooit ruimer, nooit voor een API-sleutel of de MediaGuard-afspeeltest; elke andere actie gaat ongewijzigd door. |
+| `ControllerActionDescriptor` | `ControllerTypeInfo`, `MethodInfo` | `Modules.Devices.ServerCorrectieFilter` | De volledige controllernaam en de methodenaam lezen om de twee doelacties te herkennen. Lezen alleen. |
+| `ActionExecutingContext` | `ActionArguments` | `Modules.Devices.ServerCorrectieFilter` | De gebonden argumenten lezen (item, bron, stroomindexen, body) en alleen `enableDirectPlay = false` zetten; upstream laat dat queryargument winnen van de body (UG-F5-11). |
 | `IActionDescriptorCollectionProvider` | `ActionDescriptors` | `Core.Http.StreamInlogZelftest` | De zelftest leest de routetabel van de server om te zien of elke doelactie bestaat (een hernoemde actie geeft "onbekend"). Alleen lezen. |
 | `ActionDescriptorCollection` | `Items` | `Core.Http.StreamInlogZelftest` | Idem: de lijst van acties lezen. |
 | `ControllerActionDescriptor` | `ControllerTypeInfo`, `MethodInfo` | `Core.Http.StreamInlogZelftest` | Idem: de naam van elke actie lezen. |

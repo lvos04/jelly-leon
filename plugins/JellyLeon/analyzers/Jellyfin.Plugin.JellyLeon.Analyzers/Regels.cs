@@ -1017,6 +1017,13 @@ internal static class Regels
         new ServerWit("MediaBrowser.Model.Entities.MediaStream", "Profile", PluginNamespace + ".Modules.Devices.Combinatie"),
         new ServerWit("MediaBrowser.Model.Entities.MediaStream", "Height", PluginNamespace + ".Modules.Devices.Combinatie"),
         new ServerWit("MediaBrowser.Model.Entities.MediaStream", "Channels", PluginNamespace + ".Modules.Devices.Combinatie"),
+        // B03-068, ADR-0050: het correctiefilter zoekt het item en leest de mediabronnen (container, stromen, ID) om de combinatie te bepalen.
+        new ServerWit("MediaBrowser.Controller.Library.ILibraryManager", "GetItemById", PluginNamespace + ".Modules.Devices.ServerCorrectieFilter"),
+        new ServerWit("MediaBrowser.Controller.Library.IMediaSourceManager", "GetStaticMediaSources", PluginNamespace + ".Modules.Devices.ServerCorrectieFilter"),
+        new ServerWit("MediaBrowser.Model.Dto.MediaSourceInfo", "Id", PluginNamespace + ".Modules.Devices.ServerCorrectieFilter"),
+        new ServerWit("MediaBrowser.Model.Dto.MediaSourceInfo", "Container", PluginNamespace + ".Modules.Devices.ServerCorrectieFilter"),
+        new ServerWit("MediaBrowser.Model.Dto.MediaSourceInfo", "Path", PluginNamespace + ".Modules.Devices.ServerCorrectieFilter"),
+        new ServerWit("MediaBrowser.Model.Dto.MediaSourceInfo", "MediaStreams", PluginNamespace + ".Modules.Devices.ServerCorrectieFilter"),
         new ServerWit("MediaBrowser.Controller.Net.AuthorizationInfo", "DeviceId", PluginNamespace + ".Core.Http.JellyfinSessionAuthenticator"),
         // B03-062: de GPU-assistent leest het pad van encoding.xml en zet de XML om met de deserialisatie van de server.
         new ServerWit("MediaBrowser.Common.Configuration.IApplicationPaths", "ConfigurationDirectoryPath", PluginNamespace + ".Modules.Devices.EncodingAssistantApplier"),
@@ -1193,7 +1200,14 @@ internal static class Regels
         new HttpWit("Microsoft.AspNetCore.Mvc.Infrastructure.IActionDescriptorCollectionProvider", "ActionDescriptors", PluginNamespace + ".Core.Http.StreamInlogZelftest"),
         new HttpWit("Microsoft.AspNetCore.Mvc.Infrastructure.ActionDescriptorCollection", "Items", PluginNamespace + ".Core.Http.StreamInlogZelftest"),
         new HttpWit("Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor", "ControllerTypeInfo", PluginNamespace + ".Core.Http.StreamInlogZelftest"),
-        new HttpWit("Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor", "MethodInfo", PluginNamespace + ".Core.Http.StreamInlogZelftest"));
+        new HttpWit("Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor", "MethodInfo", PluginNamespace + ".Core.Http.StreamInlogZelftest"),
+        // B03-068, ADR-0050: het correctiefilter voor stock-clients. De registratie voegt alleen dit filter toe; het filter leest
+        // de actienaam en de argumenten van twee PlaybackInfo-acties en zet daar alleen enableDirectPlay op false (beperkend).
+        new HttpWit("Microsoft.AspNetCore.Mvc.MvcOptions", "Filters", PluginNamespace + ".Modules.Devices.ServerCorrectieRegistratie"),
+        new HttpWit("Microsoft.AspNetCore.Mvc.Filters.IAsyncActionFilter", HttpWit.Implementeert, PluginNamespace + ".Modules.Devices.ServerCorrectieFilter"),
+        new HttpWit("Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor", "ControllerTypeInfo", PluginNamespace + ".Modules.Devices.ServerCorrectieFilter"),
+        new HttpWit("Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor", "MethodInfo", PluginNamespace + ".Modules.Devices.ServerCorrectieFilter"),
+        new HttpWit("Microsoft.AspNetCore.Mvc.Filters.ActionExecutingContext", "ActionArguments", PluginNamespace + ".Modules.Devices.ServerCorrectieFilter"));
 
     /// <summary>
     /// De browser als tussenpersoon (R-HARDE-EIS-18, S-G1-17 herstelronde 9): een antwoord dat de browser doorstuurt. Elk lid
@@ -1281,7 +1295,9 @@ internal static class Regels
     /// </summary>
     public static readonly ImmutableArray<HttpWit> HostOptieWitteLijst = ImmutableArray.Create(
         // B03-010, ADR-0042 besluit 2: alleen de registratie van het streaminlogfilter (Filters.Add<StreamInlogFilter>()).
-        new HttpWit("Microsoft.AspNetCore.Mvc.MvcOptions", "Configure", PluginNamespace + ".Core.Http.StreamInlogRegistratie")
+        new HttpWit("Microsoft.AspNetCore.Mvc.MvcOptions", "Configure", PluginNamespace + ".Core.Http.StreamInlogRegistratie"),
+        // B03-068, ADR-0050: alleen de registratie van het correctiefilter (Filters.Add<ServerCorrectieFilter>()).
+        new HttpWit("Microsoft.AspNetCore.Mvc.MvcOptions", "Configure", PluginNamespace + ".Modules.Devices.ServerCorrectieRegistratie")
 #if JL_SPIKE_F5S2
         // Spike F5-S2 (b), ADR-0039: alleen in de proefbouw SpikeF5S2.
         , new HttpWit("Microsoft.AspNetCore.Mvc.MvcOptions", "Configure", PluginNamespace + ".SpikeF5S2Registrator")

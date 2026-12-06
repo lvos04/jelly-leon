@@ -1,0 +1,221 @@
+{
+ "schema": "jelly-leon/b03-068-correctie/1",
+ "begin": "2026-12-06T12:38:56Z",
+ "image": "docker.io/jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771",
+ "plugin_dll_sha256": "6a3e8e47821c19ddd216568b5e05bf01179e16b1093b18b108a55b4e639fa192",
+ "items": 25,
+ "profielen": [
+  "chromium",
+  "firefox",
+  "mediaguard-tv",
+  "webkit"
+ ],
+ "rollen": [
+  "beheerder",
+  "x",
+  "y",
+  "api-sleutel"
+ ],
+ "scope_regel": [
+  "mp4",
+  "h264"
+ ],
+ "items_in_scope": 12,
+ "herhalingen_p95": 200,
+ "grens_p95_meerkost_ms": 20.0,
+ "systemen": {
+  "stock": {
+   "encoding_sha256": "a1c12f6c16be18b69e55b2924770185683bebf09337134f2c2d30453d477b16c",
+   "scope": [
+    "mp4",
+    "h264"
+   ],
+   "p95_ms": {
+    "beheerder": 24.85,
+    "x": 19.83
+   }
+  },
+  "plugin-uit": {
+   "encoding_sha256": "a1c12f6c16be18b69e55b2924770185683bebf09337134f2c2d30453d477b16c",
+   "actieve_modules": [],
+   "scope": [
+    "mp4",
+    "h264"
+   ],
+   "filterlog": {
+    "direct_play_uit": 0,
+    "overgeslagen": []
+   },
+   "p95_ms": {
+    "beheerder": 21.68,
+    "x": 18.67
+   }
+  },
+  "plugin-aan": {
+   "encoding_sha256": "a1c12f6c16be18b69e55b2924770185683bebf09337134f2c2d30453d477b16c",
+   "actieve_modules": [
+    "devices"
+   ],
+   "uitkomsten": {
+    "x": [
+     202,
+     202
+    ],
+    "y": [
+     202,
+     202
+    ]
+   },
+   "scope": [
+    "mp4",
+    "h264"
+   ],
+   "filterlog": {
+    "direct_play_uit": 0,
+    "overgeslagen": []
+   },
+   "p95_ms": {
+    "beheerder": 33.71,
+    "x": 16.16
+   }
+  },
+  "plugin-optin": {
+   "encoding_sha256": "a1c12f6c16be18b69e55b2924770185683bebf09337134f2c2d30453d477b16c",
+   "actieve_modules": [
+    "devices"
+   ],
+   "uitkomsten": {
+    "x": [
+     202,
+     202
+    ],
+    "y": [
+     202,
+     202
+    ]
+   },
+   "opt_in": {
+    "status": 200,
+    "server_correction": true,
+    "effectieve_regels": 1
+   },
+   "scope": [
+    "mp4",
+    "h264"
+   ],
+   "filterlog": {
+    "direct_play_uit": 36,
+    "overgeslagen": []
+   },
+   "p95_ms": {
+    "beheerder": 25.49,
+    "x": 20.02
+   },
+   "speel_gecorrigeerd": {
+    "methode": "transcode",
+    "ok": true,
+    "status": 200
+   }
+  }
+ },
+ "eisen": {
+  "encoding_gelijk": true,
+  "module_actief": true,
+  "opt_in_e12": true,
+  "niet_gekozen_gelijk": true,
+  "gekozen_speelt_via_transcode": true,
+  "gekozen_i1": true,
+  "p95_meerkost": true,
+  "terugrol_devices_uit": true,
+  "terugrol_verwijder_alles": true,
+  "terugrol_stock": true
+ },
+ "afwijkend_tegen_stock": {
+  "plugin-uit/beheerder": [],
+  "plugin-uit/x": [],
+  "plugin-uit/y": [],
+  "plugin-uit/api-sleutel": [],
+  "plugin-aan/beheerder": [],
+  "plugin-aan/x": [],
+  "plugin-aan/y": [],
+  "plugin-aan/api-sleutel": [],
+  "plugin-optin/beheerder": [],
+  "plugin-optin/y": [],
+  "plugin-optin/api-sleutel": []
+ },
+ "gekozen_apparaat": {
+  "ruimer": [],
+  "buiten_scope_anders": [],
+  "binnen_scope_nog_direct_play": [],
+  "minder_direct_play": 36
+ },
+ "p95_meerkost_ms": {
+  "plugin-uit": {
+   "beheerder": -3.17,
+   "x": -1.16
+  },
+  "plugin-aan": {
+   "beheerder": 8.86,
+   "x": -3.67
+  },
+  "plugin-optin": {
+   "beheerder": 0.64,
+   "x": 0.19
+  }
+ },
+ "terugrol": {
+  "modules_uit": [],
+  "export_status": 200,
+  "verwijder_alles": {
+   "status": 200,
+   "applied": true,
+   "also_removed": {
+    "encoding_backup": 0,
+    "gpu_capacity": 0,
+    "gpu_mapping": 0
+   },
+   "remaining": [
+    "devices.db (leeg schema; de server leest het bestand niet)",
+    "de gedeelde geheimenmap van de plugin (ook van andere modules)",
+    "encoding.xml zoals laatst bevestigd (terugzetten alleen via de GPU-assistent)"
+   ]
+  },
+  "restanten": {
+   "bestanden": [
+    "cache/jelly-leon/devices/beheerherhaling.db",
+    "config/data/jelly-leon/core/core.db",
+    "config/data/jelly-leon/core/kinderprofielen.db",
+    "config/data/jelly-leon/devices/beheerexport.json",
+    "config/data/jelly-leon/devices/devices.db",
+    "config/data/jelly-leon/recommendations/recommendations.db",
+    "config/data/jelly-leon/secrets/opaque-id.salt"
+   ],
+   "aantal_bestanden": 7,
+   "devices_db_rijen": {
+    "device_profile": 0,
+    "learned_rule": 0,
+    "playback_outcome": 0,
+    "encoding_backup": 0,
+    "gpu_capacity": 0,
+    "gpu_mapping": 0
+   }
+  },
+  "speel_direct_play": {
+   "methode": "direct_play",
+   "ok": true,
+   "status": 206
+  },
+  "speel_transcode": {
+   "methode": "transcode",
+   "ok": true,
+   "status": 200
+  },
+  "plugin_dll_weg": true
+ },
+ "niet_gedraaid": [
+  "Android TV-profiel en officiële apps: niet gevangen (emulatorbaan, S-G4-30); NIET GEDRAAID",
+  "Derden-clients met legacy-headers: niet beweerd"
+ ],
+ "uitkomst": "IN ORDE",
+ "validatie": "Sim-getest (lokale wegwerpcontainers op kopieën van één datamap)"
+}

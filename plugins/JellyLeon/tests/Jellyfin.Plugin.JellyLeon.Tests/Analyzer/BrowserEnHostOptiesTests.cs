@@ -370,9 +370,15 @@ public class BrowserEnHostOptiesTests
     [Fact]
     public void Tabellen_WitteLijstLeegEnElkTypeBestaat()
     {
-        // Sinds S-G3-10 (B03-010, ADR-0042) precies één regel: Configure<MvcOptions> in de registratie van het streaminlogfilter.
-        var wit = Assert.Single(Jellyfin.Plugin.JellyLeon.Analyzers.Regels.HostOptieWitteLijst);
-        Assert.Equal(("Microsoft.AspNetCore.Mvc.MvcOptions", "Configure", "Jellyfin.Plugin.JellyLeon.Core.Http.StreamInlogRegistratie"), (wit.Type, wit.Lid, wit.Klasse));
+        // Precies twee regels: Configure<MvcOptions> in de registratie van het streaminlogfilter (S-G3-10, ADR-0042) en van het
+        // correctiefilter voor stock-clients (S-G4-07, ADR-0050).
+        Assert.Equal(
+            new[]
+            {
+                ("Microsoft.AspNetCore.Mvc.MvcOptions", "Configure", "Jellyfin.Plugin.JellyLeon.Core.Http.StreamInlogRegistratie"),
+                ("Microsoft.AspNetCore.Mvc.MvcOptions", "Configure", "Jellyfin.Plugin.JellyLeon.Modules.Devices.ServerCorrectieRegistratie"),
+            },
+            Jellyfin.Plugin.JellyLeon.Analyzers.Regels.HostOptieWitteLijst.Select(w => (w.Type, w.Lid, w.Klasse)).ToArray());
 
         var compilatie = AnalyzerHarnas.Compileer("namespace Leeg { public class Niets { } }");
         foreach (var naam in Jellyfin.Plugin.JellyLeon.Analyzers.Regels.HostOptieTypen

@@ -802,12 +802,32 @@
   {
     "id": "JLT-48",
     "status": "Bezig",
-    "validatie": "Unit-getest",
-    "bewijs": "Deel invoergrenzen (S-G4-05): zonder sessie 401 (ook vóór de bodygrens); probe groter dan 64 KiB en groter dan 1 MiB, met en zonder lengte: 413 met details.max_bytes 65536, precies 64 KiB mag door; ongeldige JSON 422; rapport voor een ander apparaat 403 other_device (playback.outcomes); kind zet de opt-in niet (403 kid_profile); ontbrekende Idempotency-Key 400, hergebruikt met andere body 422, herhaling met dezelfde body Idempotent-Replay; If-Match ontbreekt 428, verkeerd 412; elke route weigert één byte boven zijn eigen grens (FoutcatalogusTests). Deel socketrechten (S-G4-02): de lanesocket /run/jelly-leon/lane.sock is 0600 in een map van precies 0700 van de eigen gebruiker (anders start de dienst niet), een symlink op het socketpad wordt niet gevolgd, en SO_PEERCRED laat alleen de uid van de server toe (DevicesLaneSocketTests, LaneWrapperTests).",
+    "validatie": "Unit-getest; Sim-getest",
+    "bewijs": "Deel invoergrenzen (S-G4-05): zonder sessie 401 (ook vóór de bodygrens); probe groter dan 64 KiB en groter dan 1 MiB, met en zonder lengte: 413 met details.max_bytes 65536, precies 64 KiB mag door; ongeldige JSON 422; rapport voor een ander apparaat 403 other_device (playback.outcomes); kind zet de opt-in niet (403 kid_profile); ontbrekende Idempotency-Key 400, hergebruikt met andere body 422, herhaling met dezelfde body Idempotent-Replay; If-Match ontbreekt 428, verkeerd 412; elke route weigert één byte boven zijn eigen grens (FoutcatalogusTests). Deel socketrechten (S-G4-02): de lanesocket /run/jelly-leon/lane.sock is 0600 in een map van precies 0700 van de eigen gebruiker (anders start de dienst niet), een symlink op het socketpad wordt niet gevolgd, en SO_PEERCRED laat alleen de uid van de server toe (DevicesLaneSocketTests, LaneWrapperTests). Deel latentie en terug naar stock (S-G4-07, ADR-0050): p95 van PlaybackInfo over 200 verzoeken per rol in het meetslot, meerkost tegen stock hooguit 8,9 ms (grens 20 ms; beheerder en gekozen apparaat, plugin uit, aan en aan met opt-in); terugrol op de opt-in-kopie: Devices uit geeft het gekozen apparaat weer exact de stock-beslissingen, \"alles van F5 verwijderen\" na export (200, applied) laat 0 rijen in de moduletabellen en de GPU-tabellen, plugin verwijderd en terug op stock 12.4: beslissingen gelijk aan stock, Direct Play (206, bytes) en transcode (eerste HLS-segment) spelen. Restanten zoals gedocumenteerd: devices.db (leeg schema), de gedeelde geheimenmap, encoding.xml zoals laatst bevestigd en de bestanden van andere modules. E12-foutpaden: 403 zonder beheerder, 404 onbekend apparaat, 422 lege body, 412 verouderde ETag, 409 not_stock_client en device_excluded (ServerCorrectieTests). Sim-getest, test-evidence/b03-068-correctie-proef.json.",
     "blokkade": "",
-    "opmerking": "Overige delen in S-G4-07, S-G4-18, S-G4-21, S-G4-37 en S-G4-39.",
+    "opmerking": "Overige delen in S-G4-18, S-G4-21, S-G4-37 en S-G4-39 (o.a. Hub zonder pin, Hub-rol kind, massale verdwijning, 24-uursopruiming, logscan, sha256sum -c van de mediamap); die zijn hier niet uitgevoerd. De latentiemeting liep op wegwerpcontainers na elkaar op een gedeelde ontwikkelmachine (spreiding tussen runs enkele ms).",
     "repo": "jelly-leon",
-    "bijgewerkt": "2026-12-04"
+    "bijgewerkt": "2026-12-06"
+  },
+  {
+    "id": "B03-068",
+    "status": "Bezig",
+    "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "S-G4-07 (serverdeel, ADR-0050): standaard wijzigt module Devices nooit een meegestuurd DeviceProfile en weigert of verlaagt geen start; server_correction (stock_native of unknown, alleen beheerder via E12 PUT /media/v1/devices/{deviceId}/correction, If-Match en Idempotency-Key) loopt via een globaal actionfilter uit de plugin op MediaInfoController.GetPostedPlaybackInfo en OpenLiveStream dat alleen enableDirectPlay=false zet als een actieve weigerregel van dat apparaat op de mediabron past; geen core-patch. client_advice voor de officiële app via E8b (eigen apparaat, niet voor een kinderprofiel) of E12. Vaste uitsluiting: profielnaam \"MediaGuard afspeeltest\" en API-sleutels nooit, ook niet met opt-in; E12 weigert een MediaGuard-apparaat (409 device_excluded). Fout in de correctie: verzoek ongewijzigd. Migratie 6 alleen toevoegend (server_correction standaard 0). Beheeractie \"alles van F5 verwijderen\" (POST /media/v1/devices/data/remove-all, actuele export vereist). UG-F5-1 t/m UG-F5-13 in UPSTREAM_GEDRAG.md (ankers plus runtime-tests playbackinfo_acties, playbackinfo_query_wint, playbackinfo_profiel_uit_body: fork en stock 12/12). Tests: ServerCorrectieTests, ServerCorrectieI1Tests (I1 over 19 DeviceProfile × 33 MediaSourceInfo van upstream), correctie_proef.py (vier standen, 25 items × 4 profielen × 4 rollen: niet-gekozen rollen en MediaGuard-profiel 100% gelijk aan stock; gekozen apparaat 36× minder Direct Play binnen de scope, nooit meer, gecorrigeerd item speelt via transcode). OpenAPI van de plugin alleen toevoegend (2 routes, 3 schema's, ApparaatZelf.server_correction); compat_api 5/5 en moduleproef 15/15 (upstream-API ongewijzigd). test-evidence/b03-068-correctie-proef.json.",
+    "blokkade": "NIET GEVALIDEERD (hardware): officiële apps en echte stock-clients op echte apparaten; NIET GEVALIDEERD (echte NAS).",
+    "opmerking": "Officiële apps in de emulator volgen in S-G4-30. Derden-clients met legacy-headers: niet beweerd. Rol en device_class in stats volgen met de clientdelen. Een client die een andere containernaam meldt dan de item-DTO krijgt voor die combinatie geen correctie (veilige kant).",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-06"
+  },
+  {
+    "id": "JLT-46",
+    "status": "Bezig",
+    "validatie": "Unit-getest; Sim-getest",
+    "bewijs": "Serverdeel (S-G4-07): PlaybackInfo-integratietest met geladen plugin (correctie_proef.py) in de standen stock, plugin uit, aan en aan met opt-in voor een ander apparaat; rollen beheerder, tweede apparaat met dezelfde waargenomen regel zonder opt-in en API-sleutel, profielen chromium, firefox, webkit en MediaGuard TV_PROFILE; vaste veldenlijst zonder PlaySessionId, tokens en DeviceId; encoding-configuratie gelijk in alle standen: 0 afwijkingen. Gekozen apparaat: alleen binnen de scope minder Direct Play (36), nooit meer, MediaGuard-profiel gelijk. Eigenschapstest I1 over 19 × 33 upstream-testbestanden (ServerCorrectieI1Tests). Sim-getest, test-evidence/b03-068-correctie-proef.json.",
+    "blokkade": "",
+    "opmerking": "Alleen het serverdeel is uitgevoerd. Niet uitgevoerd: stock-web uit de stock-image als browserrol, officiële Android TV-APK, native ExoPlayer- en webspeler van de officiële Android-APK, officiële desktopapp en MediaGuard judge_playback zelf (emulatorbaan, S-G4-30); het Android TV-profiel is niet gevangen. Derden-clients met legacy-headers: niet beweerd.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-06"
   },
   {
     "id": "B03-078",
