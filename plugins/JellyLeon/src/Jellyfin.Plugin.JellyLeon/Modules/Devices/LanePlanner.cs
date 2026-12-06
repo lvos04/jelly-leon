@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -56,6 +57,7 @@ internal sealed class LanePlanner : IHostedService, IDisposable
     private readonly Dictionary<string, Lanetoewijzing> _toewijzingen = new(StringComparer.Ordinal);
     private readonly HashSet<string> _verzadigd = new(StringComparer.Ordinal);
     private ITimer? _timer;
+    private long _batchVolgnummer;
     private volatile bool _socket;
 
     public LanePlanner(Func<IReadOnlyList<Lanekandidaat>> kandidaten, Func<MgBeeld> mediaGuard, Func<bool> aan, Func<IEnumerable<string>> lopend,
@@ -94,24 +96,28 @@ internal sealed class LanePlanner : IHostedService, IDisposable
         var nodes = _kandidaten();
         var mg = _mediaGuard();
         var mgBezig = mg.Status != MgStatus.Ok || mg.Lanes.FirstOrDefault(l => l.Lane == "gpu")?.Running is not 0;
-        // BOUWPLAN F5.3.4: geen VPP-tonemapping voor DV-profiel 5 (upstream kiest dan zelf OpenCL; hier geen node).
+        // BOUWPLAN F5.3.4: geen VPP-tonemapping voor DV-profiel 5 (alleen zodra bekend uit gevolgde afspeelsessies; upstream kiest dan zelf OpenCL).
         var dv5Vpp = verzoek.Tonemap == "vpp" && _dvProfiel(verzoek.JobKey) == 5;
+        var isBatch = verzoek.Kind == "batch";
         lock (_slot)
         {
-            if (_toewijzingen.TryGetValue(verzoek.JobKey, out var vast)
+            if (!isBatch
+                && _toewijzingen.TryGetValue(verzoek.JobKey, out var vast)
                 && nodes.FirstOrDefault(n => n.NodeId == vast.NodeId) is { } zelfde
-                && !dv5Vpp && Geschikt(zelfde, werkklasse, verzoek.Av1, verzoek.Kind == "batch", mgBezig))
+                && !dv5Vpp && Geschikt(zelfde, werkklasse, verzoek.Av1, false, mgBezig))
             {
-                // Spoelen of hervatten: dezelfde job_key houdt zijn node (I8), ook als die inmiddels vol is.
+                // Spoelen of hervatten: dezelfde live/other job_key houdt zijn node (I8), ook als die inmiddels vol is.
                 _toewijzingen[verzoek.JobKey] = vast with { Werkklasse = werkklasse, Gezien = nu };
                 return zelfde.RenderNode;
             }
 
-            var bezetting = Bezetting(nodes, nu, verzoek.JobKey);
-            var (keuze, reden) = dv5Vpp ? ((Lanekandidaat?)null, "dv5_vpp") : KiesNode(nodes, bezetting, werkklasse, verzoek.Av1, verzoek.Kind == "batch", mgBezig);
+            // Onafhankelijke batch-jobs (zoals trickplay) houden geen node vast en delen nooit één teller of toewijzing.
+            var sleutel = isBatch ? UniekeBatchSleutel(verzoek.JobKey) : verzoek.JobKey;
+            var bezetting = Bezetting(nodes, nu, sleutel);
+            var (keuze, reden) = dv5Vpp ? ((Lanekandidaat?)null, "dv5_vpp") : KiesNode(nodes, bezetting, werkklasse, verzoek.Av1, isBatch, mgBezig);
             if (keuze is null)
             {
-                _toewijzingen.Remove(verzoek.JobKey);
+                _toewijzingen.Remove(sleutel);
                 if (reden == "vol" && _verzadigd.Add(werkklasse))
                 {
                     var topologie = GpuDetectie.Topologie(nodes.Count, [.. nodes.Select(n => n.Rol)]);
@@ -127,7 +133,7 @@ internal sealed class LanePlanner : IHostedService, IDisposable
             }
 
             _verzadigd.Remove(werkklasse);
-            _toewijzingen[verzoek.JobKey] = new Lanetoewijzing(keuze.NodeId, keuze.Rol, werkklasse, true, nu, nu, false);
+            _toewijzingen[sleutel] = new Lanetoewijzing(keuze.NodeId, keuze.Rol, werkklasse, true, nu, nu, false);
             return keuze.RenderNode;
         }
     }
@@ -266,23 +272,23 @@ internal sealed class LanePlanner : IHostedService, IDisposable
     internal static Dictionary<string, string> Processen(string proc)
     {
         var uit = new Dictionary<string, string>(StringComparer.Ordinal);
-        IEnumerable<string> mappen;
+        List<(int Pid, string Map)> mappen;
         try
         {
-            mappen = Directory.EnumerateDirectories(proc).ToList();
+            mappen = Directory.EnumerateDirectories(proc)
+                .Select(m => int.TryParse(Path.GetFileName(m), NumberStyles.None, CultureInfo.InvariantCulture, out var pid) ? (Ok: true, Pid: pid, Map: m) : (Ok: false, Pid: 0, Map: m))
+                .Where(x => x.Ok)
+                .Select(x => (x.Pid, x.Map))
+                .OrderBy(x => x.Pid)
+                .ToList();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             return uit;
         }
 
-        foreach (var map in mappen)
+        foreach (var (pid, map) in mappen)
         {
-            if (!int.TryParse(Path.GetFileName(map), out _))
-            {
-                continue;
-            }
-
             byte[] cmdline;
             try
             {
@@ -299,12 +305,75 @@ internal sealed class LanePlanner : IHostedService, IDisposable
                 continue;
             }
 
-            var naam = Path.GetFileName(argv[^1]);
-            var punt = naam.LastIndexOf('.');
-            uit[punt > 0 ? naam[..punt] : naam] = pad;
+            var (sleutel, _) = SleutelEnSoort(argv[^1], pid);
+            if (string.IsNullOrEmpty(sleutel))
+            {
+                sleutel = "pid#" + pid.ToString(CultureInfo.InvariantCulture);
+            }
+            else if (uit.ContainsKey(sleutel))
+            {
+                // Borg dat twee gelijktijdige onafhankelijke processen in /proc nooit onder één teller samenvouwen.
+                sleutel = $"{sleutel}#{pid.ToString(CultureInfo.InvariantCulture)}";
+            }
+
+            uit[sleutel] = pad;
         }
 
         return uit;
+    }
+
+    /// <summary>Gelijke sleutelregels als <c>jl-ffmpeg-lane</c>: live gebruikt bestandsstam, batch gebruikt oudermap, stam en proces-ID.</summary>
+    internal static (string JobKey, string Kind) SleutelEnSoort(string uitvoerPad, int procesId)
+    {
+        var slash = uitvoerPad.LastIndexOf('/');
+        var naam = slash >= 0 ? uitvoerPad[(slash + 1)..] : uitvoerPad;
+        var punt = naam.LastIndexOf('.');
+        var stam = punt > 0 ? naam[..punt] : naam;
+        var extensie = punt > 0 ? naam[(punt + 1)..].ToLowerInvariant() : string.Empty;
+        var kind = naam.Contains('%', StringComparison.Ordinal) || extensie is "jpg" or "jpeg" or "png" or "webp" or "bif" ? "batch"
+            : extensie is "m3u8" or "mkv" or "mp4" or "m4v" or "ts" or "webm" or "mov" or "ogv" ? "live"
+            : "other";
+        if (kind != "batch")
+        {
+            return (stam, kind);
+        }
+
+        var ouder = string.Empty;
+        if (slash > 0)
+        {
+            var map = uitvoerPad[..slash].TrimEnd('/');
+            var ouderSlash = map.LastIndexOf('/');
+            ouder = ouderSlash >= 0 ? map[(ouderSlash + 1)..] : map;
+        }
+
+        var basis = string.IsNullOrEmpty(ouder) ? stam : $"{ouder}/{stam}";
+        var achtervoegsel = "#" + procesId.ToString(CultureInfo.InvariantCulture);
+        const int maxLengte = 256;
+        if (basis.Length + achtervoegsel.Length > maxLengte)
+        {
+            var ruimte = Math.Max(0, maxLengte - achtervoegsel.Length);
+            basis = basis[^ruimte..];
+        }
+
+        return (basis + achtervoegsel, kind);
+    }
+
+    private string UniekeBatchSleutel(string jobKey)
+    {
+        if (!_toewijzingen.ContainsKey(jobKey))
+        {
+            return jobKey;
+        }
+
+        string kandidaat;
+        do
+        {
+            _batchVolgnummer++;
+            kandidaat = $"{jobKey}\0batch:{_batchVolgnummer.ToString(CultureInfo.InvariantCulture)}";
+        }
+        while (_toewijzingen.ContainsKey(kandidaat));
+
+        return kandidaat;
     }
 
     /// <summary>Het eerste nodepad op de plekken die de wrapper herschrijft (vaapi=/drm=, -hwaccel_device).</summary>

@@ -290,4 +290,99 @@ public sealed class DevicesLanePlannerTests : IDisposable
         var map = Directory.CreateDirectory(Path.Combine(_proc, pid.ToString(System.Globalization.CultureInfo.InvariantCulture))).FullName;
         File.WriteAllText(Path.Combine(map, "cmdline"), string.Join('\0', argv) + "\0");
     }
+
+    /// <summary>Reproductie (review S-G4-03): parallelle trickplay-jobs (batch) delen geen job_key en tellen elk apart.</summary>
+    [Fact]
+    public void TrickplayDeeltGeenJobKey()
+    {
+        _nodes = [A310Node(max: 2), UhdNode(max: 2)];
+        _mg = Mg(0);
+
+        var keuzes = Enumerable.Range(0, 4).Select(_ => Planner.Kies(V("%08d", kind: "batch"))).ToList();
+        Assert.Equal(2, keuzes.Count(n => n == Uhd));
+        Assert.Equal(2, keuzes.Count(n => n == A310));
+        // Beide nodes zitten nu op max 2: de vijfde moet upstream (null) geven, niet plakkerig doorgaan.
+        Assert.Null(Planner.Kies(V("%08d", kind: "batch")));
+        Assert.Equal(4, Planner.Lopend().Sum(l => l.Aantal));
+    }
+
+    /// <summary>Reproductie (review S-G4-03): meerdere trickplay-processen in /proc verbergen geen bezetting voor live.</summary>
+    [Fact]
+    public void TrickplayVerbergtBezettingVoorLive()
+    {
+        _nodes = [A310Node(max: 2), UhdNode(max: 2)];
+        _mg = Mg(0);
+
+        // Vijf lopende trickplay-processen op UHD (capaciteit 2) en 1 live-proces op A310 (capaciteit 2).
+        for (var i = 0; i < 5; i++)
+        {
+            Proces(6100 + i, LanePlanner.FfmpegPad, "-init_hw_device", "vaapi=va:" + Uhd, "-i", $"m{i}.mkv", $"/tmp/tp{i}/%08d.jpg");
+        }
+
+        Proces(6200, LanePlanner.FfmpegPad, "-init_hw_device", "vaapi=va:" + A310, "-i", "live1.mkv", "/cache/transcodes/live1.m3u8");
+        Planner.Stem();
+
+        Assert.Equal(5, Planner.Lopend().Where(l => l.NodeId == "0000:00:02.0").Sum(l => l.Aantal));
+        Assert.Equal(1, Planner.Lopend().Where(l => l.NodeId == "0000:03:00.0").Sum(l => l.Aantal));
+        // UHD zit overvol (5/2), A310 heeft nog 1 plek (1/2) → tweede live-sessie moet naar A310.
+        Assert.Equal(A310, Planner.Kies(V("live2")));
+    }
+
+    [Fact]
+    public void Trickplay_WrapperSleutelEnProcMatchenZonderDubbeltelling()
+    {
+        _nodes = [A310Node(max: 2), UhdNode(max: 2)];
+        _mg = Mg(0);
+
+        var (s1, k1) = LanePlanner.SleutelEnSoort("/tmp/tp1/%08d.jpg", 6101);
+        var (s2, k2) = LanePlanner.SleutelEnSoort("/tmp/tp2/%08d.jpg", 6102);
+        var n1 = Planner.Kies(V(s1, kind: k1))!;
+        var n2 = Planner.Kies(V(s2, kind: k2))!;
+        Assert.NotEqual(n1, n2);
+
+        Proces(6101, LanePlanner.FfmpegPad, "-init_hw_device", "vaapi=va:" + n1, "-i", "a.mkv", "/tmp/tp1/%08d.jpg");
+        Proces(6102, LanePlanner.FfmpegPad, "-init_hw_device", "vaapi=va:" + n2, "-i", "b.mkv", "/tmp/tp2/%08d.jpg");
+        _h.Klok.Nu += TimeSpan.FromSeconds(2);
+        Planner.Stem();
+        // Zelfde sleutels → geen dubbeltelling binnen het opstartvenster.
+        Assert.Equal(2, Planner.Lopend().Sum(l => l.Aantal));
+
+        _h.Klok.Nu += TimeSpan.FromSeconds(12);
+        Planner.Stem();
+        Assert.Equal(2, Planner.Lopend().Sum(l => l.Aantal));
+
+        Directory.Delete(Path.Combine(_proc, "6101"), true);
+        Planner.Stem();
+        Assert.Equal(1, Planner.Lopend().Sum(l => l.Aantal));
+    }
+
+    [Fact]
+    public void Trickplay_FallbackBijVolleGpusBehoudtBestaandeEnTeltInProc()
+    {
+        _nodes = [UhdNode(max: 1)];
+        _mg = Mg(0);
+
+        Assert.Equal(Uhd, Planner.Kies(V("tp1/%08d#7101", kind: "batch")));
+        // Nieuwe trickplay bij volle GPU's geeft null (BG-28 a), maar wist bestaande trickplay-toewijzing niet.
+        Assert.Null(Planner.Kies(V("tp1/%08d#7101", kind: "batch")));
+        Assert.Equal(1, Planner.Lopend().Sum(l => l.Aantal));
+
+        Proces(7101, LanePlanner.FfmpegPad, "-init_hw_device", "vaapi=va:" + Uhd, "-i", "a.mkv", "/tmp/tp1/%08d.jpg");
+        Proces(7102, LanePlanner.FfmpegPad, "-init_hw_device", "vaapi=va:" + Uhd, "-i", "b.mkv", "/tmp/tp2/%08d.jpg");
+        Planner.Stem();
+        Assert.Equal(2, Planner.Lopend().Sum(l => l.Aantal));
+    }
+
+    [Fact]
+    public void Proc_TweeOnafhankelijkeLiveProcessenMetZelfdePadVouwenNietSamen()
+    {
+        _nodes = [UhdNode(max: 4)];
+        _mg = Mg(0);
+
+        Proces(7001, LanePlanner.FfmpegPad, "-init_hw_device", "vaapi=va:" + Uhd, "-i", "a.mkv", "/tmp/uit.mp4");
+        Proces(7002, LanePlanner.FfmpegPad, "-init_hw_device", "vaapi=va:" + Uhd, "-i", "b.mkv", "/tmp/uit.mp4");
+        Planner.Stem();
+
+        Assert.Equal(2, Planner.Lopend().Sum(l => l.Aantal));
+    }
 }

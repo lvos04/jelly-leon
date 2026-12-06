@@ -208,8 +208,6 @@ public sealed class LaneWrapperTests : IDisposable
     [InlineData("/cache/transcodes/0f1e2d3c.m3u8", "0f1e2d3c", "live")]
     [InlineData("/cache/transcodes/0f1e2d3c.mkv", "0f1e2d3c", "live")]
     [InlineData("/cache/transcodes/0f1e2d3c.mp4", "0f1e2d3c", "live")]
-    [InlineData("/cache/trickplay/320/img_%08d.jpg", "img_%08d", "batch")]
-    [InlineData("/cache/keyframes/abc.png", "abc", "batch")]
     [InlineData("/cache/transcodes/zonder", "zonder", "other")]
     [InlineData("pipe:1", "pipe:1", "other")]
     public void Verzoek_JobKeyIsDeStamVanHetUitvoerpad(string uitvoer, string jobKey, string kind)
@@ -217,6 +215,46 @@ public sealed class LaneWrapperTests : IDisposable
         var verzoek = JsonNode.Parse(Socketvraag.Verzoek(A("-init_hw_device", "vaapi=va:/dev/dri/renderD128", "-i", "x", uitvoer), "/dev/dri/renderD128"))!;
         Assert.Equal(jobKey, (string?)verzoek["job_key"]);
         Assert.Equal(kind, (string?)verzoek["kind"]);
+    }
+
+    [Theory]
+    [InlineData("/cache/trickplay/320/img_%08d.jpg", 42, "320/img_%08d#42")]
+    [InlineData("/cache/keyframes/abc.png", 42, "keyframes/abc#42")]
+    [InlineData("/tmp/een//%08d.jpg", 99, "een/%08d#99")]
+    [InlineData("%08d.jpg", 7, "%08d#7")]
+    [InlineData("/%08d.jpg", 7, "%08d#7")]
+    public void Verzoek_BatchJobKeyNeemtOuderEnPidMee(string uitvoer, int pid, string verwacht)
+    {
+        var verzoek = JsonNode.Parse(Socketvraag.Verzoek(A("-init_hw_device", "vaapi=va:/dev/dri/renderD128", "-i", "x", uitvoer), "/dev/dri/renderD128", pid))!;
+        Assert.Equal(verwacht, (string?)verzoek["job_key"]);
+        Assert.Equal("batch", (string?)verzoek["kind"]);
+    }
+
+    [Fact]
+    public void Verzoek_TweeBatchProcessenOpZelfdePadKrijgenEigenJobKeyEnLengteGrens()
+    {
+        var v1 = JsonNode.Parse(Socketvraag.Verzoek(A("-init_hw_device", "vaapi=va:/dev/dri/renderD128", "-i", "a.mkv", "/cache/trickplay/320/%08d.jpg"), "/dev/dri/renderD128", 101))!;
+        var v2 = JsonNode.Parse(Socketvraag.Verzoek(A("-init_hw_device", "vaapi=va:/dev/dri/renderD128", "-i", "b.mkv", "/cache/trickplay/320/%08d.jpg"), "/dev/dri/renderD128", 102))!;
+        Assert.NotEqual((string?)v1["job_key"], (string?)v2["job_key"]);
+
+        var langPad = "/tmp/" + new string('a', 300) + "/%08d.jpg";
+        var vLang = JsonNode.Parse(Socketvraag.Verzoek(A("-init_hw_device", "vaapi=va:/dev/dri/renderD128", "-i", "c.mkv", langPad), "/dev/dri/renderD128", 555))!;
+        var sleutel = (string?)vLang["job_key"];
+        Assert.NotNull(sleutel);
+        Assert.Equal(256, sleutel!.Length);
+        Assert.EndsWith("/%08d#555", sleutel, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Verzoek_TrickplayUitVerschillendeMappenKrijgtGeenGedeeldeJobKey()
+    {
+        var v1 = JsonNode.Parse(Socketvraag.Verzoek(A("-init_hw_device", "vaapi=va:/dev/dri/renderD128", "-i", "a.mkv", "/tmp/guid-1111/%08d.jpg"), "/dev/dri/renderD128"))!;
+        var v2 = JsonNode.Parse(Socketvraag.Verzoek(A("-init_hw_device", "vaapi=va:/dev/dri/renderD128", "-i", "b.mkv", "/tmp/guid-2222/%08d.jpg"), "/dev/dri/renderD128"))!;
+        Assert.Equal("batch", (string?)v1["kind"]);
+        Assert.Equal("batch", (string?)v2["kind"]);
+        Assert.NotEqual((string?)v1["job_key"], (string?)v2["job_key"]);
+        Assert.Contains("guid-1111", (string?)v1["job_key"], StringComparison.Ordinal);
+        Assert.Contains("guid-2222", (string?)v2["job_key"], StringComparison.Ordinal);
     }
 
     /// <summary>S-G4-03: de needs (BOUWPLAN F5.5.3) uit echte serverregels; AV1 alleen bij een av1-hardware-encoder.</summary>

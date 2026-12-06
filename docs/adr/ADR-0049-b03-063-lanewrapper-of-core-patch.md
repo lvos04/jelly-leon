@@ -136,7 +136,8 @@ de regel en vraagt de wrapper de socket.
   F5.3.4: bezetting = Σ 1/max per node; op de MediaGuard-node is het plafond `max_concurrent_when_mg_active / max`
   zolang MediaGuard daar encodeert of dat onbekend is (BG-27 a); een node mag als `nieuw ≤ plafond`; gekozen wordt de
   kleinste `nieuw / plafond`, bij gelijkheid de laagste `node_id`. Alleen D08-bevestigde, aanwezige nodes met een
-  capaciteit voor de werkklasse doen mee; AV1-encode alleen op een node met AV1-capaciteit; DV profiel 5 vraagt VPP.
+  capaciteit voor de werkklasse doen mee; AV1-encode alleen op een node met AV1-capaciteit; zodra DV-profiel 5 bekend
+  is gaat VPP-tonemapping terug naar upstream (`null`).
 - **Geen weigering (BG-28 a).** Past niets, is Devices uit, geeft de planner een fout of is er geen socket, dan is het
   antwoord `null`: de wrapper start ffmpeg ongewijzigd (upstreamgedrag). De planner weigert nooit een transcode.
 - **Afstemming.** Elke 5 s: levend is wat de server als lopende job kent of wat als ffmpeg (argv[0] = echte ffmpeg) in
@@ -150,7 +151,29 @@ de regel en vraagt de wrapper de socket.
   rapport `docs/platform-v2/test-evidence/s-g4-03-laneproef.json` (10/10: argv0 = echte ffmpeg, D08-toewijzing met
   werkklasse, 3 starts boven de capaciteit zonder weigering, geen AV1 op de UHD 770-klasse).
 - **Grenzen.** Zonder hoogte in de serverregel valt de werkklasse in de 2160-klasse (voorzichtig); batch op de enige
-  MediaGuard-node gaat upstream; het DV-profiel komt alleen uit gevolgde afspeelsessies; een drempel voor herhaald
-  falen van een node is er nog niet (gezond = aanwezig, D08 en niet gemeten als defect). `BudgetBeslisser.KiesLive`
-  overlapt met de planner en wordt niet aangeroepen (samenvoegen in versie 2).
+  MediaGuard-node gaat upstream; het DV-profiel komt alleen uit gevolgde afspeelsessies (`PlaybackStart`, ná de eerste
+  `ffmpeg`-start, zodat deze grens alleen bij herstart/spoelen van de job geldt; op de eerste start krijgt `ffmpeg` toch
+  dezelfde filters die upstream zelf bouwde); een drempel voor herhaald falen van een node is er nog niet (gezond =
+  aanwezig, D08 en niet gemeten als defect). `BudgetBeslisser.KiesLive` overlapt met de planner en wordt niet
+  aangeroepen (samenvoegen in versie 2).
 - NIET GEVALIDEERD (hardware): echte twee-GPU-opstelling, A310 en UHD 770 (JLT-49, STAPPEN_P6.md).
+
+## Aanvulling (herstel trickplay `job_key`)
+
+- **Oorzaak.** Bij hardware-trickplay start upstream tot `ProcessorCount` jobs tegelijk naar `<tmp>/<guid>/%08d.jpg`.
+  Alleen de bestandsstam (`%08d`) gebruiken als `job_key` liet alle jobs in het plakkerige pad vallen zonder
+  capaciteitscheck en vouwde ze in de `/proc`-afstemming onder één teller samen, waardoor bezetting voor live-sessies
+  verborgen bleef.
+- **Herstel.**
+  - `jl-ffmpeg-lane` en `LanePlanner.SleutelEnSoort`: voor `kind == "batch"` (beeldreeksen met `%` of een beeldextensie)
+    bestaat `job_key` uit de oudermap (indien aanwezig), de bestandsstam en het proces-ID (`[<ouder>/]<stam>#<pid>`,
+    begrensd op 256 tekens met `#<pid>` behouden). Omdat `execv` hetzelfde PID houdt, matcht de afstemming in `/proc`
+    één-op-één zonder dubbeltelling. Live-sessies (HLS/progressief) houden de bestandsstam zodat spoelen/hervatten
+    dezelfde GPU-node houdt.
+  - `LanePlanner`: `kind == "batch"` slaat het plakkerige pad altijd over en krijgt een unieke sleutel bij herhaald
+    gebruik, zodat elke batch-job de capaciteitscheck doorloopt en een terugval naar `null` (BG-28 a) geen bestaande
+    toewijzing wist. `LanePlanner.Processen` loopt op oplopend PID en voegt bij een sleutelbotsing `#<pid>` toe zodat
+    gelijktijdige onafhankelijke processen in `/proc` nooit onder één teller samenvouwen.
+  - **Bewijs:** `DevicesLanePlannerTests` (`TrickplayDeeltGeenJobKey`, `TrickplayVerbergtBezettingVoorLive`,
+    wrapper-`/proc`-afstemming zonder dubbeltelling, BG-28 a-terugval, losse `/proc`-processen),
+    `DevicesLaneSocketTests` en `LaneWrapperTests`.

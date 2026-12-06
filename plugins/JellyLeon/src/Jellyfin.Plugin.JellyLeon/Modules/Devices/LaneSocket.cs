@@ -15,7 +15,7 @@ using Microsoft.Extensions.Logging;
 namespace Jellyfin.Plugin.JellyLeon.Modules.Devices;
 
 /// <summary>Eén geldig verzoek van de lanewrapper (BOUWPLAN F5.5.3).</summary>
-/// <param name="JobKey">De stam van het uitvoerpad (sessiesleutel: spoelen en hervatten houden dezelfde node).</param>
+/// <param name="JobKey">De sessie- of processleutel uit het uitvoerpad (live: stam voor spoelen/hervatten; batch: oudermap en stam met pid).</param>
 /// <param name="Kind">live, batch of other.</param>
 /// <param name="StandaardNode">De node die de server zelf in de regel zette.</param>
 /// <param name="Werkklasse">needs.work_class (een WorkClass), of null als het verzoek geen geldige needs had.</param>

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net.Sockets;
@@ -8,8 +9,11 @@ using System.Text;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
+using Jellyfin.Plugin.JellyLeon.Core.Budget;
+using Jellyfin.Plugin.JellyLeon.Core.MediaGuard;
 using Jellyfin.Plugin.JellyLeon.Core.Storage;
 using Jellyfin.Plugin.JellyLeon.Modules.Devices;
+using Jellyfin.Plugin.JellyLeon.Tests.Hulp;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -194,6 +198,35 @@ public sealed class DevicesLaneSocketTests : IDisposable
             LaneSocket.Ontleed("{\"v\":2,\"job_key\":\"k\",\"kind\":\"live\",\"default_node\":\"/dev/dri/renderD128\",\"needs\":{\"av1_encode\":true,\"tonemap\":\"none\",\"work_class\":\"enc_av1_9999\"}}"u8));
         Assert.Equal(new LaneVerzoek("k", "live", "/dev/dri/renderD128"),
             LaneSocket.Ontleed("{\"v\":2,\"job_key\":\"k\",\"kind\":\"live\",\"default_node\":\"/dev/dri/renderD128\",\"needs\":{\"av1_encode\":\"ja\",\"tonemap\":7,\"work_class\":\"enc_av1_1080\"}}"u8));
+    }
+
+    [Fact]
+    public async Task Trickplay_ViaSocketEnPlannerVerdeeltOverNodesEnTeltApart()
+    {
+        var cap = BudgetBeslisser.Werkklassen.ToDictionary(k => k, _ => (1, "measured"), StringComparer.Ordinal);
+        IReadOnlyList<Lanekandidaat> nodes =
+        [
+            new("0000:00:02.0", "/dev/dri/renderD128", "uhd770_class", true, false, false, cap),
+            new("0000:03:00.0", "/dev/dri/renderD129", "a310_class", true, true, true, cap),
+        ];
+        using var h = new Harnas();
+        var mg = new MgBeeld(MgStatus.Ok, "gemeten", null, true, [new MgLane("gpu", 0, 2, false)], false, true, "jellyfin");
+        using var planner = new LanePlanner(() => nodes, () => mg, () => true, () => [], _ => null, () => null, h.Klok, NullLogger.Instance);
+        using var dienst = new LaneSocket(NullLogger<LaneSocket>.Instance, Pad, () => JlPaths.RunMapFout(_map), EigenUid, planner.Kies);
+        await dienst.StartAsync(Ct);
+
+        static string BatchVerzoek(string jobKey) =>
+            "{\"v\":2,\"job_key\":\"" + jobKey + "\",\"kind\":\"batch\",\"default_node\":\"/dev/dri/renderD128\",\"needs\":{\"av1_encode\":false,\"hevc_encode\":false,\"tonemap\":\"none\",\"height\":720,\"work_class\":\"enc_h264_1080\"}}\n";
+
+        var n1 = (string?)JsonNode.Parse(await VraagAsync(BatchVerzoek("g1/%08d#101")))!["node"];
+        var n2 = (string?)JsonNode.Parse(await VraagAsync(BatchVerzoek("g2/%08d#102")))!["node"];
+        var n3 = (string?)JsonNode.Parse(await VraagAsync(BatchVerzoek("g3/%08d#103")))!["node"];
+
+        Assert.NotNull(n1);
+        Assert.NotNull(n2);
+        Assert.NotEqual(n1, n2);
+        Assert.Null(n3); // Alles vol: BG-28 a geeft null zonder weigering.
+        Assert.Equal(2, planner.Lopend().Sum(l => l.Aantal));
     }
 
     private string? Kies(LaneVerzoek verzoek)

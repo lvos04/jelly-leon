@@ -3,6 +3,7 @@
 // en "-hwaccel_device <node>"; alle andere argumenten blijven byte-gelijk. Elke fout of time-out = ongewijzigd doorgeven.
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Sockets;
@@ -322,12 +323,10 @@ internal static class Socketvraag
 
     private static int Rest(long einde) => (int)Math.Max(0, einde - Environment.TickCount64);
 
-    internal static byte[] Verzoek(byte[][] args, string standaardNode)
+    internal static byte[] Verzoek(byte[][] args, string standaardNode, int? procesId = null)
     {
-        byte[] uitvoer = args[^1];
-        string naam = Encoding.UTF8.GetString(uitvoer[(Array.LastIndexOf(uitvoer, (byte)'/') + 1)..]);
-        int punt = naam.LastIndexOf('.');
-        string jobKey = punt > 0 ? naam[..punt] : naam;
+        string uitvoerPad = Encoding.UTF8.GetString(args[^1]);
+        var (jobKey, kind) = SleutelEnSoort(uitvoerPad, procesId ?? Environment.ProcessId);
         var (av1, hevc, tonemap, hoogte, werkklasse) = Argumenten.Behoefte(args);
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         foreach (var a in args)
@@ -342,7 +341,7 @@ internal static class Socketvraag
             w.WriteStartObject();
             w.WriteNumber("v", 2);
             w.WriteString("job_key", jobKey);
-            w.WriteString("kind", Soort(naam, punt > 0 ? naam[(punt + 1)..] : string.Empty));
+            w.WriteString("kind", kind);
             w.WriteString("default_node", standaardNode);
             w.WriteStartObject("needs");
             w.WriteBoolean("av1_encode", av1);
@@ -360,12 +359,49 @@ internal static class Socketvraag
     }
 
     /// <summary>
+    /// Live-sessies houden alleen de bestandsstam als sleutel (spoelen en hervatten). Beeldreeksen/batch-jobs
+    /// (zoals trickplay <c>&lt;guid&gt;/%08d.jpg</c>) krijgen oudermap en proces-ID mee zodat parallelle jobs niet delen.
+    /// </summary>
+    internal static (string JobKey, string Kind) SleutelEnSoort(string uitvoerPad, int procesId)
+    {
+        int slash = uitvoerPad.LastIndexOf('/');
+        string naam = slash >= 0 ? uitvoerPad[(slash + 1)..] : uitvoerPad;
+        int punt = naam.LastIndexOf('.');
+        string stam = punt > 0 ? naam[..punt] : naam;
+        string extensie = punt > 0 ? naam[(punt + 1)..] : string.Empty;
+        string kind = Soort(naam, extensie);
+        if (kind != "batch")
+        {
+            return (stam, kind);
+        }
+
+        string ouder = string.Empty;
+        if (slash > 0)
+        {
+            string map = uitvoerPad[..slash].TrimEnd('/');
+            int ouderSlash = map.LastIndexOf('/');
+            ouder = ouderSlash >= 0 ? map[(ouderSlash + 1)..] : map;
+        }
+
+        string basis = string.IsNullOrEmpty(ouder) ? stam : $"{ouder}/{stam}";
+        string achtervoegsel = "#" + procesId.ToString(CultureInfo.InvariantCulture);
+        const int maxLengte = 256;
+        if (basis.Length + achtervoegsel.Length > maxLengte)
+        {
+            int ruimte = Math.Max(0, maxLengte - achtervoegsel.Length);
+            basis = basis[^ruimte..];
+        }
+
+        return (basis + achtervoegsel, kind);
+    }
+
+    /// <summary>
     /// BOUWPLAN F5.5.3: HLS- en progressieve uitvoer = live; beeldreeksen (trickplay, keyframe- en extractiepatronen met
     /// <c>%</c> of een beeldextensie) = batch; de rest other. Patronen staan in de golden file.
     /// </summary>
     internal static string Soort(string naam, string extensie) =>
-        naam.Contains('%', StringComparison.Ordinal) || extensie is "jpg" or "jpeg" or "png" or "webp" or "bif" ? "batch"
-        : extensie is "m3u8" or "mkv" or "mp4" or "m4v" or "ts" or "webm" or "mov" or "ogv" ? "live"
+        naam.Contains('%', StringComparison.Ordinal) || extensie.ToLowerInvariant() is "jpg" or "jpeg" or "png" or "webp" or "bif" ? "batch"
+        : extensie.ToLowerInvariant() is "m3u8" or "mkv" or "mp4" or "m4v" or "ts" or "webm" or "mov" or "ogv" ? "live"
         : "other";
 
     internal static string? Lees(ReadOnlySpan<byte> regel)
