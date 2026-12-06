@@ -572,12 +572,12 @@
   {
     "id": "JLT-56",
     "status": "Bezig",
-    "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS)",
+    "validatie": "Sim-getest; Unit-getest; NIET GEVALIDEERD (echte NAS)",
     "blokkade": "NIET GEVALIDEERD (echte NAS): eigen bibliotheek (JLT-59).",
-    "bewijs": "Twee stockkopieën en één pluginserver, met gevuld hervatpunt en externe gesimuleerde voortgang. Publicatie en depublicatie gaven in de tabelvergelijking geen verschil buiten eigen providerrijen. d: succesvolle en opzettelijk mislukte migratie, oude versie en correcties intact. e: officiële back-up teruggezet, favoriet hersteld, export zonder account-ID’s en dezelfde itemset na import. a/b/c, f, g en i worden ook in de moduleproeven bewaakt. De vergelijkertest verwerpt een gewijzigde vreemde rij en een gewijzigd hervatpunt. De gemeten uitkomsten staan in test-evidence/b03-071-jlt56.json.",
-    "opmerking": "De eerste integratierun gaf 22/24 positieve controles. Bij de vervanging van de film kon BaseItems door onderling verschil van de stockkopieën niet worden beoordeeld. Er was geen aangetoonde afwijkende tabel. Onderdelen na dat meetpunt en tellen van geweigerde schrijfpogingen zijn nog open. Onderdeel h volgt in golf 4.",
+    "bewijs": "Twee stockkopieën en één pluginserver, met gevuld hervatpunt en externe gesimuleerde voortgang. Publicatie en depublicatie gaven in de tabelvergelijking geen verschil buiten eigen providerrijen. d: succesvolle en opzettelijk mislukte migratie, oude versie en correcties intact. e: officiële back-up teruggezet, favoriet hersteld, export zonder account-ID’s en dezelfde itemset na import. a/b/c, f, g en i worden ook in de moduleproeven bewaakt. De vergelijkertest verwerpt een gewijzigde vreemde rij en een gewijzigd hervatpunt. De gemeten uitkomsten staan in test-evidence/b03-071-jlt56.json. Onderdeel h (gebruiker verwijderd, S-G4-15): SegmentCorrectieTests.I_NaVerwijderenVanEenGebruikerStaatGeenEnkeleGuidMeerInSegmentsDb: na PrivacyService.VerwijderGebruiker 0 treffers van de GUID in alle tabellen en bestanden van segments.db; de correctie blijft met een pseudoniem als auteur, meldingen en voorkeur zijn gewist.",
+    "opmerking": "De eerste integratierun gaf 22/24 positieve controles. Bij de vervanging van de film kon BaseItems door onderling verschil van de stockkopieën niet worden beoordeeld. Er was geen aangetoonde afwijkende tabel. Onderdelen na dat meetpunt en tellen van geweigerde schrijfpogingen zijn nog open. Onderdeel h alleen als unittest in de plugin, niet in de differentiële integratierun.",
     "repo": "jelly-leon",
-    "bijgewerkt": "2026-11-28"
+    "bijgewerkt": "2026-12-06"
   },
   {
     "id": "B03-033",
@@ -832,12 +832,12 @@
   {
     "id": "JLT-59",
     "status": "Geblokkeerd",
-    "validatie": "NIET GEVALIDEERD (echte NAS)",
+    "validatie": "NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware)",
     "bewijs": "",
-    "blokkade": "NIET GEVALIDEERD (echte NAS): eigen bibliotheek; niet in deze stap.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware); zie STAPPEN_P6.md",
     "opmerking": "Volgt na de meting van JLT-58 op de NAS.",
     "repo": "jelly-leon",
-    "bijgewerkt": "2026-11-30"
+    "bijgewerkt": "2026-12-06"
   },
   {
     "id": "B03-039",
@@ -1358,5 +1358,25 @@
     "opmerking": "deel: alleen de connector-items en events voor Watch Together; Hub-kaart in S-G4-33, clientmatrix in S-G4-39.",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-12-04"
+  },
+  {
+    "id": "B03-075",
+    "status": "Bezig",
+    "validatie": "Unit-getest",
+    "bewijs": "Deel routes, rechten, correctielog en voorkeur (S-G4-15): SegmentsModule.Correcties en SegmentController.Correcties; routes 2 (corrigeren), 3 (ongedaan maken), 4 (geschiedenis), 5 (Klopt niet), 6 (review) en 17 (voorkeur, alleen /preferences/me), alle in de OpenAPI. Tabellen corrections (alleen toevoegen, met triggers tegen wissen en wijzigen behalve het pseudoniem van de auteur), reports en preferences in segments.db, aangemeld bij PrivacyService. SegmentCorrectieTests (synthetisch, tijdelijke SQLite, echte pipeline): elke bewerking, ongedaan maken herstelt exact de vorige versie, (a) niet-editor 403 not_editor, (b) IsKid op de redacteurslijst 403, (c) item buiten de bibliotheekrechten 404, (d) verouderde ETag 412 zonder wijziging, (e) dezelfde Idempotency-Key geeft hetzelfde antwoord en één correctie, (f) 21e melding 429 met Retry-After, (g) melding door IsKid 403 kid_profile, (h) geen voorkeur van een ander, (i) 0 GUID's in segments.db na UserDeleted, (j) geen aanroep van DisplayPreferences of het account; BG-33b schaduw tot 3 bevestigde afleveringen. Mutatiecontrole: 6 van 6 mutaties gevangen.",
+    "blokkade": "",
+    "opmerking": "leren volgt in S-G4-40 (doorgeven per variant: scope variant geeft 501, propagatie staat op off; routes 10, 11 en 13). Open: protected_kind wordt gecontroleerd maar niet bewaard; correcties, meldingen en voorkeuren staan nog niet in de exportbundel (route 14); de reviewredenen conflict, qc_sample en propagation komen nog niet voor; de webknoppen volgen in S-G4-46.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-06"
+  },
+  {
+    "id": "JLT-54",
+    "status": "Bezig",
+    "validatie": "Unit-getest",
+    "bewijs": "Deel correctie en voorkeur: SegmentCorrectieTests (zie B03-075): ongedaan maken, afwijzen, niet-editor, IsKid (correctie en melding), verouderde ETag, herhaalde Idempotency-Key, voorkeur per gebruiker zetten en lezen.",
+    "blokkade": "",
+    "opmerking": "deel correctie en voorkeur; niet uitgevoerd: heranalyse en leren met ≥ 5 varianten (S-G4-40), speler en beheerpagina (S-G4-46, S-G4-16), echte afleveringen.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-06"
   }
 ]

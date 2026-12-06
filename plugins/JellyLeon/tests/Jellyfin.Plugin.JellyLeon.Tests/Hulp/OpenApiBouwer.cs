@@ -1385,6 +1385,102 @@ internal static partial class OpenApiBouwer
         "type": "object", "additionalProperties": false, "required": ["label"],
         "properties": {"label": {"type": "string", "enum": ["intro", "credits", "recap", "preview", "commercial", "recurring", "ignore"]}}
       },
+      "SegmentCorrectieVerzoek": {
+        "type": "object", "additionalProperties": false, "required": ["op"], "description": "B03-075 route 2: één bewerking; scope variant geeft 501 tot S-G4-40",
+        "properties": {
+          "op": {"type": "string", "enum": ["confirm", "reject", "adjust", "add", "delete", "retype", "mark_protected", "unmark_protected"]},
+          "segment_id": {"type": "string", "format": "uuid", "nullable": true},
+          "type": {"type": "string", "nullable": true, "enum": ["intro", "recap", "credits", "preview", "commercial", null]},
+          "start_s": {"type": "number", "minimum": 0, "maximum": 1000000, "nullable": true},
+          "end_s": {"type": "number", "minimum": 0, "maximum": 1000000, "nullable": true},
+          "protected_kind": {"type": "string", "nullable": true, "enum": ["post_credit", "mid_credit", null]},
+          "scope": {"type": "string", "enum": ["item", "variant"]},
+          "note": {"type": "string", "nullable": true, "maxLength": 500, "minLength": 1}
+        }
+      },
+      "SegmentCorrectieResultaat": {
+        "type": "object", "additionalProperties": false, "required": ["correction_id", "etag", "segments", "propagation"],
+        "properties": {
+          "correction_id": {"type": "string", "format": "uuid"},
+          "etag": {"type": "string"},
+          "segments": {"$ref": "#/components/schemas/SegmentView"},
+          "propagation": {"type": "object", "additionalProperties": false, "required": ["mode", "proposed", "applied"], "properties": {"mode": {"type": "string", "enum": ["propose", "apply", "off"]}, "proposed": {"type": "integer"}, "applied": {"type": "integer"}}}
+        }
+      },
+      "SegmentStand": {
+        "type": "object", "additionalProperties": false, "required": ["segments", "protected"],
+        "properties": {
+          "segments": {"type": "array", "items": {"$ref": "#/components/schemas/SegmentVak"}},
+          "protected": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["start_ticks", "end_ticks"], "properties": {"start_ticks": {"type": "integer"}, "end_ticks": {"type": "integer"}}}}
+        }
+      },
+      "SegmentGeschiedenis": {
+        "type": "object", "additionalProperties": false, "required": ["items", "next_cursor"],
+        "properties": {
+          "items": {"type": "array", "items": {
+            "type": "object", "additionalProperties": false, "required": ["correction_id", "op", "before", "after", "created_at", "undone_by", "undoes"],
+            "properties": {
+              "correction_id": {"type": "string", "format": "uuid"},
+              "op": {"type": "string", "enum": ["confirm", "reject", "adjust", "add", "delete", "retype", "mark_protected", "unmark_protected", "undo"]},
+              "before": {"$ref": "#/components/schemas/SegmentStand"},
+              "after": {"$ref": "#/components/schemas/SegmentStand"},
+              "author": {"type": "string", "description": "Alleen voor een beheerder; na verwijderen van het account een pseudoniem (deleted:…)"},
+              "created_at": {"type": "string", "format": "date-time"},
+              "undone_by": {"type": "string", "format": "uuid", "nullable": true},
+              "undoes": {"type": "string", "format": "uuid", "nullable": true}
+            }}},
+          "next_cursor": {"type": "string", "nullable": true}
+        }
+      },
+      "SegmentMeldingVerzoek": {
+        "type": "object", "additionalProperties": false, "required": ["kind", "position_s"],
+        "properties": {
+          "kind": {"type": "string", "enum": ["wrong_start", "wrong_end", "not_a_segment", "missing", "skipped_content"]},
+          "segment_id": {"type": "string", "format": "uuid", "nullable": true},
+          "position_s": {"type": "number", "minimum": 0, "maximum": 1000000}
+        }
+      },
+      "SegmentMeldingOntvangen": {"type": "object", "additionalProperties": false, "required": ["report_id"], "properties": {"report_id": {"type": "string", "format": "uuid"}}},
+      "SegmentReviewLijst": {
+        "type": "object", "additionalProperties": false, "required": ["items", "next_cursor"],
+        "properties": {
+          "items": {"type": "array", "items": {
+            "type": "object", "additionalProperties": false, "required": ["item_id", "series_id", "season", "episode", "reason", "summary", "created_at"],
+            "properties": {
+              "item_id": {"type": "string", "format": "uuid"},
+              "series_id": {"type": "string", "format": "uuid", "nullable": true},
+              "season": {"type": "integer", "nullable": true},
+              "episode": {"type": "integer", "nullable": true},
+              "reason": {"type": "string", "enum": ["low_confidence", "conflict", "report", "realign_failed", "qc_sample", "propagation"]},
+              "summary": {"type": "string"},
+              "created_at": {"type": "string", "format": "date-time", "nullable": true}
+            }}},
+          "next_cursor": {"type": "string", "nullable": true}
+        }
+      },
+      "SegmentVoorkeur": {
+        "type": "object", "additionalProperties": false, "required": ["user", "etag", "actions", "updated_at"],
+        "properties": {
+          "user": {"type": "string", "enum": ["me"]},
+          "etag": {"type": "string"},
+          "actions": {"$ref": "#/components/schemas/SegmentVoorkeurActies"},
+          "updated_at": {"type": "string", "format": "date-time", "nullable": true}
+        }
+      },
+      "SegmentVoorkeurActies": {
+        "type": "object", "additionalProperties": false, "description": "Per segmenttype; een kinderprofiel mag geen skip kiezen (403 kid_profile)",
+        "properties": {
+          "intro": {"type": "string", "enum": ["ask", "skip", "none", "default"]},
+          "recap": {"type": "string", "enum": ["ask", "skip", "none", "default"]},
+          "credits": {"type": "string", "enum": ["ask", "skip", "none", "default"]},
+          "preview": {"type": "string", "enum": ["ask", "skip", "none", "default"]},
+          "commercial": {"type": "string", "enum": ["ask", "skip", "none", "default"]}
+        }
+      },
+      "SegmentVoorkeurVerzoek": {
+        "type": "object", "additionalProperties": false, "required": ["actions"], "description": "Ontbrekende typen worden default; alleen de eigen gebruiker uit de sessie",
+        "properties": {"actions": {"$ref": "#/components/schemas/SegmentVoorkeurActies"}}
+      },
       "SegmentOntdooid": {"type": "object", "additionalProperties": false, "required": ["frozen"], "properties": {"frozen": {"type": "boolean"}}},
       "Combinatie": {
         "type": "object", "additionalProperties": false, "description": "Combinatiesleutel (F5.5.1): alleen formaatkenmerken, geen titel, pad of ID",
@@ -1722,7 +1818,7 @@ internal static partial class OpenApiBouwer
         }
         else
         {
-            codes.Add(route.Id switch { "watch.purge" or "watch.participants.remove" => 202, "recommendations.feedback.post" or "watch.invites.create" or "watch.followers.add" or "quality.suppression.create" => 201, "recommendations.feedback.delete" or "watch.telemetry" or "quality.suppression.delete" => 204, "recommendations.rebuild" or "recommendations.evaluate" or "recommendations.export.create" or "playback.outcomes" or "devices.self.probe" => 202, _ => 200 });
+            codes.Add(route.Id switch { "watch.purge" or "watch.participants.remove" => 202, "recommendations.feedback.post" or "watch.invites.create" or "watch.followers.add" or "quality.suppression.create" => 201, "recommendations.feedback.delete" or "watch.telemetry" or "quality.suppression.delete" => 204, "recommendations.rebuild" or "recommendations.evaluate" or "recommendations.export.create" or "playback.outcomes" or "devices.self.probe" or "segments.report" => 202, _ => 200 });
         }
 
         if (route.Id == "transcode.plan")
@@ -1741,6 +1837,17 @@ internal static partial class OpenApiBouwer
             codes.Add(409);
         }
 
+        // B03-075: analysis_pending en later_correction_exists; scope variant volgt in S-G4-40.
+        if (route.Id is "segments.correct" or "segments.undo")
+        {
+            codes.Add(409);
+        }
+
+        if (route.Id == "segments.correct")
+        {
+            codes.Add(501);
+        }
+
         // B03-022: privacyroutes vragen een actieve decorator (501 capability_unavailable).
         if (route.Id is "watch.meta.put" or "watch.invites.create" or "watch.participants.remove" or "watch.followers.add" or "watch.followers.remove")
         {
@@ -1752,7 +1859,7 @@ internal static partial class OpenApiBouwer
             codes.UnionWith([400, 409, 422]);
         }
 
-        if (route.HeeftBody || route.Id is "connector.items" or "connector.events" or "watch.groups" or "segments.item" or "segments.families" or "segments.orphans" or "segments.export"
+        if (route.HeeftBody || route.Id is "connector.items" or "connector.events" or "watch.groups" or "segments.item" or "segments.families" or "segments.orphans" or "segments.export" or "segments.history" or "segments.review"
             or "recommendations.home" or "recommendations.similar" or "recommendations.onboarding.candidates" or "recommendations.feedback.list"
             or "devices.list" or "playback.stats" or "devices.self.advice" or "subtitles.coverage" or "metadata.conflicts" or "metadata.sections")
         {
@@ -1769,7 +1876,7 @@ internal static partial class OpenApiBouwer
             codes.Add(412);
         }
 
-        if (route.Id is "recommendations.feedback.post" or "recommendations.evaluate" or "playback.outcomes" or "devices.self.probe" or "watch.telemetry" or "watch.invites.create")
+        if (route.Id is "recommendations.feedback.post" or "recommendations.evaluate" or "playback.outcomes" or "devices.self.probe" or "watch.telemetry" or "watch.invites.create" or "segments.report")
         {
             codes.Add(429);
         }
@@ -1827,6 +1934,23 @@ internal static partial class OpenApiBouwer
         if (route.Id is "segments.export" or "segments.orphans")
         {
             parameters.Add(Parameter("library_id", "query", false, "string", "Beperk tot één bibliotheek-ID."));
+        }
+
+        if (route.Id == "segments.history")
+        {
+            parameters.Add(Parameter("cursor", "query", false, "string", "De next_cursor van de vorige pagina"));
+            parameters.Add(Parameter("limit", "query", false, "integer", "1 tot 200"));
+        }
+
+        if (route.Id == "segments.review")
+        {
+            parameters.Add(Parameter("library_id", "query", false, "string", "Beperk tot één bibliotheek-ID."));
+            parameters.Add(Parameter("series_id", "query", false, "string", "Beperk tot één serie-ID."));
+            var reden = Parameter("reason", "query", false, "string", "Alleen punten met deze reden.");
+            reden["schema"]!["enum"] = new JsonArray("low_confidence", "conflict", "report", "realign_failed", "qc_sample", "propagation");
+            parameters.Add(reden);
+            parameters.Add(Parameter("cursor", "query", false, "string", "De next_cursor van de vorige pagina"));
+            parameters.Add(Parameter("limit", "query", false, "integer", "1 tot 200"));
         }
 
         if (route.Id == "connector.items")
@@ -1925,6 +2049,22 @@ internal static partial class OpenApiBouwer
                 },
             };
             antwoorden["409"]!["description"] = "Het opslagschema past niet bij deze moduleversie (export_schema_changed).";
+        }
+
+        if (route.Id is "segments.correct" or "segments.undo")
+        {
+            antwoorden["409"]!["description"] = "Nog geen analyse van het item (analysis_pending), een latere correctie bouwt erop voort of is al ongedaan (later_correction_exists), of de idempotentiesleutel is in gebruik.";
+        }
+
+        if (route.Id == "segments.correct")
+        {
+            antwoorden["501"]!["description"] = "scope variant (doorwerken naar andere afleveringen) is nog niet beschikbaar (S-G4-40).";
+        }
+
+        if (route.Id == "segments.report")
+        {
+            antwoorden["403"]!["description"] = "Een kinderprofiel kan geen melding doen (kid_profile).";
+            antwoorden["429"]!["description"] = "Te veel meldingen: hooguit ReportRateLimitPerUserPerDay (standaard 20) per gebruiker per 24 uur (Retry-After).";
         }
 
         if (route.Id is "devices.self.advice" or "devices.self" or "devices.self.correction")

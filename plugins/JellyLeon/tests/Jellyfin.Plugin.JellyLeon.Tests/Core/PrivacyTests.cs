@@ -191,7 +191,7 @@ public sealed partial class PrivacyTests : IDisposable
             ("quality", "instellingen"), ("quality", "findings"), ("quality", "scans"), ("quality", "qc_schema"), ("quality", "qc_findings"), ("quality", "qc_file"), ("quality", "qc_aanvragen"), ("quality", "qc_checkpoint"), ("quality", "qc_detector"), ("quality", "qc_herstel"),
             ("recommendations", "instellingen"), ("recommendations", "rec_model_meta"), ("recommendations", "rec_config_backup"), ("recommendations", "rec_status"), ("recommendations", "rec_eval_run"),
             ("segments", "instellingen"), ("segments", "items"), ("segments", "scope"), ("segments", "beheer"),
-            ("segments", "exports"), ("segments", "weesmoment"), ("segments", "families"),
+            ("segments", "exports"), ("segments", "weesmoment"), ("segments", "families"), ("segments", "reviewmelding"),
             ("metadata", "instellingen"), ("metadata", "externe_ids"), ("metadata", "afleveringen"),
             ("subtitles", "instellingen"), ("subtitles", "items"), ("subtitles", "sporen"), ("subtitles", "tekst_taal"), ("subtitles", "sync"), ("subtitles", "kopie"), ("subtitles", "kopie_revisie"), ("subtitles", "publicatie_staat"),
             ("devices", "gpu_mapping"), ("devices", "gpu_capacity"), ("devices", "encoding_backup")];

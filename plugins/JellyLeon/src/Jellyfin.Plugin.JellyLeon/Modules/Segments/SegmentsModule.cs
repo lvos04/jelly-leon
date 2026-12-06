@@ -38,7 +38,7 @@ internal sealed partial class SegmentsModule : ModuleBasis, Core.Planner.ITaakKo
     private readonly IServiceProvider? _diensten;
 
     public SegmentsModule(JlPaths paden, SecretStore geheimen, Core.Outbox.Outbox outbox, IModuleSwitches schakelaars, IServiceProvider? diensten = null)
-        : base(paden, ModuleSlug, 365, [Schema, Weesvenster, FamilieSchema], geheimen, [])
+        : base(paden, ModuleSlug, 365, [Schema, Weesvenster, FamilieSchema, CorrectieSchema], geheimen, [])
     {
         _diensten = diensten;
         _outbox = outbox;
@@ -53,10 +53,13 @@ internal sealed partial class SegmentsModule : ModuleBasis, Core.Planner.ITaakKo
     // De bestandspas (audio), de beeldpas in twee fasen (zwaar, via de werker) en de uitlijning en indeling (licht, in de
     // segmentdienst). Kosten en prioriteit per jobtype: Kosten (B03-078).
     public override IReadOnlyList<string> JobTypes => [.. Kosten.Select(k => k.JobType)];
-    public override IReadOnlyList<string> EventTypes => [AnalyseKlaarEvent, WezenEvent];
+    public override IReadOnlyList<string> EventTypes => [AnalyseKlaarEvent, WezenEvent, GecorrigeerdEvent, ReviewEvent];
     public override IReadOnlyList<PersoonsgegevenRegel> Persoonsgegevens => [
         new(ModuleSlug, "audit", "sessiepseudoniem van beheerder", "publicatie en wezenbeheer verantwoorden", "365 dagen", "actor pseudonimiseren en de beheeractie behouden"),
-        new(ModuleSlug, "configuratie", "account-ID van segmentredacteur", "recht op segmentbewerking verlenen", "tot intrekking of accountverwijdering", "account uit de redacteurenlijst wissen")];
+        new(ModuleSlug, "configuratie", "account-ID van segmentredacteur", "recht op segmentbewerking verlenen", "tot intrekking of accountverwijdering", "account uit de redacteurenlijst wissen"),
+        new(ModuleSlug, "corrections", "account-ID van de auteur van een correctie", "correcties verantwoorden en ongedaan maken", "zolang het item bestaat (alleen-toevoegen)", "auteur vervangen door een pseudoniem en de correctie behouden"),
+        new(ModuleSlug, "reports", "account-ID van de melder", "foutmeldingen bundelen voor review en per dag begrenzen", "30 dagen na afhandeling (instelbaar), open hooguit 180 dagen", "meldingen van het account wissen"),
+        new(ModuleSlug, "preferences", "account-ID met de overslaan-voorkeur", "de eigen voorkeur per segmenttype onthouden", "tot wijziging of accountverwijdering", "voorkeur van het account wissen")];
 
     public override int VerwijderGebruiker(Guid gebruiker)
     {
@@ -66,13 +69,13 @@ internal sealed partial class SegmentsModule : ModuleBasis, Core.Planner.ITaakKo
             const string Sql = "UPDATE audit SET actor='verwijderd' WHERE actor=$g";
             var actor = "session:" + _geheimen.AccountPseudoniem(gebruiker);
             Db.OntkoppelInKopieen("audit", Sql, actor);
-            return JlDatabase.Voer(v, Sql, ("$g", actor));
+            return JlDatabase.Voer(v, Sql, ("$g", actor)) + VerwijderCorrectiegegevens(v, gebruiker);
         });
     }
 
     public override int TelGebruiker(Guid gebruiker) => (_schakelaars.IsSegmentEditor(gebruiker) ? 1 : 0)
         + (!Db.Bestaat ? 0 : (int)Db.Met(v => JlDatabase.Getal(v, "SELECT count(*) FROM audit WHERE actor=$a",
-            ("$a", "session:" + _geheimen.AccountPseudoniem(gebruiker)))));
+            ("$a", "session:" + _geheimen.AccountPseudoniem(gebruiker))) + TelCorrectiegegevens(v, gebruiker)));
     public override JsonObject Status(DateTimeOffset nu) => new() { ["module"] = Slug, ["orphans"] = Wezen(null) };
 
     internal static string Id(Guid? id) => id?.ToString("N") ?? string.Empty;

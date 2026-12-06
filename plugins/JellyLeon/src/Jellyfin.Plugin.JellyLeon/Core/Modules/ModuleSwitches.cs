@@ -44,6 +44,9 @@ internal interface IModuleSwitches
 
     bool IsSegmentEditor(Guid gebruiker) => false;
 
+    /// <summary>Gets de meldingslimiet per gebruiker per 24 uur en de bewaartermijn in dagen na afhandeling (F6.4.5).</summary>
+    (int PerDag, int BewaarDagen) Meldingen => (20, 30);
+
     void Zet(string slug, bool aan);
 
     /// <summary>Gets het ene vensterbeleid van de planner (S-G1-36); null geeft het standaardvenster.</summary>
@@ -173,6 +176,9 @@ internal sealed class PluginModuleSwitches : IModuleSwitches
     public bool HeeftGasten => (Config ?? throw Fouten.OpslagOnbeschikbaar()).WatchTogether?.GuestUserIds?.Length > 0;
 
     public bool IsSegmentEditor(Guid gebruiker) => Config?.SegmentEditors?.Contains(gebruiker) == true;
+
+    public (int PerDag, int BewaarDagen) Meldingen =>
+        (Math.Clamp(Config?.ReportRateLimitPerUserPerDay ?? 20, 0, 200), Math.Clamp(Config?.ReportRetentionDaysAfterHandled ?? 30, 7, 180));
 
     public bool IsAan(string slug) => _opslag.Beschikbaar && Config is { } config && config.Schakelaars().Any(s => s.Slug == slug && s.Schakelaar.Enabled);
 

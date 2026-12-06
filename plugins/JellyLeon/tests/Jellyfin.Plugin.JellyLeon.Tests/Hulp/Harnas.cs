@@ -52,6 +52,8 @@ internal sealed class NepSchakelaars : IModuleSwitches
 
     public int GroepBewaarUren { get; set; } = 6;
 
+    public (int PerDag, int BewaarDagen) Meldingen { get; set; } = (20, 30);
+
     public bool SyncSeedAan { get; set; } = true;
 
     public (string Beleid, int Wachttijd) Haperbeleid { get; set; } = ("wachten", 10);

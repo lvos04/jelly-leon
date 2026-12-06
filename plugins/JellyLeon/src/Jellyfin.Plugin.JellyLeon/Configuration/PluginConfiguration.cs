@@ -136,6 +136,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets de aangewezen volwassen segmenteditors. Het kinderbeleid blijft leidend.</summary>
     public System.Guid[] SegmentEditors { get; set; } = [];
 
+    /// <summary>Gets or sets het maximum aantal "Klopt niet"-meldingen per gebruiker per 24 uur (0 tot 200; standaard 20).</summary>
+    public int ReportRateLimitPerUserPerDay { get; set; } = 20;
+
+    /// <summary>Gets or sets hoeveel dagen een afgehandelde melding bewaard blijft (7 tot 180; standaard 30).</summary>
+    public int ReportRetentionDaysAfterHandled { get; set; } = 30;
+
     /// <summary>Gets or sets de schakelaar van module Metadata (externe ID's, afleveringskoppeling, correcties; B03-006).</summary>
     public ModuleSwitch Metadata { get; set; } = new();
 

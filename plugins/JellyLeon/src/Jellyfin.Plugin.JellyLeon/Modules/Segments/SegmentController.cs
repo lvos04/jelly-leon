@@ -2,7 +2,6 @@ using System;
 using System.Linq;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
-using Jellyfin.Database.Implementations.Enums;
 using Jellyfin.Plugin.JellyLeon.Core.Errors;
 using Jellyfin.Plugin.JellyLeon.Core.Http;
 using Jellyfin.Plugin.JellyLeon.Core.Modules;
@@ -13,7 +12,7 @@ namespace Jellyfin.Plugin.JellyLeon.Modules.Segments;
 
 /// <summary>Segmenten lezen, publiceren, exporteren en beheren via de gemeenschappelijke verzoekfilters.</summary>
 [Route("media/v1/segments")]
-public sealed class SegmentController(IServiceProvider diensten) : ControllerBase
+public sealed partial class SegmentController(IServiceProvider diensten) : ControllerBase
 {
     private SegmentsModule Module => diensten.GetRequiredService<SegmentsModule>();
     private SegmentDienst Dienst => diensten.GetRequiredService<SegmentDienst>();
@@ -40,14 +39,21 @@ public sealed class SegmentController(IServiceProvider diensten) : ControllerBas
             throw Fouten.Validatie(("view", "invalid_view", "Gebruik published of candidate."));
         }
 
-        if (view == "candidate" && (Context.Sessie.IsKid || !(Context.Sessie.IsBeheerder || diensten.GetRequiredService<IModuleSwitches>().IsSegmentEditor(gebruiker))))
+        if (view == "candidate")
         {
-            throw Fouten.Verboden(Context.Sessie.IsKid ? "kid_profile" : "not_editor");
+            Redacteur();
         }
 
+        var antwoord = Weergave(id, video, view == "candidate", out var etag);
+        return JlResult.Ok(antwoord, etag);
+    }
+
+    /// <summary>De segmentweergave van één zichtbaar item; de kandidaatweergave draagt de ETag van het segmentobject (If-Match van routes 2 en 3).</summary>
+    private JsonObject Weergave(Guid id, MediaBrowser.Controller.Entities.Video video, bool kandidaat, out string etag)
+    {
+        var view = kandidaat ? "candidate" : "published";
         var item = Module.Vind(id);
         var vrij = Module.Gepubliceerd(id);
-        var kandidaat = view == "candidate";
         var modus = item is not null ? Module.Modus(item.Bibliotheek, item.Serie) : Bron.Bibliotheken(video)
             .Select(b => Module.Modus(b, SegmentBibliotheek.SerieVan(video))).FirstOrDefault(m => m != "disabled") ?? "disabled";
         var duur = SegmentBibliotheek.DuurVanItem(video);
@@ -58,7 +64,7 @@ public sealed class SegmentController(IServiceProvider diensten) : ControllerBas
             ["item_id"] = id, ["media_source_id"] = id, ["duration_s"] = (decimal)duur / TimeSpan.TicksPerSecond,
             ["view"] = view, ["publication"] = modus, ["analysis_state"] = item is null ? "pending" : actueel ? "ok" : "realign_needed",
             ["segments"] = new JsonArray(vakken.Select(s => (JsonNode)Toon(id, s, actueel && vrij.Contains(s))).ToArray()),
-            ["protected"] = new JsonArray(),
+            ["protected"] = new JsonArray(kandidaat ? (item?.Beschermd ?? []).Select(b => (JsonNode)new JsonObject { ["start_ticks"] = b[0], ["end_ticks"] = b[1] }).ToArray() : []),
         };
         if (kandidaat)
         {
@@ -69,9 +75,9 @@ public sealed class SegmentController(IServiceProvider diensten) : ControllerBas
             antwoord["evidence"] = new JsonObject { ["chapters"] = new JsonArray(vakken.Where(v => v.Bron == "chapter").Select(v => (JsonNode?)v.Start).ToArray()) };
         }
 
-        var etag = "\"" + SegmentGegevens.Hash(antwoord.ToJsonString()) + "\"";
+        etag = kandidaat && item is not null ? SegmentsModule.ItemEtag(item) : "\"" + SegmentGegevens.Hash(antwoord.ToJsonString()) + "\"";
         antwoord["etag"] = etag;
-        return JlResult.Ok(antwoord, etag);
+        return antwoord;
     }
 
     /// <summary>Lijst de families van terugkerende fragmenten van één serie (alleen redacteuren).</summary>
@@ -120,9 +126,10 @@ public sealed class SegmentController(IServiceProvider diensten) : ControllerBas
             throw Fouten.NietGevonden();
         }
 
+        // BG-33a: een kinderprofiel is nooit redacteur, ook niet op de lijst; de beheerdersvlag van een kind telt niet.
         if (Context.Sessie.IsKid || !(Context.Sessie.IsBeheerder || diensten.GetRequiredService<IModuleSwitches>().IsSegmentEditor(gebruiker)))
         {
-            throw Fouten.Verboden(Context.Sessie.IsKid ? "kid_profile" : "not_editor");
+            throw Fouten.Verboden("not_editor");
         }
 
         return gebruiker;
@@ -256,9 +263,8 @@ public sealed class SegmentController(IServiceProvider diensten) : ControllerBas
 
     private static JsonObject Toon(Guid id, Tijdvak s, bool gepubliceerd)
     {
-        var type = s.Type == MediaSegmentType.Outro ? "credits" : s.Type.ToString().ToLowerInvariant();
-        var sleutel = FormattableString.Invariant($"{id:N}/{type}/{s.Start}/{s.Einde}");
-        return new JsonObject { ["id"] = Guid.ParseExact(SegmentGegevens.Hash(sleutel)[..32], "N"),
+        var type = SegmentsModule.TypeNaam(s.Type);
+        return new JsonObject { ["id"] = SegmentsModule.SegmentId(id, s),
             ["type"] = type, ["jellyfin_type"] = s.Type.ToString(), ["start_ticks"] = s.Start, ["end_ticks"] = s.Einde,
             ["start_s"] = (decimal)s.Start / TimeSpan.TicksPerSecond, ["end_s"] = (decimal)s.Einde / TimeSpan.TicksPerSecond,
             ["source"] = s.Bron, ["confidence"] = s.Zekerheid, ["status"] = gepubliceerd ? "published" : s.Publiceerbaar ? "shadow" : "review" };

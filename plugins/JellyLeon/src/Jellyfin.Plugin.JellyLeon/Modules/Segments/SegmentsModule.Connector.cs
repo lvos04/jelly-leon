@@ -53,6 +53,12 @@ internal sealed partial class SegmentsModule
                 ("review_needed", true, Aantal), ("postcredit_guards_applied", true, Aantal), ("duration_s", true, Aantal), ("backlog", true, Aantal),
             ],
             [WezenEvent] = [("orphaned", true, Aantal), ("threshold", true, Drempel)],
+            [GecorrigeerdEvent] =
+            [
+                ("op", true, n => Woord(n, [.. Bewerkingen, "undo"])), ("type", true, n => n is null || Woord(n, Voorkeurtypen)),
+                ("scope", true, n => Woord(n, "item")), ("propagated", true, Voortgezet),
+            ],
+            [ReviewEvent] = [("count", true, Aantal), ("reasons", true, Telling)],
         };
 
     /// <summary>Controleert een payload tegen <see cref="EventVelden"/>; geeft het eerste afwijkende veld of null.</summary>
@@ -75,14 +81,22 @@ internal sealed partial class SegmentsModule
     }
 
     /// <summary>Meldt een F6-event via de ene outbox, alleen na de schemacontrole (geen titels, paden of gebruikers).</summary>
-    internal void Meld(string eventType, string entityType, string entityId, JsonObject payload)
+    internal void Meld(string eventType, string entityType, string entityId, JsonObject payload, string? gebruiker = null)
     {
         if (EventAfwijking(eventType, payload) is { } veld)
         {
             throw new ArgumentException("F6-event " + eventType + " past niet bij het schema (veld " + veld + ").", nameof(payload));
         }
 
-        _outbox.Meld(Slug, eventType, entityType, entityId, payload);
+        // Een gebruikersactie draagt alleen het accountpseudoniem; PrivacyService vervangt het bij UserDeleted.
+        if (gebruiker is null)
+        {
+            _outbox.Meld(Slug, eventType, entityType, entityId, payload);
+        }
+        else
+        {
+            _outbox.Meld(Slug, eventType, entityType, entityId, payload, "user", gebruiker);
+        }
     }
 
     /// <summary>De ondoorzichtige ID van een bibliotheek of serie voor de Hub (nooit de server-ID).</summary>
@@ -191,6 +205,12 @@ internal sealed partial class SegmentsModule
 
     private static bool Gepubliceerd(JsonNode? n) => n is JsonObject o && o.Count == 4
         && new[] { "intro", "outro", "recap", "preview" }.All(k => o.TryGetPropertyValue(k, out var w) && Aantal(w));
+
+    private static bool Voortgezet(JsonNode? n) => n is JsonObject o && o.Count == 2
+        && o.TryGetPropertyValue("proposed", out var p) && Aantal(p) && o.TryGetPropertyValue("applied", out var a) && Aantal(a);
+
+    private static bool Telling(JsonNode? n) => n is JsonObject o && o.Count is > 0 and <= 4
+        && o.All(r => r.Key is "report" or "realign_needed" or "orphan" or "low_confidence" && Aantal(r.Value));
 
     private static bool Drempel(JsonNode? n) => n is JsonObject o && o.Count == 2
         && o.TryGetPropertyValue("percent", out var p) && Aantal(p) && o.TryGetPropertyValue("items", out var i) && Aantal(i);

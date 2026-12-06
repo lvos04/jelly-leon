@@ -163,11 +163,38 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
         }
     }
 
-    private async Task<(int Gemaakt, int Verwijderd)> Synchroniseer(CancellationToken stop)
+    /// <summary>
+    /// Gerichte publicatie na een correctie (route 2 en 3) onder de eigen provider-ID. De correctie zelf is dan al vastgelegd:
+    /// een bezet slot of een fout bij het afstemmen laat het item op afstemmen=1 staan en de controle pakt het later op.
+    /// </summary>
+    internal async Task PubliceerItem(Guid id, CancellationToken stop)
+    {
+        if (!await _slot.WaitAsync(TimeSpan.FromSeconds(5), stop).ConfigureAwait(false))
+        {
+            PlanControle();
+            return;
+        }
+
+        try
+        {
+            await Synchroniseer(stop, id).ConfigureAwait(false);
+        }
+        catch (Exception fout) when (fout is not OperationCanceledException)
+        {
+            log.LogWarning("Gerichte segmentpublicatie uitgesteld: {Soort}", fout.GetType().Name);
+            PlanControle();
+        }
+        finally
+        {
+            _slot.Release();
+        }
+    }
+
+    private async Task<(int Gemaakt, int Verwijderd)> Synchroniseer(CancellationToken stop, Guid? alleen = null)
     {
         var gemaakt = 0;
         var verwijderd = 0;
-        foreach (var id in module.TeSynchroniseren())
+        foreach (var id in module.TeSynchroniseren().Where(i => alleen is null || i == alleen))
         {
             stop.ThrowIfCancellationRequested();
             var doel = module.Gepubliceerd(id);

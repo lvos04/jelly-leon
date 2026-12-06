@@ -106,6 +106,6 @@ public sealed class SegmentFamilieTests : IDisposable
         Assert.Equal(MediaSegmentType.Recap, Module.Vind(a.ItemId)!.Kandidaten.Single().Type);
 
         _h.Sessies.Wie = new SessieIdentiteit(gebruiker, false, true);
-        Assert.Equal("kid_profile", (await _h.Roep("segments.family.put", body, Kop(Module.Families().Single().Etag), pad)).Reden);
+        Assert.Equal("not_editor", (await _h.Roep("segments.family.put", body, Kop(Module.Families().Single().Etag), pad)).Reden);
     }
 }

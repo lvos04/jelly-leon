@@ -2087,10 +2087,10 @@
   "Bron": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md",
   "Document": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md",
   "status": "Bezig",
-  "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS)",
+  "validatie": "Sim-getest; Unit-getest; NIET GEVALIDEERD (echte NAS)",
   "blokkade": "NIET GEVALIDEERD (echte NAS): eigen bibliotheek (JLT-59).",
-  "bewijs": "Twee stockkopieën en één pluginserver, met gevuld hervatpunt en externe gesimuleerde voortgang. Publicatie en depublicatie gaven in de tabelvergelijking geen verschil buiten eigen providerrijen. d: succesvolle en opzettelijk mislukte migratie, oude versie en correcties intact. e: officiële back-up teruggezet, favoriet hersteld, export zonder account-ID’s en dezelfde itemset na import. a/b/c, f, g en i worden ook in de moduleproeven bewaakt. De vergelijkertest verwerpt een gewijzigde vreemde rij en een gewijzigd hervatpunt. De gemeten uitkomsten staan in test-evidence/b03-071-jlt56.json.",
-  "opmerking": "De eerste integratierun gaf 22/24 positieve controles. Bij de vervanging van de film kon BaseItems door onderling verschil van de stockkopieën niet worden beoordeeld. Er was geen aangetoonde afwijkende tabel. Onderdelen na dat meetpunt en tellen van geweigerde schrijfpogingen zijn nog open. Onderdeel h volgt in golf 4."
+  "bewijs": "Twee stockkopieën en één pluginserver, met gevuld hervatpunt en externe gesimuleerde voortgang. Publicatie en depublicatie gaven in de tabelvergelijking geen verschil buiten eigen providerrijen. d: succesvolle en opzettelijk mislukte migratie, oude versie en correcties intact. e: officiële back-up teruggezet, favoriet hersteld, export zonder account-ID’s en dezelfde itemset na import. a/b/c, f, g en i worden ook in de moduleproeven bewaakt. De vergelijkertest verwerpt een gewijzigde vreemde rij en een gewijzigd hervatpunt. De gemeten uitkomsten staan in test-evidence/b03-071-jlt56.json. Onderdeel h (gebruiker verwijderd, S-G4-15): SegmentCorrectieTests.I_NaVerwijderenVanEenGebruikerStaatGeenEnkeleGuidMeerInSegmentsDb: na PrivacyService.VerwijderGebruiker 0 treffers van de GUID in alle tabellen en bestanden van segments.db; de correctie blijft met een pseudoniem als auteur, meldingen en voorkeur zijn gewist.",
+  "opmerking": "De eerste integratierun gaf 22/24 positieve controles. Bij de vervanging van de film kon BaseItems door onderling verschil van de stockkopieën niet worden beoordeeld. Er was geen aangetoonde afwijkende tabel. Onderdelen na dat meetpunt en tellen van geweigerde schrijfpogingen zijn nog open. Onderdeel h alleen als unittest in de plugin, niet in de differentiële integratierun."
  },
  {
   "ID": "JLT-57",

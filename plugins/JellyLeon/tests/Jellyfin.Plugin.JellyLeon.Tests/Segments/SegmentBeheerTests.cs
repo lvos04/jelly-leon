@@ -133,7 +133,7 @@ public sealed class SegmentBeheerTests : IDisposable
         _h.Schakelaars.Editors.Add(gebruiker);
         Assert.Equal(200, (await _h.Roep("segments.item", pad: pad, query: "view=candidate")).Status);
         _h.Sessies.Wie = new SessieIdentiteit(gebruiker, false, true);
-        Assert.Equal("kid_profile", (await _h.Roep("segments.item", pad: pad, query: "view=candidate")).Reden);
+        Assert.Equal("not_editor", (await _h.Roep("segments.item", pad: pad, query: "view=candidate")).Reden);
         _h.Sessies.Wie = null;
         Assert.Equal(401, (await _h.Roep("segments.item", pad: pad)).Status);
     }
