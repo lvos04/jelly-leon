@@ -66,15 +66,26 @@ public sealed class DevicesConnectorTests : IDisposable
             new Waarneming(methode, Combinatie.Leeg, string.Empty, hardware, null, methode != "transcode", methode == "transcode"), _h.Klok.Nu);
     }
 
-    private void ZetRol(string apparaat, string rol)
+    private void ZetRol(string apparaat, string rol) => ZetRol(_h, apparaat, rol);
+
+    private static void ZetRol(Harnas h, string apparaat, string rol)
     {
-        using var v = new SqliteConnection("Data Source=" + _h.Dienst<JlPaths>().ModuleDb("devices") + ";Pooling=False");
+        using var v = new SqliteConnection("Data Source=" + h.Dienst<JlPaths>().ModuleDb("devices") + ";Pooling=False");
         v.Open();
         using var opdracht = v.CreateCommand();
         opdracht.CommandText = "UPDATE device_profile SET rol = $r WHERE apparaat = $a";
         opdracht.Parameters.AddWithValue("$r", rol);
-        opdracht.Parameters.AddWithValue("$a", Module.ApparaatPseudoniem(apparaat));
+        opdracht.Parameters.AddWithValue("$a", h.Dienst<DevicesModule>().ApparaatPseudoniem(apparaat));
         Assert.Equal(1, opdracht.ExecuteNonQuery());
+    }
+
+    private void AndroidTv(Harnas? h = null)
+    {
+        h ??= _h;
+        var module = h.Dienst<DevicesModule>();
+        module.RegistreerStart([_gebruiker], "tv", "sessie-tv", "direct_play", false, h.Klok.Nu);
+        module.RegistreerWaarneming(_gebruiker, "tv", "Android TV", "1.0", "sessie-tv", "item-tv", new Waarneming("direct_play", Combinatie.Leeg, string.Empty, false, null, true, false), h.Klok.Nu);
+        ZetRol(h, "tv", "stock_native");
     }
 
     private string Schrijf(string naam, string inhoud, TimeSpan leeftijd)
@@ -179,6 +190,7 @@ public sealed class DevicesConnectorTests : IDisposable
     [Fact]
     public async Task D_UploadUitIsUnavailableEnNooitGezond()
     {
+        AndroidTv();
         Schrijf("upload_Android TV_0.19.10_20261111095000_a.log", Rapport, TimeSpan.FromHours(1));
         Assert.Equal("healthy", (string?)Check()["status"]);
 
@@ -196,6 +208,8 @@ public sealed class DevicesConnectorTests : IDisposable
         // Zonder serverinstellingen ook nooit gezond.
         using var zonder = new Harnas();
         zonder.Schakelaars.Zet("devices", true);
+        AndroidTv(zonder);
+
         var onbekend = Assert.Single(zonder.Dienst<ConnectorService>().Health(zonder.Klok.Nu)["checks"]!.AsArray(), c => (string?)c!["name"] == ClientLogRapporten.CheckNaam)!;
         Assert.Equal(("unknown", "instellingen_onbekend"), ((string?)onbekend["status"], (string?)onbekend["detail"]!["reason"]));
 
@@ -207,11 +221,12 @@ public sealed class DevicesConnectorTests : IDisposable
     [Fact]
     public void E_RapportBuitenHetOpruimvensterWordtNietGelezenEnGeeftGeenFout()
     {
+        AndroidTv();
         // Geldig rapport, maar ouder dan LogFileRetentionDays (3): telt niet mee, dus is niet gelezen.
         Schrijf("upload_Android TV_0.19.10_20261107000000_b.log", Rapport, TimeSpan.FromDays(4));
         var stand = _h.Dienst<ClientLogRapporten>().Stand(_h.Klok.Nu);
         Assert.Equal(("unavailable", "geen_rapport_in_venster", 0), ((string?)stand["state"], (string?)stand["reason"], stand["reports"]!.GetValue<int>()));
-        Assert.Equal("unknown", (string?)Check()["status"]);
+        Assert.Equal("healthy", (string?)Check()["status"]); // geen handmatige upload is geen storing (geen vals Hub-incident)
 
         // Een ander logbestand of een upload zonder rapportkop telt niet; een rapport binnen het venster wel.
         Schrijf("log_20261111.log", Rapport, TimeSpan.FromMinutes(5));
@@ -224,13 +239,70 @@ public sealed class DevicesConnectorTests : IDisposable
         _config.LogFileRetentionDays = 1;
         Assert.Equal("geen_rapport_in_venster", (string?)_h.Dienst<ClientLogRapporten>().Stand(_h.Klok.Nu)["reason"]);
 
-        // Logmap weg: geen fout, wel niet beschikbaar.
-        Assert.Equal(0, ClientLogRapporten.Tel(Path.Combine(_logmap, "bestaat-niet"), _h.Klok.Nu.UtcDateTime));
+        // Logmap weg: onleesbaar (null), niet "geen rapport".
+        Assert.Null(ClientLogRapporten.Tel(Path.Combine(_logmap, "bestaat-niet"), _h.Klok.Nu.UtcDateTime));
+        Assert.Null(ClientLogRapporten.Tel(null, _h.Klok.Nu.UtcDateTime));
+    }
+
+    [Fact]
+    public void ExtremeBewaartermijnGeeftGeenFout()
+    {
+        AndroidTv();
+        foreach (var dagen in new[] { int.MaxValue, int.MinValue, -5 })
+        {
+            _config.LogFileRetentionDays = dagen;
+            var stand = _h.Dienst<ClientLogRapporten>().Stand(_h.Klok.Nu);
+            Assert.NotNull(stand["state"]);
+            Assert.NotNull(_h.Dienst<ConnectorService>().Health(_h.Klok.Nu)["status"]);
+        }
+    }
+
+    [Fact]
+    public void B1_TotaalstandBlijftHealthyZonderRapport_MaarUploadUitMetAndroidTvIsUnknown()
+    {
+        // media_mount hangt van het echte mountinfo af en is in de test unknown; daarom: de totaalstand is gelijk aan de slechtste van alle ANDERE checks.
+        string[] rang = ["healthy", "unknown", "degraded", "down"];
+        string Andere() => _h.Dienst<ConnectorService>().Health(_h.Klok.Nu)["checks"]!.AsArray().Where(c => (string?)c!["name"] != ClientLogRapporten.CheckNaam)
+            .Select(c => (string)c!["status"]!).MaxBy(x => Array.IndexOf(rang, x))!;
+        string Totaal() => (string)_h.Dienst<ConnectorService>().Health(_h.Klok.Nu)["status"]!;
+
+        // (1) Zonder Android TV-apparaat en zonder rapport, upload aan of uit: healthy, detail not_applicable.
+        foreach (var upload in new[] { true, false })
+        {
+            _config.AllowClientLogUpload = upload;
+            Assert.Equal(("healthy", "not_applicable"), ((string?)Check()["status"], (string?)Check()["detail"]!["state"]));
+            Assert.Equal(Andere(), Totaal());
+        }
+
+        // (2) Met stock Android TV en upload uit: unknown + unavailable, nooit healthy.
+        AndroidTv();
+        _config.AllowClientLogUpload = false;
+        Assert.Equal(("unknown", "unavailable"), ((string?)Check()["status"], (string?)Check()["detail"]!["state"]));
+        Assert.NotEqual("healthy", (string?)Check()["status"]);
+
+        // (3) Met stock Android TV, upload aan, geen recent rapport: unavailable maar de totaalstand blijft healthy.
+        _config.AllowClientLogUpload = true;
+        var check = Check();
+        Assert.Equal(("healthy", "unavailable", "rapport niet beschikbaar"), ((string?)check["status"], (string?)check["detail"]!["state"], (string?)check["detail"]!["message"]));
+        Assert.Equal(Andere(), Totaal());
+    }
+
+    [Fact]
+    public void ClientnaamMetIosAlsDeelstringIsGeenMobiel()
+    {
+        Speel("a1", "studios", "s1", "direct_play");
+        Speel("a2", "Kodios", "s2", "direct_play");
+        Speel("a3", "Jellyfin iOS", "s3", "direct_play");
+        Speel("a4", "Swiftfin-ios", "s4", "direct_play");
+        var klassen = Module.Items("device", _h.Klok.Nu).ToDictionary(i => (string)i["device_class"]!, i => i["devices"]!.GetValue<long>());
+        Assert.Equal(2, klassen["mobile"]);
+        Assert.Equal(2, klassen["other"]);
     }
 
     [Fact]
     public async Task F_LogmapNaDeTestByteGelijk()
     {
+        AndroidTv();
         Schrijf("upload_Android TV_0.19.10_20261111095000_a.log", Rapport, TimeSpan.FromHours(1));
         Schrijf("upload_Android TV_0.19.10_20261107000000_b.log", Rapport, TimeSpan.FromDays(4));
         Schrijf("log_20261111.log", "serverlog\n", TimeSpan.FromMinutes(1));

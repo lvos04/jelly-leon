@@ -31,7 +31,7 @@ internal sealed partial class DevicesModule : ModuleBasis
           WHEN lower(d.client) LIKE '%android tv%' OR lower(d.client) LIKE '%androidtv%' OR lower(d.client) LIKE '%tvos%' OR lower(d.client) LIKE '%fire tv%'
             OR lower(d.client) LIKE '%webos%' OR lower(d.client) LIKE '%tizen%' OR lower(d.client) LIKE '%roku%' THEN 'tv'
           WHEN lower(d.client) LIKE '%web%' THEN 'browser'
-          WHEN lower(d.client) LIKE '%android%' OR lower(d.client) LIKE '%ios%' OR lower(d.client) LIKE '%iphone%' OR lower(d.client) LIKE '%ipad%' THEN 'mobile'
+          WHEN lower(d.client) LIKE '%android%' OR ' ' || replace(replace(lower(d.client), '-', ' '), '_', ' ') || ' ' LIKE '% ios %' OR lower(d.client) LIKE '%iphone%' OR lower(d.client) LIKE '%ipad%' THEN 'mobile'
           WHEN lower(d.client) LIKE '%media player%' OR lower(d.client) LIKE '%desktop%' THEN 'desktop'
           ELSE 'other'
         END
@@ -206,6 +206,10 @@ internal sealed partial class DevicesModule : ModuleBasis
             return item;
         }).ToList();
     }
+
+    /// <summary>Is er een stock Android TV-apparaat bekend (rol stock_native, clientnaam Android TV)? Alleen een ja/nee, nooit per apparaat.</summary>
+    public bool HeeftStockAndroidTv() => Db.Met(v => JlDatabase.Getal(v,
+        "SELECT COUNT(*) FROM device_profile d WHERE d.rol = 'stock_native' AND (lower(d.client) LIKE '%android tv%' OR lower(d.client) LIKE '%androidtv%')") > 0);
 
     public override JsonObject Status(DateTimeOffset nu)
     {

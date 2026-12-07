@@ -30,7 +30,14 @@ internal sealed class ClientLogRapporten(IServiceProvider diensten, IModuleSwitc
         var config = diensten.GetService<IServerConfigurationManager>();
         int? aantal = null;
         string? reden;
-        if (config?.Configuration is null)
+        var state = "unavailable";
+        if (diensten.GetService<DevicesModule>()?.HeeftStockAndroidTv() != true)
+        {
+            // Geen stock Android TV bekend: er is geen rapport te verwachten, dus geen storing.
+            state = "not_applicable";
+            reden = "geen_android_tv";
+        }
+        else if (config?.Configuration is null)
         {
             reden = "instellingen_onbekend";
         }
@@ -40,13 +47,13 @@ internal sealed class ClientLogRapporten(IServiceProvider diensten, IModuleSwitc
         }
         else
         {
-            aantal = Tel(config.CommonApplicationPaths?.LogDirectoryPath, nu.UtcDateTime.AddDays(-config.Configuration.LogFileRetentionDays));
+            aantal = Tel(config.CommonApplicationPaths?.LogDirectoryPath, nu.UtcDateTime.AddDays(-Math.Clamp(config.Configuration.LogFileRetentionDays, 0, 3650)));
             reden = aantal switch { null => "logmap_onleesbaar", 0 => "geen_rapport_in_venster", _ => null };
         }
 
         return new JsonObject
         {
-            ["state"] = reden is null ? "ok" : "unavailable",
+            ["state"] = reden is null ? "ok" : state,
             ["reason"] = reden,
             ["reports"] = aantal ?? 0,
             ["message"] = reden is null ? null : NietBeschikbaar,
@@ -61,8 +68,10 @@ internal sealed class ClientLogRapporten(IServiceProvider diensten, IModuleSwitc
         }
 
         var stand = Stand(nu);
-        // Contract §6 kent als checkstatus geen "unavailable": dan unknown (nooit healthy), met de toestand in detail.state.
-        yield return ConnectorService.Check(CheckNaam, (string?)stand["state"] == "ok" ? "healthy" : "unknown", nu, stand);
+        // Contract §6 kent geen "unavailable". Een ontbrekend handmatig rapport (of geen Android TV) is geen storing en houdt de Hub-totaalstand gezond
+        // (anders een blijvend vals incident); een uitgeschakelde upload of onleesbare instellingen/logmap is unknown, nooit healthy.
+        var gezond = (string?)stand["state"] is "ok" or "not_applicable" || (string?)stand["reason"] == "geen_rapport_in_venster";
+        yield return ConnectorService.Check(CheckNaam, gezond ? "healthy" : "unknown", nu, stand);
     }
 
     /// <summary>Aantal leesbare rapporten binnen het venster; null als de logmap zelf niet te lezen is.</summary>
@@ -70,7 +79,7 @@ internal sealed class ClientLogRapporten(IServiceProvider diensten, IModuleSwitc
     {
         if (string.IsNullOrEmpty(map) || !Directory.Exists(map))
         {
-            return 0;
+            return null;
         }
 
         try
