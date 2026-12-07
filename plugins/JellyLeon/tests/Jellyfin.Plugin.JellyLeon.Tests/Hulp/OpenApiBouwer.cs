@@ -2100,6 +2100,11 @@ internal static partial class OpenApiBouwer
             parameters.Add(Parameter("limit", "query", false, "integer", "1 tot 200"));
         }
 
+        if (route.Id == "watch.admission")
+        {
+            parameters.Add(Parameter("item_id", "query", false, "string", "Item dat de groep gaat starten (uuid); zonder deze parameter geldt het huidige item van de groep. Ongeldig geeft 422; onbekend geeft status onbekend."));
+        }
+
         if (route.Id == "segments.families")
         {
             parameters.Add(Parameter("series_id", "query", true, "string", "De serie waarvan de families worden getoond."));

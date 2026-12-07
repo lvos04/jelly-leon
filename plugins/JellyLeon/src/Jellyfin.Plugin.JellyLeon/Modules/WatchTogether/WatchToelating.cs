@@ -116,13 +116,14 @@ internal sealed class WatchToelating(Func<Guid, Guid, IReadOnlyList<MediaSourceI
 
     /// <summary>E19: het capaciteitsadvies voor de huidige groepsleden.</summary>
     /// <param name="groepId">De groep.</param>
+    /// <param name="itemId">Het item dat de groep gaat starten; null = het huidige item van de groep.</param>
     /// <returns>Het antwoord volgens BOUWPLAN F1.5.3.</returns>
-    public JsonObject Toelating(Guid groepId)
+    public JsonObject Toelating(Guid groepId, Guid? itemId = null)
     {
         var nu = klok.GetUtcNow();
         var d = decorator();
         var leden = d?.Leden(groepId) ?? [];
-        var item = d?.HuidigItem(groepId);
+        var item = itemId ?? d?.HuidigItem(groepId);
         var sessies = Sessies().ToDictionary(s => s.Id, StringComparer.Ordinal);
         int direct = 0, omzetten = 0, onbekend = 0;
         foreach (var (sessieId, gebruiker) in leden)
@@ -146,7 +147,10 @@ internal sealed class WatchToelating(Func<Guid, Guid, IReadOnlyList<MediaSourceI
 
         // Alleen lezen: de planner levert getallen, reserveert niets. Zonder planner of zonder MediaGuard-beeld: onbekend.
         var vrij = planner()?.VrijeLiveSlots();
-        var (status, tekst) = Advies(omzetten, onbekend, leden.Count, vrij);
+        // Zonder bekende leden is er niets te adviseren: onbekend in plaats van "iedereen speelt direct af".
+        var (status, tekst) = leden.Count == 0 && vrij is not null
+            ? ("onbekend", "onbekend: er zijn geen deelnemers bekend om te voorspellen. Er wordt niets geweigerd.")
+            : Advies(omzetten, onbekend, leden.Count, vrij);
         var (modus, _, _) = schakelaars.Toelating;
         return new JsonObject
         {

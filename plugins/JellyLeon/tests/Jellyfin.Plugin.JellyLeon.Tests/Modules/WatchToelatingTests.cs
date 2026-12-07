@@ -50,6 +50,7 @@ public sealed class WatchToelatingTests : IDisposable
     private readonly List<string> _jobs = [];
     private readonly Harnas _h;
     private readonly Guid _film = Guid.NewGuid();
+    private readonly Dictionary<Guid, MediaSourceInfo[]?> _bronnen = [];
     private IReadOnlyList<Lanekandidaat> _nodes = [];
     private MgBeeld _mg = Mg(0);
     private LanePlanner _planner = null!;
@@ -81,7 +82,7 @@ public sealed class WatchToelatingTests : IDisposable
                 sp.GetRequiredService<WatchTogetherModule>, sp.GetRequiredService<WatchHuishouden>(), sp.GetRequiredService<TimeProvider>(),
                 NullLogger<WatchDecorator>.Instance));
             services.AddSingleton(sp => new WatchToelating(
-                (_, _) => [Bron("mp4", "h264")], Mock.Of<ITranscoderSupport>(t => t.CanEncodeToAudioCodec(It.IsAny<string>()) == true),
+                (item, _) => _bronnen.TryGetValue(item, out var b) ? b : [Bron("mp4", "h264")], Mock.Of<ITranscoderSupport>(t => t.CanEncodeToAudioCodec(It.IsAny<string>()) == true),
                 NullLogger<WatchToelating>.Instance, sp.GetRequiredService<IModuleSwitches>(), () => _planner,
                 ids => ids.Select(i => "job-" + i), () => sp.GetService<ISyncPlayManager>() as WatchDecorator,
                 sp.GetRequiredService<TimeProvider>(), () => _alle));
@@ -142,7 +143,7 @@ public sealed class WatchToelatingTests : IDisposable
     }
 
     /// <summary>Een groep van n sessies (eerste is eigenaar); de eerste n-t spelen direct af (mp4/h264), de rest alleen mkv: omzetten.</summary>
-    private GroupInfoDto Groep(int n, int omzetten)
+    private GroupInfoDto Groep(int n, int omzetten, bool start = true)
     {
         var sessies = Enumerable.Range(0, n).Select(i => Sessie("lid" + i, i < n - omzetten ? Profiel("mp4", "h264") : Profiel("mkv", "hevc"))).ToList();
         Toelating.StartAsync(CancellationToken.None).GetAwaiter().GetResult(); // in productie door de host
@@ -152,12 +153,16 @@ public sealed class WatchToelatingTests : IDisposable
             Decorator.JoinGroup(s, new JoinGroupRequest(groep.GroupId), CancellationToken.None);
         }
 
-        Decorator.HandleRequest(sessies[0], new PlayGroupRequest([_film], 0, 0), CancellationToken.None);
+        if (start)
+        {
+            Decorator.HandleRequest(sessies[0], new PlayGroupRequest([_film], 0, 0), CancellationToken.None);
+        }
+
         _h.Sessies.Wie = new SessieIdentiteit(sessies[0].UserId, false, false, true);
         return groep;
     }
 
-    private Task<Antwoord> Vraag(GroupInfoDto g) => _h.Roep("watch.admission", pad: new() { ["groupId"] = g.GroupId.ToString() });
+    private Task<Antwoord> Vraag(GroupInfoDto g, string? query = null) => _h.Roep("watch.admission", pad: new() { ["groupId"] = g.GroupId.ToString() }, query: query);
 
     [Fact]
     public async Task AdviesNoemtOmzettenVanTotaalEnCapaciteitMetReden()
@@ -293,12 +298,73 @@ public sealed class WatchToelatingTests : IDisposable
         Decorator.HandleRequest(lid, new PauseGroupRequest(), CancellationToken.None);
         // Er draait niets meer, maar de lane van het lid blijft gereserveerd.
         Assert.Equal(1, (await Vraag(groep)).Json!["capacity"]!["free_live_slots"]!.GetValue<int>());
-        _h.Klok.Nu += TimeSpan.FromMinutes(20);
-        Assert.Equal(eerste, _planner.Kies(V("job-" + lid.Id))); // hervatten: dezelfde lane
+        var sleutel = "job-" + lid.Id;
+        _h.Klok.Nu += TimeSpan.FromMinutes(11); // voorbij de afstemtijd van 10 min: zonder hold ruimt Stem de toewijzing op
+        _planner.Stem();
+        Assert.Equal(_nodes.First(n => n.RenderNode == eerste).NodeId, _planner.Toewijzing(sleutel)?.NodeId);
+        _h.Klok.Nu += TimeSpan.FromMinutes(9); // 20 min na de pauze
+        Assert.Equal(eerste, _planner.Kies(V(sleutel))); // hervatten: dezelfde lane
         Assert.Equal(1, _planner.VrijeLiveSlots());
 
-        _h.Klok.Nu += TimeSpan.FromMinutes(11); // 31 min na de pauze
+        _h.Klok.Nu += TimeSpan.FromMinutes(11); // 31 min na de pauze: de hold is verlopen
+        _planner.Stem();
+        Assert.Null(_planner.Toewijzing(sleutel));
         Assert.Equal(2, _planner.VrijeLiveSlots());
+    }
+
+    /// <summary>E19 met item_id: een nieuwe groep zonder huidig item voorspelt het nieuwe item vóór de start, en blokkeert alleen met de opt-in.</summary>
+    [Fact]
+    public async Task ItemIdVoorspeltHetNieuweItemVoorDeStart()
+    {
+        _nodes = [Node("a", A310, true, 0)];
+        _h.Schakelaars.Toelating = ("blokkeren", 8, 30);
+        var groep = Groep(3, 3, start: false);
+        var zonder = (await Vraag(groep)).Json!;
+        Assert.Equal(3, (int)zonder["prediction"]!["unknown"]!);
+        Assert.Equal("onbekend", (string?)zonder["capacity"]!["status"]);
+        Assert.False((bool)zonder["blocked"]!);
+        var met = (await Vraag(groep, "item_id=" + _film.ToString("N"))).Json!;
+        Assert.Equal(3, (int)met["prediction"]!["transcode"]!);
+        Assert.Equal(0, (int)met["capacity"]!["free_live_slots"]!);
+        Assert.Equal("vol", (string?)met["capacity"]!["status"]);
+        Assert.True((bool)met["blocked"]!);
+        _h.Schakelaars.Toelating = ("waarschuwen", 8, 30);
+        Assert.False((bool)(await Vraag(groep, "item_id=" + _film)).Json!["blocked"]!);
+    }
+
+    /// <summary>Een groep die film A kijkt en item_id=B meegeeft, krijgt de voorspelling van B; zonder item_id geldt A.</summary>
+    [Fact]
+    public async Task ItemIdGaatBovenHetHuidigeItemEnZonderValtTerugOpHuidigItem()
+    {
+        _nodes = [Node("a", A310, true, 4)];
+        var groep = Groep(3, 0); // iedereen mp4/h264; film A (mp4/h264) speelt direct
+        var b = Guid.NewGuid();
+        _bronnen[b] = [Bron("mkv", "hevc")];
+        var nieuw = (await Vraag(groep, "item_id=" + b)).Json!;
+        Assert.Equal(3, (int)nieuw["prediction"]!["transcode"]!);
+        Assert.Equal(0, (int)nieuw["prediction"]!["direct_play"]!);
+        var terugval = (await Vraag(groep)).Json!;
+        Assert.Equal(3, (int)terugval["prediction"]!["direct_play"]!);
+        Assert.Equal(0, (int)terugval["prediction"]!["transcode"]!);
+        // Onbekend item: onbekend, geen weigering. Ongeldige uuid: 422.
+        var weg = Guid.NewGuid();
+        _bronnen[weg] = null;
+        Assert.Equal(3, (int)(await Vraag(groep, "item_id=" + weg)).Json!["prediction"]!["unknown"]!);
+        Assert.Equal(422, (await Vraag(groep, "item_id=geen-uuid")).Status);
+    }
+
+    [Fact]
+    public async Task ZonderDeelnemersIsHetAdviesOnbekendEnNietOk()
+    {
+        _nodes = [Node("a", A310, true, 4)];
+        var groep = new GroupInfoDto(Guid.NewGuid(), "leeg", GroupStateType.Idle, [], DateTime.UnixEpoch);
+        var sessie = Sessie("eigenaar", null);
+        _groepen[sessie.Id] = groep;
+        _h.Sessies.Wie = new SessieIdentiteit(sessie.UserId, false, false, true);
+        var j = (await Vraag(groep)).Json!;
+        Assert.Equal(0, (int)j["participants"]!);
+        Assert.Equal("onbekend", (string?)j["capacity"]!["status"]);
+        Assert.StartsWith("onbekend", (string?)j["advice_nl"]);
     }
 
     [Fact]

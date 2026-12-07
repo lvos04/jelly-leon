@@ -151,13 +151,19 @@ public sealed class WatchController(IServiceProvider services) : ControllerBase
 
     /// <summary>E19: voorspelling per deelnemer en capaciteitsadvies voor de groepstart; alleen lezen.</summary>
     /// <param name="groupId">Groeps-ID.</param>
-    /// <returns>Het advies; <c>blocked</c> alleen met de opt-in <c>Admission=blokkeren</c>.</returns>
+    /// <returns>Het advies; <c>blocked</c> alleen met de opt-in <c>Admission=blokkeren</c>. Queryparameter <c>item_id</c> (optioneel): voorspel dit item, ook vóór de start.</returns>
     [HttpGet("groups/{groupId}/admission")]
     [JlRoute("watch.admission")]
     public IActionResult Toelating(string groupId)
     {
+        Guid? item = null;
+        if (Request.Query.TryGetValue("item_id", out var i))
+        {
+            item = Guid.TryParse(i, out var g) ? g : throw Fouten.Validatie(("item_id", "formaat", "Gebruik een item-ID als uuid."));
+        }
+
         var (_, groep) = ZichtbareGroep(groupId, privacyVereist: false);
-        return JlResult.Ok(services.GetRequiredService<WatchToelating>().Toelating(groep.GroupId));
+        return JlResult.Ok(services.GetRequiredService<WatchToelating>().Toelating(groep.GroupId, item));
     }
 
     /// <summary>E3: zichtbaarheid en haperbeleid van een groep, door de eigenaar of een volwassen beheerder.</summary>

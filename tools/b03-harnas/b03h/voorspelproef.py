@@ -41,9 +41,9 @@ def samenvatting(rijen: list[dict[str, Any]]) -> dict[str, Any]:
             "afwijkend": [{k: r[k] for k in ("item", "voorspeld", "werkelijk")} for r in rijen if not r["gelijk"]]}
 
 
-def voorspelling(sessie: Http, groep: str) -> str:
-    """De voorspelde methode van de groep met één deelnemer: direct_play, transcode of onbekend."""
-    antwoord = sessie.doe("GET", f"/media/v1/watch/groups/{groep}/admission")
+def voorspelling(sessie: Http, groep: str, item_id: str) -> str:
+    """De voorspelde methode van het opgegeven item voor de groep met één deelnemer: direct_play, transcode of onbekend."""
+    antwoord = sessie.doe("GET", f"/media/v1/watch/groups/{groep}/admission?item_id={item_id}")
     pr = antwoord["prediction"]
     if pr["direct_play"] == 1:
         return "direct_play"
@@ -68,8 +68,9 @@ def meet_browser(srv: StockServer, naam: str, profiel: dict[str, Any], items: di
     try:
         for pad in A5_SET:
             it = items[pad]
+            # Eerst het advies met item_id, dan pas de start: zo meten we de voorspelling vóór de start.
+            voorspeld = voorspelling(s, gid, it["Id"])
             s.doe("POST", "/SyncPlay/SetNewQueue", body={"PlayingQueue": [it["Id"]], "PlayingItemPosition": 0, "StartPositionTicks": 0})
-            voorspeld = voorspelling(s, gid)
             pi = jf.playbackinfo(it["Id"], profiel, extra=_als_web(it))
             dp = bool(pi["MediaSources"][0]["SupportsDirectPlay"])
             rijen.append({"item": Path(pad).name, "voorspeld": voorspeld, "werkelijk": "direct_play" if dp else "transcode",

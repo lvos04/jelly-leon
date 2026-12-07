@@ -2394,6 +2394,17 @@
           }
         ],
         "description": "Vereist een persoonlijke Jellyfin-sessie. De groepslijst volgt de SyncPlay-rechten. Diagnose vereist lidmaatschap of beheerrecht.",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Item dat de groep gaat starten (uuid); zonder deze parameter geldt het huidige item van de groep. Ongeldig geeft 422; onbekend geeft status onbekend."
+          }
+        ],
         "responses": {
           "200": {
             "description": "Capaciteitsadvies vóór de groepstart (E19; alleen lezen, weigert nooit een stock-client)",
