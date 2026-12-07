@@ -114,7 +114,13 @@
   "Prioriteit": "P0",
   "Afhankelijkheid": "Back-up basis; MediaGuard API; Jellyfin upstream; GPU capability tests",
   "Bron": "https://github.com/jellyfin/jellyfin",
-  "Document": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md"
+  "Document": "02_BOUWPLANNEN/B03_UNIVERSELE_MEDIASERVER.md",
+  "id": "B03-008",
+  "status": "Bezig",
+  "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
+  "bewijs": "S-G4-49 (ADR-0052): serverdeel scènezoeker. Eigen index in subtitles.db (additieve migratie, geen Jellyfin-tabel, geen kijkgeschiedenis) met de tekst en tijdcode van bestaande ondertitelsporen (ingebed via de featurecache van de bestandspas, extern .srt alleen lezen). Bouw als jobtype subtitle.scene_index (licht) alleen als de planner het toelaat; PlaybackStart pauzeert. Routes GET /media/v1/search en GET /media/v1/scenes (module subtitles: uit = 404, niet aangemeld = 401). Elk item door de rechten van Jellyfin per gebruiker; verborgen = zelfde antwoord als geen treffer (EX36). Tests: ScenezoekerTests (positief corpus en negatief a–d) en PlannerTests.Scenezoeker_PlaybackStartPauzeertDeIndexbouw (e); elke negatieve test rood gemaakt met een mutatie.",
+  "blokkade": "NIET GEVALIDEERD (echte NAS): echte bibliotheek; zie STAPPEN_P6.md, N-P6-09.",
+  "opmerking": "alleen tekst uit bestaande ondertitelsporen; zoeken op omschrijving en spraak wachten op BG-06 (P5). Scènedetectie (beeld), lokale ASR en de vectorindex zijn niet gebouwd (BG-06, P5). Webdeel niet in deze taak."
  },
  {
   "ID": "B03-009",

@@ -22,7 +22,7 @@ internal static partial class OpenApiBouwer
       "info": {
         "title": "Jelly Leon-plugin (Jellyfin.Plugin.JellyLeon)",
         "version": "0.2.0",
-        "description": "Fork-eigen routes van de ene Jelly Leon-plugin (ADR-0016). Draait binnen de Jellyfin-server (zelfde poort). /connector/v1/** is alleen voor de Hub (gepinde sleutelset, contract 1.3 §4 en §6); /media/v1/** gebruikt de gewone serveraanmelding. Dit bestand wordt gegenereerd uit de routetabel van de plugin; de upstream-API staat ongewijzigd in jelly-leon.openapi.json. Routes van latere modules (zoeken, scènes, …) bestaan nog niet."
+        "description": "Fork-eigen routes van de ene Jelly Leon-plugin (ADR-0016). Draait binnen de Jellyfin-server (zelfde poort). /connector/v1/** is alleen voor de Hub (gepinde sleutelset, contract 1.3 §4 en §6); /media/v1/** gebruikt de gewone serveraanmelding. Dit bestand wordt gegenereerd uit de routetabel van de plugin; de upstream-API staat ongewijzigd in jelly-leon.openapi.json. Zoeken en scènes (B03-008) zoeken in P4 alleen in de tekst van bestaande ondertitelsporen."
       },
       "paths": {
         "/media/v1/version": {
@@ -1108,6 +1108,43 @@ internal static partial class OpenApiBouwer
           "updated_at": {"type": "string"}
         }
       },
+      "SceneCue": {
+        "type": "object", "additionalProperties": false,
+        "required": ["track_key", "language", "start_ms", "end_ms", "text"],
+        "properties": {
+          "track_key": {"type": "string", "description": "Stabiele spoorsleutel (emb: of ext:), nooit de Jellyfin-index"},
+          "language": {"type": "string", "nullable": true},
+          "start_ms": {"type": "integer"}, "end_ms": {"type": "integer"},
+          "text": {"type": "string", "description": "Letterlijke cuetekst uit een bestaand ondertitelspoor; nooit gegenereerd"}
+        }
+      },
+      "SceneSearch": {
+        "type": "object", "additionalProperties": false,
+        "required": ["source", "total", "items", "next_cursor"],
+        "properties": {
+          "source": {"type": "string", "enum": ["ondertitels"], "description": "In P4 alleen ondertiteltekst; spraak en omschrijving wachten op BG-06 (P5)"},
+          "total": {"type": "integer", "description": "Aantal zichtbare items met een treffer; verborgen items tellen nooit mee"},
+          "items": {"type": "array", "items": {"type": "object", "additionalProperties": false,
+            "required": ["item_id", "name", "reason", "hits_total", "hits"],
+            "properties": {
+              "item_id": {"type": "string", "format": "uuid"}, "name": {"type": "string"},
+              "reason": {"type": "string", "enum": ["ondertiteltekst"]},
+              "hits_total": {"type": "integer"},
+              "hits": {"type": "array", "items": {"$ref": "#/components/schemas/SceneCue"}}}}},
+          "next_cursor": {"type": "string", "nullable": true}
+        }
+      },
+      "SceneCues": {
+        "type": "object", "additionalProperties": false,
+        "required": ["item_id", "name", "state", "cues_total", "cues", "next_cursor"],
+        "properties": {
+          "item_id": {"type": "string", "format": "uuid"}, "name": {"type": "string"},
+          "state": {"type": "string", "enum": ["geindexeerd", "geen_tekstspoor", "nog_niet_geindexeerd"]},
+          "cues_total": {"type": "integer"},
+          "cues": {"type": "array", "items": {"$ref": "#/components/schemas/SceneCue"}},
+          "next_cursor": {"type": "string", "nullable": true}
+        }
+      },
       "SubtitleCoverage": {
         "type": "object", "additionalProperties": false,
         "required": ["items", "backlog", "media_readonly", "measured_at", "next_cursor"],
@@ -1927,7 +1964,7 @@ internal static partial class OpenApiBouwer
 
         if (route.HeeftBody || route.Id is "connector.items" or "connector.events" or "watch.groups" or "segments.item" or "segments.families" or "segments.orphans" or "segments.export" or "segments.history" or "segments.review"
             or "recommendations.home" or "recommendations.similar" or "recommendations.onboarding.candidates" or "recommendations.feedback.list"
-            or "devices.list" or "playback.stats" or "devices.self.advice" or "subtitles.coverage" or "metadata.conflicts" or "metadata.sections")
+            or "devices.list" or "playback.stats" or "devices.self.advice" or "subtitles.coverage" or "metadata.conflicts" or "metadata.sections" or "scenes.search" or "scenes.item")
         {
             codes.Add(422);
         }
@@ -1968,6 +2005,20 @@ internal static partial class OpenApiBouwer
             var view = Parameter("view", "query", false, "string", "Kandidaatset voor beheerders en aangewezen volwassen editors.");
             view["schema"]!["enum"] = new JsonArray("published", "candidate");
             parameters.Add(view);
+        }
+
+        if (route.Id == "scenes.search")
+        {
+            parameters.Add(Parameter("q", "query", true, "string", "Zoektekst (2 tot 200 tekens); hoofdletters en accenten tellen niet."));
+            parameters.Add(Parameter("cursor", "query", false, "string", "De next_cursor van de vorige pagina"));
+            parameters.Add(Parameter("limit", "query", false, "integer", "1 tot 50"));
+        }
+
+        if (route.Id == "scenes.item")
+        {
+            parameters.Add(Parameter("item_id", "query", true, "string", "Het item; onzichtbaar of onbekend geeft 404."));
+            parameters.Add(Parameter("cursor", "query", false, "string", "De next_cursor van de vorige pagina"));
+            parameters.Add(Parameter("limit", "query", false, "integer", "1 tot 200"));
         }
 
         if (route.Id == "subtitles.coverage")

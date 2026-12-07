@@ -268,6 +268,9 @@ internal static class CueSignalen
         "es" or "spa" => "es", "ja" or "jpn" => "ja", var andere => andere,
     };
 
+    /// <summary>Tekst zonder opmaaketiketten (<c>&lt;i&gt;</c>, ASS-<c>{\an8}</c>); ook voor de scèneindex van B03-008.</summary>
+    internal static string ZonderEtiket(string tekst) => _etiket.Replace(tekst, string.Empty);
+
     private static string Kort(string tekst) => tekst.Length > MaxTekst ? tekst[..MaxTekst] : tekst;
 
     private static string? Tekst(JsonNode? knoop) => knoop?.GetValueKind() == JsonValueKind.String ? knoop.GetValue<string>() : null;

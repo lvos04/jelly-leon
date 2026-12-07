@@ -3,7 +3,7 @@
   "info": {
     "title": "Jelly Leon-plugin (Jellyfin.Plugin.JellyLeon)",
     "version": "0.2.0",
-    "description": "Fork-eigen routes van de ene Jelly Leon-plugin (ADR-0016). Draait binnen de Jellyfin-server (zelfde poort). /connector/v1/** is alleen voor de Hub (gepinde sleutelset, contract 1.3 §4 en §6); /media/v1/** gebruikt de gewone serveraanmelding. Dit bestand wordt gegenereerd uit de routetabel van de plugin; de upstream-API staat ongewijzigd in jelly-leon.openapi.json. Routes van latere modules (zoeken, scènes, …) bestaan nog niet."
+    "description": "Fork-eigen routes van de ene Jelly Leon-plugin (ADR-0016). Draait binnen de Jellyfin-server (zelfde poort). /connector/v1/** is alleen voor de Hub (gepinde sleutelset, contract 1.3 §4 en §6); /media/v1/** gebruikt de gewone serveraanmelding. Dit bestand wordt gegenereerd uit de routetabel van de plugin; de upstream-API staat ongewijzigd in jelly-leon.openapi.json. Zoeken en scènes (B03-008) zoeken in P4 alleen in de tekst van bestaande ondertitelsporen."
   },
   "paths": {
     "/media/v1/version": {
@@ -9677,6 +9677,238 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SubtitleCoverage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/search": {
+      "get": {
+        "operationId": "JlScenesSearch",
+        "summary": "Scènezoeker: zoeken in de tekst van bestaande ondertitelsporen met tijdcode; alleen zichtbare items (B03-008)",
+        "tags": [
+          "subtitles"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie. De groepslijst volgt de SyncPlay-rechten. Diagnose vereist lidmaatschap of beheerrecht.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Zoektekst (2 tot 200 tekens); hoofdletters en accenten tellen niet."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "De next_cursor van de vorige pagina"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "1 tot 50"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scènezoeker: zoeken in de tekst van bestaande ondertitelsporen met tijdcode; alleen zichtbare items (B03-008)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SceneSearch"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/scenes": {
+      "get": {
+        "operationId": "JlScenesItem",
+        "summary": "Scènezoeker: ondertitelcues met tijdcode van één zichtbaar item (onzichtbaar = 404, B03-008)",
+        "tags": [
+          "subtitles"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie. De groepslijst volgt de SyncPlay-rechten. Diagnose vereist lidmaatschap of beheerrecht.",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Het item; onzichtbaar of onbekend geeft 404."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "De next_cursor van de vorige pagina"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "1 tot 200"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scènezoeker: ondertitelcues met tijdcode van één zichtbaar item (onzichtbaar = 404, B03-008)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SceneCues"
                 }
               }
             }
@@ -21760,6 +21992,144 @@
           },
           "updated_at": {
             "type": "string"
+          }
+        }
+      },
+      "SceneCue": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "track_key",
+          "language",
+          "start_ms",
+          "end_ms",
+          "text"
+        ],
+        "properties": {
+          "track_key": {
+            "type": "string",
+            "description": "Stabiele spoorsleutel (emb: of ext:), nooit de Jellyfin-index"
+          },
+          "language": {
+            "type": "string",
+            "nullable": true
+          },
+          "start_ms": {
+            "type": "integer"
+          },
+          "end_ms": {
+            "type": "integer"
+          },
+          "text": {
+            "type": "string",
+            "description": "Letterlijke cuetekst uit een bestaand ondertitelspoor; nooit gegenereerd"
+          }
+        }
+      },
+      "SceneSearch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "total",
+          "items",
+          "next_cursor"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "ondertitels"
+            ],
+            "description": "In P4 alleen ondertiteltekst; spraak en omschrijving wachten op BG-06 (P5)"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Aantal zichtbare items met een treffer; verborgen items tellen nooit mee"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "item_id",
+                "name",
+                "reason",
+                "hits_total",
+                "hits"
+              ],
+              "properties": {
+                "item_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "ondertiteltekst"
+                  ]
+                },
+                "hits_total": {
+                  "type": "integer"
+                },
+                "hits": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SceneCue"
+                  }
+                }
+              }
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "SceneCues": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item_id",
+          "name",
+          "state",
+          "cues_total",
+          "cues",
+          "next_cursor"
+        ],
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "geindexeerd",
+              "geen_tekstspoor",
+              "nog_niet_geindexeerd"
+            ]
+          },
+          "cues_total": {
+            "type": "integer"
+          },
+          "cues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SceneCue"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
           }
         }
       },

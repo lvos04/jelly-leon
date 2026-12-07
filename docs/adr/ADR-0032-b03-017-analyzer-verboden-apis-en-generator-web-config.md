@@ -288,6 +288,13 @@ elke regel in deze tabel staat):
 | `ISessionManager` | `Sessions` | `Modules.Subtitles.OndertitelInventaris` | B03-043 (S-G3-07): regel 6 van F3.3.7 (geen actieve sessie op dit item); alleen de item-ID's van wat nu speelt, geen gebruiker. |
 | `SessionInfo` | `NowPlayingItem` | `Modules.Subtitles.OndertitelInventaris` | B03-043 (S-G3-07): zie hierboven; alleen lezen. |
 | `BaseItemDto` | `Id` | `Modules.Subtitles.OndertitelInventaris` | B03-043 (S-G3-07): het item-ID van de lopende sessie; alleen lezen. |
+| `IUserManager` | `GetUserById` | `Modules.Subtitles.SceneZoeker` | vereist het bestaande account voor de itemrechten (verborgen = zelfde antwoord als geen treffer, EX36); B03-008 (S-G4-49, ADR-0052): de scèneindex leest alleen; de enige schrijfactie is `subtitles.db`. |
+| `ILibraryManager` | `GetItemById`, `GetItemList` | `Modules.Subtitles.SceneZoeker` | B03-008 (S-G4-49, ADR-0052): de scèneindex leest alleen; de enige schrijfactie is `subtitles.db`. |
+| `IMediaSourceManager` | `GetMediaStreams` | `Modules.Subtitles.SceneZoeker` | alleen de ondertitelsporen; opent geen mediabestand; B03-008 (S-G4-49, ADR-0052): de scèneindex leest alleen; de enige schrijfactie is `subtitles.db`. |
+| `BaseItem` | `Id`, `Name`, `Path`, `RunTimeTicks`, `DateModified` | `Modules.Subtitles.SceneZoeker` | `Path` alleen voor de featurecache van de bestandspas; duur en wijzigingsdatum voor de vingerafdruk; B03-008 (S-G4-49, ADR-0052): de scèneindex leest alleen; de enige schrijfactie is `subtitles.db`. |
+| `MediaStream` | `IsExternal`, `Path`, `Language` | `Modules.Subtitles.SceneZoeker` | `Path` alleen om een extern .srt te lezen; B03-008 (S-G4-49, ADR-0052): de scèneindex leest alleen; de enige schrijfactie is `subtitles.db`. |
+| `InternalItemsQuery` | `new` | `Modules.Subtitles.SceneZoeker` | B03-008 (S-G4-49, ADR-0052): de scèneindex leest alleen; de enige schrijfactie is `subtitles.db`. |
+| `MediaStreamQuery` | `new` | `Modules.Subtitles.SceneZoeker` | B03-008 (S-G4-49, ADR-0052): de scèneindex leest alleen; de enige schrijfactie is `subtitles.db`. |
 | `IServerConfigurationManager` | `Configuration` | `Modules.Devices.ClientLogRapporten` | B03-069 (S-G4-18): leest de serverinstellingen voor het Android TV-rapport; alleen lezen, nooit een toewijzing. |
 | `IConfigurationManager` | `CommonApplicationPaths` | `Modules.Devices.ClientLogRapporten` | B03-069 (S-G4-18): de paden van de server, alleen om de logmap te vinden. |
 | `IApplicationPaths` | `LogDirectoryPath` | `Modules.Devices.ClientLogRapporten` | B03-069 (S-G4-18): de logmap waarin `POST /ClientLog/Document` het rapport zet; de klasse opent daar alleen `upload_*.log` om te lezen en schrijft, verplaatst of wist niets. |

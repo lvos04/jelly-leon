@@ -97,11 +97,12 @@ public sealed class RoutetabelTests
             Assert.Equal(JlAuth.Hub, r.Auth);
         });
 
-        // Moduleroutes liggen onder de eigen naam van de module; Devices bezit ook /media/v1/playback/ (F5.5, E3-E5) en /media/v1/transcode/ (E14-E18); Quality bezit de gedeelde verzoekroute /media/v1/mediaguard/request (S-G3-15).
+        // Moduleroutes liggen onder de eigen naam van de module; Devices bezit ook /media/v1/playback/ (F5.5, E3-E5) en /media/v1/transcode/ (E14-E18); Quality bezit de gedeelde verzoekroute /media/v1/mediaguard/request (S-G3-15); Subtitles bezit /media/v1/search en /media/v1/scenes (B03-008).
         Assert.All(RouteTable.Alle.Where(r => r.Module is not null), r => Assert.True(
             r.Pad.StartsWith("/media/v1/" + r.Module + "/", StringComparison.Ordinal) || r.Pad == "/media/v1/" + r.Module
             || (r.Module == "devices" && (r.Pad.StartsWith("/media/v1/playback/", StringComparison.Ordinal) || r.Pad.StartsWith("/media/v1/transcode/", StringComparison.Ordinal)))
-            || (r.Module == "quality" && r.Pad == "/media/v1/mediaguard/request"), r.Pad)); // gedeelde B03-009-route (ADR-0021)
+            || (r.Module == "quality" && r.Pad == "/media/v1/mediaguard/request") // gedeelde B03-009-route (ADR-0021)
+            || (r.Module == "subtitles" && r.Pad is "/media/v1/search" or "/media/v1/scenes"), r.Pad)); // scènezoeker B03-008 (ADR-0052)
     }
 
     /// <summary>De uniekheidscontrole vangt een route die alleen in hoofdletters, parameternaam of slot-slash verschilt.</summary>

@@ -860,6 +860,39 @@ public sealed class PlannerTests : IDisposable
     }
 
     [Fact]
+    public void Scenezoeker_PlaybackStartPauzeertDeIndexbouw()
+    {
+        // B03-008 (S-G4-49): de scèneindex is licht werk van de ene planner; een kijksessie zet hem meteen stil.
+        Assert.Equal(Kostenklasse.CpuLicht, PlannerRegels.Kosten(SceneZoeker.Job));
+        _h.Schakelaars.Zet("subtitles", true);
+        var film = new MediaBrowser.Controller.Entities.Movies.Movie { Id = Guid.NewGuid(), Name = "Film", Path = Path.Combine(_h.Map, "film.mkv"), RunTimeTicks = TimeSpan.FromMinutes(5).Ticks };
+        _h.Bibliotheek.Setup(b => b.GetItemList(It.IsAny<MediaBrowser.Controller.Entities.InternalItemsQuery>())).Returns([film]);
+        _h.Bronnen.Setup(b => b.GetMediaStreams(It.IsAny<MediaBrowser.Controller.Persistence.MediaStreamQuery>())).Returns([]);
+        var sessies = new NepSessieBron();
+        var rij = new BatchWachtrij(new ModuleRegistry([], _h.Schakelaars));
+        using var planner = Vrij(new RijWerker(), rij, sessies: sessies);
+        var zoeker = _h.Dienst<SceneZoeker>();
+        Assert.True(planner.Mag(SceneZoeker.Job));
+
+        sessies.Beeld = new(1, 0);
+        sessies.Start();
+
+        Assert.False(planner.Mag(SceneZoeker.Job));
+        Assert.Equal("actieve_sessie", planner.Reden(SceneZoeker.Job));
+        Assert.Equal((0, true), zoeker.Bouw(() => planner.Mag(SceneZoeker.Job), Ct));
+        Assert.Null(_h.Dienst<SubtitlesModule>().SceneAantal(film.Id));
+
+        // Na het kijken eerst de wachttijd van tien minuten; daarna indexeert de bouw het item (zonder ondertitelspoor: 0 cues).
+        sessies.Beeld = new(0, 0);
+        sessies.Stop();
+        Assert.Equal("wacht_na_kijken", planner.Reden(SceneZoeker.Job));
+        Assert.Equal((0, true), zoeker.Bouw(() => planner.Mag(SceneZoeker.Job), Ct));
+        _klok.Nu = _klok.Nu.AddMinutes(PlannerRegels.HervatNaMinuten + 1);
+        Assert.Equal((1, false), zoeker.Bouw(() => planner.Mag(SceneZoeker.Job), Ct));
+        Assert.Equal(0, _h.Dienst<SubtitlesModule>().SceneAantal(film.Id));
+    }
+
+    [Fact]
     public void BatchPlanner_DeBeeldpasLooptInTweeFasen_StaartDanVensters()
     {
         var schakelaars = new NepSchakelaars();

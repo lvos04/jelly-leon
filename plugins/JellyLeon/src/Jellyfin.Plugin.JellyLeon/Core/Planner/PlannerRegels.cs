@@ -167,6 +167,7 @@ internal static class PlannerRegels
         "rec.rebuild" => Kostenklasse.CpuLicht,
         "metadata.scan" => Kostenklasse.CpuLicht,
         "segments.align" or "segments.classify" => Kostenklasse.CpuLicht,
+        "subtitle.scene_index" => Kostenklasse.CpuLicht, // B03-008: featurecache en kleine .srt-bestanden, nooit een mediabestand of tool
         _ => Kostenklasse.Zwaar,
     };
 

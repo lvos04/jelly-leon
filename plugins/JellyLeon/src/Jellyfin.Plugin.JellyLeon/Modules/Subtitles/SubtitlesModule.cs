@@ -23,7 +23,7 @@ namespace Jellyfin.Plugin.JellyLeon.Modules.Subtitles;
 /// mediabestand, geen bibliotheek, geen kijkgeschiedenis (F3.4.2; de analyzer JL0001 en JL0002 kent voor deze namespace
 /// geen uitzondering).
 /// </summary>
-internal sealed class SubtitlesModule : ModuleBasis, ITaakKosten, IBatchBron, IBatchUitkomst
+internal sealed partial class SubtitlesModule : ModuleBasis, ITaakKosten, IBatchBron, IBatchUitkomst
 {
     public const string ModuleSlug = "subtitles";
 
@@ -80,7 +80,7 @@ internal sealed class SubtitlesModule : ModuleBasis, ITaakKosten, IBatchBron, IB
         """;
 
     /// <summary>De schemamigraties van subtitles.db, in volgorde (voor de terugzetproef).</summary>
-    internal static readonly string[] Migraties = [Schema, TekstTaalSchema, SyncSchema, Niveau3Schema, PublicatieSchema];
+    internal static readonly string[] Migraties = [Schema, TekstTaalSchema, SyncSchema, Niveau3Schema, PublicatieSchema, ScenesSchema];
 
     private const string KopieKolommen = "id, video, bron, taal, revisie, sha256, status, reden, item, map, naam, gepubliceerd_sha, nl_bij_publicatie, vrijgegeven";
     private readonly JlPaths _paden;
