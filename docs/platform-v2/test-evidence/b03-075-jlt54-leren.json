@@ -1,0 +1,156 @@
+{
+  "manifest_sha256": "c7ce932ba83d373d01792d757e0c002e38727e8807f36f0125b5d8840f0f0b6c",
+  "set": "bevroren",
+  "seed": 20261127,
+  "image_id": "sha256:1dffe7542603e50bf7a01a800437f7d17b308915e7997594a55a0edd0333e05e",
+  "basis": "docker.io/jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771",
+  "varianten": 12,
+  "holdout_afleveringen": 48,
+  "grenzen": 96,
+  "holdout_zonder_intro": 1,
+  "onterecht_doorgegeven": 0,
+  "per_variant": {
+    "A-S01": {
+      "referentie": "series/B03 Meetserie A/Season 01/B03 Meetserie A S01E01.mkv",
+      "holdout": 5,
+      "propagation": {
+        "mode": "propose",
+        "proposed": 4,
+        "applied": 0
+      },
+      "p95_voor_s": 20.0,
+      "p95_na_s": 20.0
+    },
+    "A-S02": {
+      "referentie": "series/B03 Meetserie A/Season 02/B03 Meetserie A S02E01.mkv",
+      "holdout": 4,
+      "propagation": {
+        "mode": "propose",
+        "proposed": 0,
+        "applied": 0
+      },
+      "p95_voor_s": 16.0,
+      "p95_na_s": 16.0
+    },
+    "B-S01": {
+      "referentie": "series/B03 Meetserie B/Season 01/B03 Meetserie B S01E01.mkv",
+      "holdout": 5,
+      "propagation": {
+        "mode": "propose",
+        "proposed": 1,
+        "applied": 0
+      },
+      "p95_voor_s": 25.0,
+      "p95_na_s": 25.0
+    },
+    "B-S02": {
+      "referentie": "series/B03 Meetserie B/Season 02/B03 Meetserie B S02E01.mkv",
+      "holdout": 3,
+      "propagation": {
+        "mode": "propose",
+        "proposed": 3,
+        "applied": 0
+      },
+      "p95_voor_s": 25.0,
+      "p95_na_s": 0.695
+    },
+    "C-S01": {
+      "referentie": "series/B03 Meetserie C/Season 01/B03 Meetserie C S01E01.mkv",
+      "holdout": 5,
+      "propagation": {
+        "mode": "propose",
+        "proposed": 5,
+        "applied": 0
+      },
+      "p95_voor_s": 18.0,
+      "p95_na_s": 2.3844999999999965
+    },
+    "C-S02": {
+      "referentie": "series/B03 Meetserie C/Season 02/B03 Meetserie C S02E01.mkv",
+      "holdout": 3,
+      "propagation": {
+        "mode": "propose",
+        "proposed": 3,
+        "applied": 0
+      },
+      "p95_voor_s": 18.0,
+      "p95_na_s": 0.18
+    },
+    "D-S01": {
+      "referentie": "series/B03 Meetserie D/Season 01/B03 Meetserie D S01E01.mkv",
+      "holdout": 5,
+      "propagation": {
+        "mode": "propose",
+        "proposed": 4,
+        "applied": 0
+      },
+      "p95_voor_s": 18.0,
+      "p95_na_s": 18.0
+    },
+    "D-S02": {
+      "referentie": "series/B03 Meetserie D/Season 02/B03 Meetserie D S02E01.mkv",
+      "holdout": 3,
+      "propagation": {
+        "mode": "propose",
+        "proposed": 3,
+        "applied": 0
+      },
+      "p95_voor_s": 18.0,
+      "p95_na_s": 0.18
+    },
+    "E-S01": {
+      "referentie": "series/B03 Meetserie E/Season 01/B03 Meetserie E S01E01.mkv",
+      "holdout": 5,
+      "propagation": {
+        "mode": "propose",
+        "proposed": 4,
+        "applied": 0
+      },
+      "p95_voor_s": 22.0,
+      "p95_na_s": 22.0
+    },
+    "E-S02": {
+      "referentie": "series/B03 Meetserie E/Season 02/B03 Meetserie E S02E01.mkv",
+      "holdout": 3,
+      "propagation": {
+        "mode": "propose",
+        "proposed": 3,
+        "applied": 0
+      },
+      "p95_voor_s": 20.0,
+      "p95_na_s": 3.0075
+    },
+    "F-S01": {
+      "referentie": "series/B03 Meetserie F/Season 01/B03 Meetserie F S01E01.mkv",
+      "holdout": 5,
+      "propagation": {
+        "mode": "propose",
+        "proposed": 5,
+        "applied": 0
+      },
+      "p95_voor_s": 20.0,
+      "p95_na_s": 0.811
+    },
+    "F-S02": {
+      "referentie": "series/B03 Meetserie F/Season 02/B03 Meetserie F S02E01.mkv",
+      "holdout": 3,
+      "propagation": {
+        "mode": "propose",
+        "proposed": 0,
+        "applied": 0
+      },
+      "p95_voor_s": 20.0,
+      "p95_na_s": 20.0
+    }
+  },
+  "poort": {
+    "p95_voor_s": 25.0,
+    "p95_na_s": 23.0,
+    "daling": 0.07999999999999996,
+    "drempel_daling": 0.5,
+    "postcredit_schendingen": 0,
+    "onterecht_doorgegeven": 0,
+    "oordeel": "niet gehaald"
+  },
+  "gepubliceerd_ongewijzigd": true
+}

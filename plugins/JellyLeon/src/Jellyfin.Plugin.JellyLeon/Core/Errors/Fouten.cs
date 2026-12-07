@@ -61,6 +61,18 @@ internal static class Fouten
     public static JlException Conflict(string reason) =>
         new(409, "conflict", "De wijziging botst met de huidige toestand.", new JsonObject { ["reason"] = reason });
 
+    /// <summary>409 conflict met extra details naast <c>reason</c> (bijvoorbeeld de <c>job_id</c> van een bestaande taak).</summary>
+    public static JlException Conflict(string reason, JsonObject extra)
+    {
+        var details = new JsonObject { ["reason"] = reason };
+        foreach (var (sleutel, waarde) in extra)
+        {
+            details[sleutel] = waarde?.DeepClone();
+        }
+
+        return new(409, "conflict", "De wijziging botst met de huidige toestand.", details);
+    }
+
     public static JlException PreconditieMislukt(string huidigeEtag) =>
         new(412, "precondition_failed", "Het object is intussen gewijzigd; haal het opnieuw op.", new JsonObject { ["huidige_etag"] = huidigeEtag });
 

@@ -48,8 +48,23 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
     private SegmentPublicatie Publicatie => diensten.GetRequiredService<SegmentPublicatie>();
 
     /// <summary>Gets of de planner de uitlijning (<c>segments.align</c>, licht) nu toelaat; een kijksessie pauzeert haar.</summary>
-    internal Func<bool> MagUitlijnen { get; init; } = () =>
+    internal Func<bool> MagUitlijnen { get; set; } = () =>
         diensten.GetService<BatchPlanner>() is not { } planner || (planner.Mag("segments.align") && planner.Mag("segments.classify"));
+
+    /// <summary>
+    /// De audio-invoer van één item uit de featurecache (afnemer F6) voor de referentie-audio-uitlijning, of null: geen bestand,
+    /// ander bestand dan de analyse, of nog geen cache (dan vraagt <see cref="Bestandskenmerken"/> de bestandspas aan bij de planner).
+    /// </summary>
+    internal Func<SegmentItem, AudioAflevering?> Audio { get; set; } = item => AudioUitCache(diensten, item);
+
+    /// <summary>De audio-invoer voor de doorgifte, of null als de planner nu geen uitlijning toelaat (kijksessie, CPU-begrenzing).</summary>
+    internal Func<SegmentItem, AudioAflevering?>? AudioVoorDoorgifte => MagUitlijnen() ? Audio : null;
+
+    private static AudioAflevering? AudioUitCache(IServiceProvider diensten, SegmentItem item) =>
+        diensten.GetRequiredService<SegmentBibliotheek>() is var bron && bron.Video(item.ItemId) is { } video && bron.Past(video, item)
+            && SegmentBibliotheek.Pad(video) is { } pad && diensten.GetRequiredService<Bestandskenmerken>().Vraag(pad, "F6").Kenmerken is { } k
+            ? AudioInvoer.Lees(item.ItemId, item.Seizoen ?? 0, item.Aflevering ?? 0, item.Duur / (double)TimeSpan.TicksPerSecond, k)
+            : null;
 
     /// <summary>De achterstand van een bibliotheek na de laatste volledige run, of null zolang die er niet is.</summary>
     internal int? Achterstand(Guid bib) => _achterstand.TryGetValue(bib, out var n) ? n : null;
@@ -75,6 +90,20 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
 
     /// <summary>Gets a value indicating whether niemand het slot van Publiceer en de synchronisatie vasthoudt (tests).</summary>
     internal bool SlotVrij => _slot.CurrentCount == 1;
+
+    /// <summary>Gets or sets a value indicating whether de controlelus draait; zonder lus geeft route 10 503 <c>worker_unavailable</c>.</summary>
+    internal bool Draait { get; set; }
+
+    /// <summary>Het pauzewoord van route 11 bij een planner-reden.</summary>
+    internal static string Pauzereden(string? reden) => reden switch
+    {
+        "actieve_sessie" or "marge_onbekend" or "marge_te_klein" or "software_transcode" => "live_session",
+        "mediaguard_noodstop" => "emergency_stop",
+        "mediaguard_gepauzeerd" => "mg_encoding",
+        "mg_auth_missing" or "mediaguard_geweigerd" or "mediaguard_onbekend" or "mediaguard_onbereikbaar" => "mg_auth_missing",
+        "media_schrijfbaar" or "media_onbekend" => "mount_writable",
+        _ => "budget",
+    };
 
     public async Task<JsonObject> Publiceer(Guid bib, Guid? serie, string modus, string? reden, bool voorbeeld, string? hash, string actor, CancellationToken stop)
     {
@@ -225,6 +254,7 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
     internal async Task Controleer(CancellationToken stop)
     {
         var teDetecteren = new List<Guid>();
+        IReadOnlyList<SegmentsModule.Analysetaak> taken = [];
         await _slot.WaitAsync(stop).ConfigureAwait(false);
         try
         {
@@ -258,6 +288,7 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
             }
 
             VerwerkVervangen(stop);
+            module.RuimMeldingen(klok.GetUtcNow());
 
             var verdwenen = new HashSet<Guid>();
             foreach (var oud in module.Selectie())
@@ -290,6 +321,7 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
                 teDetecteren.Add(bib);
             }
 
+            taken = StartTaken(teDetecteren);
             await Synchroniseer(stop).ConfigureAwait(false);
         }
         finally
@@ -298,7 +330,9 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
         }
 
         // De uitlijning draait buiten het slot (Publiceer wacht dus niet op haar) en alleen als de planner het toelaat.
-        if (Detecteer(teDetecteren, stop) > 0)
+        var aantal = Detecteer(teDetecteren, stop);
+        RondTakenAf(taken);
+        if (aantal > 0)
         {
             await _slot.WaitAsync(stop).ConfigureAwait(false);
             try
@@ -313,6 +347,61 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
             {
                 _slot.Release();
             }
+        }
+    }
+
+    /// <summary>
+    /// Routes 10 en 11: neemt de wachtende taken. <c>rederive</c> vergeet de invoersleutel van de geraakte groepen, zodat de detectie
+    /// opnieuw rekent; menselijke vakken raakt de detectie nooit (BewaarDetectie vervangt alleen <c>detected</c>). Een taak in een
+    /// bibliotheek die deze ronde niet gelezen wordt, pauzeert (mount) of faalt (publicatie uit).
+    /// </summary>
+    private List<SegmentsModule.Analysetaak> StartTaken(List<Guid> teDetecteren)
+    {
+        var lopend = new List<SegmentsModule.Analysetaak>();
+        foreach (var taak in module.StartTaken())
+        {
+            var bib = taak.Bereik.Bibliotheek;
+            if (!teDetecteren.Contains(bib))
+            {
+                if (module.BibliotheekAan(bib))
+                {
+                    module.RondTaakAf(taak.Id, "paused", "mount_writable");
+                }
+                else
+                {
+                    module.RondTaakAf(taak.Id, "failed", null, ["library_disabled"]);
+                }
+
+                continue;
+            }
+
+            if (taak.Modus == "rederive")
+            {
+                foreach (var item in module.InBereik(taak.Bereik))
+                {
+                    _invoer.Remove(item.Serie ?? item.ItemId);
+                }
+            }
+
+            lopend.Add(taak);
+        }
+
+        return lopend;
+    }
+
+    /// <summary>Na de detectie: uitgesteld door de planner = gepauzeerd met reden; anders klaar, en na <c>rederive</c> een kalibratiepoging per bibliotheek.</summary>
+    private void RondTakenAf(IReadOnlyList<SegmentsModule.Analysetaak> taken)
+    {
+        var reden = _uitgesteld ? Pauzereden(diensten.GetService<BatchPlanner>() is { } p ? p.Reden("segments.align") ?? p.Reden("segments.classify") : null) : null;
+        foreach (var taak in taken)
+        {
+            module.RondTaakAf(taak.Id, reden is null ? "done" : "paused", reden);
+        }
+
+        foreach (var bib in reden is null ? taken.Where(t => t.Modus == "rederive").Select(t => t.Bereik.Bibliotheek).Distinct() : [])
+        {
+            var uitkomst = module.Kalibreer(bib, klok.GetUtcNow());
+            log.LogInformation("Segmentkalibratie: {Reden} (versie {Versie}, holdout n={N}).", uitkomst.Reden, uitkomst.Versie, uitkomst.HoldoutN);
         }
     }
 
@@ -668,6 +757,19 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        Draait = true;
+        try
+        {
+            await Lus(stoppingToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            Draait = false;
+        }
+    }
+
+    private async Task Lus(CancellationToken stoppingToken)
     {
         while (!stoppingToken.IsCancellationRequested)
         {

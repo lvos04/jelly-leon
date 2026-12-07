@@ -69,6 +69,28 @@ internal sealed class SegmentBibliotheek(ILibraryManager bibliotheek, IUserManag
             !oud.Kandidaten.Any(k => k.Bron is "manual" or "confirmed"));
     }
 
+    /// <summary>Route 10: lost het bereik op tot bibliotheek, serie, seizoen of item; onbekend of zonder bibliotheek = 404.</summary>
+    public SegmentsModule.Analysebereik Bereik(string soort, Guid id)
+    {
+        var item = bibliotheek.GetItemById(id) ?? throw Fouten.NietGevonden();
+        if (soort == "library")
+        {
+            return bibliotheek.GetVirtualFolders().Any(f => Guid.TryParse(f.ItemId, out var b) && b == id)
+                ? new(soort, id, id, null, null, null) : throw Fouten.NietGevonden();
+        }
+
+        var bibs = Bibliotheken(item);
+        var bib = bibs.Count > 0 ? bibs[0] : Guid.Empty;
+        return (soort, item, bib) switch
+        {
+            (_, _, var b) when b == Guid.Empty => throw Fouten.NietGevonden(),
+            ("series", Series, _) => new(soort, id, bib, id, null, null),
+            ("season", Season s, _) when s.SeriesId != Guid.Empty => new(soort, id, bib, s.SeriesId, s.IndexNumber, null),
+            ("item", Video v, _) => new(soort, id, bib, SerieVan(v), null, id),
+            _ => throw Fouten.NietGevonden(),
+        };
+    }
+
     public string[] Mappen(Guid bib) => bibliotheek.GetVirtualFolders().Where(f => Guid.TryParse(f.ItemId, out var id) && id == bib)
         .SelectMany(f => f.Locations).Distinct(StringComparer.Ordinal).ToArray();
 

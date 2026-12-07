@@ -38,7 +38,7 @@ internal sealed partial class SegmentsModule : ModuleBasis, Core.Planner.ITaakKo
     private readonly IServiceProvider? _diensten;
 
     public SegmentsModule(JlPaths paden, SecretStore geheimen, Core.Outbox.Outbox outbox, IModuleSwitches schakelaars, IServiceProvider? diensten = null)
-        : base(paden, ModuleSlug, 365, [Schema, Weesvenster, FamilieSchema, CorrectieSchema], geheimen, [])
+        : base(paden, ModuleSlug, 365, [Schema, Weesvenster, FamilieSchema, CorrectieSchema, LeerSchema], geheimen, [])
     {
         _diensten = diensten;
         _outbox = outbox;
@@ -57,7 +57,7 @@ internal sealed partial class SegmentsModule : ModuleBasis, Core.Planner.ITaakKo
     public override IReadOnlyList<PersoonsgegevenRegel> Persoonsgegevens => [
         new(ModuleSlug, "audit", "sessiepseudoniem van beheerder", "publicatie en wezenbeheer verantwoorden", "365 dagen", "actor pseudonimiseren en de beheeractie behouden"),
         new(ModuleSlug, "configuratie", "account-ID van segmentredacteur", "recht op segmentbewerking verlenen", "tot intrekking of accountverwijdering", "account uit de redacteurenlijst wissen"),
-        new(ModuleSlug, "corrections", "account-ID van de auteur van een correctie", "correcties verantwoorden en ongedaan maken", "zolang het item bestaat (alleen-toevoegen)", "auteur vervangen door een pseudoniem en de correctie behouden"),
+        new(ModuleSlug, "corrections", "account-ID van de auteur van een correctie", "correcties verantwoorden en ongedaan maken", "onbeperkt (alleen-toevoegen); pseudoniem bij accountverwijdering", "auteur vervangen door een pseudoniem en de correctie behouden"),
         new(ModuleSlug, "reports", "account-ID van de melder", "foutmeldingen bundelen voor review en per dag begrenzen", "30 dagen na afhandeling (instelbaar), open hooguit 180 dagen", "meldingen van het account wissen"),
         new(ModuleSlug, "preferences", "account-ID met de overslaan-voorkeur", "de eigen voorkeur per segmenttype onthouden", "tot wijziging of accountverwijdering", "voorkeur van het account wissen")];
 
@@ -190,7 +190,7 @@ internal sealed partial class SegmentsModule : ModuleBasis, Core.Planner.ITaakKo
         }
 
         var vast = item.Kandidaten.Where(k => k.Bron != "detected").ToList();
-        var nieuw = vast.Concat(gedetecteerd.Where(d => d.Bron == "detected" && d.Einde <= item.Duur && !item.IsAfgewezen(d) &&
+        var nieuw = vast.Concat(Kalibreerd(v, item, gedetecteerd).Where(d => d.Bron == "detected" && d.Einde <= item.Duur && !item.IsAfgewezen(d) &&
                 vast.All(k => k.Einde <= d.Start || k.Start >= d.Einde)))
             .OrderBy(k => k.Start).ToArray();
         beschermd = beschermd is { Length: > 0 } ? beschermd : null;

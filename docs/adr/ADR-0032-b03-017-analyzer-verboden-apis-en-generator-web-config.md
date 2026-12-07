@@ -252,6 +252,7 @@ elke regel in deze tabel staat):
 | `BaseItem` | `Id` | `Modules.Segments.SegmentPublicatie` | F6-S1, ADR-0037. |
 | `IUserManager` | `GetUserById` | `Modules.Segments.SegmentBibliotheek` | Vereist het bestaande account voor de itemrechten. |
 | `Episode` | `SeriesId` | `Modules.Segments.SegmentBibliotheek` | F6-S1, ADR-0037. |
+| `Season` | `SeriesId` | `Modules.Segments.SegmentBibliotheek` | B03-075: route 10 met bereik seizoen, alleen gelezen. |
 | `ILibraryManager` | `GetItemById`, `GetCollectionFolders`, `GetVirtualFolders`, `GetItemList`, `ItemAdded`, `ItemUpdated`, `ItemRemoved` | `Modules.Segments.SegmentBibliotheek` | F6-S1, ADR-0037. |
 | `BaseItem` | `Id`, `RunTimeTicks`, `ParentIndexNumber`, `IndexNumber`, `DateModified`, `ProviderIds`, `Path` | `Modules.Segments.SegmentBibliotheek` | F6-S1, ADR-0037; `Path` (B03-072): het mediapad voor de bestandspas van F6, alleen gelezen. |
 | `VirtualFolderInfo` | `ItemId`, `Locations` | `Modules.Segments.SegmentBibliotheek` | F6-S1, ADR-0037. |

@@ -726,6 +726,7 @@ internal static class Regels
         new ServerWit("MediaBrowser.Controller.Entities.BaseItem", "Id", PluginNamespace + ".Modules.Segments.SegmentPublicatie"),
         new ServerWit("MediaBrowser.Controller.Library.IUserManager", "GetUserById", PluginNamespace + ".Modules.Segments.SegmentBibliotheek"),
         new ServerWit("MediaBrowser.Controller.Entities.TV.Episode", "SeriesId", PluginNamespace + ".Modules.Segments.SegmentBibliotheek"),
+        new ServerWit("MediaBrowser.Controller.Entities.TV.Season", "SeriesId", PluginNamespace + ".Modules.Segments.SegmentBibliotheek"),
         new ServerWit("MediaBrowser.Controller.Library.ILibraryManager", "GetItemById", PluginNamespace + ".Modules.Segments.SegmentBibliotheek"),
         new ServerWit("MediaBrowser.Controller.Library.ILibraryManager", "GetCollectionFolders", PluginNamespace + ".Modules.Segments.SegmentBibliotheek"),
         new ServerWit("MediaBrowser.Controller.Library.ILibraryManager", "GetVirtualFolders", PluginNamespace + ".Modules.Segments.SegmentBibliotheek"),

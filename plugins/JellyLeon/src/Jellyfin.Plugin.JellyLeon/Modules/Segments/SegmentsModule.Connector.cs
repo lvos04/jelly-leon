@@ -56,7 +56,7 @@ internal sealed partial class SegmentsModule
             [GecorrigeerdEvent] =
             [
                 ("op", true, n => Woord(n, [.. Bewerkingen, "undo"])), ("type", true, n => n is null || Woord(n, Voorkeurtypen)),
-                ("scope", true, n => Woord(n, "item")), ("propagated", true, Voortgezet),
+                ("scope", true, n => Woord(n, "item", "variant")), ("propagated", true, Voortgezet),
             ],
             [ReviewEvent] = [("count", true, Aantal), ("reasons", true, Telling)],
         };

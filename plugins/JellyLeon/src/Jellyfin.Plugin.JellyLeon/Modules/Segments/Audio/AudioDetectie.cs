@@ -177,7 +177,7 @@ internal static class AudioDetectie
         }
     }
 
-    private static bool[] Masker(Afdruk afdruk, IReadOnlyList<(double Van, double Tot)> stilte)
+    internal static bool[] Masker(Afdruk afdruk, IReadOnlyList<(double Van, double Tot)> stilte)
     {
         var masker = new bool[afdruk.Waarden.Length];
         foreach (var (van, tot) in stilte)

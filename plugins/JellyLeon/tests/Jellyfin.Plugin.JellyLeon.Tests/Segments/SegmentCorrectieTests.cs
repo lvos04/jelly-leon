@@ -485,9 +485,6 @@ public sealed class SegmentCorrectieTests : IDisposable
         Assert.Equal(422, (await Corrigeer(item, Op("add", type: "intro", start: 50, einde: 51))).Status); // te kort (regel 6)
         Assert.Equal(422, (await Corrigeer(item, Op("onzin"))).Status);
         Assert.Equal(422, (await Corrigeer(item, Op("unmark_protected", start: 1, einde: 2))).Status);
-        var variant = Op("confirm", Vak(item, MediaSegmentType.Outro));
-        variant["scope"] = "variant";
-        Assert.Equal(501, (await Corrigeer(item, variant)).Status);
         Assert.Equal(1, Rijen("corrections"));
 
         _h.Schakelaars.Zet("segments", false);

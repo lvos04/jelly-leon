@@ -7195,16 +7195,6 @@
               }
             }
           },
-          "501": {
-            "description": "scope variant (doorwerken naar andere afleveringen) is nog niet beschikbaar (S-G4-40).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Fout"
-                }
-              }
-            }
-          },
           "503": {
             "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
             "content": {
@@ -8270,6 +8260,318 @@
           },
           "413": {
             "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/segments/analyze": {
+      "post": {
+        "operationId": "JlSegmentsAnalyze",
+        "summary": "Vraagt een heranalyse aan (de planner bepaalt wanneer; rederive raakt nooit menselijk werk)",
+        "tags": [
+          "segments"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie van een volwassen beheerder.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SegmentAnalyseVerzoek"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Vraagt een heranalyse aan (de planner bepaalt wanneer; rederive raakt nooit menselijk werk)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SegmentAnalyseTaakId"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Er staat al een open taak voor dit bereik (already_queued, met job_id), of de idempotentiesleutel is in gebruik.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "De analysewerker of de planner is niet beschikbaar (worker_unavailable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/segments/jobs/{jobId}": {
+      "get": {
+        "operationId": "JlSegmentsJob",
+        "summary": "Leest de stand van een heranalysetaak",
+        "tags": [
+          "segments"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie van een volwassen beheerder.",
+        "responses": {
+          "200": {
+            "description": "Leest de stand van een heranalysetaak",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SegmentAnalyseTaak"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/segments/quality": {
+      "get": {
+        "operationId": "JlSegmentsQuality",
+        "summary": "Doorlopende kwaliteitscijfers per segmenttype",
+        "tags": [
+          "segments"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie van een volwassen beheerder.",
+        "parameters": [
+          {
+            "name": "library_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Beperk tot één bibliotheek-ID."
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ISO-8601-tijd; meldingen en correcties vanaf dit moment."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Doorlopende kwaliteitscijfers per segmenttype",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SegmentKwaliteit"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -23426,7 +23728,7 @@
         "required": [
           "op"
         ],
-        "description": "B03-075 route 2: één bewerking; scope variant geeft 501 tot S-G4-40",
+        "description": "B03-075 route 2: één bewerking; scope variant geeft een bevestigde grens door aan de variant volgens AutoPropagateConfirmed (S-G4-40)",
         "properties": {
           "op": {
             "type": "string",
@@ -23538,6 +23840,213 @@
                 "type": "integer"
               }
             }
+          }
+        }
+      },
+      "SegmentAnalyseVerzoek": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "scope",
+          "mode"
+        ],
+        "properties": {
+          "scope": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "id"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "item",
+                  "season",
+                  "series",
+                  "library"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "incremental",
+              "rederive"
+            ],
+            "description": "rederive herberekent alleen afgeleide gegevens, nooit menselijke"
+          }
+        }
+      },
+      "SegmentAnalyseTaakId": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "job_id",
+          "queued_items"
+        ],
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "queued_items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "SegmentAnalyseTaak": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "job_id",
+          "state",
+          "mode",
+          "paused_reason",
+          "progress",
+          "errors"
+        ],
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "paused",
+              "done",
+              "failed"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "incremental",
+              "rederive"
+            ]
+          },
+          "paused_reason": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "live_session",
+              "mg_encoding",
+              "emergency_stop",
+              "budget",
+              "mg_auth_missing",
+              "mount_writable",
+              null
+            ]
+          },
+          "progress": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "done",
+              "total"
+            ],
+            "properties": {
+              "done": {
+                "type": "integer"
+              },
+              "total": {
+                "type": "integer"
+              }
+            }
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SegmentKwaliteitType": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "published",
+          "confirmed",
+          "corrected",
+          "rejected",
+          "reports",
+          "median_abs_correction_s"
+        ],
+        "properties": {
+          "published": {
+            "type": "integer"
+          },
+          "confirmed": {
+            "type": "integer"
+          },
+          "corrected": {
+            "type": "integer"
+          },
+          "rejected": {
+            "type": "integer"
+          },
+          "reports": {
+            "type": "integer"
+          },
+          "median_abs_correction_s": {
+            "type": "number",
+            "nullable": true
+          }
+        }
+      },
+      "SegmentKwaliteit": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "by_type",
+          "reports_unassigned",
+          "postcredit_guards_applied"
+        ],
+        "properties": {
+          "by_type": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "intro",
+              "recap",
+              "credits",
+              "preview",
+              "commercial"
+            ],
+            "properties": {
+              "intro": {
+                "$ref": "#/components/schemas/SegmentKwaliteitType"
+              },
+              "recap": {
+                "$ref": "#/components/schemas/SegmentKwaliteitType"
+              },
+              "credits": {
+                "$ref": "#/components/schemas/SegmentKwaliteitType"
+              },
+              "preview": {
+                "$ref": "#/components/schemas/SegmentKwaliteitType"
+              },
+              "commercial": {
+                "$ref": "#/components/schemas/SegmentKwaliteitType"
+              }
+            }
+          },
+          "reports_unassigned": {
+            "type": "integer"
+          },
+          "postcredit_guards_applied": {
+            "type": "integer"
           }
         }
       },

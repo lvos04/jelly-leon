@@ -1456,7 +1456,7 @@ internal static partial class OpenApiBouwer
         "properties": {"label": {"type": "string", "enum": ["intro", "credits", "recap", "preview", "commercial", "recurring", "ignore"]}}
       },
       "SegmentCorrectieVerzoek": {
-        "type": "object", "additionalProperties": false, "required": ["op"], "description": "B03-075 route 2: één bewerking; scope variant geeft 501 tot S-G4-40",
+        "type": "object", "additionalProperties": false, "required": ["op"], "description": "B03-075 route 2: één bewerking; scope variant geeft een bevestigde grens door aan de variant volgens AutoPropagateConfirmed (S-G4-40)",
         "properties": {
           "op": {"type": "string", "enum": ["confirm", "reject", "adjust", "add", "delete", "retype", "mark_protected", "unmark_protected"]},
           "segment_id": {"type": "string", "format": "uuid", "nullable": true},
@@ -1475,6 +1475,49 @@ internal static partial class OpenApiBouwer
           "etag": {"type": "string"},
           "segments": {"$ref": "#/components/schemas/SegmentView"},
           "propagation": {"type": "object", "additionalProperties": false, "required": ["mode", "proposed", "applied"], "properties": {"mode": {"type": "string", "enum": ["propose", "apply", "off"]}, "proposed": {"type": "integer"}, "applied": {"type": "integer"}}}
+        }
+      },
+      "SegmentAnalyseVerzoek": {
+        "type": "object", "additionalProperties": false, "required": ["scope", "mode"],
+        "properties": {
+          "scope": {"type": "object", "additionalProperties": false, "required": ["kind", "id"],
+            "properties": {"kind": {"type": "string", "enum": ["item", "season", "series", "library"]}, "id": {"type": "string", "format": "uuid"}}},
+          "mode": {"type": "string", "enum": ["incremental", "rederive"], "description": "rederive herberekent alleen afgeleide gegevens, nooit menselijke"}
+        }
+      },
+      "SegmentAnalyseTaakId": {
+        "type": "object", "additionalProperties": false, "required": ["job_id", "queued_items"],
+        "properties": {"job_id": {"type": "string", "format": "uuid"}, "queued_items": {"type": "integer", "minimum": 0}}
+      },
+      "SegmentAnalyseTaak": {
+        "type": "object", "additionalProperties": false, "required": ["job_id", "state", "mode", "paused_reason", "progress", "errors"],
+        "properties": {
+          "job_id": {"type": "string", "format": "uuid"},
+          "state": {"type": "string", "enum": ["queued", "running", "paused", "done", "failed"]},
+          "mode": {"type": "string", "enum": ["incremental", "rederive"]},
+          "paused_reason": {"type": "string", "nullable": true, "enum": ["live_session", "mg_encoding", "emergency_stop", "budget", "mg_auth_missing", "mount_writable", null]},
+          "progress": {"type": "object", "additionalProperties": false, "required": ["done", "total"], "properties": {"done": {"type": "integer"}, "total": {"type": "integer"}}},
+          "errors": {"type": "array", "items": {"type": "string"}}
+        }
+      },
+      "SegmentKwaliteitType": {
+        "type": "object", "additionalProperties": false,
+        "required": ["published", "confirmed", "corrected", "rejected", "reports", "median_abs_correction_s"],
+        "properties": {
+          "published": {"type": "integer"}, "confirmed": {"type": "integer"}, "corrected": {"type": "integer"}, "rejected": {"type": "integer"},
+          "reports": {"type": "integer"}, "median_abs_correction_s": {"type": "number", "nullable": true}
+        }
+      },
+      "SegmentKwaliteit": {
+        "type": "object", "additionalProperties": false, "required": ["by_type", "reports_unassigned", "postcredit_guards_applied"],
+        "properties": {
+          "by_type": {"type": "object", "additionalProperties": false, "required": ["intro", "recap", "credits", "preview", "commercial"],
+            "properties": {
+              "intro": {"$ref": "#/components/schemas/SegmentKwaliteitType"}, "recap": {"$ref": "#/components/schemas/SegmentKwaliteitType"},
+              "credits": {"$ref": "#/components/schemas/SegmentKwaliteitType"}, "preview": {"$ref": "#/components/schemas/SegmentKwaliteitType"},
+              "commercial": {"$ref": "#/components/schemas/SegmentKwaliteitType"}}},
+          "reports_unassigned": {"type": "integer"},
+          "postcredit_guards_applied": {"type": "integer"}
         }
       },
       "SegmentStand": {
@@ -1921,7 +1964,7 @@ internal static partial class OpenApiBouwer
         }
         else
         {
-            codes.Add(route.Id switch { "watch.purge" or "watch.participants.remove" => 202, "recommendations.feedback.post" or "watch.invites.create" or "watch.followers.add" or "quality.suppression.create" => 201, "recommendations.feedback.delete" or "watch.telemetry" or "quality.suppression.delete" => 204, "recommendations.rebuild" or "recommendations.evaluate" or "recommendations.export.create" or "playback.outcomes" or "devices.self.probe" or "segments.report" => 202, _ => 200 });
+            codes.Add(route.Id switch { "watch.purge" or "watch.participants.remove" => 202, "recommendations.feedback.post" or "watch.invites.create" or "watch.followers.add" or "quality.suppression.create" => 201, "recommendations.feedback.delete" or "watch.telemetry" or "quality.suppression.delete" => 204, "recommendations.rebuild" or "recommendations.evaluate" or "recommendations.export.create" or "playback.outcomes" or "devices.self.probe" or "segments.report" or "segments.analyze" => 202, _ => 200 });
         }
 
         if (route.Id == "transcode.plan")
@@ -1940,15 +1983,10 @@ internal static partial class OpenApiBouwer
             codes.Add(409);
         }
 
-        // B03-075: analysis_pending en later_correction_exists; scope variant volgt in S-G4-40.
-        if (route.Id is "segments.correct" or "segments.undo")
+        // B03-075: analysis_pending, later_correction_exists en already_queued.
+        if (route.Id is "segments.correct" or "segments.undo" or "segments.analyze")
         {
             codes.Add(409);
-        }
-
-        if (route.Id == "segments.correct")
-        {
-            codes.Add(501);
         }
 
         // B03-022: privacyroutes vragen een actieve decorator (501 capability_unavailable).
@@ -1962,7 +2000,7 @@ internal static partial class OpenApiBouwer
             codes.UnionWith([400, 409, 422]);
         }
 
-        if (route.HeeftBody || route.Id is "connector.items" or "connector.events" or "watch.groups" or "segments.item" or "segments.families" or "segments.orphans" or "segments.export" or "segments.history" or "segments.review"
+        if (route.HeeftBody || route.Id is "connector.items" or "connector.events" or "watch.groups" or "segments.item" or "segments.families" or "segments.orphans" or "segments.export" or "segments.history" or "segments.review" or "segments.quality"
             or "recommendations.home" or "recommendations.similar" or "recommendations.onboarding.candidates" or "recommendations.feedback.list"
             or "devices.list" or "playback.stats" or "devices.self.advice" or "subtitles.coverage" or "metadata.conflicts" or "metadata.sections" or "scenes.search" or "scenes.item")
         {
@@ -2051,6 +2089,12 @@ internal static partial class OpenApiBouwer
         if (route.Id is "segments.export" or "segments.orphans")
         {
             parameters.Add(Parameter("library_id", "query", false, "string", "Beperk tot één bibliotheek-ID."));
+        }
+
+        if (route.Id == "segments.quality")
+        {
+            parameters.Add(Parameter("library_id", "query", false, "string", "Beperk tot één bibliotheek-ID."));
+            parameters.Add(Parameter("since", "query", false, "string", "ISO-8601-tijd; meldingen en correcties vanaf dit moment."));
         }
 
         if (route.Id == "segments.history")
@@ -2174,9 +2218,10 @@ internal static partial class OpenApiBouwer
             antwoorden["409"]!["description"] = "Nog geen analyse van het item (analysis_pending), een latere correctie bouwt erop voort of is al ongedaan (later_correction_exists), of de idempotentiesleutel is in gebruik.";
         }
 
-        if (route.Id == "segments.correct")
+        if (route.Id == "segments.analyze")
         {
-            antwoorden["501"]!["description"] = "scope variant (doorwerken naar andere afleveringen) is nog niet beschikbaar (S-G4-40).";
+            antwoorden["409"]!["description"] = "Er staat al een open taak voor dit bereik (already_queued, met job_id), of de idempotentiesleutel is in gebruik.";
+            antwoorden["503"]!["description"] = "De analysewerker of de planner is niet beschikbaar (worker_unavailable).";
         }
 
         if (route.Id == "segments.report")

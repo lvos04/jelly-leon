@@ -161,6 +161,39 @@ De publicatie mag maximaal twee seconden inhoud per uur onterecht overslaan. De 
 
 De verwachte stockuitkomst is nul segmenten. Alleen een geldige meting levert een stockcijfer. Bij een ontbrekende definitieve baseline of te hoge éénminuutbelasting (grens 4,0) eindigt het commando met exitcode 3 en `NIET GEMETEN (machinelast)`. Bij een ontbrekende of onbruikbare IS-laadproef blijft baseline (b) Geblokkeerd. Echte series vragen twee onafhankelijk gelabelde rondes, menselijke bevestiging voor Pioneer One en een eigen bibliotheeksteekproef.
 
+## Leren — holdout-meting JLT-54 (S-G4-40, B03-075)
+
+`python -m b03h segmenten leren` meet of één bevestigde correctie per variant de grensfout op de andere afleveringen van die variant verlaagt. Het gebruikt dezelfde bevroren set, hetzelfde manifest en dezelfde wegwerpcontainer als JLT-50 (label `org.jelly-leon.proef=jlt50`, media alleen-lezen, lokale poort), maar in schaduwmodus en met voltooide analyse. Draai het hele commando achter `stack.lock`; het neemt zelf geen slot.
+
+```bash
+export PYTHONPATH=tools/b03-harnas
+PY=tools/jelly-leon/.venv/bin/python
+SET="$KETEN/testsets/f6-segmenten-v2-vol-s20261127"
+VAST=$(jq -er '.manifest_sha256' docs/platform-v2/test-evidence/b03-070.json)
+flock "$WERKMAP/.lokaal/stack.lock" nice -n 10 "$PY" -m b03h segmenten leren \
+  --set "$SET" --manifest-sha256 "$VAST" --jelly-container "$JL_PROEF" \
+  --uit docs/platform-v2/test-evidence/b03-075-jlt54-leren.json
+```
+
+Generaliseerbaarheid (S-G4-40 deel 2): dezelfde meting op een nieuwe, ongeziene set van precies hetzelfde recept met een
+andere seed, gemaakt zonder `--bevries` buiten de repo. `--ongezien` eist hetzelfde recept, dezelfde versie, schaal en
+parameters als het bevroren manifest, een andere seed en een geldig eigen manifest; de bevroren set blijft onaangeroerd.
+
+```bash
+"$PY" -m b03h corpus maak f6-segmenten --versie 2 --schaal vol --seed 20261207   # B03_UITVOER buiten de repo
+flock "$WERKMAP/.lokaal/stack.lock" nice -n 10 "$PY" -m b03h segmenten leren --ongezien \
+  --set "$B03_UITVOER/f6-segmenten-v2-vol-s20261207" --jelly-container "$JL_PROEF" --uit "$KETEN/jlt54-ongezien.json"
+```
+
+Vooraf vastgelegd (niet aanpassen na de meting):
+
+- Een variant is (familie, seizoen) uit `grondwaarheid.json`. Varianten met minder dan 4 afleveringen tellen niet mee. Minder dan 5 varianten breekt de meting af ("te weinig varianten").
+- Een film (zonder seizoen) is geen variant. De laagste aflevering met intro van een variant is de referentie. De editor (de synthetische beheerfixture) zet daar de intro op de labelgrenzen met `scope: "variant"`: `adjust` van de intro-kandidaat met de grootste IoU, anders `add`. `AutoPropagateConfirmed` blijft op de standaard `propose`.
+- De andere afleveringen vormen de holdout. Grensfout vóór: de intro-kandidaat met de grootste IoU (overlap > 0); zonder kandidaat telt de labelduur per grens. Grensfout na: de doorgegeven grens (bron `propagated`) met de grootste IoU, anders dezelfde regel als vóór. Begin- en eindfouten samen geven de p95. Een holdout-aflevering zonder intro telt niet mee voor de grensfout; elke intro die daar toch binnenkomt, telt als `onterecht_doorgegeven`.
+- Aanvulling vóór de eerste score (2026-12-07): de eerste twee pogingen braken af vóór elke correctie, op de film zonder seizoen en op één aflevering zonder intro. De twee regels hierboven over films en afleveringen zonder intro zijn toen toegevoegd; de set is niet gewijzigd.
+- Poort: als de p95 vóór groter is dan 1 s, moet hij minstens 50 % dalen; anders luidt het oordeel "niet van toepassing". Een doorgegeven grens die een mid-credit, post-credit of preview raakt, telt als schending; de eis is 0. Ook `onterecht_doorgegeven` moet 0 zijn (aanvulling deel 2, vóór de nieuwe meting). In `propose` verandert `GET /MediaSegments` van de holdout niet.
+- Exitcode 0 = voldoet, 4 = niet van toepassing, 1 = niet gehaald of een fout. Echte afleveringen vragen bevestigde labels (BG-34).
+
 ## Volgmodus in de emulator (S-G3-21, JLT-07, B03-026)
 
 Bewijs dat een Android TV-app zonder SyncPlay de webgroep volgt (BG-10 optie 1: volgmodus, geen clientpatch). Het harnas

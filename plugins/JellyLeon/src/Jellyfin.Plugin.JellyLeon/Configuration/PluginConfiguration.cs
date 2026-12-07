@@ -142,6 +142,16 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets hoeveel dagen een afgehandelde melding bewaard blijft (7 tot 180; standaard 30).</summary>
     public int ReportRetentionDaysAfterHandled { get; set; } = 30;
 
+    /// <summary>
+    /// Gets or sets hoe een bevestigde segmentgrens naar de andere afleveringen van dezelfde variant gaat (F6.3.7):
+    /// <c>propose</c> (standaard; alleen een voorstel in de reviewlijst), <c>apply_high_confidence</c> (direct bij een
+    /// uitlijningszekerheid van ten minste 0,9) of <c>off</c>. Een onbekende waarde werkt als <c>propose</c>.
+    /// </summary>
+    public string AutoPropagateConfirmed { get; set; } = "propose";
+
+    /// <summary>Gets or sets a value indicating whether bevestigde correcties van editors doorgegeven en gekalibreerd worden (F6.3.7).</summary>
+    public bool LearningEnabled { get; set; } = true;
+
     /// <summary>Gets or sets de schakelaar van module Metadata (externe ID's, afleveringskoppeling, correcties; B03-006).</summary>
     public ModuleSwitch Metadata { get; set; } = new();
 

@@ -305,7 +305,7 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
     /// <summary>
     /// Het uitdrukkelijke beheerdersverzoek "nu analyseren": vult de wachtrij uit de modules en laat zwaar werk toe tot de
     /// wachtrij leeg is, ook bij een kijksessie, maar alleen als het nu mag (genoeg marge, geen software-transcode, geen
-    /// harde stilstandreden). Anders <see cref="Errors.Fouten.Conflict"/> met de reden; er verandert dan niets.
+    /// harde stilstandreden). Anders <see cref="Errors.Fouten.Conflict(string)"/> met de reden; er verandert dan niets.
     /// </summary>
     public JsonObject NuAnalyseren()
     {

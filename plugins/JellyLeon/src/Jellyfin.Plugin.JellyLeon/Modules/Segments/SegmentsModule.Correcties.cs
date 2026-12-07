@@ -80,7 +80,8 @@ internal sealed partial class SegmentsModule
     /// Route 2: past één bewerking toe als één transactie. Verouderde ETag = 412 en niets gewijzigd. De publicatiewens van dit
     /// item wordt bijgewerkt (afstemmen=1); de gerichte publicatie onder de eigen provider-ID doet de segmentdienst daarna.
     /// </summary>
-    internal (Guid CorrectieId, SegmentItem Item) Corrigeer(Guid itemId, Correctieverzoek verzoek, string ifMatch, Guid auteur, DateTimeOffset nu) => Db.Transactioneel(v =>
+    internal (Guid CorrectieId, SegmentItem Item, Doorgifte Doorgifte) Corrigeer(Guid itemId, Correctieverzoek verzoek, string ifMatch, Guid auteur, DateTimeOffset nu, bool variant = false,
+        Func<SegmentItem, Audio.AudioAflevering?>? audio = null) => Db.Transactioneel(v =>
     {
         var item = Vind(v, itemId) ?? throw Fouten.Conflict("analysis_pending");
         if (!string.Equals(ifMatch, ItemEtag(item), StringComparison.Ordinal))
@@ -98,9 +99,15 @@ internal sealed partial class SegmentsModule
         }
 
         var id = VoegCorrectieToe(v, itemId, verzoek.Op, null, item, nieuw, auteur, verzoek.Notitie, nu);
-        // Een correctie handelt de open meldingen van dit item af (bewaartermijn loopt vanaf nu).
+        // Een correctie handelt de open meldingen en voorstellen van dit item af (bewaartermijn loopt vanaf nu).
+        RuimMeldingen(v, nu, _schakelaars.Meldingen.BewaarDagen);
         JlDatabase.Voer(v, "UPDATE reports SET afgehandeld=$nu WHERE item=$i AND afgehandeld IS NULL", ("$nu", nu.ToUnixTimeSeconds()), ("$i", Id(itemId)));
-        return (id, nieuw);
+        JlDatabase.Voer(v, "DELETE FROM voorstellen WHERE item=$i", ("$i", Id(itemId)));
+        // Alleen een editor leert het systeem: de nieuwe menselijke grens gaat (scope variant) naar de andere leden van de variant.
+        var referentie = nieuw.Kandidaten.Except(item.Kandidaten).Where(Menselijk).ToArray();
+        var doorgifte = variant && referentie.Length == 1 ? GeefDoor(v, nieuw, referentie[0], nu, audio)
+            : new Doorgifte(variant ? DoorgeefModus : "off", 0, 0, 0);
+        return (id, nieuw, doorgifte);
     });
 
     /// <summary>
@@ -260,8 +267,7 @@ internal sealed partial class SegmentsModule
     internal (Guid Id, bool Melden) Meld(Guid gebruiker, Guid itemId, Guid serie, string soort, Guid? segment, double positie, int perDag, int bewaarDagen, DateTimeOffset nu) => Db.Transactioneel(v =>
     {
         var t = nu.ToUnixTimeSeconds();
-        JlDatabase.Voer(v, "DELETE FROM reports WHERE (afgehandeld IS NOT NULL AND afgehandeld < $grens) OR gemaakt < $open",
-            ("$grens", t - (bewaarDagen * 86400L)), ("$open", t - (180 * 86400L)));
+        RuimMeldingen(v, nu, bewaarDagen);
         var venster = JlDatabase.Rijen(v, "SELECT count(*), min(gemaakt) FROM reports WHERE gebruiker=$g AND gemaakt > $van",
             ("$g", Auteur(gebruiker)), ("$van", t - 86400)).Single();
         if ((long)venster[0]! >= perDag)
@@ -300,10 +306,22 @@ internal sealed partial class SegmentsModule
     }
 
     /// <summary>Route 6: open punten per item (redenen uit de analyse en open meldingen). Zichtbaarheid filtert de route.</summary>
-    internal IReadOnlyList<Reviewpunt> Review(Guid? bibliotheek, Guid? serie) => Db.Met(v =>
+    internal IReadOnlyList<Reviewpunt> Review(Guid? bibliotheek, Guid? serie, DateTimeOffset nu) => Db.Met(v =>
     {
+        RuimMeldingen(v, nu, _schakelaars.Meldingen.BewaarDagen);
         var items = Selectie(v, bibliotheek, serie);
         var punten = items.SelectMany(i => Redenen(i).Select(r => new Reviewpunt(i.ItemId, i.Serie, i.Seizoen, i.Aflevering, r, r, null))).ToList();
+        // Doorgegeven grenzen als voorstel en botsingen met menselijk werk (F6.3.7).
+        foreach (var i in items)
+        {
+            foreach (var groep in Voorstellen(v, i.ItemId).GroupBy(p => p.Soort))
+            {
+                punten.Add(new Reviewpunt(i.ItemId, i.Serie, i.Seizoen, i.Aflevering, groep.Key,
+                    groep.Count().ToString(CultureInfo.InvariantCulture) + (groep.Key == "conflict" ? " botsing(en) met menselijk werk" : " voorstel(len) uit een bevestigde grens"),
+                    groep.Min(p => p.Gemaakt)));
+            }
+        }
+
         var perItem = items.ToDictionary(i => i.ItemId);
         foreach (var r in JlDatabase.Rijen(v, "SELECT item, serie, count(*), min(gemaakt) FROM reports WHERE afgehandeld IS NULL AND ($s IS NULL OR serie=$s) GROUP BY item, serie ORDER BY item",
             ("$s", serie?.ToString("N"))))

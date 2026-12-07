@@ -47,6 +47,9 @@ internal interface IModuleSwitches
     /// <summary>Gets de meldingslimiet per gebruiker per 24 uur en de bewaartermijn in dagen na afhandeling (F6.4.5).</summary>
     (int PerDag, int BewaarDagen) Meldingen => (20, 30);
 
+    /// <summary>Gets AutoPropagateConfirmed (<c>propose</c>, <c>apply_high_confidence</c> of <c>off</c>) en LearningEnabled (F6.3.7).</summary>
+    (string Doorgeven, bool Leren) SegmentLeren => ("propose", true);
+
     void Zet(string slug, bool aan);
 
     /// <summary>Gets het ene vensterbeleid van de planner (S-G1-36); null geeft het standaardvenster.</summary>
@@ -179,6 +182,11 @@ internal sealed class PluginModuleSwitches : IModuleSwitches
 
     public (int PerDag, int BewaarDagen) Meldingen =>
         (Math.Clamp(Config?.ReportRateLimitPerUserPerDay ?? 20, 0, 200), Math.Clamp(Config?.ReportRetentionDaysAfterHandled ?? 30, 7, 180));
+
+    // Zonder leesbare configuratie: niets doorgeven en niets kalibreren.
+    public (string Doorgeven, bool Leren) SegmentLeren => Config is { } c
+        ? (c.AutoPropagateConfirmed is "off" or "apply_high_confidence" ? c.AutoPropagateConfirmed : "propose", c.LearningEnabled)
+        : ("off", false);
 
     public bool IsAan(string slug) => _opslag.Beschikbaar && Config is { } config && config.Schakelaars().Any(s => s.Slug == slug && s.Schakelaar.Enabled);
 

@@ -63,7 +63,8 @@ public sealed partial class SegmentController(IServiceProvider diensten) : Contr
         {
             ["item_id"] = id, ["media_source_id"] = id, ["duration_s"] = (decimal)duur / TimeSpan.TicksPerSecond,
             ["view"] = view, ["publication"] = modus, ["analysis_state"] = item is null ? "pending" : actueel ? "ok" : "realign_needed",
-            ["segments"] = new JsonArray(vakken.Select(s => (JsonNode)Toon(id, s, actueel && vrij.Contains(s))).ToArray()),
+            ["segments"] = new JsonArray(vakken.Select(s => (JsonNode)Toon(id, s, actueel && vrij.Contains(s)))
+                .Concat(kandidaat ? Module.Voorstellen(id).Where(s => s.Einde <= duur).Select(s => (JsonNode)Toon(id, s, false, "review")) : []).ToArray()),
             ["protected"] = new JsonArray(kandidaat ? (item?.Beschermd ?? []).Select(b => (JsonNode)new JsonObject { ["start_ticks"] = b[0], ["end_ticks"] = b[1] }).ToArray() : []),
         };
         if (kandidaat)
@@ -170,6 +171,76 @@ public sealed partial class SegmentController(IServiceProvider diensten) : Contr
     [JlRoute("segments.status")]
     public IActionResult Status() => JlResult.Ok(Dienst.Status());
 
+    /// <summary>Vraagt een heranalyse aan; de planner bepaalt wanneer ze draait. <c>rederive</c> raakt nooit menselijk werk.</summary>
+    /// <returns>202 met de taak-ID en het aantal items in het bereik.</returns>
+    [HttpPost("analyze")]
+    [JlRoute("segments.analyze")]
+    public IActionResult Analyseer()
+    {
+        var lezer = new BodyLezer(Context.Body);
+        var scope = lezer.Node("scope", true);
+        var modus = lezer.Tekst("mode", true, 16);
+        string? soort = null;
+        Guid? id = null;
+        if (scope is JsonObject s && s.Count == 2 && s["kind"] is JsonValue k && k.TryGetValue<string>(out var kind) && s["id"] is JsonValue i && i.TryGetValue<string>(out var tekst))
+        {
+            soort = kind is "item" or "season" or "series" or "library" ? kind : null;
+            id = Guid.TryParse(tekst, out var g) && g != Guid.Empty ? g : null;
+        }
+
+        if (scope is not null && (soort is null || id is null))
+        {
+            lezer.Fout("scope", "invalid_scope", "Verwacht {kind: item|season|series|library, id: uuid}.");
+        }
+
+        if (modus is not null and not ("incremental" or "rederive"))
+        {
+            lezer.Fout("mode", "invalid_mode", "Gebruik incremental of rederive.");
+        }
+
+        lezer.Klaar();
+        if (!Dienst.Draait || diensten.GetService<Core.Planner.BatchPlanner>() is null)
+        {
+            throw Fouten.AfhankelijkheidOnbeschikbaar("worker");
+        }
+
+        var (taak, aantal) = Module.VraagAnalyse(Bron.Bereik(soort!, id!.Value), modus!, Nu);
+        Dienst.PlanControle();
+        return new JlResult(202, new JsonObject { ["job_id"] = taak, ["queued_items"] = aantal });
+    }
+
+    /// <summary>De stand van een heranalysetaak.</summary>
+    /// <param name="jobId">De taak.</param>
+    /// <returns>Stand, pauzereden, voortgang en foutcodes.</returns>
+    [HttpGet("jobs/{jobId}")]
+    [JlRoute("segments.job")]
+    public IActionResult Taak([FromRoute] string jobId)
+    {
+        var taak = Guid.TryParse(jobId, out var id) ? Module.Taak(id) : null;
+        return taak is null ? throw Fouten.NietGevonden() : JlResult.Ok(new JsonObject
+        {
+            ["job_id"] = taak.Id, ["state"] = taak.Stand, ["mode"] = taak.Modus, ["paused_reason"] = taak.Reden,
+            ["progress"] = new JsonObject { ["done"] = taak.Klaar, ["total"] = taak.Totaal },
+            ["errors"] = new JsonArray(taak.Fouten.Select(f => (JsonNode)f).ToArray()),
+        });
+    }
+
+    /// <summary>Doorlopende kwaliteitscijfers per segmenttype.</summary>
+    /// <returns>Aantallen per type en de toegepaste post-credit-marges.</returns>
+    [HttpGet("quality")]
+    [JlRoute("segments.quality")]
+    public IActionResult Kwaliteit()
+    {
+        DateTimeOffset? sinds = null;
+        if (Request.Query.TryGetValue("since", out var waarde))
+        {
+            sinds = DateTimeOffset.TryParse(waarde.ToString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out var t)
+                ? t : throw Fouten.Validatie(("since", "date_time", "Verwacht een ISO-8601-tijd."));
+        }
+
+        return JlResult.Ok(Module.Kwaliteit(BibliotheekFilter(), sinds));
+    }
+
     /// <summary>Maakt een getypeerde export zonder accountgegevens.</summary>
     /// <returns>Een herstelbundel.</returns>
     [HttpGet("export")]
@@ -261,12 +332,12 @@ public sealed partial class SegmentController(IServiceProvider diensten) : Contr
             throw Fouten.Validatie(("library_id", "uuid", "Verwacht een bibliotheek-ID."));
     }
 
-    private static JsonObject Toon(Guid id, Tijdvak s, bool gepubliceerd)
+    private static JsonObject Toon(Guid id, Tijdvak s, bool gepubliceerd, string? status = null)
     {
         var type = SegmentsModule.TypeNaam(s.Type);
         return new JsonObject { ["id"] = SegmentsModule.SegmentId(id, s),
             ["type"] = type, ["jellyfin_type"] = s.Type.ToString(), ["start_ticks"] = s.Start, ["end_ticks"] = s.Einde,
             ["start_s"] = (decimal)s.Start / TimeSpan.TicksPerSecond, ["end_s"] = (decimal)s.Einde / TimeSpan.TicksPerSecond,
-            ["source"] = s.Bron, ["confidence"] = s.Zekerheid, ["status"] = gepubliceerd ? "published" : s.Publiceerbaar ? "shadow" : "review" };
+            ["source"] = s.Bron, ["confidence"] = s.Zekerheid, ["status"] = status ?? (gepubliceerd ? "published" : s.Publiceerbaar ? "shadow" : "review") };
     }
 }

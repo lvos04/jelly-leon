@@ -9,7 +9,7 @@ import tempfile
 from contextlib import nullcontext
 from pathlib import Path
 
-from . import bewijs, meetslot
+from . import bewijs, meetslot, segmentleren
 from .corpus import CORPUS, manifest
 from .corpus.generator import BEVROREN
 from .corpus.r_f6_jlt50 import bronscheiding
@@ -30,6 +30,21 @@ def bevroren_set(setmap: Path, verwacht: str) -> list[dict]:
             raise ValueError("lokale set wijkt af van het bevroren manifest")
     if m["licentie_beperkt"] or m["set_sha256"] != manifest.inhoud_sha256(m["bestanden"]) or manifest.controleer(setmap, m):
         raise ValueError("inhoud van de bevroren set is ongeldig")
+    return grondwaarheid(setmap, m)
+
+
+def ongeziene_set(setmap: Path) -> list[dict]:
+    """Een nieuwe, niet-bevroren set van precies het recept van de bevroren set met een andere seed (JLT-54, generaliseerbaarheid)."""
+    vast = json.loads((BEVROREN / "f6-segmenten.v2.vol.manifest.json").read_text())
+    m = json.loads((setmap / "manifest.json").read_text())
+    if any(m[veld] != vast[veld] for veld in ("recept", "versie", "schaal", "parameters")) or m["seed"] == vast["seed"]:
+        raise ValueError("geen ongeziene set: ander recept of dezelfde seed als de bevroren set")
+    if m["licentie_beperkt"] or m["set_sha256"] != manifest.inhoud_sha256(m["bestanden"]) or manifest.controleer(setmap, m):
+        raise ValueError("inhoud van de ongeziene set is ongeldig")
+    return grondwaarheid(setmap, m)
+
+
+def grondwaarheid(setmap: Path, m: dict) -> list[dict]:
     items = json.loads((setmap / "grondwaarheid.json").read_text())["afleveringen"]
     verwacht_media = {b["pad"] for b in m["bestanden"] if b["pad"].endswith(".mkv")}
     if not items or len(items) != len(verwacht_media) or {i["bestand"] for i in items} != verwacht_media:
@@ -146,6 +161,25 @@ def meet(a: argparse.Namespace, items: list[dict], profielen: list[str]) -> int:
     return 0 if ok else 1
 
 
+def leren(a: argparse.Namespace) -> int:
+    if a.ongezien == bool(a.manifest_sha256):
+        raise ValueError("kies --manifest-sha256 (bevroren set) of --ongezien (nieuwe seed)")
+    items = ongeziene_set(a.set) if a.ongezien else bevroren_set(a.set, a.manifest_sha256)
+    sha = manifest.sha256_bestand(a.set / "manifest.json") if a.ongezien else a.manifest_sha256
+    jf, _, info = lokale_jelly(a.jelly_container, a.set)
+    data = segmentleren.meet(jf, items)  # de aanroeper houdt stack.lock vast (README, kop "Leren")
+    seed = json.loads((a.set / "manifest.json").read_text())["seed"]
+    schrijf(a.uit, {"manifest_sha256": sha, "set": "ongezien" if a.ongezien else "bevroren", "seed": seed, **info, **data})
+    p = data["poort"]
+    print(f"JLT-54 ({'ongezien' if a.ongezien else 'bevroren'}, seed {seed}): {p['oordeel']}; {data['varianten']} varianten, "
+          f"{data['holdout_afleveringen']} holdout-afleveringen, p95 {p['p95_voor_s']:.2f} s -> {p['p95_na_s']:.2f} s, "
+          f"schendingen {p['postcredit_schendingen']}, onterecht doorgegeven {data['onterecht_doorgegeven']}, "
+          f"gepubliceerd ongewijzigd {data['gepubliceerd_ongewijzigd']}")
+    if not data["gepubliceerd_ongewijzigd"]:
+        return 1
+    return {"voldoet": 0, "niet van toepassing": 4}.get(p["oordeel"], 1)
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="b03h segmenten")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -165,8 +199,16 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument("--runs", type=int, default=3)
     m.add_argument("--poort", action="store_true", help="toets alle vooraf vastgelegde drempels van JLT-50")
     m.add_argument("--uit", required=True, type=Path)
+    le = sub.add_parser("leren", help="JLT-54: holdout-meting na één bevestigde correctie per variant (propose)")
+    le.add_argument("--set", required=True, type=Path)
+    le.add_argument("--manifest-sha256", help="de bevroren set (officieel bewijs)")
+    le.add_argument("--ongezien", action="store_true", help="een nieuwe set van hetzelfde recept met een andere seed")
+    le.add_argument("--jelly-container", required=True, help="lokale geprepareerde F6-proefcontainer in schaduwmodus")
+    le.add_argument("--uit", required=True, type=Path)
     a = p.parse_args(argv)
     try:
+        if a.cmd == "leren":
+            return leren(a)
         if a.cmd == "bronscheiding":
             print(json.dumps(bronscheiding(CORPUS), ensure_ascii=False))
             return 0

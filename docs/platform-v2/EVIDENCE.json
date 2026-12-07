@@ -1422,22 +1422,22 @@
   {
     "id": "B03-075",
     "status": "Bezig",
-    "validatie": "Unit-getest",
-    "bewijs": "Deel routes, rechten, correctielog en voorkeur (S-G4-15): SegmentsModule.Correcties en SegmentController.Correcties; routes 2 (corrigeren), 3 (ongedaan maken), 4 (geschiedenis), 5 (Klopt niet), 6 (review) en 17 (voorkeur, alleen /preferences/me), alle in de OpenAPI. Tabellen corrections (alleen toevoegen, met triggers tegen wissen en wijzigen behalve het pseudoniem van de auteur), reports en preferences in segments.db, aangemeld bij PrivacyService. SegmentCorrectieTests (synthetisch, tijdelijke SQLite, echte pipeline): elke bewerking, ongedaan maken herstelt exact de vorige versie, (a) niet-editor 403 not_editor, (b) IsKid op de redacteurslijst 403, (c) item buiten de bibliotheekrechten 404, (d) verouderde ETag 412 zonder wijziging, (e) dezelfde Idempotency-Key geeft hetzelfde antwoord en één correctie, (f) 21e melding 429 met Retry-After, (g) melding door IsKid 403 kid_profile, (h) geen voorkeur van een ander, (i) 0 GUID's in segments.db na UserDeleted, (j) geen aanroep van DisplayPreferences of het account; BG-33b schaduw tot 3 bevestigde afleveringen. Mutatiecontrole: 6 van 6 mutaties gevangen.",
-    "blokkade": "",
-    "opmerking": "leren volgt in S-G4-40 (doorgeven per variant: scope variant geeft 501, propagatie staat op off; routes 10, 11 en 13). Open: protected_kind wordt gecontroleerd maar niet bewaard; correcties, meldingen en voorkeuren staan nog niet in de exportbundel (route 14); de reviewredenen conflict, qc_sample en propagation komen nog niet voor; de webknoppen volgen in S-G4-46.",
+    "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "Deel routes, rechten, correctielog en voorkeur (S-G4-15): SegmentsModule.Correcties en SegmentController.Correcties; routes 2 (corrigeren), 3 (ongedaan maken), 4 (geschiedenis), 5 (Klopt niet), 6 (review) en 17 (voorkeur, alleen /preferences/me), alle in de OpenAPI. Tabellen corrections (alleen toevoegen, met triggers tegen wissen en wijzigen behalve het pseudoniem van de auteur), reports en preferences in segments.db, aangemeld bij PrivacyService. SegmentCorrectieTests (synthetisch, tijdelijke SQLite, echte pipeline): elke bewerking, ongedaan maken herstelt exact de vorige versie, (a) niet-editor 403 not_editor, (b) IsKid op de redacteurslijst 403, (c) item buiten de bibliotheekrechten 404, (d) verouderde ETag 412 zonder wijziging, (e) dezelfde Idempotency-Key geeft hetzelfde antwoord en één correctie, (f) 21e melding 429 met Retry-After, (g) melding door IsKid 403 kid_profile, (h) geen voorkeur van een ander, (i) 0 GUID's in segments.db na UserDeleted, (j) geen aanroep van DisplayPreferences of het account; BG-33b schaduw tot 3 bevestigde afleveringen. Mutatiecontrole: 6 van 6 mutaties gevangen. Leren (S-G4-40): doorgeven per variant via audiouitlijning (propose standaard, apply_high_confidence vanaf 0,9, off), gezag handmatig > propagated > gedetecteerd, routes 10, 11 en 13, SegmentLerenTests (23). Meting S-G4-40 deel 3 (Sim-getest, synthetisch, schaduwmodus AutoPropagateConfirmed=propose, 12 varianten, 48 holdout-afleveringen, 96 grenzen, een bevestigde referentie per variant, kalibratie alleen op de ontwikkelset): ongezien s20261208 p95-grensfout 25,0 s -> 22,0 s (-12 %); bevroren s20261127 25,0 s -> 23,0 s (-8 %). Op beide sets 0 post-credit-schendingen, 0 onterecht doorgegeven en de gepubliceerde set ongewijzigd. Eis p95 -50 % niet gehaald. Rapport: docs/platform-v2/test-evidence/b03-075-jlt54-leren.json.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): echte afleveringen, bevestigde labels nodig (BG-34).",
+    "opmerking": "Leren gebouwd; kwaliteitspoort JLT-54 niet gehaald: p95-drempel van -50 % niet haalbaar met 1 referentie per variant op recept r_f6_jlt50.py: een bewuste nieuwe OP halverwege B-S01 (8 van 96 grenzen = 8,3 % > 5 %) houdt zijn foutwaarde; daarnaast niet gecompenseerde tempovarianten (+-2 %) en een inhoudpool die de uniciteit terecht dubbelzinnig maakt. Besluit over de meetopzet of snelheidscompensatie ligt bij de regisseur. Overig open: zie eerdere punten (exportbundel route 14, webknoppen S-G4-46).",
     "repo": "jelly-leon",
-    "bijgewerkt": "2026-12-06"
+    "bijgewerkt": "2026-12-07"
   },
   {
     "id": "JLT-54",
     "status": "Bezig",
-    "validatie": "Unit-getest",
-    "bewijs": "Deel correctie en voorkeur: SegmentCorrectieTests (zie B03-075): ongedaan maken, afwijzen, niet-editor, IsKid (correctie en melding), verouderde ETag, herhaalde Idempotency-Key, voorkeur per gebruiker zetten en lezen.",
-    "blokkade": "",
-    "opmerking": "deel correctie en voorkeur; niet uitgevoerd: heranalyse en leren met ≥ 5 varianten (S-G4-40), speler en beheerpagina (S-G4-46, S-G4-16), echte afleveringen.",
+    "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "Deel correctie en voorkeur: SegmentCorrectieTests (zie B03-075): ongedaan maken, afwijzen, niet-editor, IsKid (correctie en melding), verouderde ETag, herhaalde Idempotency-Key, voorkeur per gebruiker zetten en lezen. Meting S-G4-40 deel 3 (Sim-getest, synthetisch, schaduwmodus AutoPropagateConfirmed=propose, 12 varianten, 48 holdout-afleveringen, 96 grenzen, een bevestigde referentie per variant, kalibratie alleen op de ontwikkelset): ongezien s20261208 p95-grensfout 25,0 s -> 22,0 s (-12 %); bevroren s20261127 25,0 s -> 23,0 s (-8 %). Op beide sets 0 post-credit-schendingen, 0 onterecht doorgegeven en de gepubliceerde set ongewijzigd. Eis p95 -50 % niet gehaald. Rapport: docs/platform-v2/test-evidence/b03-075-jlt54-leren.json.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): echte afleveringen, bevestigde labels nodig (BG-34).",
+    "opmerking": "Deels uitgevoerd: poort p95 -50 % niet gehaald (-12 % ongezien, -8 % bevroren). p95-drempel van -50 % niet haalbaar met 1 referentie per variant op recept r_f6_jlt50.py: een bewuste nieuwe OP halverwege B-S01 (8 van 96 grenzen = 8,3 % > 5 %) houdt zijn foutwaarde; daarnaast niet gecompenseerde tempovarianten (+-2 %) en een inhoudpool die de uniciteit terecht dubbelzinnig maakt. Besluit over de meetopzet of snelheidscompensatie ligt bij de regisseur. Niet uitgevoerd: echte afleveringen, speler en beheerpagina (S-G4-46, S-G4-16).",
     "repo": "jelly-leon",
-    "bijgewerkt": "2026-12-06"
+    "bijgewerkt": "2026-12-07"
   },
   {
     "id": "B03-067",

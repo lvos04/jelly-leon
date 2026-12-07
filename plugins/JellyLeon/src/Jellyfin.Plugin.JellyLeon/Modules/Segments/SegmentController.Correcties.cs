@@ -60,15 +60,10 @@ public sealed partial class SegmentController
         }
 
         lezer.Klaar();
-        if (scope == "variant")
-        {
-            // Doorwerken naar andere afleveringen (propagatie en leren) volgt in S-G4-40.
-            throw Fouten.NietBeschikbaar("segment_propagation");
-        }
-
         var verzoek = new SegmentsModule.Correctieverzoek(op!, segment, SegmentsModule.TypeUitNaam(type), start, einde, notitie);
-        var (correctie, _) = Module.Corrigeer(id, verzoek, Context.IfMatch!, gebruiker, Nu);
-        return await Afronden(correctie, id, video, op!, type).ConfigureAwait(false);
+        var (correctie, _, doorgifte) = Module.Corrigeer(id, verzoek, Context.IfMatch!, gebruiker, Nu, scope == "variant",
+            scope == "variant" ? Dienst.AudioVoorDoorgifte : null);
+        return await Afronden(correctie, id, video, op!, type, doorgifte, scope).ConfigureAwait(false);
     }
 
     /// <summary>Maakt een correctie ongedaan: exact de vorige versie terug.</summary>
@@ -87,7 +82,7 @@ public sealed partial class SegmentController
         }
 
         var (correctie, _) = Module.MaakOngedaan(id, doel, Context.IfMatch!, gebruiker, Nu);
-        return await Afronden(correctie, id, video, "undo", null).ConfigureAwait(false);
+        return await Afronden(correctie, id, video, "undo", null, new SegmentsModule.Doorgifte("off", 0, 0, 0), "item").ConfigureAwait(false);
     }
 
     /// <summary>Het correctielog van één item, nieuwste eerst; de auteur ziet alleen een beheerder.</summary>
@@ -187,7 +182,7 @@ public sealed partial class SegmentController
         var limiet = QueryGetal("limit", 1, 200) ?? 50;
         var vanaf = QueryGetal("cursor", 0, int.MaxValue) ?? 0;
         var mag = new System.Collections.Generic.Dictionary<Guid, bool>();
-        var punten = Module.Review(bibliotheek, serie)
+        var punten = Module.Review(bibliotheek, serie, Nu)
             .Select(p => p with { Reden = p.Reden == "realign_needed" ? "realign_failed" : p.Reden })
             .Where(p => Reviewredenen.Contains(p.Reden) && (reden is null || p.Reden == reden))
             .Where(p => mag.TryGetValue(p.ItemId, out var m) ? m : mag[p.ItemId] = Bron.Mag(p.ItemId, gebruiker))
@@ -263,18 +258,24 @@ public sealed partial class SegmentController
         ["updated_at"] = bijgewerkt is { } t ? Core.Outbox.Outbox.Iso(t) : null,
     };
 
-    private async Task<IActionResult> Afronden(Guid correctie, Guid id, Video video, string op, string? type)
+    private async Task<IActionResult> Afronden(Guid correctie, Guid id, Video video, string op, string? type, SegmentsModule.Doorgifte doorgifte, string scope)
     {
         await Dienst.PubliceerItem(id, HttpContext.RequestAborted).ConfigureAwait(false);
+        if (doorgifte.Toegepast > 0)
+        {
+            Dienst.PlanControle(); // de doorgegeven items publiceert de gewone afstemming
+        }
+
         Module.Meld(SegmentsModule.GecorrigeerdEvent, "media_item", Module.Opaak("item", id), new JsonObject
         {
-            ["op"] = op, ["type"] = type, ["scope"] = "item", ["propagated"] = new JsonObject { ["proposed"] = 0, ["applied"] = 0 },
+            ["op"] = op, ["type"] = type, ["scope"] = scope,
+            ["propagated"] = new JsonObject { ["proposed"] = doorgifte.Voorgesteld, ["applied"] = doorgifte.Toegepast },
         }, Module.Actor(Context.Sessie!.GebruikerId!.Value));
         var weergave = Weergave(id, video, true, out var etag);
         return JlResult.Ok(new JsonObject
         {
             ["correction_id"] = correctie, ["etag"] = etag, ["segments"] = weergave,
-            ["propagation"] = new JsonObject { ["mode"] = "off", ["proposed"] = 0, ["applied"] = 0 },
+            ["propagation"] = new JsonObject { ["mode"] = doorgifte.Modus, ["proposed"] = doorgifte.Voorgesteld, ["applied"] = doorgifte.Toegepast },
         }, etag);
     }
 
