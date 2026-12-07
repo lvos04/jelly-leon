@@ -206,12 +206,16 @@ public sealed class ConnectorTests : IDisposable
         Assert.Equal(["core", "devices", "quality"], backups.Select(b => b!["id"]!.GetValue<string>()));
         Assert.All(backups, b => Assert.Equal("onbekend", b!["dekking"]!.GetValue<string>()));
 
-        // Paginering: drie apparaten, twee per pagina.
-        var eerste = await _h.RoepHub("connector.items", Token, query: "type=device&limit=2");
+        // Apparaten alleen per klasse en rol (B03-069): drie apparaten zonder bekende client zijn één groep met een ondoorzichtig ID.
+        var apparaten = Assert.Single((await _h.RoepHub("connector.items", Token, query: "type=device")).Json!["items"]!.AsArray())!;
+        Assert.Matches("^o_[0-9a-f]{32}$", apparaten["id"]!.GetValue<string>());
+        Assert.Equal(3, apparaten["devices"]!.GetValue<long>());
+
+        // Paginering: drie back-upitems, twee per pagina.
+        var eerste = await _h.RoepHub("connector.items", Token, query: "type=backups&limit=2");
         Assert.Equal(2, eerste.Json!["items"]!.AsArray().Count);
         Assert.Equal("2", eerste.Json["next_cursor"]!.GetValue<string>());
-        Assert.All(eerste.Json["items"]!.AsArray(), d => Assert.Matches("^o_[0-9a-f]{32}$", d!["id"]!.GetValue<string>()));
-        var tweede = await _h.RoepHub("connector.items", Token, query: "type=device&limit=2&cursor=2");
+        var tweede = await _h.RoepHub("connector.items", Token, query: "type=backups&limit=2&cursor=2");
         Assert.Single(tweede.Json!["items"]!.AsArray());
         var voorbij = await _h.RoepHub("connector.items", Token, query: "type=device&cursor=4294967296");
         Assert.Equal(200, voorbij.Status);

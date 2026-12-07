@@ -812,6 +812,12 @@ internal static class Regels
         new ServerWit("MediaBrowser.Controller.Session.ISessionManager", "Sessions", PluginNamespace + ".Modules.Subtitles.OndertitelInventaris"),
         new ServerWit("MediaBrowser.Controller.Session.SessionInfo", "NowPlayingItem", PluginNamespace + ".Modules.Subtitles.OndertitelInventaris"),
         new ServerWit("MediaBrowser.Model.Dto.BaseItemDto", "Id", PluginNamespace + ".Modules.Subtitles.OndertitelInventaris"),
+        // B03-069 (S-G4-18): het Android TV-rapport in de logmap alleen lezen, binnen het opruimvenster en alleen als upload aan staat.
+        new ServerWit("MediaBrowser.Controller.Configuration.IServerConfigurationManager", "Configuration", PluginNamespace + ".Modules.Devices.ClientLogRapporten"),
+        new ServerWit("MediaBrowser.Common.Configuration.IConfigurationManager", "CommonApplicationPaths", PluginNamespace + ".Modules.Devices.ClientLogRapporten"),
+        new ServerWit("MediaBrowser.Common.Configuration.IApplicationPaths", "LogDirectoryPath", PluginNamespace + ".Modules.Devices.ClientLogRapporten"),
+        new ServerWit("MediaBrowser.Model.Configuration.ServerConfiguration", "AllowClientLogUpload", PluginNamespace + ".Modules.Devices.ClientLogRapporten"),
+        new ServerWit("MediaBrowser.Model.Configuration.BaseApplicationConfiguration", "LogFileRetentionDays", PluginNamespace + ".Modules.Devices.ClientLogRapporten"),
         new ServerWit("MediaBrowser.Controller.SyncPlay.ISyncPlayManager", "NewGroup", PluginNamespace + ".Modules.WatchTogether.WatchDecorator"),
         new ServerWit("MediaBrowser.Controller.SyncPlay.ISyncPlayManager", "JoinGroup", PluginNamespace + ".Modules.WatchTogether.WatchDecorator"),
         new ServerWit("MediaBrowser.Controller.SyncPlay.ISyncPlayManager", "LeaveGroup", PluginNamespace + ".Modules.WatchTogether.WatchDecorator"),

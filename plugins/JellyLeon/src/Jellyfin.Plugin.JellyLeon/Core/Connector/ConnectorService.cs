@@ -145,8 +145,20 @@ internal sealed class ConnectorService
         };
     }
 
-    public JsonObject Items(string? type, string? cursor, string? limiet, DateTimeOffset nu)
+    public JsonObject Items(string? type, string? cursor, string? limiet, DateTimeOffset nu, string? groepering = null)
     {
+        // Geen uitsplitsing per apparaat voor de Hub (BOUWPLAN F5.4.4, J-BESCH F5-K2): fail-closed vóór elke andere controle.
+        // Ook bij herhaalde parameters (de query voegt ze samen met komma's) en andere hoofdletters.
+        if (groepering?.Split(',').Any(g => g.Trim().Equals("device", StringComparison.OrdinalIgnoreCase)) == true)
+        {
+            throw Fouten.Verboden("group_by_device");
+        }
+
+        if (groepering is not null)
+        {
+            throw Fouten.Validatie(("group_by", "enum", "Items zijn al per apparaatklasse en rol gegroepeerd; laat group_by weg."));
+        }
+
         var (start, aantal) = Pagina(cursor, limiet, 50);
         if (type is null || !ItemTypes().Contains(type, StringComparer.Ordinal))
         {

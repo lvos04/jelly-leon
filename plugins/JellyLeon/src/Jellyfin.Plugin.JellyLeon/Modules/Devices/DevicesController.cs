@@ -25,11 +25,17 @@ public sealed class DevicesController : ControllerBase
         _diensten = services;
     }
 
-    /// <summary>Status van de module (alleen aantallen).</summary>
+    /// <summary>Status van de module (alleen aantallen), met de stand van het Android TV-rapport ("rapport niet beschikbaar").</summary>
     /// <returns>De status.</returns>
     [HttpGet("status")]
     [JlRoute("devices.status")]
-    public IActionResult Status() => ModuleRoutes.Status(Module, Klok.GetUtcNow());
+    public IActionResult Status()
+    {
+        var nu = Klok.GetUtcNow();
+        var status = Module.Status(nu);
+        status["client_report"] = ((ClientLogRapporten)_diensten.GetService(typeof(ClientLogRapporten))!).Stand(nu);
+        return JlResult.Ok(status);
+    }
 
     /// <summary>De instellingen van de module, met ETag.</summary>
     /// <returns>De instellingen.</returns>

@@ -624,6 +624,39 @@ internal static partial class OpenApiBouwer
           "decorator_active": { "type": "boolean" }, "decorator_status": { "type": "string", "enum": ["healthy", "degraded", "down", "unknown"] }
         }
       },
+      "DeviceItem": {
+        "type": "object", "additionalProperties": false, "required": ["id", "observed_at", "device_class", "role", "devices", "inactive"],
+        "description": "B03-069: connector-item device; één item per apparaatklasse en rol met aantallen; nooit een apparaatnaam, account, titel, pad of tijdstip per apparaat",
+        "properties": {
+          "id": { "type": "string", "pattern": "^o_[0-9a-f]{32}$" }, "observed_at": { "type": "string", "format": "date-time" },
+          "device_class": { "type": "string", "enum": ["tv", "browser", "mobile", "desktop", "other", "unknown"] },
+          "role": { "type": "string", "enum": ["jelly_leon_web", "jelly_leon_app", "official_app_serverweb", "stock_native", "unknown"] },
+          "devices": { "type": "integer", "minimum": 0 }, "inactive": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "PlaybackStatsItem": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "observed_at", "device_class", "role", "window", "sessies", "actief", "direct_play", "direct_stream", "transcodes", "hardware_transcodes"],
+        "description": "B03-069: connector-item playback_stats; afspeelsessies van de laatste 24 uur per apparaatklasse en rol; geen uitsplitsing per apparaat",
+        "properties": {
+          "id": { "type": "string", "pattern": "^o_[0-9a-f]{32}$" }, "observed_at": { "type": "string", "format": "date-time" },
+          "device_class": { "type": "string", "enum": ["tv", "browser", "mobile", "desktop", "other", "unknown"] },
+          "role": { "type": "string", "enum": ["jelly_leon_web", "jelly_leon_app", "official_app_serverweb", "stock_native", "unknown"] },
+          "window": { "type": "string", "enum": ["24h"] },
+          "sessies": { "type": "integer", "minimum": 0 }, "actief": { "type": "integer", "minimum": 0 }, "direct_play": { "type": "integer", "minimum": 0 },
+          "direct_stream": { "type": "integer", "minimum": 0 }, "transcodes": { "type": "integer", "minimum": 0 }, "hardware_transcodes": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "GpuLaneItem": {
+        "type": "object", "additionalProperties": false, "required": ["id", "observed_at", "topologie", "live", "mediaguard", "capaciteit", "stand"],
+        "description": "B03-069/B03-063: connector-item gpu_lane; per nodeklasse en de CPU alleen aantallen en vaste woorden",
+        "properties": {
+          "id": { "type": "string", "enum": ["a310_class", "uhd770_class", "gpu", "cpu"] }, "observed_at": { "type": "string", "format": "date-time" },
+          "topologie": { "type": "string" }, "live": { "type": "integer", "minimum": 0, "nullable": true },
+          "mediaguard": { "type": "integer", "minimum": 0, "nullable": true }, "capaciteit": { "type": "integer", "minimum": 0, "nullable": true },
+          "stand": { "type": "string", "enum": ["ok", "full", "unknown"] }
+        }
+      },
       "ConnectorBewijs": {
         "type": "object", "additionalProperties": false, "required": ["id", "finding_id", "observed_at", "created_at", "windows", "measurements", "detector", "verification"],
         "description": "B03-058: bewijs bij een ondoorzichtig ID voor de Hub; alleen meetwaarden, tijdvensters en de detector; nooit een logfragment, pad, titel of beeld",
@@ -1989,6 +2022,7 @@ internal static partial class OpenApiBouwer
         if (route.Id == "connector.items")
         {
             parameters.Add(Parameter("type", "query", true, "string", "Een itemtype uit discover (permissions items:<type>:read)"));
+            parameters.Add(Parameter("group_by", "query", false, "string", "Niet ondersteund: items zijn al per apparaatklasse en rol gegroepeerd; device geeft 403 (forbidden, reason group_by_device), elke andere waarde 422"));
         }
 
         if (route.Id is "connector.items" or "connector.events" or "watch.groups")

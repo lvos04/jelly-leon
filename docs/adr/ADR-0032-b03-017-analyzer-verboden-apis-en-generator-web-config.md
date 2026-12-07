@@ -288,6 +288,11 @@ elke regel in deze tabel staat):
 | `ISessionManager` | `Sessions` | `Modules.Subtitles.OndertitelInventaris` | B03-043 (S-G3-07): regel 6 van F3.3.7 (geen actieve sessie op dit item); alleen de item-ID's van wat nu speelt, geen gebruiker. |
 | `SessionInfo` | `NowPlayingItem` | `Modules.Subtitles.OndertitelInventaris` | B03-043 (S-G3-07): zie hierboven; alleen lezen. |
 | `BaseItemDto` | `Id` | `Modules.Subtitles.OndertitelInventaris` | B03-043 (S-G3-07): het item-ID van de lopende sessie; alleen lezen. |
+| `IServerConfigurationManager` | `Configuration` | `Modules.Devices.ClientLogRapporten` | B03-069 (S-G4-18): leest de serverinstellingen voor het Android TV-rapport; alleen lezen, nooit een toewijzing. |
+| `IConfigurationManager` | `CommonApplicationPaths` | `Modules.Devices.ClientLogRapporten` | B03-069 (S-G4-18): de paden van de server, alleen om de logmap te vinden. |
+| `IApplicationPaths` | `LogDirectoryPath` | `Modules.Devices.ClientLogRapporten` | B03-069 (S-G4-18): de logmap waarin `POST /ClientLog/Document` het rapport zet; de klasse opent daar alleen `upload_*.log` om te lezen en schrijft, verplaatst of wist niets. |
+| `ServerConfiguration` | `AllowClientLogUpload` | `Modules.Devices.ClientLogRapporten` | B03-069 (S-G4-18): upload uit = health-check `clientlog.reports` niet beschikbaar (nooit gezond), "rapport niet beschikbaar". |
+| `BaseApplicationConfiguration` | `LogFileRetentionDays` | `Modules.Devices.ClientLogRapporten` | B03-069 (S-G4-18): het opruimvenster van de logmap; een ouder rapport wordt niet geopend. |
 | `IServerApplicationPaths` | `InternalMetadataPath` | `Modules.Subtitles.JellyfinPublicatieServer` | B03-047 (S-G3-08): ondertitelpublicatie in de interne metadatamap; alleen lezen: de wortel waarbinnen elke publicatie moet liggen (padbewaking). |
 | `ILibraryManager` | `FindByPath`, `GetItemById` | `Modules.Subtitles.JellyfinPublicatieServer` | B03-047 (S-G3-08): ondertitelpublicatie in de interne metadatamap; alleen lezen: het item van het videobestand en of het nog bestaat (opnieuw koppelen na een MediaGuard-vervanging). |
 | `BaseItem` | `GetInternalMetadataPath`, `Id` | `Modules.Subtitles.JellyfinPublicatieServer` | B03-047 (S-G3-08): ondertitelpublicatie in de interne metadatamap; alleen lezen: de enige plek waar een kopie mag landen (BG-19a); nooit naast de media. |

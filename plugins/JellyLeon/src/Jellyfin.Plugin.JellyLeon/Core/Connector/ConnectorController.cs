@@ -40,7 +40,7 @@ public sealed class ConnectorController : ControllerBase
     /// <returns>Een pagina met items.</returns>
     [HttpGet("items")]
     [JlRoute("connector.items")]
-    public IActionResult Items() => JlResult.Ok(Connector.Items(Vraag("type"), Vraag("cursor"), Vraag("limit"), Klok.GetUtcNow()));
+    public IActionResult Items() => JlResult.Ok(Connector.Items(Vraag("type"), Vraag("cursor"), Vraag("limit"), Klok.GetUtcNow(), Vraag("group_by")));
 
     /// <summary>De outbox van Jelly Leon.</summary>
     /// <returns>Een pagina met events.</returns>

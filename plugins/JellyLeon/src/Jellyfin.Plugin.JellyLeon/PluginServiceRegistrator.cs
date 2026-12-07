@@ -191,6 +191,8 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<ILiveBron>(sp => sp.GetRequiredService<DevicesLiveBron>());
         serviceCollection.AddSingleton(sp => new BudgetBeslisser(sp.GetRequiredService<ILiveBron>(), sp.GetRequiredService<Outbox>()));
         serviceCollection.AddSingleton<IHealthBron, BudgetHealthBron>();
+        serviceCollection.AddSingleton<ClientLogRapporten>();
+        serviceCollection.AddSingleton<IHealthBron>(sp => sp.GetRequiredService<ClientLogRapporten>());
         serviceCollection.AddSingleton<BatchPlanner>();
         serviceCollection.AddHostedService<OpslagDienst<BatchPlanner>>();
 
