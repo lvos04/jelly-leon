@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json.Nodes;
 using Jellyfin.Plugin.JellyLeon.Core.Connector;
+using Jellyfin.Plugin.JellyLeon.Core.Errors;
 using Jellyfin.Plugin.JellyLeon.Core.Modules;
 using MediaBrowser.Controller.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,7 +32,22 @@ internal sealed class ClientLogRapporten(IServiceProvider diensten, IModuleSwitc
         int? aantal = null;
         string? reden;
         var state = "unavailable";
-        if (diensten.GetService<DevicesModule>()?.HeeftStockAndroidTv() != true)
+        var tv = false;
+        var opslagFout = false;
+        try
+        {
+            tv = diensten.GetService<DevicesModule>()?.HeeftStockAndroidTv() == true;
+        }
+        catch (JlException)
+        {
+            opslagFout = true;
+        }
+
+        if (opslagFout)
+        {
+            reden = "opslag_onbeschikbaar";
+        }
+        else if (!tv)
         {
             // Geen stock Android TV bekend: er is geen rapport te verwachten, dus geen storing.
             state = "not_applicable";

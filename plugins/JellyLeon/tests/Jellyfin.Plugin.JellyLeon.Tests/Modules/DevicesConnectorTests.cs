@@ -79,13 +79,17 @@ public sealed class DevicesConnectorTests : IDisposable
         Assert.Equal(1, opdracht.ExecuteNonQuery());
     }
 
-    private void AndroidTv(Harnas? h = null)
+    // Rol blijft de rol die RegistreerWaarneming oplevert (unknown: een stock-app stuurt geen proberapport); alleen met `rol` wordt hij gezet.
+    private void AndroidTv(Harnas? h = null, string? rol = null)
     {
         h ??= _h;
         var module = h.Dienst<DevicesModule>();
         module.RegistreerStart([_gebruiker], "tv", "sessie-tv", "direct_play", false, h.Klok.Nu);
         module.RegistreerWaarneming(_gebruiker, "tv", "Android TV", "1.0", "sessie-tv", "item-tv", new Waarneming("direct_play", Combinatie.Leeg, string.Empty, false, null, true, false), h.Klok.Nu);
-        ZetRol(h, "tv", "stock_native");
+        if (rol is not null)
+        {
+            ZetRol(h, "tv", rol);
+        }
     }
 
     private string Schrijf(string naam, string inhoud, TimeSpan leeftijd)
@@ -288,14 +292,35 @@ public sealed class DevicesConnectorTests : IDisposable
     }
 
     [Fact]
+    public void AndroidTvMetJellyLeonRolIsNietVanToepassing()
+    {
+        AndroidTv(rol: "jelly_leon_app");
+        _config.AllowClientLogUpload = false;
+        Assert.Equal(("healthy", "not_applicable", "geen_android_tv"), ((string?)Check()["status"], (string?)Check()["detail"]!["state"], (string?)Check()["detail"]!["reason"]));
+    }
+
+    [Fact]
+    public async Task OnbereikbareDevicesDbGeeftUnknownEnGeenFout()
+    {
+        AndroidTv();
+        Assert.Equal(200, (await _h.Roep("devices.status")).Status);
+        await File.WriteAllTextAsync(_h.Dienst<JlPaths>().ModuleDb("devices"), "geen sqlite", TestContext.Current.CancellationToken);
+        var check = Check();
+        Assert.Equal(("unknown", "unavailable", "opslag_onbeschikbaar"), ((string?)check["status"], (string?)check["detail"]!["state"], (string?)check["detail"]!["reason"]));
+        Assert.Equal(503, (await _h.Roep("devices.status")).Status); // nette storage_unavailable, geen onbehandelde fout
+    }
+
+    [Fact]
     public void ClientnaamMetIosAlsDeelstringIsGeenMobiel()
     {
         Speel("a1", "studios", "s1", "direct_play");
         Speel("a2", "Kodios", "s2", "direct_play");
         Speel("a3", "Jellyfin iOS", "s3", "direct_play");
         Speel("a4", "Swiftfin-ios", "s4", "direct_play");
+        Speel("a5", "Jellyfin Mobile (iOS)", "s5", "direct_play");
+        Speel("a6", "Swiftfin.ios", "s6", "direct_play");
         var klassen = Module.Items("device", _h.Klok.Nu).ToDictionary(i => (string)i["device_class"]!, i => i["devices"]!.GetValue<long>());
-        Assert.Equal(2, klassen["mobile"]);
+        Assert.Equal(4, klassen["mobile"]);
         Assert.Equal(2, klassen["other"]);
     }
 
