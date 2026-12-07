@@ -131,6 +131,7 @@ internal static class RouteTable
         new("watch.capabilities", "GET", "/media/v1/watch/capabilities", JlAuth.GebruikersSessie, "watch", JlIdem.Geen, "Beschikbare Watch Together-functies", "WatchCapabilities"),
         new("watch.groups", "GET", "/media/v1/watch/groups", JlAuth.GebruikersSessie, "watch", JlIdem.Geen, "Zichtbare SyncPlay-groepen", "WatchGroepen"),
         new("watch.diagnostics", "GET", "/media/v1/watch/groups/{id}/diagnostics", JlAuth.GebruikersSessie, "watch", JlIdem.Geen, "Diagnose voor een groepslid of beheerder", "WatchDiagnose"),
+        new("watch.admission", "GET", "/media/v1/watch/groups/{groupId}/admission", JlAuth.GebruikersSessie, "watch", JlIdem.Geen, "Capaciteitsadvies vóór de groepstart (E19; alleen lezen, weigert nooit een stock-client)", "WatchToelating"),
         new("watch.telemetry", "POST", "/media/v1/watch/telemetry", JlAuth.GebruikersSessie, "watch", JlIdem.Verplicht, "Geaggregeerde afspeeldrift van een groepslid melden (hooguit één per 10 s)", "Leeg", "WatchTelemetrie"),
         new("watch.meta.put", "PUT", "/media/v1/watch/groups/{groupId}/meta", JlAuth.GebruikersSessie, "watch", JlIdem.Verplicht, "Zichtbaarheid en haperbeleid van een groep (eigenaar of beheerder; E3)", "WatchMeta", "WatchMetaVerzoek", IfMatch: true),
         new("watch.invites.create", "POST", "/media/v1/watch/groups/{groupId}/invites", JlAuth.GebruikersSessie, "watch", JlIdem.Verplicht, "Huishoudgebruikers uitnodigen (E4; één generieke reden niet_uitnodigbaar)", "WatchUitnodigingen", "WatchUitnodigVerzoek"),

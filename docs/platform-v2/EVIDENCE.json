@@ -1242,12 +1242,12 @@
   {
     "id": "B03-025",
     "status": "Bezig",
-    "validatie": "Unit-getest; NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (echte NAS)",
-    "bewijs": "S-G3-19. Haperbeleid per groep in E3: wachten (upstream, 30 s, standaard voor een nieuwe groep volgens BG-13) of doorgaan_na_wachttijd (LaggardGraceSeconds, standaard 10 s, bereik 3-25). Route 1: na de wachttijd een UnpauseGroupRequest via HandleRequest namens een deelnemer die Ready meldde, alleen in Waiting, bij positief afgeleide bedoeling spelen (geen Pause of Stop sindsdien), onder het decoratorslot dat ook de clientverzoeken serialiseert en na een hercontrole (elke deelnemer van de groep via de decorator bekend); bij twijfel niets. Slot per groep; Ping loopt zonder slot. Een verzoek buiten het journaal (sessie buiten de decorator, module uit) maakt de bedoeling onzeker. Nooit IgnoreWaitGroupRequest (analyzer JL0001, alleen GroepHervatter mag een eigen Unpause maken; ADR-0032). Tests WatchHaperTests (racetest 250 reeksen, seed 20261203: 0 hervattingen tegen een Pause in; 0 IgnoreWait; wachten gelijk aan upstream; vertrek tijdens de wachttijd zonder fout en zonder hervatting namens hem), ServerAbiWitteLijstTests, WatchPrivacyTests. UPSTREAM_GEDRAG UG-F1-3. Startcontrole hapermeting in test-evidence/b03-025-meetpoging.json.",
+    "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware)",
+    "bewijs": "S-G3-19. Haperbeleid per groep in E3: wachten (upstream, 30 s, standaard voor een nieuwe groep volgens BG-13) of doorgaan_na_wachttijd (LaggardGraceSeconds, standaard 10 s, bereik 3-25). Route 1: na de wachttijd een UnpauseGroupRequest via HandleRequest namens een deelnemer die Ready meldde, alleen in Waiting, bij positief afgeleide bedoeling spelen (geen Pause of Stop sindsdien), onder het decoratorslot dat ook de clientverzoeken serialiseert en na een hercontrole (elke deelnemer van de groep via de decorator bekend); bij twijfel niets. Slot per groep; Ping loopt zonder slot. Een verzoek buiten het journaal (sessie buiten de decorator, module uit) maakt de bedoeling onzeker. Nooit IgnoreWaitGroupRequest (analyzer JL0001, alleen GroepHervatter mag een eigen Unpause maken; ADR-0032). Tests WatchHaperTests (racetest 250 reeksen, seed 20261203: 0 hervattingen tegen een Pause in; 0 IgnoreWait; wachten gelijk aan upstream; vertrek tijdens de wachttijd zonder fout en zonder hervatting namens hem), ServerAbiWitteLijstTests, WatchPrivacyTests. UPSTREAM_GEDRAG UG-F1-3. Startcontrole hapermeting in test-evidence/b03-025-meetpoging.json. S-G4-09: diagnose per deelnemer (play_method, transcode_reasons, hw_accel, lane; alleen lezen) in E3 diagnostics; alleen-lezen voorspelling vóór de start via upstream StreamBuilder en het laatst gemelde apparaatprofiel (0 transcodes, geen ffmpeg-proces, niets geschreven); capaciteitsadvies in de vorm \"2 van 3 moeten omzetten; capaciteit 1\" + reden, capaciteit uit de LanePlanner (VrijeLiveSlots; MediaGuard onbereikbaar = \"onbekend\"); route E19 GET /media/v1/watch/groups/{groupId}/admission (OpenAPI bijgewerkt, drift-test groen); instellingen Admission (standaard waarschuwen; alleen opt-in blokkeren kan een Jelly Leon-web groepstart tegenhouden, een stock-client nooit), MaxParticipants (8), GroupPauseLaneHoldMinutes (30; groepspauze houdt de lane van elke transcoderende deelnemer vast). Tests WatchToelatingTests (17: planner vol/leeg, MediaGuard-simulator vol/leeg/onbereikbaar, negatief a-e). Voorspellingsproef (b03h voorspelproef, achter stack.lock, stock 12.4 + plugin, gevangen browserprofielen, n = 25 per browser): chromium 96,0% (24/25; afwijkend Sintel.2010.1080p.mkv), firefox 100,0% (25/25), webkit 100,0% (25/25); eis >= 95% per browser gehaald.",
     "blokkade": "NIET GEVALIDEERD (hardware): A310/UHD 770 en echte tv's; NIET GEVALIDEERD (echte NAS).",
-    "opmerking": "deel haperbeleid; capaciteitsadvies volgt in S-G4-09. A310/UHD 770 NIET GEVALIDEERD (hardware). Hapermeting NIET GEMETEN (machinelast): startcontrole van het B03-020-harnas gaf éénminuutslast 6,27 bij grens 4,00 en de S-P40-50-baseline ontbreekt. Unit-getest tot de hapermeting is gedaan. Een Ready die upstream weigert (verkeerd item, lost in time) ziet de decorator niet: \"klaar\" betekent laatst Ready gemeld; een hervatting namens zo'n sessie is wat upstream na 30 s ook doet. Transcodes per deelnemer volgen.",
+    "opmerking": "Sim-getest met gevangen browserprofielen op een wegwerpstockserver, geen echte browsers of apparaten; NIET GEVALIDEERD (echte NAS). A310/UHD 770 NIET GEVALIDEERD (hardware). Voorspelling kent alleen standaardsporen en de bitrate van het profiel (shortcut in WatchToelating.Voorspel); gebruikersrechten en gekozen spoor-indexen tellen niet mee. Hapermeting NIET GEMETEN (machinelast), zie eerdere opmerking in test-evidence/b03-025-meetpoging.json.",
     "repo": "jelly-leon",
-    "bijgewerkt": "2026-12-03"
+    "bijgewerkt": "2026-12-07"
   },
   {
     "id": "JLT-03",
@@ -1496,6 +1496,16 @@
     "blokkade": "NIET GEVALIDEERD (echte NAS): eigen bibliotheek.",
     "bewijs": "Serverdeel (S-G4-16): de beheerpagina en de routes eronder in Chromium, Firefox en WebKit, Modern en Legacy op een gevulde testdatabase (102 van 102, test-evidence/b03-076-pluginpagina-playwright.json).",
     "opmerking": "serverdeel; de knoppen in het webdeel volgen in S-G4-23.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-07"
+  },
+  {
+    "id": "JLT-04",
+    "status": "Bezig",
+    "validatie": "Sim-getest; NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "S-G4-09: voorspelling vóór de start tegen de werkelijke PlaybackInfo voor de 25 corpusitems (stock 12.4 + plugin, gevangen browserprofielen): chromium 96,0%, firefox 100,0%, webkit 100,0% (n = 25 per browser, eis >= 95%). Diagnose en capaciteitsadvies met planner vol/leeg en MediaGuard-simulator vol/leeg/onbereikbaar (WatchToelatingTests); geen stock-client geweigerd en zonder opt-in blokkeren geen groepstart tegengehouden; hervatten binnen GroupPauseLaneHoldMinutes houdt dezelfde lane, na de houdtijd is ze vrij (simulator).",
+    "blokkade": "desktop: Geblokkeerd (geen uitgevoerde desktop-spike). A310 en UHD 770: NIET GEVALIDEERD (hardware): meting op de echte NAS nodig; zie STAPPEN_P6.md.",
+    "opmerking": "desktop: Geblokkeerd (geen uitgevoerde desktop-spike). Chromium-, Firefox- en WebKit-profielen zijn gevangen profielen, geen live browsers; groepspauze van 10 min met een bezette A310-lane alleen in de simulator; NIET GEVALIDEERD (echte NAS).",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-12-07"
   }

@@ -60,6 +60,8 @@ internal sealed class NepSchakelaars : IModuleSwitches
 
     public (string Beleid, int Wachttijd) Haperbeleid { get; set; } = ("wachten", 10);
 
+    public (string Admission, int MaxParticipants, int LaneHoldMinuten) Toelating { get; set; } = ("waarschuwen", 8, 30);
+
     public Jellyfin.Plugin.JellyLeon.Configuration.PlannerOptions? Planner { get; set; }
 
     public string? MediaGuardDeeplink { get; set; }
@@ -236,6 +238,7 @@ internal sealed class Harnas : IDisposable
         diensten.AddSingleton(paden.Object);
         diensten.AddSingleton(Mock.Of<ISessionManager>());
         diensten.AddSingleton(Mock.Of<MediaBrowser.Controller.MediaEncoding.ITranscodeManager>());
+        diensten.AddSingleton(Mock.Of<MediaBrowser.Controller.MediaEncoding.IMediaEncoder>());
         diensten.AddSingleton(Bibliotheek.Object);
         diensten.AddSingleton(Bronnen.Object);
         diensten.AddSingleton(Mock.Of<IMediaSegmentManager>());

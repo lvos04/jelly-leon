@@ -56,6 +56,7 @@ internal sealed class LanePlanner : IHostedService, IDisposable
     private readonly object _slot = new();
     private readonly Dictionary<string, Lanetoewijzing> _toewijzingen = new(StringComparer.Ordinal);
     private readonly HashSet<string> _verzadigd = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, DateTimeOffset> _houd = new(StringComparer.Ordinal);
     private ITimer? _timer;
     private long _batchVolgnummer;
     private volatile bool _socket;
@@ -263,6 +264,71 @@ internal sealed class LanePlanner : IHostedService, IDisposable
         }
     }
 
+    /// <summary>
+    /// Groepspauze (B03-025, J-HAALB F1-2): houdt de lane van deze job_key <paramref name="duur"/> vast. Hervatten krijgt dan
+    /// dezelfde node (<see cref="Kies"/>), ook als die intussen vol lijkt; daarna is de lane vrij. Alleen voor een job_key die de
+    /// planner kent; nooit een nieuwe toewijzing, nooit een proces starten of stoppen.
+    /// </summary>
+    public void Houd(string jobKey, TimeSpan duur)
+    {
+        var nu = _klok.GetUtcNow();
+        lock (_slot)
+        {
+            foreach (var verlopen in _houd.Where(h => h.Value <= nu).Select(h => h.Key).ToList())
+            {
+                _houd.Remove(verlopen);
+            }
+
+            if (duur > TimeSpan.Zero && _toewijzingen.ContainsKey(jobKey))
+            {
+                _houd[jobKey] = nu + duur;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Alleen lezen (B03-025): hoeveel extra live-transcodes er nu bij kunnen volgens de planner (<c>enc_h264_1080</c>, of de
+    /// zwaarste klasse van de node), met de MediaGuard-last. Null = onbekend: planner uit, geen bevestigde nodes of MediaGuard
+    /// niet bereikbaar. Wijzigt niets en reserveert niets.
+    /// </summary>
+    public int? VrijeLiveSlots()
+    {
+        if (!_aan())
+        {
+            return null;
+        }
+
+        var mg = _mediaGuard();
+        var nodes = MetConflict(_kandidaten(), mg);
+        if (mg.Status != MgStatus.Ok || nodes.Count == 0)
+        {
+            return null;
+        }
+
+        var mgBezig = mg.Lanes.FirstOrDefault(l => l.Lane == "gpu")?.Running is not 0;
+        lock (_slot)
+        {
+            var bezetting = Bezetting(nodes, _klok.GetUtcNow(), string.Empty);
+            var vrij = 0;
+            foreach (var node in nodes.Where(n => n.Gezond))
+            {
+                var kandidaten = node.Capaciteit.Where(c => c.Value.Max > 0).ToList();
+                if (kandidaten.Count == 0)
+                {
+                    continue;
+                }
+
+                var (max, bron) = node.Capaciteit.TryGetValue("enc_h264_1080", out var c) && c.Max > 0
+                    ? c
+                    : kandidaten.OrderBy(k => k.Value.Max).First().Value;
+                var plafond = node.MgNode && mgBezig ? (double)GpuAssistent.MetMg(max, bron) / max : 1.0;
+                vrij += Math.Max(0, (int)Math.Floor(((plafond - bezetting.GetValueOrDefault(node.NodeId)) * max) + 1e-9));
+            }
+
+            return vrij;
+        }
+    }
+
     /// <summary>De toewijzing van een job_key (voor <c>media.transcode.started</c>); null als de planner hem niet kent.</summary>
     public Lanetoewijzing? Toewijzing(string jobKey)
     {
@@ -278,8 +344,9 @@ internal sealed class LanePlanner : IHostedService, IDisposable
         var nu = _klok.GetUtcNow();
         lock (_slot)
         {
-            return [.. _toewijzingen.Values
-                .Where(t => Telt(t, nu))
+            return [.. _toewijzingen
+                .Where(t => Telt(t.Key, t.Value, nu))
+                .Select(t => t.Value)
                 .GroupBy(t => (t.NodeId, t.Werkklasse ?? "onbekend"))
                 .OrderBy(g => g.Key.NodeId, StringComparer.Ordinal).ThenBy(g => g.Key.Item2, StringComparer.Ordinal)
                 .Select(g => (g.Key.NodeId, g.Key.Item2, g.Count()))];
@@ -341,7 +408,7 @@ internal sealed class LanePlanner : IHostedService, IDisposable
                 {
                     _toewijzingen[sleutel] = t with { Gezien = nu, Levend = true };
                 }
-                else if (nu - t.Gezien > _vasthouden)
+                else if (nu - t.Gezien > _vasthouden && !Gehouden(sleutel, nu))
                 {
                     _toewijzingen.Remove(sleutel);
                 }
@@ -508,7 +575,7 @@ internal sealed class LanePlanner : IHostedService, IDisposable
         var uit = new Dictionary<string, double>(StringComparer.Ordinal);
         foreach (var (sleutel, t) in _toewijzingen)
         {
-            if (sleutel == zonder || !Telt(t, nu) || !perNode.TryGetValue(t.NodeId, out var node))
+            if (sleutel == zonder || !Telt(sleutel, t, nu) || !perNode.TryGetValue(t.NodeId, out var node))
             {
                 continue;
             }
@@ -523,8 +590,10 @@ internal sealed class LanePlanner : IHostedService, IDisposable
         return uit;
     }
 
-    /// <summary>Telt mee: levend bij de laatste afstemming, of net toegewezen (het proces kan nog starten).</summary>
-    private static bool Telt(Lanetoewijzing t, DateTimeOffset nu) => t.Levend || nu - t.Gemaakt < _opstart;
+    /// <summary>Telt mee: levend bij de laatste afstemming, net toegewezen (het proces kan nog starten) of vastgehouden (groepspauze).</summary>
+    private bool Telt(string sleutel, Lanetoewijzing t, DateTimeOffset nu) => t.Levend || nu - t.Gemaakt < _opstart || Gehouden(sleutel, nu);
+
+    private bool Gehouden(string sleutel, DateTimeOffset nu) => _houd.TryGetValue(sleutel, out var tot) && tot > nu;
 
     private void StemVeilig()
     {

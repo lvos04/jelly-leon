@@ -28,6 +28,8 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
     // in Waiting staat; en welke sessies als laatste Ready meldden of in Playing zaten (klaar). Een Ready die upstream weigert
     // (verkeerd item, "lost in time") ziet de decorator niet; een hervatting namens zo'n sessie is dan wat upstream na 30 s ook doet.
     private readonly Dictionary<Guid, (bool Spelen, DateTimeOffset? WachtSinds)> _haper = [];
+    // B03-025 (toelating): het item waarmee de groep het laatst startte (PlayGroupRequest); alleen in het geheugen, voor de voorspelling.
+    private readonly Dictionary<Guid, Guid> _huidigItem = [];
     private readonly HashSet<string> _klaar = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<Guid> _foutGemeld = [];
     private readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, Lock> _groepSloten = new();
@@ -222,6 +224,11 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
             var na = inner.GetGroup(session, lid.Groep)?.State;
             lock (_slot)
             {
+                if (request is PlayGroupRequest { PlayingQueue: { Count: > 0 } wachtrij } start)
+                {
+                    _huidigItem[lid.Groep] = wachtrij[Math.Clamp(start.PlayingItemPosition, 0, wachtrij.Count - 1)];
+                }
+
                 if (_leden.TryGetValue(session.Id, out var nu) && nu.Groep == lid.Groep)
                 {
                     Journaal(session.Id, lid.Groep, request.Action, voor, na);
@@ -264,6 +271,7 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
             foreach (var leeg in _haper.Keys.Where(g => !_leden.Values.Any(v => v.Groep == g)).ToArray())
             {
                 _haper.Remove(leeg);
+                _huidigItem.Remove(leeg);
             }
 
             kandidaten = _haper.Where(h => h.Value.Spelen && h.Value.WachtSinds is not null).Select(h => h.Key).ToArray();
@@ -530,6 +538,17 @@ internal sealed class WatchDecorator(ISyncPlayManager inner, ISessionManager ses
         lock (_slot)
         {
             return _leden.Values.Contains((groep, gebruiker));
+        }
+    }
+
+    /// <summary>Het item waarmee de groep het laatst startte, voor de voorspelling van E19; null als de decorator geen start zag.</summary>
+    /// <param name="groep">Groeps-ID.</param>
+    /// <returns>Het item of null.</returns>
+    public Guid? HuidigItem(Guid groep)
+    {
+        lock (_slot)
+        {
+            return _huidigItem.TryGetValue(groep, out var item) ? item : null;
         }
     }
 

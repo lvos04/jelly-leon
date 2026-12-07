@@ -8,7 +8,7 @@ import sys
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     hulp = ("gebruik: python -m b03h {corpus|guard|baseline|baseline-f2|eval-f2|apparaten|segmenten|diffrun|legacy|"
-            "clientmatrix|desktop|rapport|watchtogether|volgmodus|spike-f5s2|qc-recall} …\n"
+            "clientmatrix|desktop|rapport|watchtogether|volgmodus|spike-f5s2|qc-recall|voorspelproef} …\n"
             "  corpus        corpusgenerator (recepten F1–F6, manifest, bevriezen, opruimen)\n"
             "  guard         CI-guard testdatalicenties (repo, commitbereik, image, map)\n"
             "  baseline      baselinemetingen tegen stock jellyfin/jellyfin (stock-standaard en stock-best)\n"
@@ -24,6 +24,7 @@ def main(argv: list[str] | None = None) -> int:
             "  watchtogether  Watch Together-voormeting S1–S5 op de forkdigest\n"
             "  volgmodus     volgmodus van Watch Together bewijzen met de Android TV-app in de emulator (B03-026, JLT-07)\n"
             "  spike-f5s2    spikes F5-S2 (c) dynamic-range via CDP en (f) stilte-orakel (B03-065)\n"
+            "  voorspelproef Watch Together: voorspelling (E19) tegen werkelijke PlaybackInfo, 25 items x 3 browserprofielen (B03-025)\n"
             "  qc-recall     recall kwaliteitscontrole niveau 1,5 en 2 op T-QC, N-QC en N-QC-rommelig (B03-051/052)")
     if not argv or argv[0] in ("-h", "--help"):
         print(hulp)
@@ -57,6 +58,8 @@ def main(argv: list[str] | None = None) -> int:
         from .watchtogether import main as m
     elif onderdeel == "volgmodus":
         from .volgmodus import main as m
+    elif onderdeel == "voorspelproef":
+        from .voorspelproef import main as m
     elif onderdeel == "spike-f5s2":
         from .spike_f5s2 import main as m
     elif onderdeel == "qc-recall":

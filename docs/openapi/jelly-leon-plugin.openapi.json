@@ -2381,6 +2381,83 @@
         }
       }
     },
+    "/media/v1/watch/groups/{groupId}/admission": {
+      "get": {
+        "operationId": "JlWatchAdmission",
+        "summary": "Capaciteitsadvies vóór de groepstart (E19; alleen lezen, weigert nooit een stock-client)",
+        "tags": [
+          "watch"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie. De groepslijst volgt de SyncPlay-rechten. Diagnose vereist lidmaatschap of beheerrecht.",
+        "responses": {
+          "200": {
+            "description": "Capaciteitsadvies vóór de groepstart (E19; alleen lezen, weigert nooit een stock-client)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchToelating"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/media/v1/watch/telemetry": {
       "post": {
         "operationId": "JlWatchTelemetry",
@@ -17302,7 +17379,8 @@
           "decorator_active",
           "health",
           "observed_at",
-          "features"
+          "features",
+          "limits"
         ],
         "properties": {
           "schema_version": {
@@ -17344,7 +17422,8 @@
               "sync_seed",
               "chat",
               "reactions",
-              "external"
+              "external",
+              "admission"
             ],
             "properties": {
               "privacy": {
@@ -17380,6 +17459,27 @@
                 "enum": [
                   "uit"
                 ]
+              },
+              "admission": {
+                "type": "string",
+                "enum": [
+                  "waarschuwen",
+                  "blokkeren"
+                ]
+              }
+            }
+          },
+          "limits": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "max_participants"
+            ],
+            "properties": {
+              "max_participants": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 20
               }
             }
           }
@@ -17496,6 +17596,8 @@
                 "drift_ms",
                 "state",
                 "play_method",
+                "transcode_reasons",
+                "hw_accel",
                 "lane"
               ],
               "properties": {
@@ -17527,6 +17629,15 @@
                   "type": "string"
                 },
                 "play_method": {
+                  "type": "string"
+                },
+                "transcode_reasons": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "hw_accel": {
                   "type": "string"
                 },
                 "lane": {
@@ -17576,6 +17687,102 @@
               }
             },
             "description": "Volgmodus (B03-026): sessies zonder SyncPlay die de groep spiegelen"
+          }
+        }
+      },
+      "WatchToelating": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "group_id",
+          "observed_at",
+          "participants",
+          "prediction",
+          "capacity",
+          "advice_nl",
+          "mode",
+          "blocked"
+        ],
+        "properties": {
+          "group_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "participants": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "prediction": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "direct_play",
+              "transcode",
+              "unknown"
+            ],
+            "properties": {
+              "direct_play": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "transcode": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "unknown": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "capacity": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "free_live_slots",
+              "source",
+              "status"
+            ],
+            "properties": {
+              "free_live_slots": {
+                "type": "integer",
+                "minimum": 0,
+                "nullable": true
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "planner"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "krap",
+                  "vol",
+                  "onbekend"
+                ]
+              }
+            }
+          },
+          "advice_nl": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "waarschuwen",
+              "blokkeren"
+            ]
+          },
+          "blocked": {
+            "type": "boolean",
+            "description": "Alleen true bij mode blokkeren en status vol; geldt alleen voor een groepstart vanuit Jelly Leon-web, nooit voor Join of een stock-client"
           }
         }
       },

@@ -93,7 +93,7 @@ internal static partial class OpenApiBouwer
       },
       "WatchCapabilities": {
         "type": "object", "additionalProperties": false,
-        "required": ["schema_version", "plugin_version", "jellyfin_version", "decorator_active", "health", "observed_at", "features"],
+        "required": ["schema_version", "plugin_version", "jellyfin_version", "decorator_active", "health", "observed_at", "features", "limits"],
         "properties": {
           "schema_version": {"type": "string", "enum": ["1.0"]},
           "plugin_version": {"type": "string"},
@@ -101,7 +101,8 @@ internal static partial class OpenApiBouwer
           "decorator_active": {"type": "boolean"},
           "health": {"type": "string", "enum": ["healthy", "degraded", "down"]},
           "observed_at": {"type": "string", "format": "date-time"},
-          "features": {"type": "object", "additionalProperties": false, "required": ["privacy", "invites", "laggard_policy", "follow_mode", "telemetry", "sync_seed", "chat", "reactions", "external"], "properties": {"privacy": {"type": "boolean"}, "invites": {"type": "boolean"}, "laggard_policy": {"type": "string", "enum": ["plugin", "uit"]}, "follow_mode": {"type": "boolean"}, "telemetry": {"type": "boolean"}, "sync_seed": {"type": "boolean"}, "chat": {"type": "boolean"}, "reactions": {"type": "boolean"}, "external": {"type": "string", "enum": ["uit"]}}}
+          "features": {"type": "object", "additionalProperties": false, "required": ["privacy", "invites", "laggard_policy", "follow_mode", "telemetry", "sync_seed", "chat", "reactions", "external", "admission"], "properties": {"privacy": {"type": "boolean"}, "invites": {"type": "boolean"}, "laggard_policy": {"type": "string", "enum": ["plugin", "uit"]}, "follow_mode": {"type": "boolean"}, "telemetry": {"type": "boolean"}, "sync_seed": {"type": "boolean"}, "chat": {"type": "boolean"}, "reactions": {"type": "boolean"}, "external": {"type": "string", "enum": ["uit"]}, "admission": {"type": "string", "enum": ["waarschuwen", "blokkeren"]}}},
+          "limits": {"type": "object", "additionalProperties": false, "required": ["max_participants"], "properties": {"max_participants": {"type": "integer", "minimum": 2, "maximum": 20}}}
         }
       },
       "WatchGroepen": {
@@ -118,8 +119,22 @@ internal static partial class OpenApiBouwer
         "properties": {
           "group_id": {"type": "string", "format": "uuid"},
           "observed_at": {"type": "string", "format": "date-time"},
-          "participants": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["participant_id", "display_name", "is_self", "network", "ping_ms", "drift_ms", "state", "play_method", "lane"], "properties": {"participant_id": {"type": "string", "pattern": "^[0-9a-f]{16}$", "nullable": true, "description": "Voor E8; null als Jelly Leon de sessie niet kent"}, "display_name": {"type": "string"}, "is_self": {"type": "boolean"}, "network": {"type": "string"}, "ping_ms": {"type": "integer", "minimum": 0, "nullable": true}, "drift_ms": {"type": "object", "nullable": true}, "state": {"type": "string"}, "play_method": {"type": "string"}, "lane": {"type": "string"}}}},
+          "participants": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["participant_id", "display_name", "is_self", "network", "ping_ms", "drift_ms", "state", "play_method", "transcode_reasons", "hw_accel", "lane"], "properties": {"participant_id": {"type": "string", "pattern": "^[0-9a-f]{16}$", "nullable": true, "description": "Voor E8; null als Jelly Leon de sessie niet kent"}, "display_name": {"type": "string"}, "is_self": {"type": "boolean"}, "network": {"type": "string"}, "ping_ms": {"type": "integer", "minimum": 0, "nullable": true}, "drift_ms": {"type": "object", "nullable": true}, "state": {"type": "string"}, "play_method": {"type": "string"}, "transcode_reasons": {"type": "array", "items": {"type": "string"}}, "hw_accel": {"type": "string"}, "lane": {"type": "string"}}}},
           "followers": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["participant_id", "display_name", "is_self", "label", "status"], "properties": {"participant_id": {"type": "string", "pattern": "^[0-9a-f]{16}$"}, "display_name": {"type": "string", "nullable": true}, "is_self": {"type": "boolean"}, "label": {"type": "string", "enum": ["Volgen (\u00b12 s)"]}, "status": {"type": "string", "enum": ["actief", "gestopt", "niet_synchroon"]}}}, "description": "Volgmodus (B03-026): sessies zonder SyncPlay die de groep spiegelen"}
+        }
+      },
+      "WatchToelating": {
+        "type": "object", "additionalProperties": false,
+        "required": ["group_id", "observed_at", "participants", "prediction", "capacity", "advice_nl", "mode", "blocked"],
+        "properties": {
+          "group_id": {"type": "string", "format": "uuid"},
+          "observed_at": {"type": "string", "format": "date-time"},
+          "participants": {"type": "integer", "minimum": 0},
+          "prediction": {"type": "object", "additionalProperties": false, "required": ["direct_play", "transcode", "unknown"], "properties": {"direct_play": {"type": "integer", "minimum": 0}, "transcode": {"type": "integer", "minimum": 0}, "unknown": {"type": "integer", "minimum": 0}}},
+          "capacity": {"type": "object", "additionalProperties": false, "required": ["free_live_slots", "source", "status"], "properties": {"free_live_slots": {"type": "integer", "minimum": 0, "nullable": true}, "source": {"type": "string", "enum": ["planner"]}, "status": {"type": "string", "enum": ["ok", "krap", "vol", "onbekend"]}}},
+          "advice_nl": {"type": "string"},
+          "mode": {"type": "string", "enum": ["waarschuwen", "blokkeren"]},
+          "blocked": {"type": "boolean", "description": "Alleen true bij mode blokkeren en status vol; geldt alleen voor een groepstart vanuit Jelly Leon-web, nooit voor Join of een stock-client"}
         }
       },
       "WatchVolgbaar": {

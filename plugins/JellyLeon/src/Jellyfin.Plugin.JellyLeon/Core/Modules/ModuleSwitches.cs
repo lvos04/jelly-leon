@@ -25,6 +25,9 @@ internal interface IModuleSwitches
     /// <summary>Gets het haperbeleid en de wachttijd voor een nieuwe groep (WatchTogether.LaggardPolicy en LaggardGraceSeconds, B03-025).</summary>
     (string Beleid, int Wachttijd) Haperbeleid => ("wachten", 10);
 
+    /// <summary>Gets de toelatingsinstellingen van Watch Together (B03-025): Admission, MaxParticipants en GroupPauseLaneHoldMinutes.</summary>
+    (string Admission, int MaxParticipants, int LaneHoldMinuten) Toelating => ("waarschuwen", 8, 30);
+
     void VerwijderGast(Guid gebruiker);
 
     /// <summary>De ingestelde verzorgers van een kind (B03-023); leeg of onleesbaar = alleen volwassen beheerders (fail-closed).</summary>
@@ -121,6 +124,10 @@ internal sealed class PluginModuleSwitches : IModuleSwitches
     // BG-13: alles behalve doorgaan_na_wachttijd (ook onleesbaar) is wachten, het upstream-gedrag.
     public (string Beleid, int Wachttijd) Haperbeleid => (Config?.WatchTogether?.LaggardPolicy == "doorgaan_na_wachttijd" ? "doorgaan_na_wachttijd" : "wachten",
         Math.Clamp(Config?.WatchTogether?.LaggardGraceSeconds ?? 10, 3, 25));
+
+    // BG-13: alles behalve blokkeren (ook onleesbaar) is waarschuwen; getallen worden naar hun bereik gebracht.
+    public (string Admission, int MaxParticipants, int LaneHoldMinuten) Toelating => (Config?.WatchTogether?.Admission == "blokkeren" ? "blokkeren" : "waarschuwen",
+        Math.Clamp(Config?.WatchTogether?.MaxParticipants ?? 8, 2, 20), Math.Clamp(Config?.WatchTogether?.GroupPauseLaneHoldMinutes ?? 30, 0, 120));
 
     public int GroepBewaarUren => Math.Clamp(Config?.WatchTogether?.GroupRetentionHours ?? 6, 1, 24 * 365);
 

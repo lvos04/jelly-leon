@@ -46,7 +46,9 @@ public sealed class WatchController(IServiceProvider services) : ControllerBase
             {
                 ["privacy"] = actief, ["invites"] = actief, ["laggard_policy"] = actief ? "plugin" : "uit", ["follow_mode"] = actief,
                 ["telemetry"] = actief, ["sync_seed"] = services.GetRequiredService<IModuleSwitches>().SyncSeedAan, ["chat"] = false, ["reactions"] = false, ["external"] = "uit",
+                ["admission"] = services.GetRequiredService<IModuleSwitches>().Toelating.Admission,
             },
+            ["limits"] = new JsonObject { ["max_participants"] = services.GetRequiredService<IModuleSwitches>().Toelating.MaxParticipants },
         });
     }
 
@@ -118,16 +120,19 @@ public sealed class WatchController(IServiceProvider services) : ControllerBase
 
         var deelnemers = new JsonArray();
         var leden = Manager is WatchDecorator d ? d.Leden(groepId) : [];
+        var toelating = services.GetRequiredService<WatchToelating>();
         foreach (var naam in groep.Participants)
         {
-            var lid = services.GetRequiredService<ISessionManager>().Sessions
-                .Where(s => string.Equals(s.UserName, naam, StringComparison.Ordinal) && leden.Any(l => l.Gebruiker == s.UserId))
-                .Select(s => (Guid?)s.UserId).FirstOrDefault();
+            var lidSessie = services.GetRequiredService<ISessionManager>().Sessions
+                .FirstOrDefault(s => string.Equals(s.UserName, naam, StringComparison.Ordinal) && leden.Any(l => l.Gebruiker == s.UserId));
+            var lid = (Guid?)lidSessie?.UserId;
+            var (methode, redenen, versneller, lane) = lidSessie is null ? ("onbekend", [], "onbekend", "onbekend") : toelating.Diagnose(lidSessie.Id);
             deelnemers.Add(new JsonObject
             {
                 ["participant_id"] = lid is Guid u ? Module.DeelnemerId(u) : null, ["display_name"] = naam, ["is_self"] = string.Equals(naam, sessie.UserName, StringComparison.Ordinal),
                 ["network"] = "onbekend", ["ping_ms"] = null, ["drift_ms"] = null,
-                ["state"] = "onbekend", ["play_method"] = "onbekend", ["lane"] = "onbekend",
+                ["state"] = "onbekend", ["play_method"] = methode, ["transcode_reasons"] = new JsonArray([.. redenen.Select(r => (JsonNode?)JsonValue.Create(r))]),
+                ["hw_accel"] = versneller, ["lane"] = lane,
             });
         }
 
@@ -142,6 +147,17 @@ public sealed class WatchController(IServiceProvider services) : ControllerBase
         }
 
         return JlResult.Ok(new JsonObject { ["group_id"] = groepId.ToString(), ["observed_at"] = Outbox.Iso(Nu), ["participants"] = deelnemers, ["followers"] = volgers });
+    }
+
+    /// <summary>E19: voorspelling per deelnemer en capaciteitsadvies voor de groepstart; alleen lezen.</summary>
+    /// <param name="groupId">Groeps-ID.</param>
+    /// <returns>Het advies; <c>blocked</c> alleen met de opt-in <c>Admission=blokkeren</c>.</returns>
+    [HttpGet("groups/{groupId}/admission")]
+    [JlRoute("watch.admission")]
+    public IActionResult Toelating(string groupId)
+    {
+        var (_, groep) = ZichtbareGroep(groupId, privacyVereist: false);
+        return JlResult.Ok(services.GetRequiredService<WatchToelating>().Toelating(groep.GroupId));
     }
 
     /// <summary>E3: zichtbaarheid en haperbeleid van een groep, door de eigenaar of een volwassen beheerder.</summary>

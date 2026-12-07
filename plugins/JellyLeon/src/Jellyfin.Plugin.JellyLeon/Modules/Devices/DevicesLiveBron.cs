@@ -86,6 +86,19 @@ internal sealed class DevicesLiveBron : ILiveBron, IDisposable
         }
     }
 
+    /// <summary>De job_keys van de lopende transcodes van deze sessies (groepspauze, B03-025); alleen lezen.</summary>
+    public IEnumerable<string> SleutelsVanSessies(IEnumerable<string> sessieIds)
+    {
+        var ids = sessieIds.ToHashSet(StringComparer.Ordinal);
+        foreach (var (afspeel, sessie) in _actief)
+        {
+            if (ids.Contains(sessie) && _transcodes.GetTranscodingJob(afspeel) is { HasExited: false, Path: { Length: > 0 } pad })
+            {
+                yield return System.IO.Path.GetFileNameWithoutExtension(pad);
+            }
+        }
+    }
+
     /// <summary>Het Dolby Vision-profiel van de bron van de lopende transcode met deze job_key; null als onbekend (laneplanner).</summary>
     public int? DvProfiel(string sleutel)
     {

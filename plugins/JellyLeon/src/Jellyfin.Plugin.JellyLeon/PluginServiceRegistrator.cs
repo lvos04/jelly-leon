@@ -232,6 +232,8 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
 
         diensten.AddSingleton<WatchHuishouden>();
         diensten.AddSingleton<InviteNotifier>();
+        diensten.AddSingleton(WatchToelating.Maak);
+        diensten.AddHostedService(sp => sp.GetRequiredService<WatchToelating>());
         diensten.AddSingleton<FollowController>(sp =>
         {
             var volg = new FollowController(sp.GetRequiredService<MediaBrowser.Controller.Session.ISessionManager>(), sp.GetRequiredService<TimeProvider>(),

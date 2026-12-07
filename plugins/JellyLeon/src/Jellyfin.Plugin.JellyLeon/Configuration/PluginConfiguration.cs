@@ -70,6 +70,15 @@ public class WatchTogetherOptions : ModuleSwitch
 
     /// <summary>Gets or sets de wachttijd in seconden van <c>doorgaan_na_wachttijd</c> voor een nieuwe groep (3–25, standaard 10).</summary>
     public int LaggardGraceSeconds { get; set; } = 10;
+
+    /// <summary>Gets or sets het maximum aantal deelnemers per groep (2–20, standaard 8; B03-025).</summary>
+    public int MaxParticipants { get; set; } = 8;
+
+    /// <summary>Gets or sets <c>waarschuwen</c> (standaard, BG-13) of <c>blokkeren</c>: alleen die opt-in kan een groepstart vanuit Jelly Leon-web tegenhouden; een stock-client nooit.</summary>
+    public string Admission { get; set; } = "waarschuwen";
+
+    /// <summary>Gets or sets hoeveel minuten een groepspauze de lane van elke transcoderende deelnemer vasthoudt (0–120, standaard 30; 0 = niet vasthouden).</summary>
+    public int GroupPauseLaneHoldMinutes { get; set; } = 30;
 }
 
 /// <summary>De verzorgers van één kind (B03-023). XML kent geen map, daarom een lijst van paren.</summary>
