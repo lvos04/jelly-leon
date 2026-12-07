@@ -58,6 +58,9 @@
     <!-- F6-ontwikkelset (acht synthetische afleveringen, nooit de testset): afdrukken en grondwaarheid voor de engine. -->
     <None Include="Modules/Quality/Fixtures/*.json" Link="Quality-Fixtures/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Segments/Fixtures/f6-ontwikkelset.json" Link="f6-ontwikkelset.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- S-G4-19 (ADR-0051): de eventtabel en de pluginbron voor ContractOpsommingTests. -->
+    <None Include="../../../../docs/adr/ADR-0051-contractcontrole-eventnamen-verzoekgrootte-hub-pin.md" Link="ADR-0051.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../src/Jellyfin.Plugin.JellyLeon/**/*.cs" Exclude="../../src/Jellyfin.Plugin.JellyLeon/obj/**;../../src/Jellyfin.Plugin.JellyLeon/bin/**" Link="PluginBron/%(RecursiveDir)%(Filename).cs.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../../tools/jelly-leon/baseline.json" Link="baseline.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

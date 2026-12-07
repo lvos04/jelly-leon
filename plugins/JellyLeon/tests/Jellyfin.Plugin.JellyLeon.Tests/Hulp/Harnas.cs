@@ -15,8 +15,8 @@ using Jellyfin.Plugin.JellyLeon.Core.Modules;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Library;
-using MediaBrowser.Controller.Net;
 using MediaBrowser.Controller.MediaSegments;
+using MediaBrowser.Controller.Net;
 using MediaBrowser.Controller.Persistence;
 using MediaBrowser.Controller.Session;
 using Microsoft.AspNetCore.Http;
@@ -216,9 +216,15 @@ internal sealed class Harnas : IDisposable
         .Where(m => m.GetCustomAttribute<JlRouteAttribute>() is not null)
         .ToDictionary(m => m.GetCustomAttribute<JlRouteAttribute>()!.Id, StringComparer.Ordinal);
 
-    public Harnas(bool gebruikServerauth = false, Action<IServiceCollection>? extraDiensten = null)
+    private readonly bool _eigenMap;
+
+    /// <param name="gebruikServerauth">De echte serveraanmelding in plaats van <see cref="NepSessies"/>.</param>
+    /// <param name="extraDiensten">Extra registraties.</param>
+    /// <param name="map">Een bestaande map van een ander harnas: een "herstart" op dezelfde opslag (die map ruimt het andere harnas op).</param>
+    public Harnas(bool gebruikServerauth = false, Action<IServiceCollection>? extraDiensten = null, string? map = null)
     {
-        Map = Directory.CreateTempSubdirectory("jl-test-").FullName;
+        _eigenMap = map is null;
+        Map = map ?? Directory.CreateTempSubdirectory("jl-test-").FullName;
         var paden = new Mock<IApplicationPaths>();
         paden.SetupGet(p => p.DataPath).Returns(Path.Combine(Map, "data"));
         paden.SetupGet(p => p.CachePath).Returns(Path.Combine(Map, "cache"));
@@ -360,6 +366,9 @@ internal sealed class Harnas : IDisposable
     public void Dispose()
     {
         Diensten.Dispose();
-        Directory.Delete(Map, true);
+        if (_eigenMap)
+        {
+            Directory.Delete(Map, true);
+        }
     }
 }
