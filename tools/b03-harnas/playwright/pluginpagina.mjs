@@ -7,6 +7,7 @@
 // webclient) en acties:[{tab, knop, waarde?}] (klik op een knop in het tabblad; waarde vult het eerste invoerveld).
 // Invoer: {browser, url, gebruiker, wachtwoord, pagina ('JellyLeonMetadata'), acties?:[{kaart:'<begin van het item-ID>', knop:'Aannemen'|'Afwijzen'|'Bevestig'}],
 //          schermfoto?:'<pad>', breedte?:1440}
+// S-G4-16: pagina 'JellyLeonSegments' (Intro's en aftiteling): zelfde velden; een actie mag 'knoppen':[…] hebben en 'waarde' vult het eerste invoerveld en 'keuzes':{<id>:<waarde>} kiest in een keuzelijst.
 // Uitvoer: één JSON-object: toestand, tekst, kaarten (tekst per kaart), verzoeken naar /media/v1/ en hun status, paginastatus,
 // en per actie de overgebleven kaarten. Alleen voor ontwikkeling en CI, nooit tegen een echte server.
 import { chromium, firefox, webkit } from 'playwright';
@@ -38,23 +39,26 @@ async function login(page) {
   }, null, { timeout: 30000 });
 }
 
-const QUALITY = cfg.pagina === 'JellyLeonQuality';
-const STATUS = QUALITY ? '#jlqStatus' : '#jlmStatus';
+// Tabbladpagina's: Mediakwaliteit (jlq, S-G3-16) en Intro's en aftiteling (jls, S-G4-16) delen de uitleesroutine.
+const QUALITY = cfg.pagina === 'JellyLeonQuality' || cfg.pagina === 'JellyLeonSegments';
+const VOORVOEGSEL = cfg.pagina === 'JellyLeonSegments' ? 'jls' : 'jlq';
+const STATUS = QUALITY ? `#${VOORVOEGSEL}Status` : '#jlmStatus';
 const stand = (page) => page.evaluate(([st, me]) => {
   const s = document.querySelector(st);
   return s ? { toestand: s.getAttribute('data-toestand'), tekst: s.textContent, melding: document.querySelector(me)?.textContent ?? '' } : null;
-}, [STATUS, QUALITY ? '#jlqMelding' : '#jlmMelding']);
+}, [STATUS, QUALITY ? `#${VOORVOEGSEL}Melding` : '#jlmMelding']);
 const klaarMet = (page) => page.waitForFunction((st) => {
   const s = document.querySelector(st);
   return !!s && s.getAttribute('data-toestand') && s.getAttribute('data-toestand') !== 'laden';
 }, STATUS, { timeout: 30000 }).catch(() => {});
-const inhoud = (page) => page.evaluate(() => ({
-  tekst: document.querySelector('#jlqInhoud')?.textContent ?? '',
-  blokken: [...document.querySelectorAll('#jlqInhoud [data-blok]')].map((b) => b.getAttribute('data-blok')),
-  dekking: [...document.querySelectorAll('#jlqInhoud [data-dekking]')].map((b) => b.getAttribute('data-dekking')),
-  mediaguard: document.querySelector('#jlqInhoud [data-mediaguard]')?.getAttribute('data-mediaguard') ?? null,
+const inhoud = (page) => page.evaluate((v) => ({
+  tekst: document.querySelector(`#${v}Inhoud`)?.textContent ?? '',
+  blokken: [...document.querySelectorAll(`#${v}Inhoud [data-blok]`)].map((b) => b.getAttribute('data-blok')),
+  dekking: [...document.querySelectorAll(`#${v}Inhoud [data-dekking]`)].map((b) => b.getAttribute('data-dekking')),
+  mediaguard: document.querySelector(`#${v}Inhoud [data-mediaguard]`)?.getAttribute('data-mediaguard') ?? null,
+  zichtbare_tabs: [...document.querySelectorAll(`#${v}Tabs [data-tab]`)].filter((t) => t.offsetParent !== null).map((t) => t.getAttribute('data-tab')),
   scrollt_horizontaal: document.documentElement.scrollWidth > window.innerWidth + 1,
-}));
+}), VOORVOEGSEL);
 const kaarten = (page) => page.evaluate(() => [...document.querySelectorAll('#jlmLijst [data-conflict]')].map((k) => k.textContent));
 
 const browser = await BROWSERS[cfg.browser].launch({ headless: true });
@@ -94,19 +98,23 @@ try {
     uit.tabs = {};
     for (const naam of cfg.tabs || []) {
       verzoeken.length = 0;
-      await page.locator(`#jlqTabs [data-tab="${naam}"]`).click({ timeout: 10000 });
+      await page.locator(`#${VOORVOEGSEL}Tabs [data-tab="${naam}"]`).click({ timeout: 10000 });
       await klaarMet(page);
       uit.tabs[naam] = { stand: await stand(page), ...(await inhoud(page)), verzoeken: [...verzoeken] };
     }
     for (const actie of cfg.acties || []) {
       verzoeken.length = 0;
-      await page.locator(`#jlqTabs [data-tab="${actie.tab}"]`).click({ timeout: 10000 });
+      await page.locator(`#${VOORVOEGSEL}Tabs [data-tab="${actie.tab}"]`).click({ timeout: 10000 });
       await klaarMet(page);
-      if (actie.waarde !== undefined) await page.locator('#jlqInhoud input').first().fill(String(actie.waarde));
-      await page.locator('#jlqInhoud button').filter({ hasText: actie.knop }).first().click({ timeout: 10000 });
-      await page.waitForTimeout(1500);
+      if (actie.waarde !== undefined) await page.locator(`#${VOORVOEGSEL}Inhoud input`).first().fill(String(actie.waarde));
+      for (const [id, waarde] of Object.entries(actie.keuzes || {})) await page.locator(`#${id}`).selectOption(waarde);
+      // 'knoppen' klikt meerdere knoppen na elkaar zonder het tabblad te herladen (proefrun, dan bevestigen).
+      for (const knop of actie.knoppen || [actie.knop]) {
+        await page.locator(`#${VOORVOEGSEL}Inhoud button`).filter({ hasText: knop }).first().click({ timeout: 10000 });
+        await page.waitForTimeout(1500);
+      }
       await klaarMet(page);
-      uit.acties.push({ ...actie, stand: await stand(page), verzoeken: [...verzoeken] });
+      uit.acties.push({ ...actie, stand: await stand(page), tekst: (await inhoud(page)).tekst, verzoeken: [...verzoeken] });
     }
     uit.paginafouten = paginafouten;
     uit.paginafouten_voor = fouten_voor;

@@ -60,7 +60,7 @@ internal sealed partial class SegmentsModule
     /// <c>PostCreditGuardSeconds</c> vóór een beschermde scène. Begint het vak in die marge of in de scène, dan vervalt het.
     /// Grenzen op 10 ms naar binnen. Geeft null als het vak daarna een regel van <see cref="SegmentItem.Veilig"/> schendt.
     /// </summary>
-    internal static (Tijdvak? Vak, bool Bewaakt) Bewaak(SegmentItem item, Tijdvak vak)
+    internal static (Tijdvak? Vak, bool Bewaakt) Bewaak(SegmentItem item, Tijdvak vak, double eofGuard = Beeld.Aftiteling.OutroEofGuardSeconds)
     {
         const long Tick10ms = TimeSpan.TicksPerSecond / 100;
         var marge = (long)(Beeld.Aftiteling.PostCreditGuardSeconds * TimeSpan.TicksPerSecond);
@@ -68,7 +68,7 @@ internal sealed partial class SegmentsModule
         var einde = Math.Min(item.Duur, vak.Einde);
         if (vak.Type == MediaSegmentType.Outro)
         {
-            einde = Math.Min(einde, item.Duur - (long)(Beeld.Aftiteling.OutroEofGuardSeconds * TimeSpan.TicksPerSecond));
+            einde = Math.Min(einde, item.Duur - (long)(eofGuard * TimeSpan.TicksPerSecond));
         }
 
         var bewaakt = false;
@@ -117,7 +117,7 @@ internal sealed partial class SegmentsModule
         var doelen = (referentie.Type is MediaSegmentType.Intro or MediaSegmentType.Outro && bron.Seizoen is not null ? audio?.Invoke(bron) : null) is { } bronAudio
             ? DoelenUitAudio(v, bron, bronAudio, referentie, audio!)
             : DoelenUitFamilie(v, bron, referentie);
-        return Verwerk(v, bron, doelen, modus == "apply", nu);
+        return Verwerk(v, bron, doelen, modus == "apply", nu, _schakelaars.OutroEofGuard);
     }
 
     private static IEnumerable<(SegmentItem Doel, Tijdvak Ruw)> DoelenUitAudio(
@@ -158,12 +158,12 @@ internal sealed partial class SegmentsModule
     }
 
     /// <summary>Gezag en bewaking per doel: post-credit-marge, onderdrukking, botsing met mens = reviewitem, dan voorstel of toepassen.</summary>
-    private static Doorgifte Verwerk(SqliteConnection v, SegmentItem bron, IEnumerable<(SegmentItem Doel, Tijdvak Ruw)> doelen, bool toepassen, DateTimeOffset nu)
+    private static Doorgifte Verwerk(SqliteConnection v, SegmentItem bron, IEnumerable<(SegmentItem Doel, Tijdvak Ruw)> doelen, bool toepassen, DateTimeOffset nu, double eofGuard)
     {
         int voorgesteld = 0, toegepast = 0, conflicten = 0, bewaakt = 0;
         foreach (var (doel, ruw) in doelen.ToList())
         {
-            var (vak, geknipt) = Bewaak(doel, ruw);
+            var (vak, geknipt) = Bewaak(doel, ruw, eofGuard);
             bewaakt += geknipt ? 1 : 0;
             if (vak is null)
             {

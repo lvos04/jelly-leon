@@ -50,7 +50,13 @@ internal interface IModuleSwitches
     /// <summary>Gets AutoPropagateConfirmed (<c>propose</c>, <c>apply_high_confidence</c> of <c>off</c>) en LearningEnabled (F6.3.7).</summary>
     (string Doorgeven, bool Leren) SegmentLeren => ("propose", true);
 
+    /// <summary>Gets OutroEofGuardSeconds (0 tot 5, standaard 1,0; F6.7).</summary>
+    double OutroEofGuard => Jellyfin.Plugin.JellyLeon.Modules.Segments.Beeld.Aftiteling.OutroEofGuardSeconds;
+
     void Zet(string slug, bool aan);
+
+    /// <summary>Slaat OutroEofGuardSeconds op (0 tot 5; F6.7). Standaard een no-op zonder configuratie.</summary>
+    void ZetOutroEofGuard(double seconden) { }
 
     /// <summary>Gets het ene vensterbeleid van de planner (S-G1-36); null geeft het standaardvenster.</summary>
     PlannerOptions? Planner => null;
@@ -188,6 +194,9 @@ internal sealed class PluginModuleSwitches : IModuleSwitches
         ? (c.AutoPropagateConfirmed is "off" or "apply_high_confidence" ? c.AutoPropagateConfirmed : "propose", c.LearningEnabled)
         : ("off", false);
 
+    // Zonder leesbare configuratie of zonder getal de standaard 1,0 s; anders begrensd op 0 tot 5 s.
+    public double OutroEofGuard => Config?.OutroEofGuardSeconds is double s && double.IsFinite(s) ? Math.Clamp(s, 0, 5) : Jellyfin.Plugin.JellyLeon.Modules.Segments.Beeld.Aftiteling.OutroEofGuardSeconds;
+
     public bool IsAan(string slug) => _opslag.Beschikbaar && Config is { } config && config.Schakelaars().Any(s => s.Slug == slug && s.Schakelaar.Enabled);
 
     internal AnimeOptions AnimeInstellingen() => Config?.Recommendations?.Anime ?? new AnimeOptions();
@@ -208,6 +217,18 @@ internal sealed class PluginModuleSwitches : IModuleSwitches
             var plugin = Plugin.Instance ?? throw new InvalidOperationException("De plugin is nog niet geladen.");
             var config = Config ?? throw Fouten.OpslagOnbeschikbaar();
             config.Schakelaars().First(s => s.Slug == slug).Schakelaar.Enabled = aan;
+            SlaOp(plugin);
+        }
+    }
+
+    public void ZetOutroEofGuard(double seconden)
+    {
+        lock (_configSlot)
+        {
+            _ = _opslag.Paden;
+            var plugin = Plugin.Instance ?? throw new InvalidOperationException("De plugin is nog niet geladen.");
+            var config = Config ?? throw Fouten.OpslagOnbeschikbaar();
+            config.OutroEofGuardSeconds = Math.Clamp(seconden, 0, 5);
             SlaOp(plugin);
         }
     }

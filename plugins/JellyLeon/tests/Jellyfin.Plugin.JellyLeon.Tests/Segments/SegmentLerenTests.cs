@@ -143,6 +143,16 @@ public sealed class SegmentLerenTests : IDisposable
         Assert.Equal(1150 * S, SegmentsModule.Bewaak(item, new(MediaSegmentType.Preview, 1150 * S, 1180 * S, "propagated", 1)).Vak!.Start);
     }
 
+    /// <summary>S-G4-16, negatief (e): een doorgegeven Outro tot het einde eindigt met marge 0 op het bestandseinde en met 1,0 s ervoor.</summary>
+    [Fact]
+    public void BewaakVolgtOutroEofGuardSeconds_Marge0Tegen1Seconde()
+    {
+        var item = new SegmentItem(Guid.NewGuid(), _bib, _serie, 1, 1, 1200 * S, 1, "h", []);
+        var vak = new Tijdvak(MediaSegmentType.Outro, 1100 * S, 1200 * S, "propagated", 1);
+        Assert.Equal(1200 * S, SegmentsModule.Bewaak(item, vak, 0).Vak!.Einde);
+        Assert.Equal(1199 * S, SegmentsModule.Bewaak(item, vak, 1.0).Vak!.Einde);
+    }
+
     [Fact]
     public async Task E_ProposeZetAlleenVoorstellenEnPubliceertNiets()
     {

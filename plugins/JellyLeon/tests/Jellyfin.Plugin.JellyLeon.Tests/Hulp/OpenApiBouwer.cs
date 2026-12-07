@@ -1317,6 +1317,10 @@ internal static partial class OpenApiBouwer
           "deleted": {"type": "integer"}
         }
       },
+      "SegmentInstellingen": {
+        "type": "object", "additionalProperties": false, "required": ["outro_eof_guard_seconds"],
+        "properties": {"outro_eof_guard_seconds": {"type": "number", "minimum": 0, "maximum": 5}}
+      },
       "SegmentWezen": {
         "type": "object", "additionalProperties": false,
         "required": ["count", "by_reason", "frozen", "frozen_since"],

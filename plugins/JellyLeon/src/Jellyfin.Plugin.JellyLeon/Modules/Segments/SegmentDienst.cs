@@ -609,7 +609,7 @@ internal sealed class SegmentDienst(IServiceProvider diensten, SegmentsModule mo
 
             if (Beeldinvoer.Lees(kenmerken.VraagBeeld(pad, van)) is { } b)
             {
-                beeld[item.ItemId] = Aftiteling.Detecteer(b, duur);
+                beeld[item.ItemId] = Aftiteling.Detecteer(b, duur, eofGuard: schakelaars.OutroEofGuard);
             }
             else
             {

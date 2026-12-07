@@ -216,6 +216,31 @@ public class PluginGrensTests
         }
     }
 
+    /// <summary>S-G4-16: OutroEofGuardSeconds standaard 1,0 s, begrensd op 0 tot 5; een negatieve waarde wordt 0, geen getal de standaard.</summary>
+    [Fact]
+    public void OutroEofGuardSeconds_StandaardEnBegrensd()
+    {
+        var basis = Directory.CreateTempSubdirectory("jl-pluginconfig-").FullName;
+        try
+        {
+            var map = Directory.CreateDirectory(Path.Combine(basis, "plugins", "configurations")).FullName;
+            var (schakelaars, _) = MaakSchakelaars(basis, map);
+            var config = Plugin.Instance!.Configuration;
+            Assert.Equal(1.0, config.OutroEofGuardSeconds);
+            Assert.Equal(1.0, schakelaars.OutroEofGuard);
+            foreach (var (waarde, verwacht) in new[] { (0.0, 0.0), (2.5, 2.5), (-1.0, 0.0), (7.0, 5.0), (double.NaN, 1.0), (double.PositiveInfinity, 1.0) })
+            {
+                config.OutroEofGuardSeconds = waarde;
+                Assert.Equal(verwacht, schakelaars.OutroEofGuard);
+            }
+        }
+        finally
+        {
+            NeutralePlugin();
+            Directory.Delete(basis, true);
+        }
+    }
+
     /// <summary>Een plugin met geladen standaardconfiguratie (alle modules uit) als gedeelde <c>Plugin.Instance</c>.</summary>
     private static void NeutralePlugin()
     {

@@ -65,7 +65,7 @@ internal static class Aftiteling
     public static double Staart(double duur, bool film) =>
         Math.Round(Math.Max(0, duur - (film ? 900 : Math.Min(.15 * duur, 720))), 3);
 
-    public static Aftitelinguitkomst Detecteer(Beeldinvoer invoer, double duur, double guard = PostCreditGuardSeconds)
+    public static Aftitelinguitkomst Detecteer(Beeldinvoer invoer, double duur, double guard = PostCreditGuardSeconds, double eofGuard = OutroEofGuardSeconds)
     {
         ArgumentNullException.ThrowIfNull(invoer);
         var b = invoer.Beelden;
@@ -116,9 +116,9 @@ internal static class Aftiteling
 
             var start = eerste > 0 && Aansluitend(b[eerste - 1], b[eerste]) && Wissel(invoer, b[eerste - 1].Tijd, b[eerste].Tijd) is double w
                 ? w : b[eerste].Tijd + BoundaryInwardMarginSeconds;
-            var einde = Einde(invoer, laatste, duur, guard);
+            var einde = Einde(invoer, laatste, duur, guard, eofGuard);
             start = Math.Ceiling(start * 100) / 100;
-            einde = Math.Floor(Math.Min(einde, duur - OutroEofGuardSeconds) * 100) / 100;
+            einde = Math.Floor(Math.Min(einde, duur - eofGuard) * 100) / 100;
             if (einde - start >= MinOutro)
             {
                 outros.Add((start, einde));
@@ -149,7 +149,7 @@ internal static class Aftiteling
     /// Het eind van de Outro na het laatste aftitelingbeeld <paramref name="laatste"/>: het aftitelingeinde, maar nooit later
     /// dan het vroegst mogelijke begin van niet-zwart beeld min de marge. Zwart tot het einde: tot het einde (EOF-marge).
     /// </summary>
-    private static double Einde(Beeldinvoer invoer, int laatste, double duur, double guard)
+    private static double Einde(Beeldinvoer invoer, int laatste, double duur, double guard, double eofGuard)
     {
         var b = invoer.Beelden;
         var e = b[laatste].Tijd;
@@ -157,7 +157,7 @@ internal static class Aftiteling
         if (volgend < 0)
         {
             // Geen beeld meer bemonsterd: alleen bij het bestandseinde zeker, anders twijfel.
-            return e >= duur - EofNabij ? duur - OutroEofGuardSeconds : e - guard;
+            return e >= duur - EofNabij ? duur - eofGuard : e - guard;
         }
 
         var aftitelingEinde = Wissel(invoer, e, b[volgend].Tijd) ?? e;
@@ -167,7 +167,7 @@ internal static class Aftiteling
             if (k + 1 >= b.Length || !Aansluitend(b[k], b[k + 1]))
             {
                 // Alleen zwart tot het eind van het venster: tot het bestandseinde gezien, of twijfel daarna.
-                return b[k].Tijd >= duur - EofNabij ? duur - OutroEofGuardSeconds : Math.Min(aftitelingEinde, b[k].Tijd + Stap - guard);
+                return b[k].Tijd >= duur - EofNabij ? duur - eofGuard : Math.Min(aftitelingEinde, b[k].Tijd + Stap - guard);
             }
 
             k++;

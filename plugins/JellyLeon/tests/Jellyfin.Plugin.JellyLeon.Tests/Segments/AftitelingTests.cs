@@ -125,6 +125,16 @@ public sealed class AftitelingTests
         Assert.Empty(uit.Beschermd);
     }
 
+    /// <summary>S-G4-16, JLT-55 (serverdeel), negatief (e): met marge 0 eindigt de Outro op het einde van het bestand, met 1,0 s ervoor.</summary>
+    [Fact]
+    public void OutroEofGuardSeconds_Marge0EindigtOpBestandseindeEn1SecondeErvoor()
+    {
+        var pas = Pas(1185, Duur, [(1200, 'I'), (1300, 'A'), (Duur, 'Z')], 1200);
+        Assert.Equal(Duur, Assert.Single(Aftiteling.Detecteer(pas, Duur, eofGuard: 0).Outros).Tot);
+        Assert.Equal(Duur - 1.0, Assert.Single(Aftiteling.Detecteer(pas, Duur, eofGuard: 1.0).Outros).Tot);
+        Assert.Equal(Duur - 1.0, Assert.Single(Aftiteling.Detecteer(pas, Duur).Outros).Tot); // standaard 1,0 s
+    }
+
     [Fact]
     public void TwijfelSplitScreenEnOnbekendBeeldGevenGeenOutroOverHetOnzekereDeel()
     {

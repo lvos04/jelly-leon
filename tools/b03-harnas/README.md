@@ -266,3 +266,23 @@ apart); tijden in de grondwaarheid zijn containertijden en worden met `start_s` 
 `tools/jelly-leon/e2e/qualitypagina_proef.py` (Chromium, Firefox en WebKit, Modern en Legacy, 360 en 1440 px):
 `python tools/jelly-leon/e2e/qualitypagina_proef.py --image <runtime-image> --plugin-map <map met plugin> --werkmap <map> --rapport <json>`.
 Eenmalig `npm ci` in `playwright/`. Het onderdeel `legacy` van `b03h clientmatrix` is iets anders (een derden-client met oude auth-headers).
+
+## Pluginpagina Intro's en aftiteling (S-G4-16, B03-076 serverdeel)
+
+`playwright/pluginpagina.mjs` opent ook de pagina `JellyLeonSegments` (`"pagina": "JellyLeonSegments"`), met dezelfde invoer als bij
+Mediakwaliteit; per tabblad levert het `zichtbare_tabs` en bij `acties` een reeks `knoppen`. De conventie van S-G3-16 blijft: de
+Playwright-logica staat in `pluginpagina.mjs`, niet in `harnas.mjs`. Aangestuurd door `tools/jelly-leon/e2e/segmentenpagina_proef.py`
+(Chromium, Firefox en WebKit, Modern en Legacy, 360 en 1440 px; wegwerpcontainer met stock Jellyfin 12.x en de gebouwde plugin-DLL):
+
+```bash
+flock "$WERKMAP/.lokaal/stack.lock" nice -n 10 \
+  python tools/jelly-leon/e2e/segmentenpagina_proef.py --image <stock-image> --plugin-map <map met plugin> --werkmap <map> --rapport <json>
+```
+
+Negatief: kijker 403, `409 qc_sample_incomplete`, `409 export_required`, module uit zonder verzoeken naar de module, `OutroEofGuardSeconds`
+0 tot 5. De tijdlijn toont geen trickplay-miniaturen: ADR-0032 laat in de pagina alleen `vraag()` met eigen paden toe en er is nog geen eigen
+route die een tegel levert (open punt).
+
+JLT-51 opnieuw meten na S-G4-15 en S-G4-40: de opdracht uit "Testset en meetcommando" met `--profielen jelly-leon`, de proefcontainer in
+publicatiemodus (`--publiceer` met reden "testinstantie") en de baseline `b03-016-baseline-voormeting-12.4.json`. Eis: 0 s beschermde scène
+binnen een overslaand segment.

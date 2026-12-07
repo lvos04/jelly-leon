@@ -554,10 +554,10 @@
     "status": "Bezig",
     "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware)",
     "blokkade": "NIET GEVALIDEERD (echte NAS): eigen bibliotheek (JLT-59). NIET GEVALIDEERD (hardware): echte clients, A310 en UHD 770; NIET GEVALIDEERD (echte NAS) (JLT-69, N-P6-10).",
-    "bewijs": "Aanvulling F6 begonnen: provider en publicatie (golf 2). De echte server publiceerde één eigen segment naast een bestaande vreemde rij. Bij depubliceren bleef de vreemde rij bewaard. Zie ADR-0037. S-G2-50 (2026-11-30): stand aanvulling F6 na golf 2: provider, audio en post-credit gebouwd; cues golf 3; knoppen, correctie en Hub golf 4. Module segments aan in de pluginproef op fork en stock en in JLT-66 zonder regressie (test-evidence/b03-golf2-eindrun.md).",
-    "opmerking": "Deze rij betreft de provider en publicatie. Andere F6-signalen en latere bouwfasen staan open. Stand na golf 2: provider, audio en post-credit gebouwd; cues golf 3; knoppen, correctie en Hub golf 4.",
+    "bewijs": "Aanvulling F6 begonnen: provider en publicatie (golf 2). De echte server publiceerde één eigen segment naast een bestaande vreemde rij. Bij depubliceren bleef de vreemde rij bewaard. Zie ADR-0037. S-G2-50 (2026-11-30): stand aanvulling F6 na golf 2: provider, audio en post-credit gebouwd; cues golf 3; knoppen, correctie en Hub golf 4. Module segments aan in de pluginproef op fork en stock en in JLT-66 zonder regressie (test-evidence/b03-golf2-eindrun.md). S-G4-16 per acceptatiepunt: (a) JLT-51 opnieuw gemeten op de bevroren set f6-segmenten-v2-vol-s20261127 na S-G4-15 en S-G4-40, publicatiemodus, 138 gepubliceerde segmenten: 0 van 63 beschermde scènes geschonden, 0,0 s overlap, Wilson-bovengrens 0,057 (test-evidence/b03-076-jlt51-hermeting.json); (b) niets gepubliceerd zonder afgeronde steekproef: 409 qc_sample_incomplete, in de browserproef en in de server (test-evidence/b03-076-pluginpagina-playwright.json), en geen automatisch overslaan als standaard (BG-31); (d) module uit gelijk aan stock (JLT-56 en BG-36), pagina doet dan geen verzoek naar de module; beheerpagina en OutroEofGuardSeconds onder B03-076.",
+    "opmerking": "Deze rij betreft de provider en publicatie. Andere F6-signalen en latere bouwfasen staan open. Stand na golf 2: provider, audio en post-credit gebouwd; cues golf 3; knoppen, correctie en Hub golf 4. Stand S-G4-16: serverdeel van de beheerpagina en de hermeting van JLT-51 met bewijs; clients volgen (S-G4-23, S-G4-27).",
     "repo": "jelly-leon",
-    "bijgewerkt": "2026-11-30"
+    "bijgewerkt": "2026-12-07"
   },
   {
     "id": "B03-071",
@@ -574,10 +574,10 @@
     "status": "Bezig",
     "validatie": "Sim-getest; Unit-getest; NIET GEVALIDEERD (echte NAS)",
     "blokkade": "NIET GEVALIDEERD (echte NAS): eigen bibliotheek (JLT-59).",
-    "bewijs": "Twee stockkopieën en één pluginserver, met gevuld hervatpunt en externe gesimuleerde voortgang. Publicatie en depublicatie gaven in de tabelvergelijking geen verschil buiten eigen providerrijen. d: succesvolle en opzettelijk mislukte migratie, oude versie en correcties intact. e: officiële back-up teruggezet, favoriet hersteld, export zonder account-ID’s en dezelfde itemset na import. a/b/c, f, g en i worden ook in de moduleproeven bewaakt. De vergelijkertest verwerpt een gewijzigde vreemde rij en een gewijzigd hervatpunt. De gemeten uitkomsten staan in test-evidence/b03-071-jlt56.json. Onderdeel h (gebruiker verwijderd, S-G4-15): SegmentCorrectieTests.I_NaVerwijderenVanEenGebruikerStaatGeenEnkeleGuidMeerInSegmentsDb: na PrivacyService.VerwijderGebruiker 0 treffers van de GUID in alle tabellen en bestanden van segments.db; de correctie blijft met een pseudoniem als auteur, meldingen en voorkeur zijn gewist.",
+    "bewijs": "Twee stockkopieën en één pluginserver, met gevuld hervatpunt en externe gesimuleerde voortgang. Publicatie en depublicatie gaven in de tabelvergelijking geen verschil buiten eigen providerrijen. d: succesvolle en opzettelijk mislukte migratie, oude versie en correcties intact. e: officiële back-up teruggezet, favoriet hersteld, export zonder account-ID’s en dezelfde itemset na import. a/b/c, f, g en i worden ook in de moduleproeven bewaakt. De vergelijkertest verwerpt een gewijzigde vreemde rij en een gewijzigd hervatpunt. De gemeten uitkomsten staan in test-evidence/b03-071-jlt56.json. Onderdeel h (gebruiker verwijderd, S-G4-15): SegmentCorrectieTests.I_NaVerwijderenVanEenGebruikerStaatGeenEnkeleGuidMeerInSegmentsDb: na PrivacyService.VerwijderGebruiker 0 treffers van de GUID in alle tabellen en bestanden van segments.db; de correctie blijft met een pseudoniem als auteur, meldingen en voorkeur zijn gewist. S-G4-16: module uit in de browserproef: de pagina meldt dit, doet alleen GET /media/v1/modules en geen verzoek naar de routes van de module (test-evidence/b03-076-pluginpagina-playwright.json).",
     "opmerking": "De eerste integratierun gaf 22/24 positieve controles. Bij de vervanging van de film kon BaseItems door onderling verschil van de stockkopieën niet worden beoordeeld. Er was geen aangetoonde afwijkende tabel. Onderdelen na dat meetpunt en tellen van geweigerde schrijfpogingen zijn nog open. Onderdeel h alleen als unittest in de plugin, niet in de differentiële integratierun.",
     "repo": "jelly-leon",
-    "bijgewerkt": "2026-12-06"
+    "bijgewerkt": "2026-12-07"
   },
   {
     "id": "B03-033",
@@ -723,11 +723,11 @@
     "id": "JLT-51",
     "status": "Bezig",
     "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS)",
-    "bewijs": "Ronde 2 (besluit van de gebruiker 2026-11-30, optie a; ADR-0022, aanvulling): klasse T (tekst over beeld) via een tekstmasker, werker VERSIE 2 en plugin BeeldVersie 2; regels gepusht in a1f7302409 vóór de meting; alleen afgesteld op een uitgebreide ontwikkelset (17 vensters, 2280 s, bronscheiding per 10 s, 360p), de bevroren set niet aangeraakt. Sim-meting (3 geldige runs, loadavg 1,35-1,49 (5 min 2,97); publicatiemodus via GET /MediaSegments, 138 gepubliceerde segmenten: 39 Outro, 58 Intro, 37 Recap, 4 Preview, geen Unknown; zelfde bevroren F6-v2 manifest-sha256 c7ce932b…, baseline voormeting 12.4; image sha256:7f05d054…): 63 beschermde scènes (post-credit, mid-credit, preview), 0 geschonden, 0,0 s beschermde inhoud in een gepubliceerd overslaanbaar segment; Wilson-bovengrens van het schendingspercentage 0,057; geen Unknown-segment gepubliceerd. Ronde 1 (66a385eb14, 0 Outro's) gaf hetzelfde. AftitelingTests dekken post-credit na lange zwarte pauze, mid-credit tussen twee blokken, de grens (guard 0 faalt) en tekst over beeld met een scène direct erna. Gegevens in test-evidence/b03-073.json.",
+    "bewijs": "Ronde 2 (besluit van de gebruiker 2026-11-30, optie a; ADR-0022, aanvulling): klasse T (tekst over beeld) via een tekstmasker, werker VERSIE 2 en plugin BeeldVersie 2; regels gepusht in a1f7302409 vóór de meting; alleen afgesteld op een uitgebreide ontwikkelset (17 vensters, 2280 s, bronscheiding per 10 s, 360p), de bevroren set niet aangeraakt. Sim-meting (3 geldige runs, loadavg 1,35-1,49 (5 min 2,97); publicatiemodus via GET /MediaSegments, 138 gepubliceerde segmenten: 39 Outro, 58 Intro, 37 Recap, 4 Preview, geen Unknown; zelfde bevroren F6-v2 manifest-sha256 c7ce932b…, baseline voormeting 12.4; image sha256:7f05d054…): 63 beschermde scènes (post-credit, mid-credit, preview), 0 geschonden, 0,0 s beschermde inhoud in een gepubliceerd overslaanbaar segment; Wilson-bovengrens van het schendingspercentage 0,057; geen Unknown-segment gepubliceerd. Ronde 1 (66a385eb14, 0 Outro's) gaf hetzelfde. AftitelingTests dekken post-credit na lange zwarte pauze, mid-credit tussen twee blokken, de grens (guard 0 faalt) en tekst over beeld met een scène direct erna. Gegevens in test-evidence/b03-073.json. Hermeting S-G4-16 (2026-12-07, na S-G4-15 en S-G4-40; publicatiemodus, 138 gepubliceerde segmenten, bevroren set, manifest c7ce932b): 0 van 63 beschermde scènes geschonden, 0,0 s overlap, Wilson-bovengrens 0,057 (test-evidence/b03-076-jlt51-hermeting.json).",
     "blokkade": "NIET GEVALIDEERD (echte NAS): eigen bibliotheek.",
     "opmerking": "Serverdeel Sim-geslaagd: nul schendingen met 39 gepubliceerde Outro's (nultolerantie, één schending is Sim-mislukt). Clientdeel niet uitgevoerd: knoppen volgen in golf 4 (afspeelpositie na 'Sla aftiteling over' in elke client van de matrix).",
     "repo": "jelly-leon",
-    "bijgewerkt": "2026-11-30"
+    "bijgewerkt": "2026-12-07"
   },
   {
     "id": "B03-061",
@@ -1476,6 +1476,26 @@
     "bewijs": "S-G4-49 (ADR-0052): serverdeel scènezoeker. Eigen index in subtitles.db (additieve migratie, geen Jellyfin-tabel, geen kijkgeschiedenis) met de tekst en tijdcode van bestaande ondertitelsporen (ingebed via de featurecache van de bestandspas, extern .srt alleen lezen). Bouw als jobtype subtitle.scene_index (licht) alleen als de planner het toelaat; PlaybackStart pauzeert. Routes GET /media/v1/search en GET /media/v1/scenes (module subtitles: uit = 404, niet aangemeld = 401). Elk item door de rechten van Jellyfin per gebruiker; verborgen = zelfde antwoord als geen treffer (EX36). Tests: ScenezoekerTests (positief corpus en negatief a–d) en PlannerTests.Scenezoeker_PlaybackStartPauzeertDeIndexbouw (e); elke negatieve test rood gemaakt met een mutatie.",
     "blokkade": "NIET GEVALIDEERD (echte NAS): echte bibliotheek; zie STAPPEN_P6.md, N-P6-09.",
     "opmerking": "alleen tekst uit bestaande ondertitelsporen; zoeken op omschrijving en spraak wachten op BG-06 (P5). Scènedetectie (beeld), lokale ASR en de vectorindex zijn niet gebouwd (BG-06, P5). Webdeel niet in deze taak.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-07"
+  },
+  {
+    "id": "B03-076",
+    "status": "Bezig",
+    "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS)",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): eigen bibliotheek en echte clients.",
+    "bewijs": "Plugin-pagina \"Intro's en aftiteling\" (S-G4-16): PluginPageInfo JellyLeonSegments (Modern en Legacy, geen wijziging in jelly-leon-web), acht tabbladen (Overzicht, Beoordelen, Families, Publicatie, Kwaliteit, Wezen, Taken en instellingen, Export / import); een editor ziet alleen Beoordelen en Families. Toestanden laden, leeg, fout, onbekend, geen rechten en module uit; achterstand altijd met \"schatting\"; publiceren en wezen opruimen eerst als proefrun met preview_hash, dan bevestigen. Nieuwe routes GET en PUT /media/v1/segments/settings voor OutroEofGuardSeconds (0 tot 5, standaard 1,0). Tests: test_segments_pagina.py (12), BrowserTussenpersoonTests en OpenApiDriftTests (pagina alleen eigen paden), AftitelingTests (marge 0 tegen 1,0 s), segmentenpagina_proef.py in Chromium, Firefox en WebKit, Modern en Legacy, 360 en 1440 px: 102 van 102 (test-evidence/b03-076-pluginpagina-playwright.json), met kijker 403, 409 qc_sample_incomplete, 409 export_required, module uit zonder verzoeken naar de module en OutroEofGuardSeconds 0 tot 5.",
+    "opmerking": "Webdeel knoppen volgt in S-G4-23 (jelly-leon-web) en de clients in S-G4-27. Open punt: de tijdlijn toont geen trickplay-miniaturen (ADR-0032 laat alleen eigen paden toe; er is nog geen eigen route die een tegel levert). De editor-weergave staat in de Node-test, niet in de browserproef (de webclient opent pluginpagina's alleen voor beheerders).",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-07"
+  },
+  {
+    "id": "JLT-55",
+    "status": "Bezig",
+    "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS)",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): eigen bibliotheek.",
+    "bewijs": "Serverdeel (S-G4-16): de beheerpagina en de routes eronder in Chromium, Firefox en WebKit, Modern en Legacy op een gevulde testdatabase (102 van 102, test-evidence/b03-076-pluginpagina-playwright.json).",
+    "opmerking": "serverdeel; de knoppen in het webdeel volgen in S-G4-23.",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-12-07"
   }

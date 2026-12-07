@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <title>Intro's en aftiteling</title>
+</head>
+<body>
+<div id="JellyLeonSegmentsPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-button">
+    <div data-role="content">
+        <div class="content-primary">
+            <h2 class="sectionTitle">Intro's en aftiteling</h2>
+            <p class="fieldDescription">
+                Beheer van de gedetecteerde intro's, samenvattingen en aftitelingen. Er wordt nergens automatisch overgeslagen zolang er geen
+                besluit is: de kijker wordt altijd eerst gevraagd. Publiceren en wezen opruimen tonen eerst wat er zou gebeuren en vragen daarna
+                pas om bevestiging. Menselijk werk en de kijkgeschiedenis blijven onaangeraakt.
+            </p>
+            <div id="jlsTabs" role="tablist" style="display:flex;flex-wrap:wrap;gap:.5em;margin:1em 0">
+                <button type="button" role="tab" class="raised" data-tab="overzicht" data-beheer="1" aria-selected="true">Overzicht</button>
+                <button type="button" role="tab" class="raised" data-tab="beoordelen" aria-selected="false">Beoordelen</button>
+                <button type="button" role="tab" class="raised" data-tab="families" aria-selected="false">Families</button>
+                <button type="button" role="tab" class="raised" data-tab="publicatie" data-beheer="1" aria-selected="false">Publicatie</button>
+                <button type="button" role="tab" class="raised" data-tab="kwaliteit" data-beheer="1" aria-selected="false">Kwaliteit</button>
+                <button type="button" role="tab" class="raised" data-tab="wezen" data-beheer="1" aria-selected="false">Wezen</button>
+                <button type="button" role="tab" class="raised" data-tab="taken" data-beheer="1" aria-selected="false">Taken en instellingen</button>
+                <button type="button" role="tab" class="raised" data-tab="export" data-beheer="1" aria-selected="false">Export / import</button>
+            </div>
+            <div id="jlsStatus" role="status" aria-live="polite" data-toestand="laden" style="padding:1em;margin:1em 0;border-radius:.3em;background:rgba(128,128,128,.15)">Gegevens worden opgehaald…</div>
+            <p id="jlsMelding" role="alert" style="min-height:1.5em"></p>
+            <button type="button" class="raised" id="jlsVerversen"><span>Verversen</span></button>
+            <div id="jlsInhoud" role="tabpanel" style="overflow-x:auto"></div>
+        </div>
+    </div>
+    <script type="text/javascript">
+        (function () {
+            var pagina = document.querySelector('#JellyLeonSegmentsPage');
+            var lopend = 0;
+            var actief = null;
+            var beheerder = null; // null = nog onbekend
+            var cursors = [0];
+
+            function uuid() {
+                var b = new Uint8Array(16);
+                window.crypto.getRandomValues(b);
+                b[6] = (b[6] & 0x0f) | 0x40;
+                b[8] = (b[8] & 0x3f) | 0x80;
+                var h = Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+                return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+            }
+
+            // Fail-closed (ADR-0032): alleen eigen paden van Jelly Leon; een query bevat alleen kleine letters, cijfers en streepjes.
+            var EIGEN_PAD = /^(?:media|connector)\/v1\/[a-z0-9-]+(?:\/[a-z0-9-]+)*$/;
+            var METHODEN = ['GET', 'POST', 'PUT', 'DELETE'];
+
+            function mislukt(status, code) {
+                var f = new Error('Het is niet gelukt.');
+                f.status = status;
+                f.code = code || null;
+                return f;
+            }
+
+            var CODES = {
+                qc_sample_incomplete: 'Er is nog geen afgeronde steekproef: bevestig eerst voldoende afleveringen of geef een reden op.',
+                export_required: 'Maak eerst een export (op het tabblad Export / import); die mag hooguit 24 uur oud zijn.',
+                preview_changed: 'De gegevens zijn intussen gewijzigd. Bekijk de proefrun opnieuw.',
+                orphans_frozen: 'Het opruimen van wezen is bevroren. Geef het eerst vrij.',
+                import_conflict: 'De import botst met bestaande gegevens of is verlopen. Controleer het bestand opnieuw.',
+                realign_needed: 'Een aflevering moet eerst opnieuw worden uitgelijnd.'
+            };
+
+            // De foutteksten zijn vast: er komt nooit een tekst van de server in beeld.
+            function foutTekst(f) {
+                if (f.code && Object.prototype.hasOwnProperty.call(CODES, f.code)) { return CODES[f.code]; }
+                if (f.status === 401 || f.status === 403) { return 'U hebt hiervoor geen rechten.'; }
+                if (f.status === 404) { return 'Dit onderdeel bestaat niet meer of de module staat uit.'; }
+                if (f.status === 412 || f.status === 409) { return 'De gegevens zijn intussen gewijzigd. Ze worden opnieuw opgehaald.'; }
+                if (f.status === 0) { return 'De server is niet bereikbaar.'; }
+                return 'De server gaf een fout (' + f.status + ').';
+            }
+
+            function vraag(methode, pad, body, koppen, query) {
+                if (typeof pad !== 'string' || !EIGEN_PAD.test(pad) || METHODEN.indexOf(methode) < 0) { throw new Error('Geweigerd: geen eigen pad van Jelly Leon.'); }
+                var zoek = Object.keys(query || {}).map(function (k) {
+                    if (!/^[a-z_]+$/.test(k) || !/^[0-9a-z-]{1,36}$/.test(String(query[k]))) { throw new Error('Geweigerd: ongeldige query.'); }
+                    return k + '=' + query[k];
+                }).join('&');
+                var headers = { 'Accept': 'application/json' };
+                if (methode !== 'GET') { headers['Idempotency-Key'] = uuid(); }
+                if (body) { headers['Content-Type'] = 'application/json'; }
+                Object.keys(koppen || {}).forEach(function (k) { headers[k] = koppen[k]; });
+                return ApiClient.fetch({ type: methode, url: ApiClient.getUrl(pad + (zoek ? '?' + zoek : '')), headers: headers, data: body ? JSON.stringify(body) : undefined, dataType: 'none' })
+                    .then(function (antwoord) {
+                        var etag = antwoord.headers && antwoord.headers.get ? antwoord.headers.get('ETag') : null;
+                        return antwoord.text().then(function (tekst) {
+                            try { return { data: tekst ? JSON.parse(tekst) : null, etag: etag }; } catch (e) { throw mislukt(502); }
+                        });
+                    }, function (fout) {
+                        var status = fout && typeof fout.status === 'number' ? fout.status : 0;
+                        if (fout && typeof fout.json === 'function') {
+                            return fout.json().then(function (j) { throw mislukt(status, j && j.details && typeof j.details.reason === 'string' ? j.details.reason : null); },
+                                function () { throw mislukt(status); });
+                        }
+                        throw mislukt(status);
+                    });
+            }
+
+            function el(soort, tekst) {
+                var e = document.createElement(soort);
+                if (tekst !== undefined && tekst !== null) { e.textContent = String(tekst); }
+                return e;
+            }
+            function knopje(tekst, klas) {
+                var k = el('button', tekst);
+                k.type = 'button';
+                k.className = klas || 'raised';
+                return k;
+            }
+            function meld(tekst) { pagina.querySelector('#jlsMelding').textContent = tekst; }
+            function toestand(naam, tekst) {
+                var s = pagina.querySelector('#jlsStatus');
+                s.setAttribute('data-toestand', naam);
+                s.textContent = tekst;
+                pagina.querySelector('#jlsVerversen').disabled = naam === 'laden';
+            }
+            function inhoudEl() { return pagina.querySelector('#jlsInhoud'); }
+            function leeg() { inhoudEl().textContent = ''; }
+
+            function toonFout(f) {
+                leeg();
+                if (f.status === 401 || f.status === 403) {
+                    toestand('geen-rechten', 'U hebt geen rechten voor dit onderdeel. Meld u aan als beheerder of als redacteur.');
+                } else if (f.status === 404) {
+                    toestand('module-uit', "De module Segments staat uit. Zet hem aan op de pagina Jelly Leon. Zolang hij uit is, werkt Jellyfin als stock en wordt er niets overgeslagen.");
+                } else {
+                    toestand('fout', 'De gegevens konden niet worden opgehaald. ' + foutTekst(f));
+                }
+            }
+
+            function datum(t) { return t ? String(t).replace('T', ' ').replace(/\.\d+Z$/, 'Z') : 'nooit'; }
+            function waarde(w) { return w === null || w === undefined ? 'onbekend' : String(w); }
+
+            function tabel(kop, rijen) {
+                var t = el('table');
+                t.className = 'detailTable';
+                t.style.cssText = 'width:100%;border-collapse:collapse';
+                var k = el('tr');
+                kop.forEach(function (c) { k.appendChild(el('th', c)); });
+                t.appendChild(k);
+                rijen.forEach(function (rij) {
+                    var tr = el('tr');
+                    rij.forEach(function (c) { var td = el('td', c); td.style.cssText = 'padding:.3em .6em;text-align:left'; tr.appendChild(td); });
+                    t.appendChild(tr);
+                });
+                return t;
+            }
+            function doos(blok) {
+                var d = el('div');
+                d.style.cssText = 'border:1px solid rgba(128,128,128,.4);border-radius:.3em;padding:1em;margin:1em 0';
+                if (blok) { d.setAttribute('data-blok', blok); }
+                return d;
+            }
+
+            var GEZOND = { healthy: 'in orde', degraded: 'verminderd', down: 'uit (veiligheid)', unknown: 'onbekend' };
+            var MODUS = { disabled: 'uit', shadow: 'meekijken (niets zichtbaar voor kijkers)', published: 'gepubliceerd' };
+            var TYPE = { intro: 'intro', recap: 'samenvatting', credits: 'aftiteling', preview: 'vooruitblik', commercial: 'reclame' };
+            var REDEN = { low_confidence: 'lage zekerheid', conflict: 'botsing met menselijk werk', report: 'melding van een kijker', realign_failed: 'uitlijning mislukt', qc_sample: 'steekproef', propagation: 'doorgifte' };
+            var MG = { ok: 'bereikbaar', wrong_role: 'verkeerde rol', unknown: 'onbekend' };
+            function veilig(t, k) { return Object.prototype.hasOwnProperty.call(t, k) ? t[k] : String(k); }
+
+            // ---------------------------------------------------------------- tabbladen
+            function overzicht(nummer) {
+                return vraag('GET', 'media/v1/segments/status').then(function (r) {
+                    if (nummer !== lopend) { return; }
+                    var s = r.data;
+                    var inh = inhoudEl();
+                    inh.textContent = '';
+                    var d = doos('status');
+                    d.appendChild(el('h3', 'Toestand'));
+                    var b = s.backlog || {};
+                    d.appendChild(tabel(['Onderdeel', 'Waarde'], [
+                        ['Module', veilig(GEZOND, s.health) + (s.reason && s.reason !== 'ok' ? ' (' + s.reason + ')' : '')],
+                        ['Mediamap alleen-lezen', s.mount && s.mount.read_only === true ? 'ja' : 'nee of onbekend'],
+                        ['Achterstand (schatting)', b.estimate_days === null || b.estimate_days === undefined ? 'onbekend (schatting niet mogelijk)' : 'ongeveer ' + b.estimate_days + ' dagen (schatting), ' + waarde(b.items) + ' items'],
+                        ['Pauzereden', s.pause_reason || 'geen'],
+                        ['MediaGuard', veilig(MG, s.mediaguard && s.mediaguard.state)],
+                        ['Wezen', s.orphans ? s.orphans.count : 'onbekend']
+                    ]));
+                    inh.appendChild(d);
+                    var l = doos('bibliotheken');
+                    l.appendChild(el('h3', 'Bibliotheken'));
+                    l.appendChild((s.libraries || []).length
+                        ? tabel(['Bibliotheek', 'Publicatie'], s.libraries.map(function (x) { return [x.id, veilig(MODUS, x.publication)]; }))
+                        : el('p', 'Er zijn geen bibliotheken met deze module.'));
+                    inh.appendChild(l);
+                    toestand(s.health === 'healthy' ? 'klaar' : 'onbekend', 'Toestand van de module: ' + veilig(GEZOND, s.health) + '.');
+                });
+            }
+
+            // Miniaturen (trickplay) volgen: ADR-0032 laat in de pagina alleen de eigen-padhulp toe, en er is nog geen eigen route die een tegel levert.
+            function miniatuur() {
+                var vak = el('div', 'Miniaturen (trickplay) zijn nog niet beschikbaar op deze pagina; de tijdlijn toont de tijden.');
+                vak.setAttribute('data-miniatuur', 'geen');
+                return vak;
+            }
+
+            function tijdlijn(itemId, kaart) {
+                var vak = el('div');
+                vak.setAttribute('data-tijdlijn', itemId);
+                vraag('GET', 'media/v1/segments/' + itemId, null, null, { view: 'candidate' }).then(function (r) {
+                    var a = r.data;
+                    var duur = a.duration_s > 0 ? a.duration_s : 1;
+                    var balk = el('div');
+                    balk.style.cssText = 'position:relative;height:1.6em;background:rgba(128,128,128,.25);border-radius:.2em;margin:.5em 0';
+                    (a.segments || []).forEach(function (s) {
+                        var seg = el('div');
+                        seg.setAttribute('data-segment', s.id);
+                        seg.title = veilig(TYPE, s.type) + ' ' + Math.round(s.start_s) + '-' + Math.round(s.end_s) + ' s';
+                        seg.style.cssText = 'position:absolute;top:0;bottom:0;background:rgba(0,164,220,.7);left:' + (100 * s.start_s / duur) + '%;width:' + Math.max(0.5, 100 * (s.end_s - s.start_s) / duur) + '%';
+                        balk.appendChild(seg);
+                    });
+                    (a.protected || []).forEach(function (p) {
+                        var b = el('div');
+                        b.style.cssText = 'position:absolute;top:0;bottom:0;background:rgba(220,60,60,.6);left:' + (100 * p.start_ticks / 1e7 / duur) + '%;width:' + Math.max(0.5, 100 * (p.end_ticks - p.start_ticks) / 1e7 / duur) + '%';
+                        b.title = 'beschermde scène';
+                        balk.appendChild(b);
+                    });
+                    vak.appendChild(balk);
+                    vak.appendChild(miniatuur());
+                    vak.appendChild(el('p', (a.segments || []).length ? (a.segments || []).map(function (s) { return veilig(TYPE, s.type) + ' ' + Math.round(s.start_s) + ' tot ' + Math.round(s.end_s) + ' s (' + s.status + ')'; }).join('; ') : 'Geen segmenten in de kandidaatset.'));
+                    (a.segments || []).filter(function (s) { return s.status === 'review' || s.status === 'shadow'; }).forEach(function (s) {
+                        ['confirm', 'reject'].forEach(function (op) {
+                            var k = knopje(op === 'confirm' ? 'Bevestig ' + veilig(TYPE, s.type) : 'Wijs af ' + veilig(TYPE, s.type));
+                            k.addEventListener('click', function () {
+                                k.disabled = true;
+                                vraag('POST', 'media/v1/segments/' + itemId + '/corrections', { op: op, segment_id: s.id }, { 'If-Match': a.etag }).then(function () {
+                                    meld(op === 'confirm' ? 'Bevestigd.' : 'Afgewezen.');
+                                    laad();
+                                }, function (f) { k.disabled = false; meld(foutTekst(f)); if (f.status === 412) { laad(); } });
+                            });
+                            vak.appendChild(k);
+                        });
+                    });
+                }, function (f) { vak.textContent = foutTekst(f); });
+                kaart.appendChild(vak);
+            }
+
+            function beoordelen(nummer) {
+                return vraag('GET', 'media/v1/segments/review', null, null, { limit: 25, cursor: cursors[cursors.length - 1] }).then(function (r) {
+                    if (nummer !== lopend) { return; }
+                    var a = r.data;
+                    var inh = inhoudEl();
+                    inh.textContent = '';
+                    if (!a.items.length) { toestand('leeg', 'Er zijn geen punten om te beoordelen.'); return; }
+                    a.items.forEach(function (p) {
+                        var k = doos();
+                        k.setAttribute('data-review', p.item_id);
+                        k.appendChild(el('h3', 'Seizoen ' + waarde(p.season) + ', aflevering ' + waarde(p.episode) + ' · ' + veilig(REDEN, p.reason)));
+                        k.appendChild(el('p', (p.summary || '') + ' · ' + datum(p.created_at)));
+                        var t = knopje('Tijdlijn');
+                        t.addEventListener('click', function () { t.disabled = true; tijdlijn(p.item_id, k); });
+                        k.appendChild(t);
+                        inh.appendChild(k);
+                    });
+                    var nav = el('div');
+                    var terug = knopje('Vorige pagina');
+                    terug.disabled = !(cursors.length > 1);
+                    terug.addEventListener('click', function () { cursors.pop(); laad(); });
+                    var volg = knopje('Volgende pagina');
+                    volg.disabled = a.next_cursor === null || a.next_cursor === undefined;
+                    volg.addEventListener('click', function () { cursors.push(a.next_cursor); laad(); });
+                    nav.appendChild(terug);
+                    nav.appendChild(volg);
+                    inh.appendChild(nav);
+                    toestand('klaar', a.items.length + ' punten getoond.');
+                });
+            }
+
+            function families(nummer) {
+                // De series komen uit de open reviewpunten (alleen eigen routes); een serie zonder reviewpunt is hier niet te kiezen.
+                return vraag('GET', 'media/v1/segments/review', null, null, { limit: 200 }).then(function (rv) {
+                    if (nummer !== lopend) { return; }
+                    var inh = inhoudEl();
+                    inh.textContent = '';
+                    var gezien = {};
+                    var series = (rv.data.items || []).filter(function (p) { if (!p.series_id || gezien[p.series_id]) { return false; } gezien[p.series_id] = true; return true; });
+                    if (!series.length) { toestand('leeg', 'Er zijn geen series met reviewpunten.'); return; }
+                    var kies = el('select');
+                    kies.id = 'jlsSerie';
+                    series.forEach(function (s) { var o = el('option', 'Serie ' + s.series_id.slice(0, 8)); o.value = s.series_id; kies.appendChild(o); });
+                    inh.appendChild(kies);
+                    var lijst = el('div');
+                    lijst.id = 'jlsFamilies';
+                    inh.appendChild(lijst);
+                    function laadSerie() {
+                        lijst.textContent = '';
+                        return vraag('GET', 'media/v1/segments/families', null, null, { series_id: kies.value }).then(function (r) {
+                            var f = r.data.families || [];
+                            if (!f.length) { lijst.appendChild(el('p', 'Deze serie heeft geen terugkerende fragmenten.')); toestand('leeg', 'Geen families voor deze serie.'); return; }
+                            f.forEach(function (x) {
+                                var d = doos();
+                                d.setAttribute('data-familie', x.family_id);
+                                d.appendChild(el('h3', 'Familie ' + x.family_id.slice(0, 8) + ' · ' + x.members.length + ' afleveringen · label: ' + (x.label ? veilig(TYPE, x.label) : 'nog geen')));
+                                ['intro', 'recap', 'credits', 'preview', 'commercial'].forEach(function (type) {
+                                    var k = knopje(veilig(TYPE, type));
+                                    k.addEventListener('click', function () {
+                                        k.disabled = true;
+                                        vraag('PUT', 'media/v1/segments/families/' + x.family_id, { label: type }, { 'If-Match': x.etag }).then(function () { meld('Het label is gezet.'); laadSerie(); },
+                                            function (e) { k.disabled = false; meld(foutTekst(e)); if (e.status === 412) { laadSerie(); } });
+                                    });
+                                    d.appendChild(k);
+                                });
+                                lijst.appendChild(d);
+                            });
+                            toestand('klaar', f.length + ' families.');
+                        });
+                    }
+                    kies.addEventListener('change', function () { laadSerie().catch(toonFout); });
+                    return laadSerie();
+                });
+            }
+
+            function publicatie(nummer) {
+                return vraag('GET', 'media/v1/segments/status').then(function (r) {
+                    if (nummer !== lopend) { return; }
+                    var libs = r.data.libraries || [];
+                    var inh = inhoudEl();
+                    inh.textContent = '';
+                    if (!libs.length) { toestand('leeg', 'Er zijn geen bibliotheken met deze module.'); return; }
+                    var d = doos('publicatie');
+                    d.appendChild(el('h3', 'Publicatie wijzigen (eerst een proefrun)'));
+                    var bib = el('select'); bib.id = 'jlsBib';
+                    libs.forEach(function (l) { var o = el('option', l.id + ' (' + veilig(MODUS, l.publication) + ')'); o.value = l.id; bib.appendChild(o); });
+                    var modus = el('select'); modus.id = 'jlsModus';
+                    ['shadow', 'published', 'disabled'].forEach(function (m) { var o = el('option', veilig(MODUS, m)); o.value = m; modus.appendChild(o); });
+                    var reden = el('input'); reden.id = 'jlsReden'; reden.placeholder = 'Reden (alleen om de steekproef te omzeilen)';
+                    [bib, modus, reden].forEach(function (x) { d.appendChild(x); });
+                    var uit = el('div'); uit.id = 'jlsPubUit';
+                    var proef = knopje('Proefrun');
+                    var bevestig = knopje('Bevestig publicatie', 'raised button-submit');
+                    bevestig.disabled = true;
+                    var hash = null;
+                    function lichaam(droog) {
+                        var b = { library_id: bib.value, mode: modus.value, dry_run: droog };
+                        if (reden.value.trim()) { b.override_reason = reden.value.trim(); }
+                        if (!droog) { b.preview_hash = hash; }
+                        return b;
+                    }
+                    [bib, modus, reden].forEach(function (x) { x.addEventListener('change', function () { hash = null; bevestig.disabled = true; }); });
+                    proef.addEventListener('click', function () {
+                        meld(''); hash = null; bevestig.disabled = true;
+                        vraag('PUT', 'media/v1/segments/publication', lichaam(true)).then(function (p) {
+                            hash = p.data.preview_hash;
+                            uit.textContent = 'Proefrun: ' + p.data.would_create + ' segmenten zouden worden aangemaakt en ' + p.data.would_delete + ' verwijderd (eigen rijen). Steekproef: ' + p.data.qc.confirmed + ' van ' + p.data.qc.required + ' bevestigd.';
+                            bevestig.disabled = false;
+                        }, function (f) { uit.textContent = ''; meld(foutTekst(f)); });
+                    });
+                    bevestig.addEventListener('click', function () {
+                        if (!hash) { return; }
+                        bevestig.disabled = true;
+                        vraag('PUT', 'media/v1/segments/publication', lichaam(false)).then(function (p) {
+                            hash = null;
+                            uit.textContent = 'Gepubliceerd: ' + p.data.created + ' aangemaakt, ' + p.data.deleted + ' verwijderd.';
+                        }, function (f) { meld(foutTekst(f)); hash = null; });
+                    });
+                    d.appendChild(proef); d.appendChild(bevestig); d.appendChild(uit);
+                    inh.appendChild(d);
+                    toestand('klaar', 'Kies een bibliotheek en doe eerst een proefrun.');
+                });
+            }
+
+            function kwaliteit(nummer) {
+                return vraag('GET', 'media/v1/segments/quality').then(function (r) {
+                    if (nummer !== lopend) { return; }
+                    var q = r.data;
+                    var inh = inhoudEl();
+                    inh.textContent = '';
+                    var d = doos('kwaliteit');
+                    d.appendChild(el('h3', 'Per type'));
+                    d.appendChild(tabel(['Type', 'Gepubliceerd', 'Bevestigd', 'Gecorrigeerd', 'Afgewezen', 'Meldingen', 'Mediane correctie (s)'],
+                        Object.keys(q.by_type || {}).map(function (t) { var x = q.by_type[t]; return [veilig(TYPE, t), x.published, x.confirmed, x.corrected, x.rejected, x.reports, waarde(x.median_abs_correction_s)]; })));
+                    inh.appendChild(d);
+                    inh.appendChild(el('p', 'Beschermde scènes (aftiteling-marge) toegepast: ' + waarde(q.postcredit_guards_applied) + '.'));
+                    toestand('klaar', 'Kwaliteitscijfers.');
+                });
+            }
+
+            function wezen(nummer) {
+                return vraag('GET', 'media/v1/segments/orphans').then(function (r) {
+                    if (nummer !== lopend) { return; }
+                    var w = r.data;
+                    var inh = inhoudEl();
+                    inh.textContent = '';
+                    var d = doos('wezen');
+                    d.appendChild(el('h3', 'Wezen: ' + w.count));
+                    d.appendChild(el('p', w.frozen ? 'Het opruimen is bevroren sinds ' + datum(w.frozen_since) + '.' : 'Het opruimen is niet bevroren.'));
+                    var id = el('input'); id.id = 'jlsExportId'; id.placeholder = 'Export-ID (van het tabblad Export / import)';
+                    var uit = el('div'); uit.id = 'jlsWeesUit';
+                    var proef = knopje('Proefrun opruimen');
+                    var bevestig = knopje('Bevestig opruimen', 'raised button-submit');
+                    bevestig.disabled = true;
+                    var hash = null;
+                    id.addEventListener('change', function () { hash = null; bevestig.disabled = true; });
+                    proef.addEventListener('click', function () {
+                        meld(''); hash = null; bevestig.disabled = true;
+                        vraag('POST', 'media/v1/segments/orphans/cleanup', { export_id: id.value.trim(), dry_run: true }).then(function (p) {
+                            hash = p.data.preview_hash;
+                            uit.textContent = 'Proefrun: ' + p.data.would_delete + ' wezen (alleen eigen rijen) zouden worden verwijderd.';
+                            bevestig.disabled = false;
+                        }, function (f) { uit.textContent = ''; meld(foutTekst(f)); });
+                    });
+                    bevestig.addEventListener('click', function () {
+                        if (!hash) { return; }
+                        bevestig.disabled = true;
+                        vraag('POST', 'media/v1/segments/orphans/cleanup', { export_id: id.value.trim(), dry_run: false, preview_hash: hash }).then(function (p) {
+                            hash = null;
+                            uit.textContent = 'Opgeruimd: ' + p.data.deleted + ' wezen.';
+                        }, function (f) { meld(foutTekst(f)); hash = null; });
+                    });
+                    [id, proef, bevestig, uit].forEach(function (x) { d.appendChild(x); });
+                    if (w.frozen) {
+                        var reden = el('input'); reden.id = 'jlsOntdooiReden'; reden.placeholder = 'Reden voor vrijgeven';
+                        var ont = knopje('Vrijgeven');
+                        ont.addEventListener('click', function () {
+                            if (!reden.value.trim()) { meld('Geef een reden op.'); return; }
+                            vraag('POST', 'media/v1/segments/orphans/unfreeze', { reason: reden.value.trim() }).then(function () { meld('Vrijgegeven.'); laad(); }, function (f) { meld(foutTekst(f)); });
+                        });
+                        d.appendChild(reden); d.appendChild(ont);
+                    }
+                    inh.appendChild(d);
+                    toestand(w.count === 0 ? 'leeg' : 'klaar', w.count === 0 ? 'Er zijn geen wezen.' : w.count + ' wezen.');
+                });
+            }
+
+            function taken(nummer) {
+                return Promise.all([vraag('GET', 'media/v1/segments/status'), vraag('GET', 'media/v1/segments/settings')]).then(function (r) {
+                    if (nummer !== lopend) { return; }
+                    var s = r[0].data;
+                    var cfg = r[1].data || {};
+                    var inh = inhoudEl();
+                    inh.textContent = '';
+                    var b = s.budget || {};
+                    var d = doos('taken');
+                    d.appendChild(el('h3', 'Taken'));
+                    d.appendChild(tabel(['Onderdeel', 'Waarde'], [['Pauzereden', s.pause_reason || 'geen'], ['Budget', JSON.stringify(b)]]));
+                    var an = knopje('Heranalyse aanvragen (nieuwe bestanden)');
+                    an.addEventListener('click', function () {
+                        var lib = (s.libraries || [])[0];
+                        if (!lib) { meld('Er is geen bibliotheek.'); return; }
+                        vraag('POST', 'media/v1/segments/analyze', { scope: { kind: 'library', id: lib.id }, mode: 'incremental' }).then(function (a) { meld('Aangevraagd; de planner bepaalt wanneer het draait (' + a.data.queued_items + ' items).'); }, function (f) { meld(foutTekst(f)); });
+                    });
+                    d.appendChild(an);
+                    inh.appendChild(d);
+                    var i = doos('instellingen');
+                    i.appendChild(el('h3', 'Instellingen'));
+                    var label = el('label', 'OutroEofGuardSeconds: seconden vóór het einde van het bestand waar een aftiteling uiterlijk eindigt (0 tot 5, standaard 1,0) ');
+                    var veld = el('input');
+                    veld.id = 'jlsEofGuard'; veld.type = 'number'; veld.min = '0'; veld.max = '5'; veld.step = '0.1';
+                    veld.value = String(typeof cfg.outro_eof_guard_seconds === 'number' ? cfg.outro_eof_guard_seconds : 1);
+                    label.appendChild(veld);
+                    i.appendChild(label);
+                    var op = knopje('Opslaan', 'raised button-submit');
+                    op.addEventListener('click', function () {
+                        var n = Number(veld.value);
+                        if (!(n >= 0 && n <= 5)) { meld('Vul een getal van 0 tot 5 in.'); return; }
+                        op.disabled = true;
+                        vraag('PUT', 'media/v1/segments/settings', { outro_eof_guard_seconds: n }).then(function () { op.disabled = false; meld('De instelling is opgeslagen.'); }, function (f) { op.disabled = false; meld(foutTekst(f)); });
+                    });
+                    i.appendChild(op);
+                    inh.appendChild(i);
+                    toestand('klaar', 'Taken en instellingen.');
+                });
+            }
+
+            function exportImport(nummer) {
+                var inh = inhoudEl();
+                inh.textContent = '';
+                var d = doos('export');
+                d.appendChild(el('h3', 'Export'));
+                var ex = knopje('Maak export');
+                var uit = el('div'); uit.id = 'jlsExportUit';
+                ex.addEventListener('click', function () {
+                    vraag('GET', 'media/v1/segments/export').then(function (r) {
+                        uit.textContent = 'Export-ID: ' + r.data.export_id + ' (24 uur geldig voor het opruimen van wezen). Bewaar de tekst hieronder als bestand om later te importeren.';
+                        var tekst = el('textarea');
+                        tekst.id = 'jlsExportTekst';
+                        tekst.readOnly = true;
+                        tekst.rows = 6;
+                        tekst.style.width = '100%';
+                        tekst.value = JSON.stringify(r.data);
+                        uit.appendChild(tekst);
+                    }, function (f) { meld(foutTekst(f)); });
+                });
+                d.appendChild(ex); d.appendChild(uit);
+                inh.appendChild(d);
+                var im = doos('import');
+                im.appendChild(el('h3', 'Import (eerst controleren)'));
+                var bestand = el('input'); bestand.type = 'file'; bestand.id = 'jlsImportBestand'; bestand.accept = 'application/json';
+                var res = el('div'); res.id = 'jlsImportUit';
+                var ctrl = knopje('Controleer import');
+                var toep = knopje('Pas import toe', 'raised button-submit');
+                toep.disabled = true;
+                var hash = null;
+                ctrl.addEventListener('click', function () {
+                    var f = bestand.files && bestand.files[0];
+                    if (!f) { meld('Kies eerst een bestand.'); return; }
+                    var lees = new FileReader();
+                    lees.onload = function () {
+                        var body;
+                        try { body = JSON.parse(String(lees.result)); } catch (e) { meld('Het bestand is geen geldige export.'); return; }
+                        vraag('POST', 'media/v1/segments/import/preview', body).then(function (p) {
+                            hash = p.data.preview_hash;
+                            res.textContent = 'Controle: ' + p.data.counts.items + ' items, ' + (p.data.conflicts || []).length + ' botsingen. Alleen ontbrekende items worden toegevoegd.';
+                            toep.disabled = false;
+                        }, function (e) { meld(foutTekst(e)); });
+                    };
+                    lees.readAsText(f);
+                });
+                toep.addEventListener('click', function () {
+                    toep.disabled = true;
+                    vraag('POST', 'media/v1/segments/import/apply', { preview_hash: hash }).then(function (p) { res.textContent = 'Toegepast: ' + p.data.applied.items + ' items toegevoegd.'; }, function (e) { meld(foutTekst(e)); });
+                });
+                [bestand, ctrl, toep, res].forEach(function (x) { im.appendChild(x); });
+                inh.appendChild(im);
+                toestand('klaar', 'Export en import.');
+                return Promise.resolve();
+            }
+
+            var BLADEN = { overzicht: overzicht, beoordelen: beoordelen, families: families, publicatie: publicatie, kwaliteit: kwaliteit, wezen: wezen, taken: taken, export: exportImport };
+
+            // ---------------------------------------------------------------- laden
+            function pasTabsAan() {
+                Array.prototype.forEach.call(pagina.querySelectorAll('#jlsTabs [data-tab]'), function (t) {
+                    t.style.display = beheerder === false && t.getAttribute('data-beheer') === '1' ? 'none' : '';
+                });
+            }
+
+            function laad() {
+                var nummer = ++lopend;
+                toestand('laden', 'Gegevens worden opgehaald…');
+                leeg();
+                // De modulelijst is alleen voor beheerders: 403 betekent dat dit een redacteur is (alleen Beoordelen en Families).
+                // Een uitgeschakelde module krijgt geen verzoek naar zijn eigen routes; een redacteur ziet dat aan een 404.
+                vraag('GET', 'media/v1/modules').then(function (m) {
+                    beheerder = true;
+                    var eigen = (m.data.items || []).filter(function (x) { return x.slug === 'segments'; })[0];
+                    if (!(eigen && eigen.enabled)) { throw mislukt(404); }
+                }, function (f) {
+                    if (f.status !== 403) { throw f; }
+                    beheerder = false;
+                }).then(function () {
+                    pasTabsAan();
+                    if (actief === null) { actief = beheerder ? 'overzicht' : 'beoordelen'; markeer(); }
+                    if (!beheerder && actief !== 'beoordelen' && actief !== 'families') { actief = 'beoordelen'; markeer(); }
+                }).then(function () {
+                    if (nummer !== lopend) { return null; }
+                    return BLADEN[actief](nummer);
+                }).catch(function (f) { if (nummer === lopend) { toonFout(f); } });
+            }
+
+            function markeer() {
+                Array.prototype.forEach.call(pagina.querySelectorAll('#jlsTabs [data-tab]'), function (t) {
+                    t.setAttribute('aria-selected', t.getAttribute('data-tab') === actief ? 'true' : 'false');
+                });
+            }
+
+            Array.prototype.forEach.call(pagina.querySelectorAll('#jlsTabs [data-tab]'), function (t) {
+                t.addEventListener('click', function () { actief = t.getAttribute('data-tab'); cursors = [0]; markeer(); meld(''); laad(); });
+            });
+            pagina.querySelector('#jlsVerversen').addEventListener('click', function () { meld(''); laad(); });
+            pagina.addEventListener('pageshow', function () { cursors = [0]; meld(''); laad(); });
+        })();
+    </script>
+</div>
+</body>
+</html>

@@ -304,6 +304,32 @@ public sealed partial class SegmentController(IServiceProvider diensten) : Contr
         return JlResult.Ok(new JsonObject { ["frozen"] = false });
     }
 
+    /// <summary>De instelling OutroEofGuardSeconds (F6.7): hoeveel seconden een Outro minstens vóór het einde van het bestand eindigt.</summary>
+    /// <returns>De waarde in seconden (0 tot 5, standaard 1,0).</returns>
+    [HttpGet("settings")]
+    [JlRoute("segments.settings.get")]
+    public IActionResult Instellingen() => JlResult.Ok(new JsonObject { ["outro_eof_guard_seconds"] = diensten.GetRequiredService<IModuleSwitches>().OutroEofGuard });
+
+    /// <summary>Zet OutroEofGuardSeconds (0 tot 5); een waarde buiten het bereik is een validatiefout.</summary>
+    /// <returns>De opgeslagen waarde.</returns>
+    [HttpPut("settings")]
+    [JlRoute("segments.settings.put")]
+    public IActionResult ZetInstellingen()
+    {
+        var lezer = new BodyLezer(Context.Body);
+        var node = lezer.Node("outro_eof_guard_seconds", true);
+        double? seconden = node is JsonValue v && v.TryGetValue<double>(out var d) && double.IsFinite(d) && d >= 0 && d <= 5 ? d : null;
+        if (node is not null && seconden is null)
+        {
+            lezer.Fout("outro_eof_guard_seconds", "range", "Verwacht een getal van 0 tot 5.");
+        }
+
+        lezer.Klaar();
+        var schakelaars = diensten.GetRequiredService<IModuleSwitches>();
+        schakelaars.ZetOutroEofGuard(seconden!.Value);
+        return JlResult.Ok(new JsonObject { ["outro_eof_guard_seconds"] = schakelaars.OutroEofGuard });
+    }
+
     private static Guid? LeesId(BodyLezer lezer, string veld, bool verplicht)
     {
         var tekst = lezer.Tekst(veld, verplicht, 36);

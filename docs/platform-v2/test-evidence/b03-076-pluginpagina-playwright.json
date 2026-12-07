@@ -1,0 +1,603 @@
+{
+ "resultaten": [
+  [
+   "chromium: module uit toont 'module uit' op elk tabblad",
+   true,
+   "De module Segments staat uit. Zet hem aan op de pagina Jelly Leon. Zolang hij uit is, werkt Jellyfin als stock en wordt er niets overgeslagen."
+  ],
+  [
+   "chromium: module uit doet geen verzoek naar de routes van de module en geen verzoek met een fout",
+   true,
+   "[{'methode': 'GET', 'pad': '/media/v1/modules', 'status': 200}, {'methode': 'GET', 'pad': '/media/v1/modules', 'status': 200}, {'methode': 'GET', 'pad': '/media/v1/modules', 'status': 200}, {'methode': 'GET', 'pad': '/media/v1/modules', 'status': 200}]"
+  ],
+  [
+   "firefox: module uit toont 'module uit' op elk tabblad",
+   true,
+   "De module Segments staat uit. Zet hem aan op de pagina Jelly Leon. Zolang hij uit is, werkt Jellyfin als stock en wordt er niets overgeslagen."
+  ],
+  [
+   "firefox: module uit doet geen verzoek naar de routes van de module en geen verzoek met een fout",
+   true,
+   "[{'methode': 'GET', 'pad': '/media/v1/modules', 'status': 200}, {'methode': 'GET', 'pad': '/media/v1/modules', 'status': 200}, {'methode': 'GET', 'pad': '/media/v1/modules', 'status': 200}, {'methode': 'GET', 'pad': '/media/v1/modules', 'status': 200}]"
+  ],
+  [
+   "webkit: module uit toont 'module uit' op elk tabblad",
+   true,
+   "De module Segments staat uit. Zet hem aan op de pagina Jelly Leon. Zolang hij uit is, werkt Jellyfin als stock en wordt er niets overgeslagen."
+  ],
+  [
+   "webkit: module uit doet geen verzoek naar de routes van de module en geen verzoek met een fout",
+   true,
+   "[{'methode': 'GET', 'pad': '/media/v1/modules', 'status': 200}, {'methode': 'GET', 'pad': '/media/v1/modules', 'status': 200}, {'methode': 'GET', 'pad': '/media/v1/modules', 'status': 200}, {'methode': 'GET', 'pad': '/media/v1/modules', 'status': 200}]"
+  ],
+  [
+   "module uit: routes geven 404",
+   true,
+   ""
+  ],
+  [
+   "gewone kijker: 403 op alle routes van de pagina",
+   true,
+   "[403, 403, 403, 403, 403, 403, 403, 403, 403, 403, 403]"
+  ],
+  [
+   "chromium: gewone kijker ziet geen gegevens",
+   true,
+   "stand None pagina None"
+  ],
+  [
+   "firefox: gewone kijker ziet geen gegevens",
+   true,
+   "stand None pagina None"
+  ],
+  [
+   "webkit: gewone kijker ziet geen gegevens",
+   true,
+   "stand None pagina None"
+  ],
+  [
+   "editor: 200 op review en families",
+   true,
+   ""
+  ],
+  [
+   "editor: 403 op de beheerroutes",
+   true,
+   ""
+  ],
+  [
+   "chromium modern 1440px: elk tabblad laadt op een gevulde database",
+   true,
+   "{'overzicht': 'onbekend', 'beoordelen': 'klaar', 'families': 'leeg', 'publicatie': 'klaar', 'kwaliteit': 'klaar', 'wezen': 'klaar', 'taken': 'klaar', 'export': 'klaar'}"
+  ],
+  [
+   "chromium modern 1440px: overzicht met achterstand als schatting",
+   true,
+   "ToestandOnderdeelWaardeModuleonbekend (mediaguard_unknown)Mediamap alleen-lezenjaAchterstand (schatting)onbekend (schatting niet mogelijk)Pauzeredenmg_auth_missingMediaGuardonbekendWezen1BibliothekenB"
+  ],
+  [
+   "chromium modern 1440px: beoordelen toont de reviewpunten zonder pad of titel",
+   true,
+   "Seizoen 1, aflevering 1 · lage zekerheidlow_confidence · nooitTijdlijnVorige paginaVolgende pagina"
+  ],
+  [
+   "chromium modern 1440px: wezen, kwaliteit en taken tonen gegevens",
+   true,
+   ""
+  ],
+  [
+   "chromium modern 1440px: geen horizontaal scrollen en geen paginafout",
+   true,
+   "[]"
+  ],
+  [
+   "chromium modern 1440px: geen verzoek met een fout en geen verzoeklus",
+   true,
+   "17"
+  ],
+  [
+   "chromium desktop-legacy 360px: elk tabblad laadt op een gevulde database",
+   true,
+   "{'overzicht': 'onbekend', 'beoordelen': 'klaar', 'families': 'leeg', 'publicatie': 'klaar', 'kwaliteit': 'klaar', 'wezen': 'klaar', 'taken': 'klaar', 'export': 'klaar'}"
+  ],
+  [
+   "chromium desktop-legacy 360px: overzicht met achterstand als schatting",
+   true,
+   "ToestandOnderdeelWaardeModuleonbekend (mediaguard_unknown)Mediamap alleen-lezenjaAchterstand (schatting)onbekend (schatting niet mogelijk)Pauzeredenmg_auth_missingMediaGuardonbekendWezen1BibliothekenB"
+  ],
+  [
+   "chromium desktop-legacy 360px: beoordelen toont de reviewpunten zonder pad of titel",
+   true,
+   "Seizoen 1, aflevering 1 · lage zekerheidlow_confidence · nooitTijdlijnVorige paginaVolgende pagina"
+  ],
+  [
+   "chromium desktop-legacy 360px: wezen, kwaliteit en taken tonen gegevens",
+   true,
+   ""
+  ],
+  [
+   "chromium desktop-legacy 360px: geen horizontaal scrollen en geen paginafout",
+   true,
+   "[]"
+  ],
+  [
+   "chromium desktop-legacy 360px: geen verzoek met een fout en geen verzoeklus",
+   true,
+   "17"
+  ],
+  [
+   "chromium modern 360px: elk tabblad laadt op een gevulde database",
+   true,
+   "{'overzicht': 'onbekend', 'beoordelen': 'klaar', 'families': 'leeg', 'publicatie': 'klaar', 'kwaliteit': 'klaar', 'wezen': 'klaar', 'taken': 'klaar', 'export': 'klaar'}"
+  ],
+  [
+   "chromium modern 360px: overzicht met achterstand als schatting",
+   true,
+   "ToestandOnderdeelWaardeModuleonbekend (mediaguard_unknown)Mediamap alleen-lezenjaAchterstand (schatting)onbekend (schatting niet mogelijk)Pauzeredenmg_auth_missingMediaGuardonbekendWezen1BibliothekenB"
+  ],
+  [
+   "chromium modern 360px: beoordelen toont de reviewpunten zonder pad of titel",
+   true,
+   "Seizoen 1, aflevering 1 · lage zekerheidlow_confidence · nooitTijdlijnVorige paginaVolgende pagina"
+  ],
+  [
+   "chromium modern 360px: wezen, kwaliteit en taken tonen gegevens",
+   true,
+   ""
+  ],
+  [
+   "chromium modern 360px: geen horizontaal scrollen en geen paginafout",
+   true,
+   "[]"
+  ],
+  [
+   "chromium modern 360px: geen verzoek met een fout en geen verzoeklus",
+   true,
+   "17"
+  ],
+  [
+   "chromium desktop-legacy 1440px: elk tabblad laadt op een gevulde database",
+   true,
+   "{'overzicht': 'onbekend', 'beoordelen': 'klaar', 'families': 'leeg', 'publicatie': 'klaar', 'kwaliteit': 'klaar', 'wezen': 'klaar', 'taken': 'klaar', 'export': 'klaar'}"
+  ],
+  [
+   "chromium desktop-legacy 1440px: overzicht met achterstand als schatting",
+   true,
+   "ToestandOnderdeelWaardeModuleonbekend (mediaguard_unknown)Mediamap alleen-lezenjaAchterstand (schatting)onbekend (schatting niet mogelijk)Pauzeredenmg_auth_missingMediaGuardonbekendWezen1BibliothekenB"
+  ],
+  [
+   "chromium desktop-legacy 1440px: beoordelen toont de reviewpunten zonder pad of titel",
+   true,
+   "Seizoen 1, aflevering 1 · lage zekerheidlow_confidence · nooitTijdlijnVorige paginaVolgende pagina"
+  ],
+  [
+   "chromium desktop-legacy 1440px: wezen, kwaliteit en taken tonen gegevens",
+   true,
+   ""
+  ],
+  [
+   "chromium desktop-legacy 1440px: geen horizontaal scrollen en geen paginafout",
+   true,
+   "[]"
+  ],
+  [
+   "chromium desktop-legacy 1440px: geen verzoek met een fout en geen verzoeklus",
+   true,
+   "17"
+  ],
+  [
+   "firefox modern 1440px: elk tabblad laadt op een gevulde database",
+   true,
+   "{'overzicht': 'onbekend', 'beoordelen': 'klaar', 'families': 'leeg', 'publicatie': 'klaar', 'kwaliteit': 'klaar', 'wezen': 'klaar', 'taken': 'klaar', 'export': 'klaar'}"
+  ],
+  [
+   "firefox modern 1440px: overzicht met achterstand als schatting",
+   true,
+   "ToestandOnderdeelWaardeModuleonbekend (mediaguard_unknown)Mediamap alleen-lezenjaAchterstand (schatting)onbekend (schatting niet mogelijk)Pauzeredenmg_auth_missingMediaGuardonbekendWezen1BibliothekenB"
+  ],
+  [
+   "firefox modern 1440px: beoordelen toont de reviewpunten zonder pad of titel",
+   true,
+   "Seizoen 1, aflevering 1 · lage zekerheidlow_confidence · nooitTijdlijnVorige paginaVolgende pagina"
+  ],
+  [
+   "firefox modern 1440px: wezen, kwaliteit en taken tonen gegevens",
+   true,
+   ""
+  ],
+  [
+   "firefox modern 1440px: geen horizontaal scrollen en geen paginafout",
+   true,
+   "[]"
+  ],
+  [
+   "firefox modern 1440px: geen verzoek met een fout en geen verzoeklus",
+   true,
+   "17"
+  ],
+  [
+   "firefox desktop-legacy 360px: elk tabblad laadt op een gevulde database",
+   true,
+   "{'overzicht': 'onbekend', 'beoordelen': 'klaar', 'families': 'leeg', 'publicatie': 'klaar', 'kwaliteit': 'klaar', 'wezen': 'klaar', 'taken': 'klaar', 'export': 'klaar'}"
+  ],
+  [
+   "firefox desktop-legacy 360px: overzicht met achterstand als schatting",
+   true,
+   "ToestandOnderdeelWaardeModuleonbekend (mediaguard_unknown)Mediamap alleen-lezenjaAchterstand (schatting)onbekend (schatting niet mogelijk)Pauzeredenmg_auth_missingMediaGuardonbekendWezen1BibliothekenB"
+  ],
+  [
+   "firefox desktop-legacy 360px: beoordelen toont de reviewpunten zonder pad of titel",
+   true,
+   "Seizoen 1, aflevering 1 · lage zekerheidlow_confidence · nooitTijdlijnVorige paginaVolgende pagina"
+  ],
+  [
+   "firefox desktop-legacy 360px: wezen, kwaliteit en taken tonen gegevens",
+   true,
+   ""
+  ],
+  [
+   "firefox desktop-legacy 360px: geen horizontaal scrollen en geen paginafout",
+   true,
+   "[]"
+  ],
+  [
+   "firefox desktop-legacy 360px: geen verzoek met een fout en geen verzoeklus",
+   true,
+   "17"
+  ],
+  [
+   "firefox modern 360px: elk tabblad laadt op een gevulde database",
+   true,
+   "{'overzicht': 'onbekend', 'beoordelen': 'klaar', 'families': 'leeg', 'publicatie': 'klaar', 'kwaliteit': 'klaar', 'wezen': 'klaar', 'taken': 'klaar', 'export': 'klaar'}"
+  ],
+  [
+   "firefox modern 360px: overzicht met achterstand als schatting",
+   true,
+   "ToestandOnderdeelWaardeModuleonbekend (mediaguard_unknown)Mediamap alleen-lezenjaAchterstand (schatting)onbekend (schatting niet mogelijk)Pauzeredenmg_auth_missingMediaGuardonbekendWezen1BibliothekenB"
+  ],
+  [
+   "firefox modern 360px: beoordelen toont de reviewpunten zonder pad of titel",
+   true,
+   "Seizoen 1, aflevering 1 · lage zekerheidlow_confidence · nooitTijdlijnVorige paginaVolgende pagina"
+  ],
+  [
+   "firefox modern 360px: wezen, kwaliteit en taken tonen gegevens",
+   true,
+   ""
+  ],
+  [
+   "firefox modern 360px: geen horizontaal scrollen en geen paginafout",
+   true,
+   "[]"
+  ],
+  [
+   "firefox modern 360px: geen verzoek met een fout en geen verzoeklus",
+   true,
+   "17"
+  ],
+  [
+   "firefox desktop-legacy 1440px: elk tabblad laadt op een gevulde database",
+   true,
+   "{'overzicht': 'onbekend', 'beoordelen': 'klaar', 'families': 'leeg', 'publicatie': 'klaar', 'kwaliteit': 'klaar', 'wezen': 'klaar', 'taken': 'klaar', 'export': 'klaar'}"
+  ],
+  [
+   "firefox desktop-legacy 1440px: overzicht met achterstand als schatting",
+   true,
+   "ToestandOnderdeelWaardeModuleonbekend (mediaguard_unknown)Mediamap alleen-lezenjaAchterstand (schatting)onbekend (schatting niet mogelijk)Pauzeredenmg_auth_missingMediaGuardonbekendWezen1BibliothekenB"
+  ],
+  [
+   "firefox desktop-legacy 1440px: beoordelen toont de reviewpunten zonder pad of titel",
+   true,
+   "Seizoen 1, aflevering 1 · lage zekerheidlow_confidence · nooitTijdlijnVorige paginaVolgende pagina"
+  ],
+  [
+   "firefox desktop-legacy 1440px: wezen, kwaliteit en taken tonen gegevens",
+   true,
+   ""
+  ],
+  [
+   "firefox desktop-legacy 1440px: geen horizontaal scrollen en geen paginafout",
+   true,
+   "[]"
+  ],
+  [
+   "firefox desktop-legacy 1440px: geen verzoek met een fout en geen verzoeklus",
+   true,
+   "17"
+  ],
+  [
+   "webkit modern 1440px: elk tabblad laadt op een gevulde database",
+   true,
+   "{'overzicht': 'onbekend', 'beoordelen': 'klaar', 'families': 'leeg', 'publicatie': 'klaar', 'kwaliteit': 'klaar', 'wezen': 'klaar', 'taken': 'klaar', 'export': 'klaar'}"
+  ],
+  [
+   "webkit modern 1440px: overzicht met achterstand als schatting",
+   true,
+   "ToestandOnderdeelWaardeModuleonbekend (mediaguard_unknown)Mediamap alleen-lezenjaAchterstand (schatting)onbekend (schatting niet mogelijk)Pauzeredenmg_auth_missingMediaGuardonbekendWezen1BibliothekenB"
+  ],
+  [
+   "webkit modern 1440px: beoordelen toont de reviewpunten zonder pad of titel",
+   true,
+   "Seizoen 1, aflevering 1 · lage zekerheidlow_confidence · nooitTijdlijnVorige paginaVolgende pagina"
+  ],
+  [
+   "webkit modern 1440px: wezen, kwaliteit en taken tonen gegevens",
+   true,
+   ""
+  ],
+  [
+   "webkit modern 1440px: geen horizontaal scrollen en geen paginafout",
+   true,
+   "[]"
+  ],
+  [
+   "webkit modern 1440px: geen verzoek met een fout en geen verzoeklus",
+   true,
+   "17"
+  ],
+  [
+   "webkit desktop-legacy 360px: elk tabblad laadt op een gevulde database",
+   true,
+   "{'overzicht': 'onbekend', 'beoordelen': 'klaar', 'families': 'leeg', 'publicatie': 'klaar', 'kwaliteit': 'klaar', 'wezen': 'klaar', 'taken': 'klaar', 'export': 'klaar'}"
+  ],
+  [
+   "webkit desktop-legacy 360px: overzicht met achterstand als schatting",
+   true,
+   "ToestandOnderdeelWaardeModuleonbekend (mediaguard_unknown)Mediamap alleen-lezenjaAchterstand (schatting)onbekend (schatting niet mogelijk)Pauzeredenmg_auth_missingMediaGuardonbekendWezen1BibliothekenB"
+  ],
+  [
+   "webkit desktop-legacy 360px: beoordelen toont de reviewpunten zonder pad of titel",
+   true,
+   "Seizoen 1, aflevering 1 · lage zekerheidlow_confidence · nooitTijdlijnVorige paginaVolgende pagina"
+  ],
+  [
+   "webkit desktop-legacy 360px: wezen, kwaliteit en taken tonen gegevens",
+   true,
+   ""
+  ],
+  [
+   "webkit desktop-legacy 360px: geen horizontaal scrollen en geen paginafout",
+   true,
+   "[]"
+  ],
+  [
+   "webkit desktop-legacy 360px: geen verzoek met een fout en geen verzoeklus",
+   true,
+   "17"
+  ],
+  [
+   "webkit modern 360px: elk tabblad laadt op een gevulde database",
+   true,
+   "{'overzicht': 'onbekend', 'beoordelen': 'klaar', 'families': 'leeg', 'publicatie': 'klaar', 'kwaliteit': 'klaar', 'wezen': 'klaar', 'taken': 'klaar', 'export': 'klaar'}"
+  ],
+  [
+   "webkit modern 360px: overzicht met achterstand als schatting",
+   true,
+   "ToestandOnderdeelWaardeModuleonbekend (mediaguard_unknown)Mediamap alleen-lezenjaAchterstand (schatting)onbekend (schatting niet mogelijk)Pauzeredenmg_auth_missingMediaGuardonbekendWezen1BibliothekenB"
+  ],
+  [
+   "webkit modern 360px: beoordelen toont de reviewpunten zonder pad of titel",
+   true,
+   "Seizoen 1, aflevering 1 · lage zekerheidlow_confidence · nooitTijdlijnVorige paginaVolgende pagina"
+  ],
+  [
+   "webkit modern 360px: wezen, kwaliteit en taken tonen gegevens",
+   true,
+   ""
+  ],
+  [
+   "webkit modern 360px: geen horizontaal scrollen en geen paginafout",
+   true,
+   "[]"
+  ],
+  [
+   "webkit modern 360px: geen verzoek met een fout en geen verzoeklus",
+   true,
+   "17"
+  ],
+  [
+   "webkit desktop-legacy 1440px: elk tabblad laadt op een gevulde database",
+   true,
+   "{'overzicht': 'onbekend', 'beoordelen': 'klaar', 'families': 'leeg', 'publicatie': 'klaar', 'kwaliteit': 'klaar', 'wezen': 'klaar', 'taken': 'klaar', 'export': 'klaar'}"
+  ],
+  [
+   "webkit desktop-legacy 1440px: overzicht met achterstand als schatting",
+   true,
+   "ToestandOnderdeelWaardeModuleonbekend (mediaguard_unknown)Mediamap alleen-lezenjaAchterstand (schatting)onbekend (schatting niet mogelijk)Pauzeredenmg_auth_missingMediaGuardonbekendWezen1BibliothekenB"
+  ],
+  [
+   "webkit desktop-legacy 1440px: beoordelen toont de reviewpunten zonder pad of titel",
+   true,
+   "Seizoen 1, aflevering 1 · lage zekerheidlow_confidence · nooitTijdlijnVorige paginaVolgende pagina"
+  ],
+  [
+   "webkit desktop-legacy 1440px: wezen, kwaliteit en taken tonen gegevens",
+   true,
+   ""
+  ],
+  [
+   "webkit desktop-legacy 1440px: geen horizontaal scrollen en geen paginafout",
+   true,
+   "[]"
+  ],
+  [
+   "webkit desktop-legacy 1440px: geen verzoek met een fout en geen verzoeklus",
+   true,
+   "17"
+  ],
+  [
+   "publicatie-proefrun zonder afgeronde steekproef geeft 200 met qc 0 van 3",
+   true,
+   "200"
+  ],
+  [
+   "publiceren zonder afgeronde steekproef: 409 qc_sample_incomplete",
+   true,
+   "409 b'{\"code\":\"conflict\",\"message\":\"De wijziging botst met de huidige toestand.\",\"details\":{\"reason\":\"qc_sample_incomplete\"},\"trace_id\":\"10568b69-1625-45d0-9865-51939db34b67\"}'"
+  ],
+  [
+   "wezen opruimen zonder export: 409 export_required",
+   true,
+   "409 b'{\"code\":\"conflict\",\"message\":\"De wijziging botst met de huidige toestand.\",\"details\":{\"reason\":\"export_required\"},\"trace_id\":\"d099ce9d-71c1-4a2a-91fe-a6818e41c2bf\"}'"
+  ],
+  [
+   "chromium: pagina doet eerst een proefrun en dan pas de bevestiging; zonder steekproef meldt ze dit",
+   true,
+   "[{'methode': 'PUT', 'pad': '/media/v1/segments/publication', 'status': 200}, {'methode': 'PUT', 'pad': '/media/v1/segments/publication', 'status': 409}]"
+  ],
+  [
+   "chromium: wezen opruimen zonder export meldt export_required",
+   true,
+   "Maak eerst een export (op het tabblad Export / import); die mag hooguit 24 uur oud zijn."
+  ],
+  [
+   "firefox: pagina doet eerst een proefrun en dan pas de bevestiging; zonder steekproef meldt ze dit",
+   true,
+   "[{'methode': 'PUT', 'pad': '/media/v1/segments/publication', 'status': 200}, {'methode': 'PUT', 'pad': '/media/v1/segments/publication', 'status': 409}]"
+  ],
+  [
+   "firefox: wezen opruimen zonder export meldt export_required",
+   true,
+   "Maak eerst een export (op het tabblad Export / import); die mag hooguit 24 uur oud zijn."
+  ],
+  [
+   "webkit: pagina doet eerst een proefrun en dan pas de bevestiging; zonder steekproef meldt ze dit",
+   true,
+   "[{'methode': 'PUT', 'pad': '/media/v1/segments/publication', 'status': 200}, {'methode': 'PUT', 'pad': '/media/v1/segments/publication', 'status': 409}]"
+  ],
+  [
+   "webkit: wezen opruimen zonder export meldt export_required",
+   true,
+   "Maak eerst een export (op het tabblad Export / import); die mag hooguit 24 uur oud zijn."
+  ],
+  [
+   "OutroEofGuardSeconds staat standaard op 1,0",
+   true,
+   ""
+  ],
+  [
+   "chromium: OutroEofGuardSeconds 0 opslaan geeft 200 en is bewaard",
+   true,
+   "[{'methode': 'PUT', 'pad': '/media/v1/segments/settings', 'status': 200}] 0"
+  ],
+  [
+   "firefox: OutroEofGuardSeconds 1 opslaan geeft 200 en is bewaard",
+   true,
+   "[{'methode': 'PUT', 'pad': '/media/v1/segments/settings', 'status': 200}] 1"
+  ],
+  [
+   "webkit: OutroEofGuardSeconds 2 opslaan geeft 200 en is bewaard",
+   true,
+   "[{'methode': 'PUT', 'pad': '/media/v1/segments/settings', 'status': 200}] 2"
+  ],
+  [
+   "OutroEofGuardSeconds -1 wordt geweigerd",
+   true,
+   "422"
+  ],
+  [
+   "OutroEofGuardSeconds 5.1 wordt geweigerd",
+   true,
+   "422"
+  ],
+  [
+   "OutroEofGuardSeconds 7 wordt geweigerd",
+   true,
+   "422"
+  ],
+  [
+   "mediabestanden onveranderd (sha256)",
+   true,
+   ""
+  ]
+ ],
+ "browsers": {
+  "chromium": {
+   "module_uit": {
+    "toestand": "module-uit",
+    "tekst": "De module Segments staat uit. Zet hem aan op de pagina Jelly Leon. Zolang hij uit is, werkt Jellyfin als stock en wordt er niets overgeslagen.",
+    "melding": ""
+   },
+   "kijker": {
+    "stand": null,
+    "pagina_status": null
+   },
+   "paginafouten": {
+    "modern 1440": {
+     "pluginpagina": [],
+     "gewone_pagina_ijkpunt": []
+    },
+    "desktop-legacy 360": {
+     "pluginpagina": [],
+     "gewone_pagina_ijkpunt": []
+    },
+    "modern 360": {
+     "pluginpagina": [],
+     "gewone_pagina_ijkpunt": []
+    },
+    "desktop-legacy 1440": {
+     "pluginpagina": [],
+     "gewone_pagina_ijkpunt": []
+    }
+   }
+  },
+  "firefox": {
+   "module_uit": {
+    "toestand": "module-uit",
+    "tekst": "De module Segments staat uit. Zet hem aan op de pagina Jelly Leon. Zolang hij uit is, werkt Jellyfin als stock en wordt er niets overgeslagen.",
+    "melding": ""
+   },
+   "kijker": {
+    "stand": null,
+    "pagina_status": null
+   },
+   "paginafouten": {
+    "modern 1440": {
+     "pluginpagina": [],
+     "gewone_pagina_ijkpunt": []
+    },
+    "desktop-legacy 360": {
+     "pluginpagina": [],
+     "gewone_pagina_ijkpunt": []
+    },
+    "modern 360": {
+     "pluginpagina": [],
+     "gewone_pagina_ijkpunt": []
+    },
+    "desktop-legacy 1440": {
+     "pluginpagina": [],
+     "gewone_pagina_ijkpunt": []
+    }
+   }
+  },
+  "webkit": {
+   "module_uit": {
+    "toestand": "module-uit",
+    "tekst": "De module Segments staat uit. Zet hem aan op de pagina Jelly Leon. Zolang hij uit is, werkt Jellyfin als stock en wordt er niets overgeslagen.",
+    "melding": ""
+   },
+   "kijker": {
+    "stand": null,
+    "pagina_status": null
+   },
+   "paginafouten": {
+    "modern 1440": {
+     "pluginpagina": [],
+     "gewone_pagina_ijkpunt": []
+    },
+    "desktop-legacy 360": {
+     "pluginpagina": [],
+     "gewone_pagina_ijkpunt": []
+    },
+    "modern 360": {
+     "pluginpagina": [],
+     "gewone_pagina_ijkpunt": []
+    },
+    "desktop-legacy 1440": {
+     "pluginpagina": [],
+     "gewone_pagina_ijkpunt": []
+    }
+   }
+  }
+ }
+}

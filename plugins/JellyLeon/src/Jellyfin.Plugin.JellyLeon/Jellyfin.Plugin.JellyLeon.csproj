@@ -24,6 +24,7 @@
     <EmbeddedResource Include="Configuration/overnamePage.html" />
     <EmbeddedResource Include="Configuration/metadataPage.html" />
     <EmbeddedResource Include="Configuration/qualityPage.html" />
+    <EmbeddedResource Include="Configuration/segmentsPage.html" />
   </ItemGroup>
 
   <ItemGroup>

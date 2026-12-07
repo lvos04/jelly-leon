@@ -152,6 +152,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets a value indicating whether bevestigde correcties van editors doorgegeven en gekalibreerd worden (F6.3.7).</summary>
     public bool LearningEnabled { get; set; } = true;
 
+    /// <summary>
+    /// Gets or sets hoeveel seconden een Outro minstens vóór het einde van het bestand eindigt (F6.7, 0 tot 5; standaard 1,0;
+    /// desktop #1304). Een waarde buiten het bereik wordt begrensd; geen getal werkt als de standaard.
+    /// </summary>
+    public double OutroEofGuardSeconds { get; set; } = 1.0;
+
     /// <summary>Gets or sets de schakelaar van module Metadata (externe ID's, afleveringskoppeling, correcties; B03-006).</summary>
     public ModuleSwitch Metadata { get; set; } = new();
 
