@@ -32,7 +32,7 @@ REPO = E2E.parents[2]
 sys.path.insert(0, str(REPO / "tools" / "b03-harnas"))
 sys.path.insert(0, str(E2E))
 
-from b03h.jfapi import Http, HttpFout, Jellyfin  # noqa: E402
+from b03h.jfapi import HttpFout, Jellyfin  # noqa: E402
 from plugin_proef import PLUGIN_DLL, Server  # noqa: E402
 
 NODE_SCRIPT = REPO / "tools" / "b03-harnas" / "playwright" / "pluginpagina.mjs"

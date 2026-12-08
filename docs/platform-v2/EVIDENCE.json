@@ -1414,8 +1414,8 @@
     "status": "Bezig",
     "validatie": "Unit-getest; NIET GEVALIDEERD (echte Hub); NIET GEVALIDEERD (echte NAS)",
     "bewijs": "Deel connector (S-G4-11): zie B03-029; WatchConnectorTests en schematest op verboden velden. S-G4-44: de beheerpagina Watch Together wijzigt geen UserPolicy (WatchBeheerPaginaTests: voor/na-afdruk van alle accounts, geen UpdateUser; Playwright: UserPolicy van alle testaccounts voor en na opslaan en opruimen gelijk). Slotregels (uid 568): Watch-filter (FullyQualifiedName~Watch, met WatchBeheerPaginaTests 7) 157/157; apart OpenApiDrift 3/3; apart BrowserTussenpersoon 7/7. Playwright watchpagina_proef.py in Chromium, Firefox en WebKit, Modern en Legacy, 360 en 1440 px: 104/104 (stock Jellyfin 12.x-image met de gebouwde plugin, geen echte NAS, Emby of accounts).",
-    "blokkade": "Tegen de echte Hub: NIET GEVALIDEERD tot S-G4-33 de items uitleest.",
-    "opmerking": "deel: alleen de connector-items en events voor Watch Together; Hub-kaart in S-G4-33, clientmatrix in S-G4-39. Deel: pagina wijzigt geen UserPolicy (S-G4-44).",
+    "blokkade": "Tegen de echte Hub: NIET GEVALIDEERD tot S-G4-33 de items uitleest; clientmatrix volgt in S-G4-39.",
+    "opmerking": "deel: alleen de connector-items en events voor Watch Together; Hub-kaart in S-G4-33, clientmatrix in S-G4-39. Deel: pagina wijzigt geen UserPolicy (S-G4-44). Niet uitgevoerd: byte-vergelijking met de diff-run van S-G4-39 (bestaat nog niet); vervangen door een controle van gebruikers en beleid en een bytes-scan van de Watch-DB.",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-12-08"
   },
