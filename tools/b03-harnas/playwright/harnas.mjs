@@ -286,9 +286,13 @@ async function main() {
   }
   const bt = BROWSERS[cfg.browser];
   if (!bt) throw new Error(`onbekende browser ${cfg.browser}`);
-  const browser = await bt.launch({ headless: true });
+  let browser = await bt.launch({ headless: true });
   const uit = { browser: cfg.browser, versie: browser.version(), ua: cfg.ua || null, initScript: cfg.initScript || null, items: [] };
-  try {
+  // Apparaatidentiteit (_deviceId2 van jellyfin-web) blijft over verse contexts heen gelijk; de eerste login legt haar vast.
+  let deviceId = cfg.localStorage?._deviceId2 ?? null;
+  const CRASH = /Page crashed|Target page, context or browser has been closed|Target closed/i;
+  async function open() {
+    if (!browser.isConnected()) browser = await bt.launch({ headless: true });
     const ctx = await browser.newContext({ locale: 'nl-NL', viewport: { width: 1600, height: 900 }, ...(cfg.ua ? { userAgent: cfg.ua } : {}) });
     await ctx.addInitScript(HAAK);
     // Gemeten in S-G2-35: WebKit/GStreamer stokt bij elk item met audio zodra een MediaElementSource gekoppeld is, ook vóór
@@ -298,7 +302,10 @@ async function main() {
     if (cfg.localStorage) {
       await ctx.addInitScript((kv) => { for (const [k, v] of Object.entries(kv)) localStorage.setItem(k, v); }, cfg.localStorage);
     }
+    if (deviceId) await ctx.addInitScript((id) => { if (!localStorage.getItem('_deviceId2')) localStorage.setItem('_deviceId2', id); }, deviceId);
     const page = await ctx.newPage();
+    const h = { ctx, page, gecrasht: false };
+    page.on('crash', () => { h.gecrasht = true; });
     if (cfg.dynamicRange) {
       if (cfg.browser !== 'chromium') throw new Error('dynamicRange vraagt Chromium (CDP)');
       const cdp = await ctx.newCDPSession(page);
@@ -306,6 +313,13 @@ async function main() {
         { name: 'dynamic-range', value: cfg.dynamicRange }, { name: 'video-dynamic-range', value: cfg.dynamicRange }] });
     }
     await login(page);
+    deviceId ??= await page.evaluate(() => localStorage.getItem('_deviceId2')).catch(() => null);
+    return h;
+  }
+  let h = null;
+  try {
+    h = await open();
+    const page = h.page;
     uit.ua_effectief = await page.evaluate(() => navigator.userAgent);
     // Met het originele matchMedia, zodat de eigen vraag niet in de lijst van de webclient komt.
     uit.media_dynamic_range = await page.evaluate(() => {
@@ -325,21 +339,36 @@ async function main() {
     }
     const opts = { orakelMs: cfg.orakelMs ?? 10000, duurMs: opdracht === 'speel' ? (cfg.duurMs ?? 0) : 0,
       metProfiel: opdracht === 'profiel', schermMap: cfg.schermMap, apparaten: opdracht === 'apparaten' };
+    let eerste = true;
     for (const item of cfg.items) {
+      // WebKit/GStreamer: het webproces sterft na meerdere afspeelacties in één context. Verse context per item
+      // (start 1 en 2 van hetzelfde item delen die context en dus de apparaatidentiteit).
+      if (cfg.browser === 'webkit' && !eerste) {
+        await h.ctx.close().catch(() => {});
+        h = await open();
+      }
+      eerste = false;
       const starts = opts.apparaten ? 2 : 1;
       for (let start = 1; start <= starts; start++) {
-        const rij = await speelItem(page, item, opts);
+        let rij = await speelItem(h.page, item, opts);
+        if (h.gecrasht || CRASH.test(rij.fout || '')) {
+          // Eén herhaling in een verse context; een tweede crash blijft als fout op de rij staan.
+          await h.ctx.close().catch(() => {});
+          h = await open();
+          rij = await speelItem(h.page, item, opts);
+          rij.crash_herhaald = true;
+        }
         if (opts.apparaten) {
           rij.start = start;
-          if (!rij.fout) rij.geforceerd_ok = await geforceerdeProef(page, item.id);
+          if (!rij.fout) rij.geforceerd_ok = await geforceerdeProef(h.page, item.id);
         }
         uit.items.push(rij);
       }
     }
     if (opdracht === 'profiel') uit.deviceProfile = uit.items.find((i) => i.deviceProfile)?.deviceProfile ?? null;
-    await ctx.close();
+    await h.ctx.close().catch(() => {});
   } finally {
-    await browser.close();
+    await browser.close().catch(() => {});
   }
   process.stdout.write(JSON.stringify(uit) + '\n');
 }
