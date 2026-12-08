@@ -95,5 +95,12 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
             // Ook niet in het hoofdmenu (zelfde reden); bereikbaar via de pagina Jelly Leon.
             EmbeddedResourcePath = typeof(Plugin).Namespace + ".Configuration.devicesPage.html",
         };
+        yield return new PluginPageInfo
+        {
+            Name = "JellyLeonWatch",
+            DisplayName = "Watch Together",
+            // Ook niet in het hoofdmenu (zelfde reden); bereikbaar via de pagina Jelly Leon.
+            EmbeddedResourcePath = typeof(Plugin).Namespace + ".Configuration.watchPage.html",
+        };
     }
 }

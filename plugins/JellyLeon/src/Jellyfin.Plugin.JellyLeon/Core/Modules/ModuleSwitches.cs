@@ -28,6 +28,12 @@ internal interface IModuleSwitches
     /// <summary>Gets de toelatingsinstellingen van Watch Together (B03-025): Admission, MaxParticipants en GroupPauseLaneHoldMinutes.</summary>
     (string Admission, int MaxParticipants, int LaneHoldMinuten) Toelating => ("waarschuwen", 8, 30);
 
+    /// <summary>De beheerinstellingen van Watch Together (S-G4-44), zoals de beheerpagina ze toont; onleesbaar geeft de veilige standaard.</summary>
+    WatchInstellingen LeesWatch();
+
+    /// <summary>Slaat de beheerinstellingen van Watch Together op. Raakt alleen de eigen configuratie, nooit een UserPolicy.</summary>
+    void ZetWatch(WatchInstellingen nieuw);
+
     void VerwijderGast(Guid gebruiker);
 
     /// <summary>De ingestelde verzorgers van een kind (B03-023); leeg of onleesbaar = alleen volwassen beheerders (fail-closed).</summary>
@@ -66,6 +72,26 @@ internal interface IModuleSwitches
 
     /// <summary>Gets het webadres waarmee een deeplink naar MediaGuard begint (MediaGuard.DeeplinkBasis); alleen voor een link, nooit voor een aanroep.</summary>
     string? MediaGuardDeeplink => null;
+}
+
+/// <summary>De instellingen van Watch Together die de beheerpagina leest en schrijft (alleen opties uit F1.7).</summary>
+/// <param name="Admission"><c>waarschuwen</c> of <c>blokkeren</c>.</param>
+/// <param name="MaxParticipants">2 tot 20.</param>
+/// <param name="LaneHoldMinutes">0 tot 120.</param>
+/// <param name="RetentionHours">1 tot 72.</param>
+/// <param name="SyncSeed">Of de webplugin syncwaarden mag zaaien.</param>
+/// <param name="LaggardPolicy"><c>wachten</c> of <c>doorgaan_na_wachttijd</c>.</param>
+/// <param name="LaggardGraceSeconds">3 tot 25.</param>
+/// <param name="Guests">De gastaccounts.</param>
+/// <param name="Kids">Per kind de verzorgers.</param>
+internal sealed record WatchInstellingen(string Admission, int MaxParticipants, int LaneHoldMinutes, int RetentionHours, bool SyncSeed,
+    string LaggardPolicy, int LaggardGraceSeconds, Guid[] Guests, (Guid Kind, Guid[] Verzorgers)[] Kids)
+{
+    /// <summary>Gets de ETag van deze stand (hash van de inhoud).</summary>
+    public string Etag => "\"" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('|', Admission, MaxParticipants, LaneHoldMinutes,
+        RetentionHours, SyncSeed, LaggardPolicy, LaggardGraceSeconds, string.Join(',', Guests.Order()),
+        string.Join(',', Kids.OrderBy(k => k.Kind).Select(k => k.Kind + ":" + string.Join('+', k.Verzorgers.Order()))))))
+        .AsSpan(0, 8)) + "\"";
 }
 
 /// <summary>Schakelaars uit de pluginconfiguratie (alleen aan/uit; nooit een geheim).</summary>
@@ -130,6 +156,41 @@ internal sealed class PluginModuleSwitches : IModuleSwitches
         Math.Clamp(Config?.WatchTogether?.MaxParticipants ?? 8, 2, 20), Math.Clamp(Config?.WatchTogether?.GroupPauseLaneHoldMinutes ?? 30, 0, 120));
 
     public int GroepBewaarUren => Math.Clamp(Config?.WatchTogether?.GroupRetentionHours ?? 6, 1, 24 * 365);
+
+    public WatchInstellingen LeesWatch()
+    {
+        var w = (Config ?? throw Fouten.OpslagOnbeschikbaar()).WatchTogether ?? new WatchTogetherOptions();
+        return new WatchInstellingen(Toelating.Admission, Toelating.MaxParticipants, Toelating.LaneHoldMinuten, Math.Clamp(w.GroupRetentionHours, 1, 72),
+            w.SyncSeed?.Enabled ?? true, Haperbeleid.Beleid, Haperbeleid.Wachttijd, [.. w.GuestUserIds ?? []],
+            [.. (w.KidGuardians ?? []).Select(k => (k.KidUserId, (Guid[])[.. k.GuardianUserIds ?? []]))]);
+    }
+
+    public void ZetWatch(WatchInstellingen nieuw)
+    {
+        lock (_configSlot)
+        {
+            _ = _opslag.Paden;
+            var plugin = Plugin.Instance ?? throw new InvalidOperationException("De plugin is nog niet geladen.");
+            var config = Config ?? throw Fouten.OpslagOnbeschikbaar();
+            var oud = config.WatchTogether ??= new WatchTogetherOptions();
+            var (adm, max, hold, ret, zaad, beleid, tijd, gasten, kids) = (oud.Admission, oud.MaxParticipants, oud.GroupPauseLaneHoldMinutes, oud.GroupRetentionHours,
+                oud.SyncSeed, oud.LaggardPolicy, oud.LaggardGraceSeconds, oud.GuestUserIds, oud.KidGuardians);
+            (oud.Admission, oud.MaxParticipants, oud.GroupPauseLaneHoldMinutes, oud.GroupRetentionHours) = (nieuw.Admission, nieuw.MaxParticipants, nieuw.LaneHoldMinutes, nieuw.RetentionHours);
+            oud.SyncSeed = new SyncSeedOptions { Enabled = nieuw.SyncSeed };
+            (oud.LaggardPolicy, oud.LaggardGraceSeconds, oud.GuestUserIds) = (nieuw.LaggardPolicy, nieuw.LaggardGraceSeconds, nieuw.Guests);
+            oud.KidGuardians = [.. nieuw.Kids.Select(k => new KidGuardianEntry { KidUserId = k.Kind, GuardianUserIds = k.Verzorgers })];
+            try
+            {
+                SlaOp(plugin);
+            }
+            catch
+            {
+                (oud.Admission, oud.MaxParticipants, oud.GroupPauseLaneHoldMinutes, oud.GroupRetentionHours, oud.SyncSeed, oud.LaggardPolicy, oud.LaggardGraceSeconds,
+                    oud.GuestUserIds, oud.KidGuardians) = (adm, max, hold, ret, zaad, beleid, tijd, gasten, kids);
+                throw;
+            }
+        }
+    }
 
     public void VerwijderGast(Guid gebruiker) => VerwijderUitLijst(gebruiker,
         c => c.WatchTogether?.GuestUserIds, (c, ids) => c.WatchTogether.GuestUserIds = ids);

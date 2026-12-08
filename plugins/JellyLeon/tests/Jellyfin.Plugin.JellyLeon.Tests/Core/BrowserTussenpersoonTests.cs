@@ -57,6 +57,7 @@ public class BrowserTussenpersoonTests
         Assert.Contains("Jellyfin.Plugin.JellyLeon.Configuration.qualityPage.html", namen);
         Assert.Contains("Jellyfin.Plugin.JellyLeon.Configuration.segmentsPage.html", namen);
         Assert.Contains("Jellyfin.Plugin.JellyLeon.Configuration.devicesPage.html", namen);
+        Assert.Contains("Jellyfin.Plugin.JellyLeon.Configuration.watchPage.html", namen);
         Assert.Contains(((Plugin)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(Plugin))).GetPages(), p => p.Name == "JellyLeonQuality" && namen.Contains(p.EmbeddedResourcePath));
         Assert.Contains(((Plugin)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(Plugin))).GetPages(), p => p.Name == "JellyLeonMetadata" && namen.Contains(p.EmbeddedResourcePath));
 

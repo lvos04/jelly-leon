@@ -10,6 +10,9 @@
 // S-G4-16: pagina 'JellyLeonSegments' (Intro's en aftiteling): zelfde velden; een actie mag 'knoppen':[…] hebben en 'waarde' vult het eerste invoerveld en 'keuzes':{<id>:<waarde>} kiest in een keuzelijst.
 // S-G4-42: pagina 'JellyLeonDevices' (Apparaten): in plaats van tabs een reeks 'stappen':[{naam, doe:[{klik:'<css>', tekst?}|{vul:'<css>', waarde}]}]; na elke
 // stap volgt een momentopname (toestand, melding, lijst, detail, bevestiging, DV-blok, schakelaars) en de verzoeken sinds die stap.
+// S-G4-44: pagina 'JellyLeonWatch' (Watch Together, 9 tabbladen): zelfde 'stappen'; naast klik en vul ook {kies:'<css>', waarde} voor een keuzelijst.
+// 'e16_dubbel' vervangt in de browser het antwoord van E16 (geforceerd inactieve decorator); de momentopname bevat tabbladen, actief paneel,
+// decorator-markering (data-decorator, data-kleur), uit-blokken (data-uit), bevestigingsvraag van het opruimen en de velden van het paneel.
 // Uitvoer: één JSON-object: toestand, tekst, kaarten (tekst per kaart), verzoeken naar /media/v1/ en hun status, paginastatus,
 // en per actie de overgebleven kaarten. Alleen voor ontwikkeling en CI, nooit tegen een echte server.
 import { chromium, firefox, webkit } from 'playwright';
@@ -20,6 +23,7 @@ const [, , invoer] = process.argv;
 const cfg = JSON.parse(invoer && invoer.trim().startsWith('{') ? invoer : fs.readFileSync(invoer === '-' ? 0 : invoer, 'utf8'));
 const base = cfg.url.replace(/\/$/, '');
 const APPARATEN = cfg.pagina === 'JellyLeonDevices';
+const WATCH = cfg.pagina === 'JellyLeonWatch';
 
 async function login(page) {
   await page.goto(base + '/web/', { waitUntil: 'domcontentloaded' });
@@ -43,8 +47,8 @@ async function login(page) {
 }
 
 // Tabbladpagina's: Mediakwaliteit (jlq, S-G3-16) en Intro's en aftiteling (jls, S-G4-16) delen de uitleesroutine.
-const QUALITY = cfg.pagina === 'JellyLeonQuality' || cfg.pagina === 'JellyLeonSegments' || cfg.pagina === 'JellyLeonDevices';
-const VOORVOEGSEL = cfg.pagina === 'JellyLeonSegments' ? 'jls' : cfg.pagina === 'JellyLeonDevices' ? 'jld' : 'jlq';
+const QUALITY = cfg.pagina === 'JellyLeonQuality' || cfg.pagina === 'JellyLeonSegments' || cfg.pagina === 'JellyLeonDevices' || cfg.pagina === 'JellyLeonWatch';
+const VOORVOEGSEL = cfg.pagina === 'JellyLeonSegments' ? 'jls' : cfg.pagina === 'JellyLeonDevices' ? 'jld' : cfg.pagina === 'JellyLeonWatch' ? 'jlw' : 'jlq';
 const STATUS = QUALITY ? `#${VOORVOEGSEL}Status` : '#jlmStatus';
 const stand = (page) => page.evaluate(([st, me]) => {
   const s = document.querySelector(st);
@@ -77,6 +81,7 @@ try {
   const vreemd = [];
   page.on('request', (q) => { if (new URL(q.url()).origin !== new URL(base).origin && !q.url().endsWith('/cv/js/sender/v1/cast_sender.js')) vreemd.push({ methode: q.method(), url: q.url() }); });
   if (cfg.mg_dubbel) await page.route('**/media/v1/devices/mediaguard-dv', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(cfg.mg_dubbel) }));
+  if (cfg.e16_dubbel) await page.route('**/media/v1/watch/admin/rights-check', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(cfg.e16_dubbel) }));
   page.on('response', (r) => {
     const u = new URL(r.url());
     if (u.pathname.toLowerCase().startsWith('/media/v1/')) verzoeken.push({ methode: r.request().method(), pad: u.pathname, status: r.status() });
@@ -98,8 +103,26 @@ try {
   uit.stand = await stand(page);
   uit.kaarten = QUALITY ? [] : await kaarten(page);
   kwaliteit: if (QUALITY) {
-    if (APPARATEN) {
-      const momentopname = () => page.evaluate(() => {
+    if (APPARATEN || WATCH) {
+      const momentopnameWatch = () => page.evaluate(() => {
+        const t = (s) => document.querySelector(s)?.textContent ?? '';
+        const st = document.querySelector('#jlwStatus');
+        const dec = document.querySelector('#jlwPaneel [data-decorator]');
+        const bev = document.querySelector('#jlwPaneel [data-bevestiging]');
+        return {
+          toestand: st?.getAttribute('data-toestand') ?? null, tekst: st?.textContent ?? '', melding: t('#jlwMelding'),
+          tabs: [...document.querySelectorAll('#jlwTabs [data-tab]')].map((b) => b.getAttribute('data-tab')),
+          actief: document.querySelector('#jlwPaneel')?.getAttribute('data-tab') ?? null, paneel: t('#jlwPaneel'),
+          decorator: dec?.getAttribute('data-decorator') ?? null, kleur: dec?.getAttribute('data-kleur') ?? null, decorator_tekst: dec?.textContent ?? null,
+          uit: [...document.querySelectorAll('#jlwPaneel [data-uit]')].map((e) => e.getAttribute('data-uit')),
+          velden: document.querySelectorAll('#jlwPaneel input, #jlwPaneel select').length,
+          bevestiging_zichtbaar: !!bev && !bev.hidden, uitkomst: document.querySelector('#jlwPaneel [data-uitkomst]')?.textContent ?? '',
+          waarden: [...document.querySelectorAll('#jlwPaneel input[type=number], #jlwPaneel select')].map((e) => e.value),
+          rood: [...document.querySelectorAll('#jlwPaneel [data-ernst="kritiek"]')].length,
+          scrollt_horizontaal: document.documentElement.scrollWidth > window.innerWidth + 1,
+        };
+      });
+      const momentopname = WATCH ? momentopnameWatch : () => page.evaluate(() => {
         const t = (s) => document.querySelector(s)?.textContent ?? '';
         const st = document.querySelector('#jldStatus');
         return {
@@ -126,6 +149,7 @@ try {
         for (const d of stap.doe || []) {
           if (d.klik) await page.locator(d.klik).filter(d.tekst ? { hasText: d.tekst } : {}).first().click({ timeout: 10000 });
           else if (d.vul) await page.locator(d.vul).first().fill(String(d.waarde));
+          else if (d.kies) await page.locator(d.kies).first().selectOption(String(d.waarde));
           await page.waitForTimeout(d.wacht ?? 1200);
           await klaarMet(page);
         }

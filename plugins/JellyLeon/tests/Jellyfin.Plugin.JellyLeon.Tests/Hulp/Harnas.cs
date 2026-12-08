@@ -66,6 +66,22 @@ internal sealed class NepSchakelaars : IModuleSwitches
 
     public string? MediaGuardDeeplink { get; set; }
 
+    public WatchInstellingen LeesWatch() => new(Toelating.Admission, Toelating.MaxParticipants, Toelating.LaneHoldMinuten, GroepBewaarUren, SyncSeedAan,
+        Haperbeleid.Beleid, Haperbeleid.Wachttijd, [.. Gasten], [.. VerzorgersVan.Select(k => (k.Key, (Guid[])[.. k.Value]))]);
+
+    public void ZetWatch(WatchInstellingen nieuw)
+    {
+        (Toelating, GroepBewaarUren, SyncSeedAan, Haperbeleid) = ((nieuw.Admission, nieuw.MaxParticipants, nieuw.LaneHoldMinutes), nieuw.RetentionHours,
+            nieuw.SyncSeed, (nieuw.LaggardPolicy, nieuw.LaggardGraceSeconds));
+        Gasten.Clear();
+        Gasten.UnionWith(nieuw.Guests);
+        VerzorgersVan.Clear();
+        foreach (var (kind, verzorgers) in nieuw.Kids)
+        {
+            VerzorgersVan[kind] = [.. verzorgers];
+        }
+    }
+
     public void VerwijderGast(Guid gebruiker) => Gasten.Remove(gebruiker);
 
     public bool IsGast(Guid gebruiker) => Gasten.Contains(gebruiker);

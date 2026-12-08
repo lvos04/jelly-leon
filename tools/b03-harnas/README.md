@@ -306,3 +306,24 @@ Negatief: gewone kijker 403 op E9 tot en met E12 en de DV-leesroute (de pagina-H
 `test_session_required`, 409 `decision_exists`, zonder If-Match) en E12 (404, 412, 422, 409 `not_stock_client`, 409 `device_excluded`);
 MediaGuard onbereikbaar geeft "MediaGuard: onbekend"; geen verzoek buiten de eigen server en geen schrijvend verzoek; module uit zonder verzoeken in een lus.
 De deeplink naar MediaGuard staat als tekst: de guard van de ingebedde webbronnen (ADR-0032) verbiedt elementen met een adres.
+
+### Pluginpagina Watch Together (S-G4-44)
+
+`pluginpagina.mjs` opent met `pagina: "JellyLeonWatch"` de beheerpagina Watch Together (9 tabbladen: Algemeen, Privacy en uitnodigingen,
+Kinderprofielen, Synchronisatie, Externe deelnemers, Chat en reacties, Rechtencontrole, Overzicht, Gegevens). Ook hier komen `stappen` mee
+(`{klik}`, `{vul}`, en `{kies:"<css>", waarde}` voor een keuzelijst); de momentopname bevat de tabbladen, het actieve paneel, de
+decorator-markering (`data-decorator`, `data-kleur`), de uit-blokken (`data-uit`), de bevestigingsvraag van het opruimen en de uitkomst.
+`e16_dubbel` vervangt in de browser het antwoord van E16 (geforceerd inactieve decorator met een ingesteld kind, voor de rode melding).
+Aangestuurd door `tools/jelly-leon/e2e/watchpagina_proef.py` (Chromium, Firefox en WebKit, Modern en Legacy, 360 en 1440 px; wegwerpcontainer
+met stock Jellyfin 12.x en de gebouwde plugin-DLL):
+
+```bash
+flock "$WERKMAP/.lokaal/stack.lock" nice -n 10 \
+  python tools/jelly-leon/e2e/watchpagina_proef.py --image <stock-image> --plugin-map <map met plugin> --werkmap <map> --rapport <json>
+```
+
+Negatief: gewone kijker 403 op E16, E17, E18 en de instellingen; de pagina-HTML zelf is (upstream, zonder patch) zonder rechten opvraagbaar
+(200) en bevat geen gegevens; de stock-webclient opent haar niet voor een kijker (echte, niet-lege `#/home`-doorverwijzing); E18 zonder
+bevestiging (leeg, `wissen`, `JA`) geeft 422 en wist niets; opruimen vraagt eerst bevestiging en annuleren doet niets; opslaan wijzigt geen
+`UserPolicy` (voor/na-vergelijking van alle testaccounts); de rode melding staat er bij een geforceerd inactieve decorator met een ingesteld
+kind; "Externe deelnemers" (besluit BG-09) en "Chat en reacties" (besluit BG-12) tonen "uit" zonder velden; module uit zonder verzoeken in een lus.

@@ -234,6 +234,26 @@ internal static partial class OpenApiBouwer
           "mediaguard": {"type": "object", "additionalProperties": false, "required": ["status", "hold_active", "observed_at"], "properties": {"status": {"type": "string", "enum": ["gekoppeld_aan_deze_server", "ander_doel", "niet_bereikbaar", "niet_ingesteld", "onbekend"]}, "hold_active": {"type": "boolean", "nullable": true}, "observed_at": {"type": "string", "format": "date-time", "nullable": true}}}
         }
       },
+      "WatchOverzicht": {
+        "type": "object", "additionalProperties": false,
+        "required": ["observed_at", "active_groups", "participants", "followers", "vpn_participants", "external_participants", "transcoding_participants", "p95_drift_ms_24h", "laggard_events_24h", "decorator_active", "decorator_status"],
+        "properties": {
+          "observed_at": {"type": "string", "format": "date-time"},
+          "active_groups": {"type": "integer", "minimum": 0}, "participants": {"type": "integer", "minimum": 0}, "followers": {"type": "integer", "minimum": 0},
+          "vpn_participants": {"type": "integer", "minimum": 0}, "external_participants": {"type": "integer", "minimum": 0}, "transcoding_participants": {"type": "integer", "minimum": 0},
+          "p95_drift_ms_24h": {"type": "integer", "minimum": 0, "nullable": true}, "laggard_events_24h": {"type": "integer", "minimum": 0},
+          "decorator_active": {"type": "boolean"}, "decorator_status": {"type": "string", "enum": ["healthy", "degraded", "down", "unknown"]}
+        }
+      },
+      "WatchInstellingen": {
+        "type": "object", "additionalProperties": false,
+        "required": ["admission", "max_participants", "group_pause_lane_hold_minutes", "group_meta_retention_hours", "sync_seed_enabled", "laggard_policy", "laggard_grace_seconds", "guest_user_ids", "kid_guardians"],
+        "properties": {"admission": {"type": "string", "enum": ["waarschuwen", "blokkeren"]}, "max_participants": {"type": "integer", "minimum": 2, "maximum": 20}, "group_pause_lane_hold_minutes": {"type": "integer", "minimum": 0, "maximum": 120}, "group_meta_retention_hours": {"type": "integer", "minimum": 1, "maximum": 72}, "sync_seed_enabled": {"type": "boolean"}, "laggard_policy": {"type": "string", "enum": ["wachten", "doorgaan_na_wachttijd"]}, "laggard_grace_seconds": {"type": "integer", "minimum": 3, "maximum": 25}, "guest_user_ids": {"type": "array", "maxItems": 100, "items": {"type": "string", "format": "uuid"}}, "kid_guardians": {"type": "array", "maxItems": 100, "items": {"type": "object", "additionalProperties": false, "required": ["kid_user_id", "guardian_user_ids"], "properties": {"kid_user_id": {"type": "string", "format": "uuid"}, "guardian_user_ids": {"type": "array", "maxItems": 100, "items": {"type": "string", "format": "uuid"}}}}}}
+      },
+      "WatchInstellingenVerzoek": {
+        "type": "object", "additionalProperties": false, "description": "Elk veld is optioneel; een ontbrekend veld blijft zoals het was",
+        "properties": {"admission": {"type": "string", "enum": ["waarschuwen", "blokkeren"]}, "max_participants": {"type": "integer", "minimum": 2, "maximum": 20}, "group_pause_lane_hold_minutes": {"type": "integer", "minimum": 0, "maximum": 120}, "group_meta_retention_hours": {"type": "integer", "minimum": 1, "maximum": 72}, "sync_seed_enabled": {"type": "boolean"}, "laggard_policy": {"type": "string", "enum": ["wachten", "doorgaan_na_wachttijd"]}, "laggard_grace_seconds": {"type": "integer", "minimum": 3, "maximum": 25}, "guest_user_ids": {"type": "array", "maxItems": 100, "items": {"type": "string", "format": "uuid"}}, "kid_guardians": {"type": "array", "maxItems": 100, "items": {"type": "object", "additionalProperties": false, "required": ["kid_user_id", "guardian_user_ids"], "properties": {"kid_user_id": {"type": "string", "format": "uuid"}, "guardian_user_ids": {"type": "array", "maxItems": 100, "items": {"type": "string", "format": "uuid"}}}}}}
+      },
       "WatchWisVerzoek": {
         "type": "object", "additionalProperties": false,
         "required": ["confirm"],

@@ -176,7 +176,7 @@ public sealed class WatchController(IServiceProvider services) : ControllerBase
         var context = JlContext.Van(HttpContext);
         var lezer = new BodyLezer(context.Body);
         var zichtbaarheid = Keuze(lezer, "visibility", ["open", "huishouden", "prive"]);
-        var beleid = lezer.Node("laggard_policy", false) is null ? null : Keuze(lezer, "laggard_policy", ["wachten", "doorgaan_na_wachttijd"]);
+        var beleid = lezer.Node("laggard_policy", false) is null ? null : OptioneleKeuze(lezer, "laggard_policy", ["wachten", "doorgaan_na_wachttijd"]);
         var wachttijd = lezer.Geheel("laggard_grace_seconds", false, 3, 25);
         lezer.Klaar();
         var (account, groep) = ZichtbareGroep(groupId, privacyVereist: true);
@@ -484,6 +484,127 @@ public sealed class WatchController(IServiceProvider services) : ControllerBase
             ["mediaguard"] = new JsonObject { ["status"] = "onbekend", ["hold_active"] = null, ["observed_at"] = null },
         });
     }
+
+    /// <summary>E17: aantallen en toestanden voor het dashboard (S-G4-44). Geen namen, apparaten, titels of adressen.</summary>
+    /// <returns>De aggregaten van de module.</returns>
+    [HttpGet("admin/overview")]
+    [JlRoute("watch.overview")]
+    public IActionResult Overzicht()
+    {
+        var item = Module.Items(WatchTogetherModule.StatsType, Nu)[0];
+        item.Remove("id");
+        item.Remove("type");
+        return JlResult.Ok(item);
+    }
+
+    /// <summary>De beheerinstellingen van Watch Together (alleen opties uit F1.7), met ETag. Wijzigt nooit een UserPolicy.</summary>
+    /// <returns>De instellingen.</returns>
+    [HttpGet("admin/settings")]
+    [JlRoute("watch.settings.get")]
+    public IActionResult Instellingen()
+    {
+        var w = services.GetRequiredService<IModuleSwitches>().LeesWatch();
+        return JlResult.Ok(InstellingenJson(w), w.Etag);
+    }
+
+    /// <summary>Wijzigt de beheerinstellingen (If-Match en Idempotency-Key verplicht). Een ontbrekend veld blijft zoals het was.</summary>
+    /// <returns>De nieuwe instellingen.</returns>
+    [HttpPut("admin/settings")]
+    [JlRoute("watch.settings.put")]
+    public IActionResult InstellingenZet()
+    {
+        var schakelaars = services.GetRequiredService<IModuleSwitches>();
+        var context = JlContext.Van(HttpContext);
+        var lezer = new BodyLezer(context.Body);
+        var huidig = schakelaars.LeesWatch();
+        var admission = OptioneleKeuze(lezer, "admission", ["waarschuwen", "blokkeren"]);
+        var max = lezer.Geheel("max_participants", false, 2, 20);
+        var vast = lezer.Geheel("group_pause_lane_hold_minutes", false, 0, 120);
+        var uren = lezer.Geheel("group_meta_retention_hours", false, 1, 72);
+        var zaad = lezer.Bool("sync_seed_enabled", false);
+        var beleid = OptioneleKeuze(lezer, "laggard_policy", ["wachten", "doorgaan_na_wachttijd"]);
+        var tijd = lezer.Geheel("laggard_grace_seconds", false, 3, 25);
+        var gasten = Uuids(lezer, "guest_user_ids", 100);
+        var kinderen = lezer.Node("kid_guardians", false);
+        var kids = huidig.Kids;
+        if (kinderen is JsonArray lijst && lijst.Count <= 100)
+        {
+            kids = [.. lijst.Select(k => (k as JsonObject) is { } o ? Kind(o, lezer) : (Guid.Empty, []))];
+        }
+        else if (kinderen is not null)
+        {
+            lezer.Fout("kid_guardians", "type", "Verwacht een lijst van hooguit 100 kinderen.");
+        }
+
+        lezer.Klaar();
+        if (!string.Equals(context.IfMatch, huidig.Etag, StringComparison.Ordinal))
+        {
+            throw Fouten.PreconditieMislukt(huidig.Etag);
+        }
+
+        var nieuw = new WatchInstellingen(admission ?? huidig.Admission, max ?? huidig.MaxParticipants, vast ?? huidig.LaneHoldMinutes, uren ?? huidig.RetentionHours,
+            zaad ?? huidig.SyncSeed, beleid ?? huidig.LaggardPolicy, tijd ?? huidig.LaggardGraceSeconds, gasten ?? huidig.Guests, kids);
+        schakelaars.ZetWatch(nieuw);
+        var opgeslagen = schakelaars.LeesWatch();
+        return JlResult.Ok(InstellingenJson(opgeslagen), opgeslagen.Etag);
+    }
+
+    private static string? OptioneleKeuze(BodyLezer lezer, string naam, string[] toegestaan)
+    {
+        var waarde = lezer.Tekst(naam, false, 32);
+        if (waarde is not null && !toegestaan.Contains(waarde))
+        {
+            lezer.Fout(naam, "waarde", "Kies een van: " + string.Join(", ", toegestaan) + ".");
+            return null;
+        }
+
+        return waarde;
+    }
+
+    private static (Guid, Guid[]) Kind(JsonObject o, BodyLezer buiten)
+    {
+        var lezer = new BodyLezer(o);
+        var kind = Uuid(lezer, "kid_user_id");
+        var verzorgers = Uuids(lezer, "guardian_user_ids", 100);
+        try
+        {
+            lezer.Klaar();
+        }
+        catch (JlException)
+        {
+            buiten.Fout("kid_guardians", "waarde", "Elk kind heeft een kid_user_id en een lijst guardian_user_ids.");
+        }
+
+        return (kind ?? Guid.Empty, verzorgers ?? []);
+    }
+
+    private static Guid[]? Uuids(BodyLezer lezer, string naam, int max)
+    {
+        var node = lezer.Node(naam, false);
+        if (node is null)
+        {
+            return null;
+        }
+
+        if (node is not JsonArray lijst || lijst.Count > max
+            || lijst.Any(n => n is not JsonValue w || !w.TryGetValue<string>(out var t) || t.Length != 36 || !Guid.TryParseExact(t, "D", out _)))
+        {
+            lezer.Fout(naam, "waarde", $"Verwacht een lijst van hooguit {max} UUID's.");
+            return null;
+        }
+
+        return [.. lijst.Select(n => Guid.Parse(n!.GetValue<string>())).Distinct()];
+    }
+
+    private static JsonObject InstellingenJson(WatchInstellingen w) => new()
+    {
+        ["admission"] = w.Admission, ["max_participants"] = w.MaxParticipants, ["group_pause_lane_hold_minutes"] = w.LaneHoldMinutes,
+        ["group_meta_retention_hours"] = w.RetentionHours, ["sync_seed_enabled"] = w.SyncSeed, ["laggard_policy"] = w.LaggardPolicy,
+        ["laggard_grace_seconds"] = w.LaggardGraceSeconds,
+        ["guest_user_ids"] = new JsonArray([.. w.Guests.Select(g => (JsonNode)g.ToString())]),
+        ["kid_guardians"] = new JsonArray([.. w.Kids.Select(k => (JsonNode)new JsonObject
+            { ["kid_user_id"] = k.Kind.ToString(), ["guardian_user_ids"] = new JsonArray([.. k.Verzorgers.Select(g => (JsonNode)g.ToString())]) })]),
+    };
 
     /// <summary>Neemt één geaggregeerd driftvenster van een groepslid aan (E10): alleen aantallen en tijden.</summary>
     /// <returns>204; een herhaalde window_id geeft hetzelfde antwoord zonder tweede rij.</returns>

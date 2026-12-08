@@ -26,6 +26,7 @@
     <EmbeddedResource Include="Configuration/qualityPage.html" />
     <EmbeddedResource Include="Configuration/segmentsPage.html" />
     <EmbeddedResource Include="Configuration/devicesPage.html" />
+    <EmbeddedResource Include="Configuration/watchPage.html" />
   </ItemGroup>
 
   <ItemGroup>

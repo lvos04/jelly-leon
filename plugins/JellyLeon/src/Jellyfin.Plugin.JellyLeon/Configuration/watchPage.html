@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <title>Watch Together</title>
+</head>
+<body>
+<div id="JellyLeonWatchPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-button">
+    <div data-role="content">
+        <div class="content-primary">
+            <h2 class="sectionTitle">Watch Together</h2>
+            <p class="fieldDescription">
+                Beheer van samen kijken. Opslaan op deze pagina wijzigt alleen de instellingen van Watch Together; de rechten van gebruikers (SyncPlay,
+                kinderprofielen) blijven zoals ze in het Jellyfin-dashboard staan. Kijkgeschiedenis en voortgang blijven altijd beschikbaar.
+            </p>
+            <div id="jlwStatus" role="status" aria-live="polite" data-toestand="laden" style="padding:1em;margin:1em 0;border-radius:.3em;background:rgba(128,128,128,.15)">Gegevens worden opgehaald…</div>
+            <p id="jlwMelding" role="alert" style="min-height:1.5em"></p>
+            <button type="button" class="raised" id="jlwVerversen"><span>Verversen</span></button>
+            <div id="jlwTabs" role="tablist" aria-label="Watch Together" style="display:flex;flex-wrap:wrap;gap:.4em;margin:1em 0"></div>
+            <div id="jlwPaneel" role="tabpanel" style="overflow-x:auto"></div>
+        </div>
+    </div>
+    <script type="text/javascript">
+        (function () {
+            var pagina = document.querySelector('#JellyLeonWatchPage');
+            var KLEUR_ROOD = '#ff6868';
+            var KLEUR_GROEN = '#5fd38d';
+            var KLEUR_GEEL = '#f2c560';
+            var staat = { e16: null, e17: null, inst: null, etag: null, actief: 'Algemeen' };
+            var meting = 0;
+
+            function uuid() {
+                var b = new Uint8Array(16);
+                window.crypto.getRandomValues(b);
+                b[6] = (b[6] & 0x0f) | 0x40;
+                b[8] = (b[8] & 0x3f) | 0x80;
+                var h = Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+                return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+            }
+
+            // Fail-closed (ADR-0032): alleen eigen paden van Jelly Leon, alleen deze methoden.
+            var EIGEN_PAD = /^media\/v1\/watch\/admin\/[a-z0-9-]+(?:\/[a-z0-9-]+)*$/;
+            var METHODEN = ['GET', 'POST', 'PUT'];
+
+            function mislukt(status) {
+                var f = new Error('Het is niet gelukt.');
+                f.status = status;
+                return f;
+            }
+
+            // De foutteksten zijn vast: er komt nooit een tekst van de server in beeld.
+            function foutTekst(f) {
+                if (f.status === 401 || f.status === 403) { return 'U hebt hiervoor geen rechten.'; }
+                if (f.status === 404) { return 'Watch Together staat uit.'; }
+                if (f.status === 412) { return 'De gegevens zijn intussen gewijzigd. Ze worden opnieuw opgehaald.'; }
+                if (f.status === 422 || f.status === 400) { return 'De waarde is niet toegestaan.'; }
+                if (f.status === 0) { return 'De server is niet bereikbaar.'; }
+                return 'De server gaf een fout (' + f.status + ').';
+            }
+
+            function vraag(methode, pad, body, koppen) {
+                if (typeof pad !== 'string' || !EIGEN_PAD.test(pad) || METHODEN.indexOf(methode) < 0) { throw new Error('Geweigerd: geen eigen pad van Jelly Leon.'); }
+                var headers = { 'Accept': 'application/json' };
+                if (methode !== 'GET') { headers['Idempotency-Key'] = uuid(); }
+                if (body) { headers['Content-Type'] = 'application/json'; }
+                Object.keys(koppen || {}).forEach(function (k) { headers[k] = koppen[k]; });
+                return ApiClient.fetch({ type: methode, url: ApiClient.getUrl(pad), headers: headers, data: body ? JSON.stringify(body) : undefined, dataType: 'none' })
+                    .then(function (antwoord) {
+                        var etag = antwoord.headers && antwoord.headers.get ? antwoord.headers.get('ETag') : null;
+                        return antwoord.text().then(function (tekst) {
+                            try { return { data: tekst ? JSON.parse(tekst) : null, etag: etag }; } catch (e) { throw mislukt(502); }
+                        });
+                    }, function (fout) {
+                        throw mislukt(fout && typeof fout.status === 'number' ? fout.status : 0);
+                    });
+            }
+
+            function el(soort, tekst) {
+                var e = document.createElement(soort);
+                if (tekst !== undefined && tekst !== null) { e.textContent = String(tekst); }
+                return e;
+            }
+            function knopje(tekst, klas) {
+                var k = el('button', tekst);
+                k.type = 'button';
+                k.className = klas || 'raised';
+                return k;
+            }
+            function meld(tekst) { pagina.querySelector('#jlwMelding').textContent = tekst; }
+            function toestand(naam, tekst) {
+                var s = pagina.querySelector('#jlwStatus');
+                s.setAttribute('data-toestand', naam);
+                s.textContent = tekst;
+                pagina.querySelector('#jlwVerversen').disabled = naam === 'laden';
+            }
+            function paneel() { return pagina.querySelector('#jlwPaneel'); }
+
+            var TABS = ['Algemeen', 'Privacy en uitnodigingen', 'Kinderprofielen', 'Synchronisatie', 'Externe deelnemers', 'Chat en reacties', 'Rechtencontrole', 'Overzicht', 'Gegevens'];
+
+            function bouwTabs() {
+                var rij = pagina.querySelector('#jlwTabs');
+                rij.textContent = '';
+                TABS.forEach(function (naam) {
+                    var k = knopje(naam, staat.actief === naam ? 'raised button-submit' : 'raised');
+                    k.setAttribute('role', 'tab');
+                    k.setAttribute('aria-selected', staat.actief === naam ? 'true' : 'false');
+                    k.setAttribute('data-tab', naam);
+                    k.addEventListener('click', function () { staat.actief = naam; bouwTabs(); toon(); });
+                    rij.appendChild(k);
+                });
+            }
+
+            function veld(label, invoer, uitleg) {
+                var rij = el('div');
+                rij.style.margin = '1em 0';
+                var l = el('label', label);
+                l.style.display = 'block';
+                var id = 'jlw-' + Math.random().toString(36).slice(2, 8);
+                invoer.id = id;
+                l.setAttribute('for', id);
+                rij.appendChild(l);
+                rij.appendChild(invoer);
+                if (uitleg) { var u = el('div', uitleg); u.className = 'fieldDescription'; rij.appendChild(u); }
+                return rij;
+            }
+            function getal(min, max, waarde) {
+                var i = el('input');
+                i.type = 'number';
+                i.min = String(min);
+                i.max = String(max);
+                i.value = String(waarde);
+                return i;
+            }
+            function keuze(opties, waarde) {
+                var s = el('select');
+                opties.forEach(function (o) {
+                    var op = el('option', o[1]);
+                    op.value = o[0];
+                    s.appendChild(op);
+                });
+                s.value = waarde;
+                return s;
+            }
+            function vak(label, aan) {
+                var l = el('label');
+                l.style.display = 'block';
+                var c = el('input');
+                c.type = 'checkbox';
+                c.checked = !!aan;
+                l.appendChild(c);
+                l.appendChild(el('span', ' ' + label));
+                return { rij: l, vak: c };
+            }
+            function heelGetal(i) {
+                var n = Number(i.value);
+                return i.value !== '' && Number.isInteger(n) ? n : null;
+            }
+
+            // Opslaan: één PUT met alleen de velden van dit tabblad; de ETag van de laatste lezing is de voorwaarde.
+            function bewaar(velden) {
+                meld('');
+                return vraag('PUT', 'media/v1/watch/admin/settings', velden, { 'If-Match': staat.etag }).then(function (a) {
+                    staat.inst = a.data;
+                    staat.etag = a.etag;
+                    meld('Opgeslagen. De rechten van gebruikers zijn niet gewijzigd.');
+                    toon();
+                }, function (f) {
+                    meld(foutTekst(f));
+                    if (f.status === 412) { laad(); }
+                });
+            }
+
+            function opslaanKnop(verzamel) {
+                var k = knopje('Opslaan', 'raised button-submit');
+                k.setAttribute('data-actie', 'opslaan');
+                k.addEventListener('click', function () {
+                    var velden = verzamel();
+                    if (velden === null) { meld('Vul een geldige waarde in.'); return; }
+                    bewaar(velden);
+                });
+                return k;
+            }
+
+            function gebruikers() { return staat.e16 && staat.e16.users ? staat.e16.users : []; }
+
+            function tabAlgemeen(p) {
+                var i = staat.inst;
+                p.appendChild(el('p', 'Hoeveel mensen samen kunnen kijken en wat er gebeurt als de videokaarten vol zijn.'));
+                var max = getal(2, 20, i.max_participants);
+                p.appendChild(veld('Hoogste aantal deelnemers per groep (2 tot 20)', max));
+                var adm = keuze([['waarschuwen', 'Waarschuwen (standaard)'], ['blokkeren', 'Blokkeren']], i.admission);
+                p.appendChild(veld('Bij volle videokaarten', adm, 'Waarschuwen laat de groep gewoon starten. Blokkeren geldt alleen voor een groep die vanuit Jelly Leon-web start; een stock-app wordt nooit tegengehouden.'));
+                var vast = getal(0, 120, i.group_pause_lane_hold_minutes);
+                p.appendChild(veld('Minuten dat een groepspauze de videokaart vasthoudt (0 tot 120; 0 = niet vasthouden)', vast));
+                p.appendChild(opslaanKnop(function () {
+                    var m = heelGetal(max), v = heelGetal(vast);
+                    return m === null || v === null || m < 2 || m > 20 || v < 0 || v > 120 ? null : { max_participants: m, admission: adm.value, group_pause_lane_hold_minutes: v };
+                }));
+            }
+
+            function tabPrivacy(p) {
+                var i = staat.inst;
+                p.appendChild(el('p', 'Een nieuwe groep is standaard alleen zichtbaar voor het huishouden. Gasten en kinderen zonder verzorger zien niets van andermans groepen.'));
+                p.appendChild(el('h4', 'Gastaccounts'));
+                var gasten = [];
+                var lijst = gebruikers().filter(function (u) { return !u.is_kid; });
+                if (lijst.length === 0) { p.appendChild(el('p', 'Er zijn geen accounts om uit te kiezen (de rechtencontrole is niet beschikbaar).')); }
+                lijst.forEach(function (u) {
+                    var v = vak(u.display_name, i.guest_user_ids.indexOf(u.user_id) >= 0);
+                    v.vak.setAttribute('data-gebruiker', u.user_id);
+                    gasten.push(v);
+                    p.appendChild(v.rij);
+                });
+                var uren = getal(1, 72, i.group_meta_retention_hours);
+                p.appendChild(veld('Uren dat de gegevens van een beëindigde groep bewaard blijven (1 tot 72)', uren));
+                p.appendChild(opslaanKnop(function () {
+                    var u = heelGetal(uren);
+                    if (u === null || u < 1 || u > 72) { return null; }
+                    // Gasten die niet in de lijst staan (bijvoorbeeld een account dat nu een kind is) blijven ongemoeid.
+                    var zichtbaar = lijst.map(function (x) { return x.user_id; });
+                    var behouden = i.guest_user_ids.filter(function (id) { return zichtbaar.indexOf(id) < 0; });
+                    var gekozen = gasten.filter(function (g) { return g.vak.checked; }).map(function (g) { return g.vak.getAttribute('data-gebruiker'); });
+                    return { guest_user_ids: behouden.concat(gekozen), group_meta_retention_hours: u };
+                }));
+            }
+
+            function tabKinderen(p) {
+                var i = staat.inst;
+                var kinderen = gebruikers().filter(function (u) { return u.is_kid; });
+                var volwassenen = gebruikers().filter(function (u) { return !u.is_kid && !u.is_guest; });
+                p.appendChild(el('p', 'Per kind kiest u de verzorgers. Een kind kijkt alleen samen met zichzelf, zijn verzorgers en volwassen beheerders. Geen verzorger gekozen betekent: alleen volwassen beheerders.'));
+                if (kinderen.length === 0) { p.appendChild(el('p', 'Er zijn geen kinderprofielen.')); return; }
+                var keuzes = [];
+                kinderen.forEach(function (k) {
+                    p.appendChild(el('h4', k.display_name));
+                    var huidig = (i.kid_guardians.filter(function (x) { return x.kid_user_id === k.user_id; })[0] || { guardian_user_ids: [] }).guardian_user_ids;
+                    var boxen = volwassenen.map(function (u) {
+                        var v = vak(u.display_name, huidig.indexOf(u.user_id) >= 0);
+                        v.vak.setAttribute('data-verzorger', u.user_id);
+                        p.appendChild(v.rij);
+                        return v;
+                    });
+                    keuzes.push({ kind: k.user_id, boxen: boxen });
+                });
+                p.appendChild(opslaanKnop(function () {
+                    var bekend = kinderen.map(function (k) { return k.user_id; });
+                    var rest = i.kid_guardians.filter(function (x) { return bekend.indexOf(x.kid_user_id) < 0; });
+                    var nieuw = keuzes.map(function (c) {
+                        return { kid_user_id: c.kind, guardian_user_ids: c.boxen.filter(function (b) { return b.vak.checked; }).map(function (b) { return b.vak.getAttribute('data-verzorger'); }) };
+                    }).filter(function (x) { return x.guardian_user_ids.length > 0; });
+                    return { kid_guardians: rest.concat(nieuw) };
+                }));
+            }
+
+            function tabSync(p) {
+                var i = staat.inst;
+                p.appendChild(el('p', 'Hoe de groep omgaat met iemand die achterloopt of haperend is.'));
+                var beleid = keuze([['wachten', 'Wachten (standaard, zoals Jellyfin: 30 seconden)'], ['doorgaan_na_wachttijd', 'Doorgaan na de wachttijd']], i.laggard_policy);
+                p.appendChild(veld('Bij een haperende deelnemer', beleid, 'Doorgaan gaat na de wachttijd verder zonder de deelnemer die haperend is; die haalt de groep daarna in.'));
+                var tijd = getal(3, 25, i.laggard_grace_seconds);
+                p.appendChild(veld('Wachttijd in seconden bij doorgaan (3 tot 25, standaard 10)', tijd));
+                var zaad = vak('De webplugin mag gemeten synchronisatiewaarden per apparaat instellen', i.sync_seed_enabled);
+                p.appendChild(zaad.rij);
+                p.appendChild(opslaanKnop(function () {
+                    var t = heelGetal(tijd);
+                    return t === null || t < 3 || t > 25 ? null : { laggard_policy: beleid.value, laggard_grace_seconds: t, sync_seed_enabled: zaad.vak.checked };
+                }));
+            }
+
+            function uit(p, besluit, titel, tekst) {
+                var d = el('div');
+                d.setAttribute('data-uit', besluit);
+                d.style.cssText = 'padding:1em;border-radius:.3em;background:rgba(128,128,128,.15)';
+                d.appendChild(el('strong', titel + ': uit (besluit ' + besluit + ')'));
+                d.appendChild(el('p', tekst));
+                p.appendChild(d);
+            }
+
+            var MG = {
+                gekoppeld_aan_deze_server: 'Gekoppeld aan deze server',
+                ander_doel: 'MediaGuard kijkt naar een ander doel',
+                niet_bereikbaar: 'MediaGuard is niet bereikbaar',
+                niet_ingesteld: 'MediaGuard is niet ingesteld',
+                onbekend: 'Onbekend'
+            };
+            var ZELFTEST = { open: 'Open streamroutes gevonden', gesloten: 'Streamroutes zijn gesloten', onbekend: 'Onbekend (nog niet gemeten)' };
+
+            function tabRechten(p) {
+                var r = staat.e16;
+                var kritiek = !r.decorator.active && r.users.some(function (u) { return u.is_kid || u.is_guest; });
+                var d = el('div');
+                d.setAttribute('data-decorator', r.decorator.active ? 'actief' : 'inactief');
+                d.setAttribute('data-kleur', r.decorator.active ? 'groen' : (kritiek ? 'rood' : 'geel'));
+                d.style.cssText = 'padding:1em;border-radius:.3em;border:2px solid ' + (r.decorator.active ? KLEUR_GROEN : (kritiek ? KLEUR_ROOD : KLEUR_GEEL));
+                if (r.decorator.active) {
+                    d.appendChild(el('strong', 'Privé-groepen werken: de SyncPlay-decorator is actief.'));
+                } else if (kritiek) {
+                    d.style.color = KLEUR_ROOD;
+                    d.appendChild(el('strong', 'Privé-groepen werken niet. Groepen en namen zijn voor alle gebruikers met SyncPlay-recht zichtbaar.'));
+                    d.appendChild(el('p', 'Er zijn gasten of kinderen ingesteld. Zet in het Jellyfin-dashboard SyncPlayAccess=None voor deze accounts, tot de decorator weer actief is.'));
+                } else {
+                    d.appendChild(el('strong', 'De SyncPlay-decorator is niet actief (status ' + (r.decorator.health === 'unknown' ? 'onbekend' : r.decorator.health) + '). Er zijn geen gasten of kinderen ingesteld; er is niets groen.'));
+                }
+                p.appendChild(d);
+                var srv = el('ul');
+                srv.appendChild(el('li', 'Toegang van buiten: ' + (r.server.enable_remote_access === null ? 'onbekend' : (r.server.enable_remote_access ? 'aan' : 'uit'))));
+                srv.appendChild(el('li', 'Externe deelnemers: ' + r.external_mode + ' (door besluit BG-09 uit)'));
+                srv.appendChild(el('li', 'Test op open streamroutes: ' + (ZELFTEST[r.selftest.anonymous_stream_routes] || 'Onbekend')));
+                srv.appendChild(el('li', 'Tailscale-regels: niet te controleren door Jelly Leon'));
+                srv.appendChild(el('li', 'MediaGuard: ' + (MG[r.mediaguard.status] || 'Onbekend')));
+                p.appendChild(srv);
+                var t = el('table');
+                t.style.cssText = 'width:100%;margin-top:1em;border-collapse:collapse';
+                var kop = el('tr');
+                ['Account', 'Soort', 'SyncPlay', 'Bevindingen'].forEach(function (h) { var c = el('th', h); c.style.textAlign = 'left'; kop.appendChild(c); });
+                t.appendChild(kop);
+                r.users.forEach(function (u) {
+                    var rij = el('tr');
+                    rij.appendChild(el('td', u.display_name));
+                    rij.appendChild(el('td', u.is_kid ? 'Kind' : (u.is_guest ? 'Gast' : 'Huishouden')));
+                    rij.appendChild(el('td', u.syncplay_access));
+                    var c = el('td');
+                    if (u.findings.length === 0) { c.textContent = 'Geen bevindingen'; }
+                    u.findings.forEach(function (f) {
+                        var s = el('div', (f.severity === 'kritiek' ? 'Kritiek: ' : 'Let op: ') + f.advies_nl);
+                        if (f.severity === 'kritiek') { s.style.color = KLEUR_ROOD; s.setAttribute('data-ernst', 'kritiek'); }
+                        c.appendChild(s);
+                    });
+                    rij.appendChild(c);
+                    t.appendChild(rij);
+                });
+                p.appendChild(t);
+            }
+
+            function tabOverzicht(p) {
+                var o = staat.e17;
+                if (o.active_groups === 0) { p.appendChild(el('p', 'Nu geen Watch Together-groepen.')); }
+                var rijen = [
+                    ['Actieve groepen', o.active_groups], ['Deelnemers', o.participants], ['Volgers', o.followers],
+                    ['Via VPN', o.vpn_participants], ['Van buiten', o.external_participants], ['Omzettend (transcoderen)', o.transcoding_participants],
+                    ['Synchronisatie p95 laatste 24 uur (ms)', o.p95_drift_ms_24h === null ? 'onbekend' : o.p95_drift_ms_24h],
+                    ['Haperingen laatste 24 uur', o.laggard_events_24h],
+                    ['SyncPlay-decorator', o.decorator_status === 'unknown' ? 'onbekend' : (o.decorator_active ? 'actief' : 'niet actief (' + o.decorator_status + ')')]
+                ];
+                var t = el('table');
+                t.style.cssText = 'border-collapse:collapse';
+                rijen.forEach(function (x) {
+                    var rij = el('tr');
+                    var a = el('th', x[0]);
+                    a.style.cssText = 'text-align:left;padding-right:2em';
+                    rij.appendChild(a);
+                    rij.appendChild(el('td', x[1]));
+                    t.appendChild(rij);
+                });
+                p.appendChild(t);
+                p.appendChild(el('p', 'Gemeten op ' + o.observed_at.replace('T', ' ').replace(/\.\d+Z$/, 'Z') + '. Alleen aantallen en toestanden: geen namen, apparaten of titels.'));
+            }
+
+            function tabGegevens(p) {
+                p.appendChild(el('p', 'Hier kunt u alle gegevens van Watch Together opruimen: groepsgegevens, uitnodigingen, metingen, het auditlogboek en het geheim van de module. Dit raakt alleen de eigen tabellen van Watch Together. Jellyfin-gebruikers, kijkgeschiedenis en MediaGuard-voortgang blijven ongemoeid.'));
+                p.appendChild(el('p', 'Let op: een verwijderde gebruiker kan in oudere back-ups nog voorkomen. Die gegevens verdwijnen pas als de back-up zelf wordt verwijderd.'));
+                var start = knopje('Gegevens opruimen…');
+                start.setAttribute('data-actie', 'opruimen');
+                var vraagBlok = el('div');
+                vraagBlok.hidden = true;
+                vraagBlok.setAttribute('data-bevestiging', 'vraag');
+                vraagBlok.style.cssText = 'padding:1em;margin-top:1em;border:2px solid ' + KLEUR_GEEL + ';border-radius:.3em';
+                vraagBlok.appendChild(el('p', 'Weet u zeker dat u alle gegevens van Watch Together wilt wissen? Dit kan niet ongedaan worden gemaakt.'));
+                var ja = knopje('Ja, wis de gegevens', 'raised button-submit');
+                ja.setAttribute('data-actie', 'bevestig-wissen');
+                var nee = knopje('Annuleren');
+                nee.setAttribute('data-actie', 'annuleer-wissen');
+                vraagBlok.appendChild(ja);
+                vraagBlok.appendChild(nee);
+                var uitkomst = el('p');
+                uitkomst.setAttribute('role', 'status');
+                uitkomst.setAttribute('data-uitkomst', 'wissen');
+                start.addEventListener('click', function () { vraagBlok.hidden = false; start.disabled = true; uitkomst.textContent = ''; });
+                nee.addEventListener('click', function () { vraagBlok.hidden = true; start.disabled = false; });
+                ja.addEventListener('click', function () {
+                    ja.disabled = true;
+                    vraag('POST', 'media/v1/watch/admin/purge', { confirm: 'WISSEN' }).then(function (a) {
+                        var n = 0;
+                        Object.keys(a.data.deleted).forEach(function (k) { n += Number(a.data.deleted[k]) || 0; });
+                        uitkomst.textContent = 'De gegevens zijn gewist (' + n + ' rijen' + (a.data.secret_removed ? ' en het geheim van de module' : '') + ').';
+                    }, function (f) {
+                        uitkomst.textContent = 'Wissen is niet gelukt. ' + foutTekst(f);
+                    }).then(function () { vraagBlok.hidden = true; start.disabled = false; ja.disabled = false; });
+                });
+                p.appendChild(start);
+                p.appendChild(vraagBlok);
+                p.appendChild(uitkomst);
+            }
+
+            function toon() {
+                var p = paneel();
+                p.textContent = '';
+                p.setAttribute('data-tab', staat.actief);
+                p.appendChild(el('h3', staat.actief));
+                // Deze twee zijn besluiten, geen gegevens: ze staan ook bij een fout of een uitgezette module hetzelfde.
+                if (staat.actief === 'Externe deelnemers') {
+                    uit(p, 'BG-09', 'Externe deelnemers', 'Samen kijken met mensen buiten het huis staat uit: alleen thuis. Er zijn hier daarom geen instellingen.');
+                    return;
+                }
+                if (staat.actief === 'Chat en reacties') {
+                    uit(p, 'BG-12', 'Chat en reacties', 'Chat en reacties zijn niet gebouwd en staan uit. Er zijn hier daarom geen instellingen.');
+                    return;
+                }
+                var toest = pagina.querySelector('#jlwStatus').getAttribute('data-toestand');
+                if (toest !== 'ok' && toest !== 'leeg' && toest !== 'onbekend') { return; }
+                if (staat.actief === 'Rechtencontrole') {
+                    if (!staat.e16) { p.appendChild(el('p', 'De rechtencontrole is niet beschikbaar (onbekend). Er wordt niets als goed getoond.')); return; }
+                    tabRechten(p);
+                } else if (staat.actief === 'Overzicht') {
+                    if (!staat.e17) { p.appendChild(el('p', 'Het overzicht is niet beschikbaar (onbekend).')); return; }
+                    tabOverzicht(p);
+                } else if (staat.actief === 'Gegevens') {
+                    tabGegevens(p);
+                } else if (!staat.inst) {
+                    p.appendChild(el('p', 'De instellingen zijn niet beschikbaar (onbekend).'));
+                } else if (staat.actief === 'Algemeen') { tabAlgemeen(p); }
+                else if (staat.actief === 'Privacy en uitnodigingen') { tabPrivacy(p); }
+                else if (staat.actief === 'Kinderprofielen') { tabKinderen(p); }
+                else if (staat.actief === 'Synchronisatie') { tabSync(p); }
+            }
+
+            function geenData(naam, tekst) {
+                staat.e16 = null; staat.e17 = null; staat.inst = null; staat.etag = null;
+                toestand(naam, tekst);
+                toon();
+            }
+
+            function laad() {
+                var nummer = ++meting;
+                toestand('laden', 'Gegevens worden opgehaald…');
+                meld('');
+                toon();
+                function probeer(aanroep) { return aanroep().then(function (a) { return a; }, function (f) { return { fout: f }; }); }
+                Promise.all([probeer(function () { return vraag('GET', 'media/v1/watch/admin/rights-check'); }), probeer(function () { return vraag('GET', 'media/v1/watch/admin/overview'); }), probeer(function () { return vraag('GET', 'media/v1/watch/admin/settings'); })]).then(function (rs) {
+                    if (nummer !== meting) { return; }
+                    var fouten = rs.filter(function (r) { return r.fout; }).map(function (r) { return r.fout; });
+                    if (fouten.some(function (f) { return f.status === 401 || f.status === 403; })) {
+                        geenData('geen-rechten', 'Alleen een beheerder kan dit bekijken.');
+                    } else if (fouten.some(function (f) { return f.status === 404; })) {
+                        // Geen automatisch herladen: de beheerder zet de module aan en ververst zelf.
+                        geenData('module-uit', 'Watch Together staat uit. Zet de module aan op de pagina Jelly Leon. Zolang hij uit is, werkt SyncPlay als in stock Jellyfin.');
+                    } else if (fouten.length === rs.length) {
+                        geenData('fout', 'De gegevens konden niet worden opgehaald. ' + foutTekst(fouten[0]));
+                    } else {
+                        staat.e16 = rs[0].fout ? null : rs[0].data;
+                        staat.e17 = rs[1].fout ? null : rs[1].data;
+                        staat.inst = rs[2].fout ? null : rs[2].data;
+                        staat.etag = rs[2].fout ? null : rs[2].etag;
+                        if (fouten.length > 0) {
+                            toestand('onbekend', 'Een deel van de gegevens is onbekend: ' + foutTekst(fouten[0]));
+                        } else if (staat.e17 && staat.e17.active_groups === 0 && staat.e17.participants === 0) {
+                            toestand('leeg', 'Nu geen Watch Together-groepen. De instellingen hieronder gelden voor nieuwe groepen.');
+                        } else {
+                            toestand('ok', 'Watch Together staat aan.');
+                        }
+                        toon();
+                    }
+                }, function () { if (nummer === meting) { geenData('fout', 'De gegevens konden niet worden opgehaald.'); } });
+            }
+
+            pagina.querySelector('#jlwVerversen').addEventListener('click', laad);
+            pagina.addEventListener('pageshow', function () { bouwTabs(); laad(); });
+            bouwTabs();
+        })();
+    </script>
+</div>
+</body>
+</html>
