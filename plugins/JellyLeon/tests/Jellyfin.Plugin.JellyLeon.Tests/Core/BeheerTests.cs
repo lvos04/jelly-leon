@@ -236,7 +236,7 @@ public sealed class BeheerTests : IDisposable
         var lijst = await _h.Roep("modules.list");
         Assert.Equal(200, lijst.Status);
         Assert.Empty(SchemaControle.Afwijkingen(_openapi, "Modules", lijst.Json));
-        Assert.Equal(["devices", "metadata", "quality", "recommendations", "segments", "subtitles", "watch"], lijst.Json!["items"]!.AsArray().Select(m => m!["slug"]!.GetValue<string>()));
+        Assert.Equal(["devices", "livetv", "metadata", "quality", "recommendations", "segments", "subtitles", "watch"], lijst.Json!["items"]!.AsArray().Select(m => m!["slug"]!.GetValue<string>()));
         Assert.All(lijst.Json["items"]!.AsArray(), m => Assert.False(m!["enabled"]!.GetValue<bool>()));
         var etag = lijst.Kop["ETag"];
         var pad = new Dictionary<string, string> { ["slug"] = "quality" };
@@ -246,7 +246,7 @@ public sealed class BeheerTests : IDisposable
         var aan = await _h.Roep("modules.put", "{\"enabled\":true}", [Sleutel(), "If-Match: " + etag], pad);
         Assert.Equal(200, aan.Status);
         Assert.Empty(SchemaControle.Afwijkingen(_openapi, "Modules", aan.Json));
-        Assert.True(aan.Json!["items"]![2]!["enabled"]!.GetValue<bool>());
+        Assert.True(aan.Json!["items"]![3]!["enabled"]!.GetValue<bool>());
         Assert.NotEqual(etag, aan.Kop["ETag"]);
         var status = await _h.Roep("quality.status");
         Assert.Equal(200, status.Status);

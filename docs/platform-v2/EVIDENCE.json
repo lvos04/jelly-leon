@@ -40,6 +40,16 @@
     "bijgewerkt": "2026-12-04"
   },
   {
+    "id": "B03-012",
+    "status": "Bezig",
+    "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (account)",
+    "bewijs": "Serverdeel (S-G4-53). Nieuwe optionele plugin-module livetv (standaard uit; module uit geeft 404 op alle acht eigen routes /media/v1/livetv/..., upstream Live TV blijft stockgedrag): overlapdetectie vóór het plannen (tunercapaciteit en GPU-lanecapaciteit, conflicterende opnames en beperkingen worden gemeld, 409 recording_overlap), opnamestatus in eigen SQLite met veilig hervatten na een herstart (compare-and-set, geen dubbele en geen verloren opname), opnamemap buiten alle mediamappen met echte-padcontrole (koppelingen opgelost; 422 in_media_folder, contains_media_folder, invalid_path, not_writable; niets geschreven), opslagquotum en minimale vrije ruimte (409 recording_quota_full, recording_disk_full), bewaartermijn die alleen eigen verlopen bestanden direct in de opnamemap verwijdert, tuner- en gidsadressen zonder SSRF (alleen http/https, geen loopback, link-local, multicast of interne namen; de module haalt nooit zelf op). Alle routes eisen de persoonlijke beheerder (kijker en kind 403); muterende routes met If-Match en Idempotency-Key; additieve OpenAPI. Tests: C# filter LiveTv 10/10, OpenApiDrift 3/3, BrowserTussenpersoon 7/7; containerproef tools/jelly-leon/e2e/livetv_proef.py op stock 12.4 met de plugin-DLL en een nagebootste M3U-tuner en XMLTV-gids: 21/21, exit 0 (overlap vooraf; herstart tijdens geplande opname, één rij, geen dubbele; negatieven a t/m d tegen de live plugin).",
+    "blokkade": "NIET GEVALIDEERD (hardware): echte tuner en antenne of kabel; NIET GEVALIDEERD (account): gidsprovider met account als de gebruiker die wil; zie STAPPEN_P6.md, N-P6-09.",
+    "opmerking": "EX38 blijft bij S-P6-17. Open punten: het eigenlijke opnemen blijft upstream (de module heeft een uitvoerderzaadpunt; de standaarduitvoerder neemt niet op en laat een onwaargenomen opname na de coulanceperiode mislukken met uitvoering_onbekend); GPU-capaciteit is een ingesteld aantal plekken, geen live budget uit de lane-planner; adressen worden gevalideerd en bewaard, niet via DNS gecontroleerd. De webclient (S-G4-54) sluit op deze routes aan.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-08"
+  },
+  {
     "id": "B03-013",
     "status": "Bezig",
     "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware)",

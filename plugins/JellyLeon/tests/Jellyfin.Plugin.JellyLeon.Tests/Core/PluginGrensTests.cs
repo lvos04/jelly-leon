@@ -307,6 +307,8 @@ public class PluginGrensTests
                 "Jellyfin.Plugin.JellyLeon.Core.Storage.JlPaths",
                 "Jellyfin.Plugin.JellyLeon.Core.Storage.MetadataPublicatie",
                 "Jellyfin.Plugin.JellyLeon.Core.Storage.MetadataPublicatie+Uitkomst",
+                "Jellyfin.Plugin.JellyLeon.Core.Storage.Opnamemap",
+                "Jellyfin.Plugin.JellyLeon.Core.Storage.Opnamemap+Uitslag",
                 "Jellyfin.Plugin.JellyLeon.Core.Storage.Schijfruimte",
                 "Jellyfin.Plugin.JellyLeon.Core.Werker.GeenWerker",
                 "Jellyfin.Plugin.JellyLeon.Core.Werker.IOvernameProces",

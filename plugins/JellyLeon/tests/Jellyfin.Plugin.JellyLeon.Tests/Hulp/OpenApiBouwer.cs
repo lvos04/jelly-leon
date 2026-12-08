@@ -1219,6 +1219,74 @@ internal static partial class OpenApiBouwer
           "translation_id": {"type": "string", "pattern": "^[0-9a-f]{32}$", "description": "Alleen bij release"}
         }
       },
+      "LiveTvOpnameVerzoek": {
+        "type": "object", "additionalProperties": false, "required": ["title", "channel_id", "tuner_id", "start", "end"],
+        "properties": {
+          "title": {"type": "string", "minLength": 1, "maxLength": 200},
+          "channel_id": {"type": "string", "minLength": 1, "maxLength": 64},
+          "tuner_id": {"type": "string", "minLength": 1, "maxLength": 64},
+          "start": {"type": "string", "format": "date-time"},
+          "end": {"type": "string", "format": "date-time", "description": "Na de start, hooguit 24 uur later, niet in het verleden"},
+          "transcode": {"type": "boolean", "description": "Waar als de opname over een GPU-lane transcodeert"}
+        }
+      },
+      "LiveTvOpname": {
+        "type": "object", "additionalProperties": false, "required": ["id", "title", "channel_id", "tuner_id", "start", "end", "transcode", "status"],
+        "properties": {
+          "id": {"type": "string", "format": "uuid"},
+          "title": {"type": "string"}, "channel_id": {"type": "string"}, "tuner_id": {"type": "string"},
+          "start": {"type": "string", "format": "date-time"}, "end": {"type": "string", "format": "date-time"},
+          "transcode": {"type": "boolean"},
+          "status": {"type": "string", "enum": ["gepland", "bezig", "voltooid", "mislukt", "gestopt", "vervallen"]}
+        }
+      },
+      "LiveTvOpnamen": {
+        "type": "object", "additionalProperties": false, "required": ["items"],
+        "properties": {"items": {"type": "array", "items": {"$ref": "#/components/schemas/LiveTvOpname"}}}
+      },
+      "LiveTvOverlap": {
+        "type": "object", "additionalProperties": false, "required": ["overlap", "conflicts", "constraints"],
+        "properties": {
+          "overlap": {"type": "boolean"},
+          "conflicts": {"type": "array", "items": {"$ref": "#/components/schemas/LiveTvOpname"}},
+          "constraints": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["code", "tuner_id", "max"],
+            "properties": {"code": {"type": "string", "enum": ["tuner_capacity", "gpu_lane_capacity"]}, "tuner_id": {"type": "string"}, "max": {"type": "integer"}}}}
+        }
+      },
+      "LiveTvTuner": {
+        "type": "object", "additionalProperties": false, "required": ["id", "max_concurrent"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1, "maxLength": 64},
+          "max_concurrent": {"type": "integer", "minimum": 1, "maximum": 16},
+          "url": {"type": "string", "nullable": true, "maxLength": 300, "description": "http(s) zonder inloggegevens; nooit loopback of link-local. De plugin haalt dit adres nooit zelf op."}
+        }
+      },
+      "LiveTvInstellingen": {
+        "type": "object", "additionalProperties": false, "required": ["quota_mb", "min_free_mb", "retention_days", "gpu_lane_slots", "tuners"],
+        "properties": {
+          "recording_path": {"type": "string", "nullable": true, "maxLength": 1024, "description": "Eigen schrijfbare map; in, onder of boven een mediamap is 422 (in_media_folder, contains_media_folder)"},
+          "quota_mb": {"type": "integer", "minimum": 1, "maximum": 10000000},
+          "min_free_mb": {"type": "integer", "minimum": 0, "maximum": 1000000},
+          "retention_days": {"type": "integer", "minimum": 1, "maximum": 3650},
+          "gpu_lane_slots": {"type": "integer", "minimum": 0, "maximum": 16},
+          "tuners": {"type": "array", "maxItems": 32, "items": {"$ref": "#/components/schemas/LiveTvTuner"}},
+          "guide_url": {"type": "string", "nullable": true, "maxLength": 300}
+        }
+      },
+      "LiveTvStatus": {
+        "type": "object", "additionalProperties": false,
+        "required": ["module", "observed_at", "recordings", "recording_path_configured", "tuners", "gpu_lane_slots", "guide"],
+        "properties": {
+          "module": {"type": "string"}, "observed_at": {"type": "string", "format": "date-time"},
+          "recordings": {"type": "object", "additionalProperties": {"type": "integer"}},
+          "recording_path_configured": {"type": "boolean"}, "tuners": {"type": "integer"}, "gpu_lane_slots": {"type": "integer"},
+          "guide": {"type": "object", "additionalProperties": false, "required": ["source", "configured"], "properties": {"source": {"type": "string"}, "configured": {"type": "boolean"}}}
+        }
+      },
+      "LiveTvOpruim": {
+        "type": "object", "additionalProperties": false, "required": ["expired", "refused"],
+        "properties": {"expired": {"type": "integer"}, "refused": {"type": "integer"}}
+      },
       "MetadataKoppeling": {
         "type": "object", "additionalProperties": false,
         "required": ["season", "episode", "absolute"],
@@ -2032,6 +2100,11 @@ internal static partial class OpenApiBouwer
         }
 
         // B03-075: analysis_pending, later_correction_exists en already_queued.
+        if (route.Id is "livetv.recordings.create" or "livetv.recordings.cancel")
+        {
+            codes.Add(409);
+        }
+
         if (route.Id is "segments.correct" or "segments.undo" or "segments.analyze")
         {
             codes.Add(409);
@@ -2050,7 +2123,7 @@ internal static partial class OpenApiBouwer
 
         if (route.HeeftBody || route.Id is "connector.items" or "connector.events" or "watch.groups" or "segments.item" or "segments.families" or "segments.orphans" or "segments.export" or "segments.history" or "segments.review" or "segments.quality"
             or "recommendations.home" or "recommendations.similar" or "recommendations.onboarding.candidates" or "recommendations.feedback.list"
-            or "devices.list" or "playback.stats" or "devices.self.advice" or "subtitles.coverage" or "metadata.conflicts" or "metadata.sections" or "scenes.search" or "scenes.item")
+            or "devices.list" or "playback.stats" or "devices.self.advice" or "subtitles.coverage" or "metadata.conflicts" or "metadata.sections" or "livetv.recordings.list" or "scenes.search" or "scenes.item")
         {
             codes.Add(422);
         }
@@ -2112,6 +2185,14 @@ internal static partial class OpenApiBouwer
             parameters.Add(Parameter("library_id", "query", false, "string", "Beperk tot één bibliotheek-ID."));
             parameters.Add(Parameter("cursor", "query", false, "string", "De next_cursor van de vorige pagina"));
             parameters.Add(Parameter("limit", "query", false, "integer", "1 tot 200"));
+        }
+
+        if (route.Id == "livetv.recordings.list")
+        {
+            var st = Parameter("status", "query", false, "string", "Alleen opnames met deze status.");
+            st["schema"]!["enum"] = new JsonArray("gepland", "bezig", "voltooid", "mislukt", "gestopt", "vervallen");
+            parameters.Add(st);
+            parameters.Add(Parameter("limit", "query", false, "integer", "1 tot 500"));
         }
 
         if (route.Id == "metadata.sections")

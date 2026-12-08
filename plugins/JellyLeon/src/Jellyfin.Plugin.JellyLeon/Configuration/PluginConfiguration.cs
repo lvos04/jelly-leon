@@ -170,6 +170,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets de schakelaar van module Metadata (externe ID's, afleveringskoppeling, correcties; B03-006).</summary>
     public ModuleSwitch Metadata { get; set; } = new();
 
+    /// <summary>Gets or sets de schakelaar van module LiveTv (overlapmelding, opnamestatus, bewaartermijn; B03-012).</summary>
+    public ModuleSwitch LiveTv { get; set; } = new();
+
     /// <summary>Gets or sets de schakelaar van module Subtitles (inventaris en NL-dekking, alleen lezen).</summary>
     public ModuleSwitch Subtitles { get; set; } = new();
 
@@ -196,6 +199,7 @@ public class PluginConfiguration : BasePluginConfiguration
     internal IEnumerable<(string Slug, ModuleSwitch Schakelaar)> Schakelaars()
     {
         yield return ("devices", Devices ??= new ModuleSwitch());
+        yield return ("livetv", LiveTv ??= new ModuleSwitch());
         yield return ("metadata", Metadata ??= new ModuleSwitch());
         yield return ("quality", Quality ??= new ModuleSwitch());
         yield return ("recommendations", Recommendations ??= new RecommendationsOptions());
