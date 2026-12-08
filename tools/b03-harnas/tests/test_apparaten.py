@@ -206,3 +206,64 @@ def test_ondertitelconfig_vergeet_onthouden_spoorkeuze():
     c = ondertitelconfig(standaard)
     assert (c["SubtitleMode"], c["SubtitleLanguagePreference"], c["RememberSubtitleSelections"]) == ("Always", "dut", False)
     assert c["PlayDefaultAudioTrack"] is True and standaard["RememberSubtitleSelections"] is True
+
+
+def _herpoging_sessie(monkeypatch, antwoorden):
+    """meet_client met één geval; `web` levert per aanroep een antwoord (exceptie of lijst waarnemingen)."""
+    monkeypatch.setattr(apparaten, "HERPOGING_WACHT_S", 0)
+    aanroepen = []
+
+    class Sessie:
+        s = SimpleNamespace(container_id="c")
+        items = {"/p": {"Id": "1"}}
+        jf = SimpleNamespace(a=SimpleNamespace(doe=lambda *a, **k: {"Configuration": {}}))
+
+        def web(self, browser, paden, opdracht, **opties):
+            aanroepen.append(paden)
+            antwoord = antwoorden[len(aanroepen) - 1]
+            if isinstance(antwoord, Exception):
+                raise antwoord
+            return {"versie": "unit", "items": [{**observatie(), "id": "1", "start": s, **antwoord} for s in (1, 2)]}
+
+    groepen = {"a5": {"gevallen": [{"id": "x", "pad": "/p"}]}}
+    return Sessie(), groepen, aanroepen
+
+
+def _meet(sessie, groepen, tmp_path):
+    return apparaten.meet_client(sessie, "chromium", groepen, tmp_path, set())
+
+
+def test_herpoging_webfout_slaagt_de_tweede_keer(monkeypatch, tmp_path, capsys):
+    fout = WebFout("harnas viel om\nreden twee")
+    fout.pogingen = 2
+    sessie, groepen, aanroepen = _herpoging_sessie(monkeypatch, [fout, {}])
+    assert len(_meet(sessie, groepen, tmp_path)["rijen"]) == 2
+    assert len(aanroepen) == 2
+    uit = capsys.readouterr().out
+    assert "chromium/a5: batch-herpoging 2/2 na WebFout" in uit and "harnas viel om" in uit and "reden twee" not in uit
+
+
+def test_blijvende_webfout_geeft_apparaatfout_met_echte_reden(monkeypatch, tmp_path, capsys):
+    sessie, groepen, aanroepen = _herpoging_sessie(monkeypatch, [WebFout("eerste"), WebFout("detailknop niet zichtbaar")])
+    with pytest.raises(apparaten.ApparaatFout, match="browserharnas kon de afspeelproef niet uitvoeren"):
+        _meet(sessie, groepen, tmp_path)
+    assert len(aanroepen) == 2
+    assert "detailknop niet zichtbaar" in capsys.readouterr().out
+
+
+def test_herpoging_ongeldige_start_slaagt_de_tweede_keer(monkeypatch, tmp_path, capsys):
+    sessie, groepen, aanroepen = _herpoging_sessie(monkeypatch, [{"fout": "knop weg"}, {}])
+    assert len(_meet(sessie, groepen, tmp_path)["rijen"]) == 2
+    assert len(aanroepen) == 2
+    uit = capsys.readouterr().out
+    assert "knop weg" in uit and "batch-herpoging 2/2 na ongeldige start" in uit
+
+
+def test_blijvende_ongeldige_start_geeft_apparaatfout(monkeypatch, tmp_path, capsys):
+    sessie, groepen, aanroepen = _herpoging_sessie(
+        monkeypatch, [{"fout": "knop weg", "besluit_gemeten": False}, {"fout": "knop weg", "besluit_gemeten": False}])
+    with pytest.raises(apparaten.ApparaatFout, match="afspeelactie, PlaybackInfo of statische proef ontbreekt"):
+        _meet(sessie, groepen, tmp_path)
+    assert len(aanroepen) == 2
+    uit = capsys.readouterr().out
+    assert "fout='knop weg'" in uit and "besluit_gemeten=False" in uit

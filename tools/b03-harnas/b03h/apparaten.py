@@ -6,6 +6,7 @@ import argparse
 import json
 import subprocess
 import tempfile
+import time
 import uuid
 from contextlib import ExitStack
 from itertools import batched, groupby
@@ -22,6 +23,7 @@ CLIENTS = ("chromium", "firefox", "webkit", "webos", "tizen")
 SYSTEMEN = ("stock-standaard", "stock-best")
 UITGESTELD = "NIET GEMETEN (machinelast)"
 AUDIO_ORAKEL = "AnalyserNode per start (S-G2-35): stil onder -60 dBFS na minstens 1 s voortgang keurt de start af"
+HERPOGING_WACHT_S = 5  # tests zetten dit op 0
 BASIS = baseline.EVIDENCE_MAP / "b03-016-baseline-definitief-forkbasis.json"
 
 
@@ -63,8 +65,15 @@ def devices_aan(sessie: baseline.Sessie) -> None:
         raise ValueError("de module Devices is niet ingeschakeld op de testserver")
 
 
+def kort(tekst: object) -> str:
+    """Eerste regel, hoogstens 200 tekens, voor logregels."""
+    return (str(tekst).splitlines() or [""])[0][:200]
+
+
 def lees_start(geval: dict, groep: str, i: dict) -> dict:
     if i.get("fout") or not i.get("besluit_gemeten") or not isinstance(i.get("geforceerd_ok"), bool):
+        baseline.log(f"{geval['id']}: start={i.get('start')} fout={kort(i.get('fout'))!r} "
+                     f"besluit_gemeten={i.get('besluit_gemeten')} geforceerd_ok={i.get('geforceerd_ok')}")
         raise ApparaatFout(f"{geval['id']}: afspeelactie, PlaybackInfo of statische proef ontbreekt")
     duur = (i.get("laatste") or {}).get("t", 0)
     if i["besluit"] == "DirectPlay" and not i["orakel_ok"] and i["herstel_ms"] is None and duur < 60000:
@@ -90,6 +99,17 @@ def ondertitelconfig(standaard: dict) -> dict:
     return {**standaard, "SubtitleLanguagePreference": "dut", "SubtitleMode": "Always", "RememberSubtitleSelections": False}
 
 
+def meet_batch(sessie: baseline.Sessie, client: str, groep: str, batch: tuple, opties: dict) -> tuple[dict, list]:
+    paden = [c["pad"] for c in batch]
+    if set(paden) - sessie.items.keys():
+        raise ValueError(f"{client}/{groep}: bevroren item ontbreekt in de bibliotheek")
+    web = sessie.web("chromium" if client in UA else client, paden, "apparaten", **opties)
+    verwacht = [(sessie.items[c["pad"]]["Id"], start) for c in batch for start in (1, 2)]
+    if [(i["id"], i["start"]) for i in web["items"]] != verwacht:
+        raise ApparaatFout(f"{client}/{groep}: onvolledige of verwisselde starts")
+    return web, [lees_start(c, groep, i) for c, paar in zip(batch, batched(web["items"], 2), strict=True) for i in paar]
+
+
 def meet_client(sessie: baseline.Sessie, client: str, groepen: dict, f5: Path, splits: set[str]) -> dict:
     rijen = []
     versies = set()
@@ -112,16 +132,23 @@ def meet_client(sessie: baseline.Sessie, client: str, groepen: dict, f5: Path, s
                     paden = [c["pad"] for c in batch]
                     if set(paden) - sessie.items.keys():
                         raise ValueError(f"{client}/{groep}: bevroren item ontbreekt in de bibliotheek")
-                    try:
-                        web = sessie.web("chromium" if client in UA else client, paden, "apparaten", **opties)
-                    except WebFout as exc:
-                        raise ApparaatFout(f"{client}/{groep}: browserharnas kon de afspeelproef niet uitvoeren") from exc
+                    for poging in (1, 2):
+                        try:
+                            web, nieuw = meet_batch(sessie, client, groep, batch, opties)
+                            break
+                        except ApparaatFout as exc:
+                            reden = f"ongeldige start ({kort(exc)})"
+                        except WebFout as exc:
+                            baseline.log(f"{client}/{groep}: WebFout na {getattr(exc, 'pogingen', '?')} harnaspogingen: {kort(exc)}")
+                            reden = "WebFout"
+                            if poging == 2:
+                                raise ApparaatFout(f"{client}/{groep}: browserharnas kon de afspeelproef niet uitvoeren") from exc
+                        if poging == 2:
+                            raise ApparaatFout(f"{client}/{groep}: {reden}")
+                        baseline.log(f"{client}/{groep}: batch-herpoging 2/2 na {reden}")
+                        time.sleep(HERPOGING_WACHT_S)
                     versies.add(web["versie"])
-                    verwacht = [(sessie.items[c["pad"]]["Id"], start) for c in batch for start in (1, 2)]
-                    if [(i["id"], i["start"]) for i in web["items"]] != verwacht:
-                        raise ApparaatFout(f"{client}/{groep}: onvolledige of verwisselde starts")
-                    for c, paar in zip(batch, batched(web["items"], 2), strict=True):
-                        rijen.extend(lees_start(c, groep, i) for i in paar)
+                    rijen.extend(nieuw)
     finally:
         sessie.jf.a.doe("POST", "/Users/Configuration", body=standaard)
     if len(versies) != 1:
