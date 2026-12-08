@@ -203,6 +203,59 @@ public sealed class LiveTvTests : IDisposable
     }
 
     [Fact]
+    public async Task Negatief_A2_KoppelingPlusDubbelePunt_Geeft422ZonderIetsAanTeMaken()
+    {
+        Directory.CreateDirectory(Path.Combine(_media, "sub"));
+        var koppeling = Path.Combine(_h.Map, "link");
+        Directory.CreateSymbolicLink(koppeling, Path.Combine(_media, "sub"));
+        var antwoord = await Zet(koppeling + "/../dvr");
+        Assert.Equal(422, antwoord.Status);
+        Assert.Equal("invalid_path", antwoord.Json!["details"]!["fouten"]![0]!["code"]!.GetValue<string>());
+        Assert.False(Directory.Exists(Path.Combine(_media, "dvr")));
+        Assert.False(Directory.Exists(Path.Combine(_h.Map, "dvr")));
+        Assert.Null((await _h.Roep("livetv.settings.get")).Json!["recording_path"]);
+    }
+
+    [Fact]
+    public async Task VerouderdeIfMatch_Geeft412EnMaaktGeenMapAan()
+    {
+        var antwoord = await _h.Roep("livetv.settings.put", Instellingen(_opnamen), Idem("\"verouderd\""));
+        Assert.Equal(412, antwoord.Status);
+        Assert.False(Directory.Exists(_opnamen));
+    }
+
+    [Fact]
+    public async Task GelijktijdigPlannenOpEenTuner_SlaagtPreciesEenKeer()
+    {
+        Assert.Equal(200, (await Zet(_opnamen)).Status);
+        var module = _h.Diensten.GetRequiredService<LiveTvModule>();
+        var nu = _h.Klok.Nu;
+        for (var ronde = 0; ronde < 20; ronde++)
+        {
+            var start = nu.AddHours(ronde * 3 + 1);
+            using var poort = new System.Threading.Barrier(2);
+            var taken = new[] { "a", "b" }.Select(k => Task.Run(() =>
+            {
+                poort.SignalAndWait();
+                try
+                {
+                    module.Plan(new Opname(string.Empty, "P", k, "t1", start, start.AddHours(1), false, "gepland"), nu);
+                    return (string?)null;
+                }
+                catch (Jellyfin.Plugin.JellyLeon.Core.Errors.JlException fout)
+                {
+                    return fout.Status + ":" + fout.Details["reason"]!.GetValue<string>();
+                }
+            }, TestContext.Current.CancellationToken)).ToArray();
+            var uitkomst = await Task.WhenAll(taken);
+            Assert.Equal(1, uitkomst.Count(u => u is null));
+            Assert.Equal(1, uitkomst.Count(u => u == "409:recording_overlap"));
+        }
+
+        Assert.Equal(20, (await _h.Roep("livetv.recordings.list")).Json!["items"]!.AsArray().Count);
+    }
+
+    [Fact]
     public async Task Negatief_B_QuotumVol_GeeftGeenNieuweOpnameEnEenDuidelijkeCode()
     {
         Assert.Equal(200, (await Zet(_opnamen, quotaMb: 1)).Status);

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 
 namespace Jellyfin.Plugin.JellyLeon.Core.Storage;
 
@@ -31,8 +32,10 @@ internal static class Opnamemap
     public static Uitslag Toets(string pad, IReadOnlyList<string> mediamappen)
     {
         ArgumentNullException.ThrowIfNull(mediamappen);
-        if (string.IsNullOrEmpty(pad) || pad.Contains('\0', StringComparison.Ordinal) || !Path.IsPathRooted(pad))
+        if (string.IsNullOrEmpty(pad) || pad.Contains('\0', StringComparison.Ordinal) || !Path.IsPathRooted(pad)
+            || pad.Split('/', '\\').Contains(".."))
         {
+            // Een '..' wordt lexicaal opgelost vóór koppelingen gevolgd zijn, en kan dan buiten de toets om in een mediamap uitkomen.
             return Uitslag.Ongeldig;
         }
 

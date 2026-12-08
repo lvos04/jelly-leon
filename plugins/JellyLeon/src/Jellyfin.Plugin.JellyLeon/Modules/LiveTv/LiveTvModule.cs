@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
 using Jellyfin.Plugin.JellyLeon.Core;
@@ -35,6 +36,9 @@ internal sealed class LiveTvModule : ModuleBasis
         """;
 
     private readonly IMediaMappen _media;
+
+    // Eén proces, één livetv.db: dit slot maakt controleren (overlap, quotum) en invoegen één ondeelbare stap.
+    private readonly object _planSlot = new();
 
     public LiveTvModule(JlPaths paden, SecretStore geheimen, IMediaMappen media)
         : base(paden, ModuleSlug, 365, [Schema], geheimen,
@@ -117,9 +121,17 @@ internal sealed class LiveTvModule : ModuleBasis
     /// </summary>
     public (DvrInstellingen Waarde, string Etag) SchrijfDvr(DvrInstellingen nieuw, string ifMatch)
     {
+        // 412 = niets gedaan: eerst de If-Match, want ControleerPad maakt een map en een probebestand aan.
+        var huidig = LeesDvr().Etag;
+        if (!string.Equals(ifMatch, huidig, StringComparison.Ordinal))
+        {
+            throw Fouten.PreconditieMislukt(huidig);
+        }
+
         if (nieuw.OpnamePad is not null)
         {
             ControleerPad(nieuw.OpnamePad, schrijfbaar: true);
+            nieuw = nieuw with { OpnamePad = Path.GetFullPath(nieuw.OpnamePad).TrimEnd(Path.DirectorySeparatorChar) };
         }
 
         var tuners = new JsonArray([.. nieuw.Tuners.Select(t => (JsonNode)new JsonObject { ["id"] = t.Id, ["max_concurrent"] = t.MaxGelijktijdig, ["url"] = t.Url })]);
@@ -181,6 +193,14 @@ internal sealed class LiveTvModule : ModuleBasis
     /// capaciteit (409, met de conflicterende opnames), quotum of vrije ruimte op (409).
     /// </summary>
     public Opname Plan(Opname nieuw, DateTimeOffset nu)
+    {
+        lock (_planSlot)
+        {
+            return PlanOnderSlot(nieuw, nu);
+        }
+    }
+
+    private Opname PlanOnderSlot(Opname nieuw, DateTimeOffset nu)
     {
         var d = LeesDvr().Waarde;
         if (!d.Tuners.Any(t => t.Id == nieuw.Tuner))
