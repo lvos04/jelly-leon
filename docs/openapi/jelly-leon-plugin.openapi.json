@@ -10278,7 +10278,7 @@
     "/media/v1/livetv/overlap-check": {
       "post": {
         "operationId": "JlLivetvOverlap",
-        "summary": "Live-tv en DVR: overlap vooraf tonen op beperkte tuner- of GPU-lanecapaciteit; plant niets",
+        "summary": "Live-tv en DVR: overlap vooraf tonen op beperkte tuner- of GPU-lanecapaciteit; plant niets; leest ook de upstream-timers alleen-lezen mee",
         "tags": [
           "livetv"
         ],
@@ -10304,14 +10304,14 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/LiveTvOpnameVerzoek"
+                "$ref": "#/components/schemas/LiveTvOverlapVerzoek"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Live-tv en DVR: overlap vooraf tonen op beperkte tuner- of GPU-lanecapaciteit; plant niets",
+            "description": "Live-tv en DVR: overlap vooraf tonen op beperkte tuner- of GPU-lanecapaciteit; plant niets; leest ook de upstream-timers alleen-lezen mee",
             "content": {
               "application/json": {
                 "schema": {
@@ -24632,6 +24632,111 @@
           }
         }
       },
+      "LiveTvOverlapVerzoek": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "channel_id",
+          "tuner_id",
+          "start",
+          "end"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "channel_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "tuner_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Na de start, hooguit 24 uur later, niet in het verleden"
+          },
+          "transcode": {
+            "type": "boolean",
+            "description": "Waar als de opname over een GPU-lane transcodeert"
+          },
+          "exclude_timer_id": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Id van een bestaande upstream-timer of plugin-opname die niet met zichzelf mag conflicteren (bewerken)"
+          }
+        }
+      },
+      "LiveTvOverlapConflict": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "channel_id",
+          "tuner_id",
+          "start",
+          "end",
+          "transcode",
+          "status",
+          "source"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "UUID van een plugin-opname of het id van een upstream-timer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "channel_id": {
+            "type": "string"
+          },
+          "tuner_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null bij een upstream-timer (heeft geen plugin-tuner)"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Bij een upstream-timer inclusief pre-padding"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Bij een upstream-timer inclusief post-padding"
+          },
+          "transcode": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "gepland",
+              "bezig"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "plugin",
+              "upstream_timer"
+            ]
+          }
+        }
+      },
       "LiveTvOpname": {
         "type": "object",
         "additionalProperties": false,
@@ -24713,7 +24818,7 @@
           "conflicts": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/LiveTvOpname"
+              "$ref": "#/components/schemas/LiveTvOverlapConflict"
             }
           },
           "constraints": {
@@ -24738,7 +24843,8 @@
                   "type": "string"
                 },
                 "max": {
-                  "type": "integer"
+                  "type": "integer",
+                  "description": "Capaciteit van de tuner; bij upstream-timers de som van max_concurrent over alle tuners"
                 }
               }
             }

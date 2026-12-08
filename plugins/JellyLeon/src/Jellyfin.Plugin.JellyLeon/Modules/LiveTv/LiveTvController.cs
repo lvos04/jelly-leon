@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.Json.Nodes;
+using System.Threading.Tasks;
 using Jellyfin.Plugin.JellyLeon.Core.Errors;
 using Jellyfin.Plugin.JellyLeon.Core.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -118,7 +119,11 @@ public sealed class LiveTvController(IServiceProvider diensten) : ControllerBase
     /// <returns>De overlap, de conflicterende opnames en de beperkingen.</returns>
     [HttpPost("overlap-check")]
     [JlRoute("livetv.overlap")]
-    public IActionResult Overlap() => JlResult.Ok(LiveTvModule.OverlapJson(Module.Overlap(LeesOpname(out _))));
+    public async Task<IActionResult> Overlap()
+    {
+        var opname = LeesOpname(out var uitsluit, true);
+        return JlResult.Ok(LiveTvModule.OverlapJson(await Module.OverlapAsync(opname, uitsluit, HttpContext.RequestAborted).ConfigureAwait(false)));
+    }
 
     /// <summary>Opnames, nieuwste eerst; optioneel gefilterd op status.</summary>
     /// <returns>De opnames.</returns>
@@ -180,9 +185,9 @@ public sealed class LiveTvController(IServiceProvider diensten) : ControllerBase
         ["guide_url"] = d.GidsUrl,
     };
 
-    private Opname LeesOpname(out BodyLezer lezer)
+    private Opname LeesOpname(out string? uitsluit, bool metUitsluiting = false)
     {
-        lezer = new BodyLezer(Context.Body);
+        var lezer = new BodyLezer(Context.Body);
         var titel = lezer.Tekst("title", true, 200);
         var kanaal = lezer.Tekst("channel_id", true, 64);
         var tuner = lezer.Tekst("tuner_id", true, 64);
@@ -199,6 +204,7 @@ public sealed class LiveTvController(IServiceProvider diensten) : ControllerBase
             lezer.Fout("end", "verleden", "De opname ligt in het verleden.");
         }
 
+        uitsluit = metUitsluiting ? lezer.Tekst("exclude_timer_id", false, 64) : null;
         lezer.Klaar();
         return new Opname(string.Empty, titel!, kanaal!, tuner!, start!.Value, eind!.Value, transcode, "gepland");
     }

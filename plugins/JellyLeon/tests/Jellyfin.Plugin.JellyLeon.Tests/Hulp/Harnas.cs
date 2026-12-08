@@ -387,9 +387,22 @@ internal sealed class Harnas : IDisposable
     public void Dispose()
     {
         Diensten.Dispose();
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         if (_eigenMap)
         {
-            Directory.Delete(Map, true);
+            // Een achtergrondtaak kan nog een bestand (WAL, tijdelijk) aanmaken terwijl de map leeggaat: kort herhalen.
+            for (var poging = 1; ; poging++)
+            {
+                try
+                {
+                    Directory.Delete(Map, true);
+                    break;
+                }
+                catch (IOException) when (poging < 5)
+                {
+                    System.Threading.Thread.Sleep(50 * poging);
+                }
+            }
         }
     }
 }

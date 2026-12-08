@@ -969,6 +969,18 @@ internal static class Regels
         new ServerWit("MediaBrowser.Model.Configuration.LibraryOptions", "SaveTrickplayWithMedia", PluginNamespace + ".Core.BibliotheekMappen"),
         new ServerWit("MediaBrowser.Model.Configuration.LibraryOptions", "SaveLyricsWithMedia", PluginNamespace + ".Core.BibliotheekMappen"),
         new ServerWit("MediaBrowser.Model.Configuration.LibraryOptions", "MetadataSavers", PluginNamespace + ".Core.BibliotheekMappen"),
+        // De upstream Live TV-timers alleen lezen voor de overlapcontrole (S-G4-53); nooit aanmaken, wijzigen of verwijderen.
+        new ServerWit("MediaBrowser.Controller.LiveTv.ILiveTvManager", "GetTimers", PluginNamespace + ".Modules.LiveTv.LiveTvModule"),
+        new ServerWit("MediaBrowser.Model.LiveTv.TimerQuery", ".ctor", PluginNamespace + ".Modules.LiveTv.LiveTvModule"),
+        new ServerWit("MediaBrowser.Model.Querying.QueryResult`1", "Items", PluginNamespace + ".Modules.LiveTv.LiveTvModule"),
+        new ServerWit("MediaBrowser.Model.LiveTv.TimerInfoDto", "Status", PluginNamespace + ".Modules.LiveTv.LiveTvModule"),
+        new ServerWit("MediaBrowser.Model.LiveTv.BaseTimerInfoDto", "Id", PluginNamespace + ".Modules.LiveTv.LiveTvModule"),
+        new ServerWit("MediaBrowser.Model.LiveTv.BaseTimerInfoDto", "Name", PluginNamespace + ".Modules.LiveTv.LiveTvModule"),
+        new ServerWit("MediaBrowser.Model.LiveTv.BaseTimerInfoDto", "ChannelId", PluginNamespace + ".Modules.LiveTv.LiveTvModule"),
+        new ServerWit("MediaBrowser.Model.LiveTv.BaseTimerInfoDto", "StartDate", PluginNamespace + ".Modules.LiveTv.LiveTvModule"),
+        new ServerWit("MediaBrowser.Model.LiveTv.BaseTimerInfoDto", "EndDate", PluginNamespace + ".Modules.LiveTv.LiveTvModule"),
+        new ServerWit("MediaBrowser.Model.LiveTv.BaseTimerInfoDto", "PrePaddingSeconds", PluginNamespace + ".Modules.LiveTv.LiveTvModule"),
+        new ServerWit("MediaBrowser.Model.LiveTv.BaseTimerInfoDto", "PostPaddingSeconds", PluginNamespace + ".Modules.LiveTv.LiveTvModule"),
         // De sessiecontrole van de pluginroutes.
         new ServerWit("MediaBrowser.Controller.Net.IAuthService", "Authenticate", PluginNamespace + ".Core.Http.JellyfinSessionAuthenticator"),
         new ServerWit("MediaBrowser.Controller.Net.AuthorizationInfo", "IsApiKey", PluginNamespace + ".Core.Http.JellyfinSessionAuthenticator"),

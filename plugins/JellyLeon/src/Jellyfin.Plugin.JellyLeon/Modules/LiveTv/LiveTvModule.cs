@@ -4,6 +4,8 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
+using System.Threading;
+using System.Threading.Tasks;
 using Jellyfin.Plugin.JellyLeon.Core;
 using Jellyfin.Plugin.JellyLeon.Core.Connector;
 using Jellyfin.Plugin.JellyLeon.Core.Errors;
@@ -11,6 +13,9 @@ using Jellyfin.Plugin.JellyLeon.Core.Modules;
 using Jellyfin.Plugin.JellyLeon.Core.Outbox;
 using Jellyfin.Plugin.JellyLeon.Core.Secrets;
 using Jellyfin.Plugin.JellyLeon.Core.Storage;
+using MediaBrowser.Controller.LiveTv;
+using MediaBrowser.Model.LiveTv;
+using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.JellyLeon.Modules.LiveTv;
 
@@ -36,11 +41,13 @@ internal sealed class LiveTvModule : ModuleBasis
         """;
 
     private readonly IMediaMappen _media;
+    private readonly ILiveTvManager? _liveTv;
+    private readonly ILogger<LiveTvModule>? _log;
 
     // Eén proces, één livetv.db: dit slot maakt controleren (overlap, quotum) en invoegen één ondeelbare stap.
     private readonly object _planSlot = new();
 
-    public LiveTvModule(JlPaths paden, SecretStore geheimen, IMediaMappen media)
+    public LiveTvModule(JlPaths paden, SecretStore geheimen, IMediaMappen media, ILiveTvManager? liveTv = null, ILogger<LiveTvModule>? log = null)
         : base(paden, ModuleSlug, 365, [Schema], geheimen,
             [
                 new("dvr", "id", "opnamepad", "quota_mb", "min_vrij_mb", "retentie_dagen", "gpu_slots", "tuners", "gids_url", "versie"),
@@ -48,6 +55,8 @@ internal sealed class LiveTvModule : ModuleBasis
             ])
     {
         _media = media;
+        _liveTv = liveTv;
+        _log = log;
     }
 
     public override string Naam => "Live-tv en DVR";
@@ -189,6 +198,43 @@ internal sealed class LiveTvModule : ModuleBasis
     }
 
     /// <summary>
+    /// Overlapcontrole inclusief de upstream-timers van Live TV, strikt alleen-lezen (alleen <c>GetTimers</c>). Is Live TV er niet of gooit het een
+    /// fout, dan geldt alleen de eigen administratie en volgt een waarschuwing. <paramref name="uitsluitId"/> sluit één timer of opname uit.
+    /// </summary>
+    public async Task<OverlapUitkomst> OverlapAsync(Opname nieuw, string? uitsluitId, CancellationToken ct)
+    {
+        var d = LeesDvr().Waarde;
+        nieuw = nieuw with { Id = uitsluitId ?? nieuw.Id };
+        var upstream = await LeesUpstreamAsync(ct).ConfigureAwait(false);
+        return DvrRegels.ControleerOverlap(nieuw, Lijst(null, 5000).Where(o => DvrRegels.Bezet(o.Status)), d.Tuners, d.GpuSlots, upstream);
+    }
+
+    // Alleen geplande of lopende timers; de tijd loopt van start min pre-padding tot einde plus post-padding.
+    private async Task<IReadOnlyList<Opname>> LeesUpstreamAsync(CancellationToken ct)
+    {
+        if (_liveTv is null)
+        {
+            return [];
+        }
+
+        try
+        {
+            var timers = await _liveTv.GetTimers(new TimerQuery(), ct).ConfigureAwait(false);
+            return [.. timers.Items.Where(t => t.Status is RecordingStatus.New or RecordingStatus.InProgress or RecordingStatus.ConflictedOk).Select(t => new Opname(
+                t.Id ?? string.Empty, t.Name ?? string.Empty, t.ChannelId.ToString("N", CultureInfo.InvariantCulture), string.Empty,
+                Utc(t.StartDate).AddSeconds(-Math.Max(0, t.PrePaddingSeconds)), Utc(t.EndDate).AddSeconds(Math.Max(0, t.PostPaddingSeconds)),
+                false, t.Status == RecordingStatus.InProgress ? "bezig" : "gepland", "upstream_timer"))];
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            _log?.LogWarning(e, "Jelly Leon: upstream Live TV-timers niet te lezen; de overlapcontrole gebruikt alleen de eigen opnames.");
+            return [];
+        }
+    }
+
+    private static DateTimeOffset Utc(DateTime t) => new(t.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(t, DateTimeKind.Utc) : t.ToUniversalTime());
+
+    /// <summary>
     /// Plant een opname, of weigert vooraf met niets geschreven: onbekende tuner (422), geen of onveilige opnamemap (422), overlap op beperkte
     /// capaciteit (409, met de conflicterende opnames), quotum of vrije ruimte op (409).
     /// </summary>
@@ -241,9 +287,22 @@ internal sealed class LiveTvModule : ModuleBasis
     public static JsonObject OverlapJson(OverlapUitkomst u) => new()
     {
         ["overlap"] = u.Overlap,
-        ["conflicts"] = new JsonArray([.. u.Conflicten.Select(c => (JsonNode)Beeld(c))]),
+        ["conflicts"] = new JsonArray([.. u.Conflicten.Select(c => (JsonNode)Conflict(c))]),
         ["constraints"] = new JsonArray([.. u.Beperkingen.Select(b => (JsonNode)new JsonObject { ["code"] = b.Code, ["tuner_id"] = b.Tuner, ["max"] = b.Max })]),
     };
+
+    // Dezelfde vorm als Beeld plus de bron; een upstream-timer heeft geen plugin-tuner (tuner_id null).
+    private static JsonObject Conflict(Opname o)
+    {
+        var j = Beeld(o);
+        j["source"] = o.Bron;
+        if (o.Bron != "plugin")
+        {
+            j["tuner_id"] = null;
+        }
+
+        return j;
+    }
 
     public static JsonObject Beeld(Opname o) => new()
     {

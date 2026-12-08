@@ -6,7 +6,7 @@ using System.Net;
 namespace Jellyfin.Plugin.JellyLeon.Modules.LiveTv;
 
 /// <summary>Een opname zoals de planner hem kent.</summary>
-internal sealed record Opname(string Id, string Titel, string Kanaal, string Tuner, DateTimeOffset Start, DateTimeOffset Eind, bool Transcode, string Status);
+internal sealed record Opname(string Id, string Titel, string Kanaal, string Tuner, DateTimeOffset Start, DateTimeOffset Eind, bool Transcode, string Status, string Bron = "plugin");
 
 /// <summary>Een tuner met het aantal verschillende kanalen dat hij tegelijk aankan.</summary>
 internal sealed record TunerInstelling(string Id, int MaxGelijktijdig, string? Url);
@@ -26,15 +26,23 @@ internal static class DvrRegels
     /// <summary>Statussen die capaciteit bezetten.</summary>
     public static bool Bezet(string status) => status is "gepland" or "bezig";
 
-    public static OverlapUitkomst ControleerOverlap(Opname nieuw, IEnumerable<Opname> bestaand, IReadOnlyList<TunerInstelling> tuners, int gpuSlots)
+    /// <summary>
+    /// Toetst <paramref name="nieuw"/> tegen de eigen opnames en, alleen-lezen meegegeven, de upstream-timers (Bron "upstream_timer", zonder tuner).
+    /// Rekenregel voor upstream: een upstream-timer kent geen plugin-tuner en telt dus tegen de totale capaciteit. Op elk startmoment waarop
+    /// minstens één upstream-timer actief is, tellen de unieke kanalen van alle actieve plugin-opnames (elke tuner) en alle actieve upstream-timers
+    /// plus het kanaal van de nieuwe opname; is dat meer dan de som van max_concurrent over alle tuners, dan volgt tuner_capacity
+    /// (tuner_id van het verzoek, max = die som). Een opname Id gelijk aan <c>nieuw.Id</c> (exclude_timer_id) telt nergens mee.
+    /// </summary>
+    public static OverlapUitkomst ControleerOverlap(Opname nieuw, IEnumerable<Opname> bestaand, IReadOnlyList<TunerInstelling> tuners, int gpuSlots, IEnumerable<Opname>? upstream = null)
     {
+        var raaktUpstream = (upstream ?? []).Where(o => o.Id != nieuw.Id && o.Start < nieuw.Eind && nieuw.Start < o.Eind).ToList();
         var tuner = tuners.FirstOrDefault(t => t.Id == nieuw.Tuner);
         var raakt = bestaand.Where(o => o.Id != nieuw.Id && Bezet(o.Status) && o.Start < nieuw.Eind && nieuw.Start < o.Eind).ToList();
         var beperkingen = new List<Beperking>();
         var conflicten = new HashSet<Opname>();
 
         // Capaciteit verandert alleen op een startmoment: toets elk startmoment binnen het venster van de nieuwe opname.
-        var momenten = raakt.Select(o => o.Start).Where(s => s > nieuw.Start).Append(nieuw.Start).Distinct().ToList();
+        var momenten = raakt.Concat(raaktUpstream).Select(o => o.Start).Where(s => s > nieuw.Start).Append(nieuw.Start).Distinct().ToList();
         foreach (var t in momenten)
         {
             var actief = raakt.Where(o => o.Start <= t && t < o.Eind).ToList();
@@ -44,6 +52,19 @@ internal static class DvrRegels
             {
                 beperkingen.Add(new Beperking("tuner_capacity", tuner.Id, tuner.MaxGelijktijdig));
                 conflicten.UnionWith(opTuner);
+            }
+
+            var actiefUpstream = raaktUpstream.Where(o => o.Start <= t && t < o.Eind).ToList();
+            if (actiefUpstream.Count > 0 && tuners.Count > 0 && beperkingen.All(b => b.Code != "tuner_capacity"))
+            {
+                var totaal = tuners.Sum(x => x.MaxGelijktijdig);
+                var kanalenAlle = actief.Concat(actiefUpstream).Select(o => o.Kanaal).Append(nieuw.Kanaal).Distinct().Count();
+                if (kanalenAlle > totaal)
+                {
+                    beperkingen.Add(new Beperking("tuner_capacity", nieuw.Tuner, totaal));
+                    conflicten.UnionWith(actief);
+                    conflicten.UnionWith(actiefUpstream);
+                }
             }
 
             if (nieuw.Transcode)

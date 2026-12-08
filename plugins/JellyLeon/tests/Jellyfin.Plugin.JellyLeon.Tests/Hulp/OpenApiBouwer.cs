@@ -1230,6 +1230,31 @@ internal static partial class OpenApiBouwer
           "transcode": {"type": "boolean", "description": "Waar als de opname over een GPU-lane transcodeert"}
         }
       },
+      "LiveTvOverlapVerzoek": {
+        "type": "object", "additionalProperties": false, "required": ["title", "channel_id", "tuner_id", "start", "end"],
+        "properties": {
+          "title": {"type": "string", "minLength": 1, "maxLength": 200},
+          "channel_id": {"type": "string", "minLength": 1, "maxLength": 64},
+          "tuner_id": {"type": "string", "minLength": 1, "maxLength": 64},
+          "start": {"type": "string", "format": "date-time"},
+          "end": {"type": "string", "format": "date-time", "description": "Na de start, hooguit 24 uur later, niet in het verleden"},
+          "transcode": {"type": "boolean", "description": "Waar als de opname over een GPU-lane transcodeert"},
+          "exclude_timer_id": {"type": "string", "maxLength": 64, "description": "Id van een bestaande upstream-timer of plugin-opname die niet met zichzelf mag conflicteren (bewerken)"}
+        }
+      },
+      "LiveTvOverlapConflict": {
+        "type": "object", "additionalProperties": false, "required": ["id", "title", "channel_id", "tuner_id", "start", "end", "transcode", "status", "source"],
+        "properties": {
+          "id": {"type": "string", "description": "UUID van een plugin-opname of het id van een upstream-timer"},
+          "title": {"type": "string"}, "channel_id": {"type": "string"},
+          "tuner_id": {"type": "string", "nullable": true, "description": "Null bij een upstream-timer (heeft geen plugin-tuner)"},
+          "start": {"type": "string", "format": "date-time", "description": "Bij een upstream-timer inclusief pre-padding"},
+          "end": {"type": "string", "format": "date-time", "description": "Bij een upstream-timer inclusief post-padding"},
+          "transcode": {"type": "boolean"},
+          "status": {"type": "string", "enum": ["gepland", "bezig"]},
+          "source": {"type": "string", "enum": ["plugin", "upstream_timer"]}
+        }
+      },
       "LiveTvOpname": {
         "type": "object", "additionalProperties": false, "required": ["id", "title", "channel_id", "tuner_id", "start", "end", "transcode", "status"],
         "properties": {
@@ -1248,9 +1273,10 @@ internal static partial class OpenApiBouwer
         "type": "object", "additionalProperties": false, "required": ["overlap", "conflicts", "constraints"],
         "properties": {
           "overlap": {"type": "boolean"},
-          "conflicts": {"type": "array", "items": {"$ref": "#/components/schemas/LiveTvOpname"}},
+          "conflicts": {"type": "array", "items": {"$ref": "#/components/schemas/LiveTvOverlapConflict"}},
           "constraints": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["code", "tuner_id", "max"],
-            "properties": {"code": {"type": "string", "enum": ["tuner_capacity", "gpu_lane_capacity"]}, "tuner_id": {"type": "string"}, "max": {"type": "integer"}}}}
+            "properties": {"code": {"type": "string", "enum": ["tuner_capacity", "gpu_lane_capacity"]}, "tuner_id": {"type": "string"},
+              "max": {"type": "integer", "description": "Capaciteit van de tuner; bij upstream-timers de som van max_concurrent over alle tuners"}}}}
         }
       },
       "LiveTvTuner": {

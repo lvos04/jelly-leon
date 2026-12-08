@@ -149,6 +149,11 @@ elke regel in deze tabel staat):
 | `VirtualFolderInfo` | `Locations` | `Core.BibliotheekMappen` | Automatische eigenschap van het resultaat. |
 | `VirtualFolderInfo` | `LibraryOptions` | `Core.BibliotheekMappen` | Automatische eigenschap van het resultaat; alleen gelezen voor de waarschuwing hieronder (B03-050). |
 | `LibraryOptions` | `SaveLocalMetadata`, `SaveSubtitlesWithMedia`, `SaveTrickplayWithMedia`, `SaveLyricsWithMedia`, `MetadataSavers` | `Core.BibliotheekMappen` | Automatische eigenschappen, alleen gelezen: module Quality waarschuwt als de server zelf in de mediamappen schrijft (BOUWPLAN F4.4.2). Jelly Leon zet ze nooit om. |
+| `ILiveTvManager` | `GetTimers` | `Modules.LiveTv.LiveTvModule` | Alleen lezen: de upstream-timers voor de overlapcontrole (S-G4-53). De plugin maakt, wijzigt of verwijdert nooit een timer; bij een fout of zonder Live TV geldt alleen de eigen administratie. |
+| `TimerQuery` | `new` | `Modules.LiveTv.LiveTvModule` | Lege zoekvraag voor `GetTimers`. |
+| `QueryResult` | `Items` | `Modules.LiveTv.LiveTvModule` | Resultaat van `GetTimers`, alleen gelezen. |
+| `TimerInfoDto` | `Status` | `Modules.LiveTv.LiveTvModule` | Alleen geplande of lopende timers tellen mee. |
+| `BaseTimerInfoDto` | `Id`, `Name`, `ChannelId`, `StartDate`, `EndDate`, `PrePaddingSeconds`, `PostPaddingSeconds` | `Modules.LiveTv.LiveTvModule` | Het tijdvenster (inclusief padding) en de herkenning van een upstream-timer in het overlapantwoord. |
 | `IAuthService` | `Authenticate` | `Core.Http.JellyfinSessionAuthenticator` | De sessiecontrole van de pluginroutes. Niet zuiver lezen: werkt de apparaatregel bij, zoals elk verzoek aan de server (zie "Grenzen"); raakt geen kijkgegevens. |
 | `AuthorizationInfo` | `IsApiKey`, `IsAuthenticated`, `User` | `Core.Http.JellyfinSessionAuthenticator` | Automatische eigenschappen van het resultaat van de sessiecontrole. |
 | `User` | `Id` | `Core.Http.JellyfinSessionAuthenticator` | Het ID van de aangemelde gebruiker. |
