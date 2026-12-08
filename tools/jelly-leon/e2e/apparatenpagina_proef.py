@@ -8,7 +8,7 @@ DeviceId). De pagina wordt in Chromium, Firefox en WebKit geopend via `tools/b03
 
 Per browser: lijst en detail op een gevulde database (Modern en Legacy, 360 en 1440 px), regels beslissen (bevestigen, afwijzen,
 intrekken, annuleren) met de bevestigingsvraag, de schakelaars Profieladvies en Serverzijdige correctie (standaard uit). Negatief:
-(a) een gewone gebruiker krijgt 403 op de pagina en op E9 tot en met E12; (b) elke weigering van E11 en E12 heeft een eigen test;
+(a) een gewone gebruiker krijgt 403 op E9 tot en met E12 en de DV-leesroute; de pagina-HTML zelf is (upstream, zonder patch) zonder rechten opvraagbaar en bevat geen gegevens; de stock-webclient opent haar niet voor een kijker; (b) elke weigering van E11 en E12 heeft een eigen test;
 (c) MediaGuard onbereikbaar geeft "MediaGuard: onbekend" zonder fout op de rest van de pagina; (d) de pagina doet geen verzoek buiten
 de eigen server en nooit een schrijvend verzoek op de DV-route; (e) module uit: de pagina zegt dat en vraagt niet in een lus op.
 De MediaGuard-weergave "ok" en "verschilt" wordt met een vaste dubbel voor de leesroute getoond (de container heeft geen weg naar
@@ -170,18 +170,25 @@ class Proef:
         self.test("module uit: routes geven 404", all(self.jf.a.ruw("GET", p)[0] == 404 for p in ("/media/v1/devices", "/media/v1/devices/status", "/media/v1/devices/mediaguard-dv")), "")
         self.module(True)
 
-        # 2. gewone kijker: 403 op de pagina en op E9 tot en met E12 (a)
+        # 2. gewone kijker: 403 op E9 tot en met E12; pagina-HTML upstream openbaar maar zonder gegevens (a)
         kijker = Jellyfin(self.server.url)
         kijker.login(KIJKER, ww)
         pad = [("GET", "/media/v1/devices"), ("GET", f"/media/v1/devices/{ONBEKEND_ID}"), ("GET", "/media/v1/devices/mediaguard-dv"),
                ("POST", f"/media/v1/devices/{ONBEKEND_ID}/rules/{ONBEKENDE_REGEL}/decision"), ("PUT", f"/media/v1/devices/{ONBEKEND_ID}/correction")]
         status = [kijker.a.ruw(m, p, None, {"decision": "revoke"} if m == "POST" else ({"client_advice": True} if m == "PUT" else None), idem() if m != "GET" else None)[0] for m, p in pad]
         self.test("gewone kijker: 403 op E9, E10, E11, E12 en de DV-leesroute", set(status) == {403}, str(status))
+        # De pagina-HTML is upstream (DashboardController, zonder [Authorize]) opvraagbaar: 200 en zonder apparaatgegevens.
+        sp, tp, _ = kijker.a.ruw("GET", "/web/ConfigurationPage?name=JellyLeonDevices")
+        html = tp.decode("utf-8", "replace")
+        self.test("gewone kijker: pagina-HTML is 200 en bevat geen apparaatgegevens", sp == 200 and "Officiele" not in html and ONBEKEND_ID not in html, str(sp))
         for br in BROWSERS:
             uit = self.pagina(br, KIJKER)
-            self.test(f"{br}: gewone kijker ziet geen apparaten en 'alleen een beheerder'", uit["start"]["rijen"] == 0 and "Officiele" not in uit["start"]["lijst"]
-                      and (uit["stand"] is None or (uit["stand"]["toestand"] == "geen-rechten" and "beheerder" in uit["stand"]["tekst"])), f"{uit['stand']} pagina {uit['pagina_status']}")
-            self.rapport["browsers"].setdefault(br, {})["kijker"] = {"stand": uit["stand"], "pagina_status": uit["pagina_status"]}
+            adres = (uit.get("adres_na_laden") or "").lower()
+            weg = bool(adres) and "jellyleondevices" not in adres  # aantoonbaar doorverwezen: een leeg adres bewijst niets
+            melding = uit["stand"] is not None and uit["stand"]["toestand"] == "geen-rechten" and "beheerder" in uit["stand"]["tekst"]
+            self.test(f"{br}: gewone kijker ziet geen apparaten en wordt weggestuurd of krijgt 'alleen een beheerder'",
+                      uit["start"]["rijen"] == 0 and "Officiele" not in uit["start"]["lijst"] and (weg or melding), f"{uit['stand']} adres {adres} pagina {uit['pagina_status']}")
+            self.rapport["browsers"].setdefault(br, {})["kijker"] = {"stand": uit["stand"], "pagina_status": uit["pagina_status"], "adres": adres, "weg": weg, "melding": melding}
 
         # 3. weigeringen van E11 en E12, elk een eigen test (b)
         ids = self.zaai("api")
@@ -262,10 +269,10 @@ class Proef:
             # MediaGuard-dubbel: ok met een keten en een link, het profiel verschilt van Jelly Leon (geen bevestigde DV-regel)
             keten = {"client": "Android TV", "server": "Jellyfin", "container": "mkv", "codec": "hevc", "dv_profile": 8}
             open_off = [{"klik": f'[data-actie="detail"][data-device="{ids["off"]}"]'}]
-            uit = self.pagina(br, ADMIN, stappen=[{"naam": "detail", "doe": open_off}], mg={"status": "ok", "items": [keten], "deeplink": "http://mediaguard.lan:8000/"})
+            uit = self.pagina(br, ADMIN, stappen=[{"naam": "detail", "doe": open_off}], mg={"status": "ok", "items": [keten], "deeplink": "http://mediaguard.invalid:8000/"})
             s = uit["stappen"][0]
             self.test(f"{br}: MediaGuard 'ok' met een keten waar Jelly Leon er geen bevestigd heeft toont 'verschilt' en de link naar MediaGuard als tekst",
-                      s["dv"] == "ok" and s["verschilt"] and s["deeplink"] == "http://mediaguard.lan:8000/" and "Bevestig ook in MediaGuard" in s["dv_tekst"] and s["links"] == 0, s["dv_tekst"])
+                      s["dv"] == "ok" and s["verschilt"] and s["deeplink"] == "http://mediaguard.invalid:8000/" and "Bevestig ook in MediaGuard" in s["dv_tekst"] and s["links"] == 0, s["dv_tekst"])
             uit = self.pagina(br, ADMIN, stappen=[{"naam": "detail", "doe": open_off}], mg={"status": "ok", "items": [], "deeplink": "javascript:alert(1)"})
             s = uit["stappen"][0]
             self.test(f"{br}: een andere link dan http of https wordt nooit getoond en zonder ketens en zonder DV-regel verschilt er niets", s["deeplink"] is None and not s["verschilt"] and s["dv"] == "ok"

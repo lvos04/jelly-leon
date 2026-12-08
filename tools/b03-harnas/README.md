@@ -302,7 +302,7 @@ flock "$WERKMAP/.lokaal/stack.lock" nice -n 10 \
   python tools/jelly-leon/e2e/apparatenpagina_proef.py --image <stock-image> --plugin-map <map met plugin> --werkmap <map> --rapport <json>
 ```
 
-Negatief: gewone kijker 403 op de pagina en op E9 tot en met E12 en de DV-leesroute; elke weigering van E11 (404, 412, 422, 409
+Negatief: gewone kijker 403 op E9 tot en met E12 en de DV-leesroute (de pagina-HTML zelf is upstream zonder rechten opvraagbaar en bevat geen gegevens; de stock-webclient opent haar niet voor een kijker); elke weigering van E11 (404, 412, 422, 409
 `test_session_required`, 409 `decision_exists`, zonder If-Match) en E12 (404, 412, 422, 409 `not_stock_client`, 409 `device_excluded`);
 MediaGuard onbereikbaar geeft "MediaGuard: onbekend"; geen verzoek buiten de eigen server en geen schrijvend verzoek; module uit zonder verzoeken in een lus.
 De deeplink naar MediaGuard staat als tekst: de guard van de ingebedde webbronnen (ADR-0032) verbiedt elementen met een adres.

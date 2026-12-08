@@ -117,6 +117,7 @@ try {
         };
       });
       uit.pagina_status = paginaStatus;
+      uit.adres_na_laden = await page.evaluate(() => document.location.hash);
       uit.layout = await page.evaluate(() => localStorage.getItem('layout'));
       uit.stappen = [];
       uit.start = { ...(await momentopname()), verzoeken: [...verzoeken] };
