@@ -1762,6 +1762,15 @@ internal static partial class OpenApiBouwer
           "next_cursor": {"type": "string", "nullable": true}
         }
       },
+      "ApparatenMediaGuardDv": {
+        "type": "object", "additionalProperties": false, "required": ["status", "items", "deeplink"],
+        "properties": {
+          "status": {"type": "string", "enum": ["ok", "onbekend"]}, "deeplink": {"type": "string", "nullable": true, "description": "Alleen een http(s)-adres op een toegestane host"},
+          "items": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["client", "server", "container", "codec", "dv_profile"],
+            "properties": {"client": {"type": "string", "nullable": true}, "server": {"type": "string", "nullable": true}, "container": {"type": "string", "nullable": true},
+              "codec": {"type": "string", "nullable": true}, "dv_profile": {"type": "integer", "nullable": true}}}}
+        }
+      },
       "UitkomstVerzoek": {
         "type": "object", "additionalProperties": false, "required": ["play_session_id", "item_id", "method", "outcome"],
         "properties": {

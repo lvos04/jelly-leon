@@ -286,3 +286,23 @@ route die een tegel levert (open punt).
 JLT-51 opnieuw meten na S-G4-15 en S-G4-40: de opdracht uit "Testset en meetcommando" met `--profielen jelly-leon`, de proefcontainer in
 publicatiemodus (`--publiceer` met reden "testinstantie") en de baseline `b03-016-baseline-voormeting-12.4.json`. Eis: 0 s beschermde scène
 binnen een overslaand segment.
+
+## Pluginpagina Apparaten (S-G4-42, B03-066 en B03-068 beheerdeel)
+
+`playwright/pluginpagina.mjs` opent ook de pagina `JellyLeonDevices` (`"pagina": "JellyLeonDevices"`). In plaats van `tabs` en `acties` geeft u
+`stappen` mee (`[{naam, doe:[{klik:"<css>", tekst?}|{vul:"<css>", waarde}]}]`); na elke stap volgt een momentopname van toestand, melding,
+lijst, detail, bevestigingsvraag, DV-blok (`data-dv`, markering `verschilt`) en schakelaars, plus de verzoeken sinds die stap en alle
+verzoeken buiten de eigen server (`vreemde_verzoeken`, hoort leeg te zijn). `mg_dubbel` vervangt in de browser het antwoord van de leesroute
+`GET /media/v1/devices/mediaguard-dv` (de container heeft geen weg naar MediaGuard). Aangestuurd door `tools/jelly-leon/e2e/apparatenpagina_proef.py`
+(Chromium, Firefox en WebKit, Modern en Legacy, 360 en 1440 px; wegwerpcontainer met stock Jellyfin 12.x en de gebouwde plugin-DLL; de apparaten
+komen als testapparaten met eigen DeviceId langs de openbare weg binnen):
+
+```bash
+flock "$WERKMAP/.lokaal/stack.lock" nice -n 10 \
+  python tools/jelly-leon/e2e/apparatenpagina_proef.py --image <stock-image> --plugin-map <map met plugin> --werkmap <map> --rapport <json>
+```
+
+Negatief: gewone kijker 403 op de pagina en op E9 tot en met E12 en de DV-leesroute; elke weigering van E11 (404, 412, 422, 409
+`test_session_required`, 409 `decision_exists`, zonder If-Match) en E12 (404, 412, 422, 409 `not_stock_client`, 409 `device_excluded`);
+MediaGuard onbereikbaar geeft "MediaGuard: onbekend"; geen verzoek buiten de eigen server en geen schrijvend verzoek; module uit zonder verzoeken in een lus.
+De deeplink naar MediaGuard staat als tekst: de guard van de ingebedde webbronnen (ADR-0032) verbiedt elementen met een adres.

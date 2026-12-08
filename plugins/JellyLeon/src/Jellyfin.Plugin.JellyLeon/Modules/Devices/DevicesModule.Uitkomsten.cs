@@ -3,6 +3,8 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Text.Json.Nodes;
 using Jellyfin.Plugin.JellyLeon.Core.Errors;
 using Jellyfin.Plugin.JellyLeon.Core.Media;
@@ -191,6 +193,28 @@ internal sealed partial class DevicesModule
         Db.Met(v => JlDatabase.Getal(v, "SELECT COUNT(*) FROM device_profile WHERE apparaat = $a", ("$a", apparaat))) == 0
             ? throw Fouten.NietGevonden()
             : Detail(apparaat, false, nu);
+
+    /// <summary>
+    /// De DV-afspeelbevestigingen van MediaGuard naast die van Jelly Leon (S-G4-42): alleen gelezen via de viewerclient.
+    /// <c>status</c> is <c>ok</c> of <c>onbekend</c> (MediaGuard niet bereikbaar, geen viewerrol of geen weg); nooit een lege lijst
+    /// als MediaGuard niet antwoordde, zodat de pagina nooit "gelijk" kan tonen.
+    /// </summary>
+    public async Task<JsonObject> MediaGuardDvAsync(CancellationToken annulering)
+    {
+        var lijst = await _mediaGuard.DvBevestigingenAsync(annulering).ConfigureAwait(false);
+        return new JsonObject
+        {
+            ["status"] = lijst is null ? "onbekend" : "ok",
+            ["items"] = new JsonArray((lijst ?? []).Select(k => (JsonNode)new JsonObject
+            {
+                ["client"] = k.Client,
+                ["server"] = k.Server,
+                ["container"] = k.Container,
+                ["codec"] = k.Codec,
+                ["dv_profile"] = k.DvProfile,
+            }).ToArray()),
+        };
+    }
 
     /// <summary>De ETag van de apparaatstand op pseudoniem.</summary>
     public string ProfielEtagVan(string apparaat) => Db.Met(v => ProfielEtag(v, apparaat));

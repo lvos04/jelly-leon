@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <title>Apparaten</title>
+</head>
+<body>
+<div id="JellyLeonDevicesPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-button">
+    <div data-role="content">
+        <div class="content-primary">
+            <h2 class="sectionTitle">Apparaten</h2>
+            <p class="fieldDescription">
+                Beheer van de afspeelregels per apparaat. Een regel die iets verruimt wordt nooit vanzelf toegepast: alleen een beheerder bevestigt hem,
+                en alleen na een gelukte testsessie. Het afspeelprofiel van een apparaat wordt alleen aangepast als u dat hieronder per apparaat aanzet
+                (standaard staat het uit). Een correctie is altijd beperkend: ze maakt afspelen voorzichtiger, nooit riskanter. Kijkgeschiedenis en
+                voortgang blijven altijd beschikbaar.
+            </p>
+            <div id="jldStatus" role="status" aria-live="polite" data-toestand="laden" style="padding:1em;margin:1em 0;border-radius:.3em;background:rgba(128,128,128,.15)">Gegevens worden opgehaald…</div>
+            <p id="jldMelding" role="alert" style="min-height:1.5em"></p>
+            <p id="jldRapport" data-rapport="onbekend"></p>
+            <button type="button" class="raised" id="jldVerversen"><span>Verversen</span></button>
+            <div id="jldInhoud" style="overflow-x:auto"></div>
+            <div id="jldDetail" style="margin-top:1em;overflow-x:auto"></div>
+        </div>
+    </div>
+    <script type="text/javascript">
+        (function () {
+            var pagina = document.querySelector('#JellyLeonDevicesPage');
+            var lopend = 0;
+
+            function uuid() {
+                var b = new Uint8Array(16);
+                window.crypto.getRandomValues(b);
+                b[6] = (b[6] & 0x0f) | 0x40;
+                b[8] = (b[8] & 0x3f) | 0x80;
+                var h = Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+                return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+            }
+
+            // Fail-closed (ADR-0032): alleen eigen paden van Jelly Leon; apparaat- en regel-ID's hebben een underscore.
+            var EIGEN_PAD = /^media\/v1\/[a-z0-9_-]+(?:\/[a-z0-9_-]+)*$/;
+            var METHODEN = ['GET', 'POST', 'PUT'];
+
+            function mislukt(status, code) {
+                var f = new Error('Het is niet gelukt.');
+                f.status = status;
+                f.code = code || null;
+                return f;
+            }
+
+            var CODES = {
+                decision_exists: 'Over deze regel is al beslist.',
+                test_session_required: 'Een verruimende regel bevestigen kan alleen met het ID van een gelukte testsessie van dit apparaat.',
+                not_stock_client: 'Serverzijdige correctie kan alleen voor een stock-app van de fabrikant.',
+                device_excluded: 'Dit apparaat is de afspeeltest van MediaGuard en wordt nooit aangepast.',
+                module_disabled: 'De module Apparaten staat uit.'
+            };
+
+            // De foutteksten zijn vast: er komt nooit een tekst van de server in beeld.
+            function foutTekst(f) {
+                if (f.code && Object.prototype.hasOwnProperty.call(CODES, f.code)) { return CODES[f.code]; }
+                if (f.status === 401 || f.status === 403) { return 'U hebt hiervoor geen rechten.'; }
+                if (f.status === 404) { return 'Dit onderdeel bestaat niet meer of de module staat uit.'; }
+                if (f.status === 412) { return 'De gegevens zijn intussen gewijzigd. Ze worden opnieuw opgehaald.'; }
+                if (f.status === 409) { return 'Dit kan nu niet: de stand van de gegevens laat het niet toe.'; }
+                if (f.status === 0) { return 'De server is niet bereikbaar.'; }
+                return 'De server gaf een fout (' + f.status + ').';
+            }
+
+            function vraag(methode, pad, body, koppen, query) {
+                if (typeof pad !== 'string' || !EIGEN_PAD.test(pad) || METHODEN.indexOf(methode) < 0) { throw new Error('Geweigerd: geen eigen pad van Jelly Leon.'); }
+                var zoek = Object.keys(query || {}).map(function (k) {
+                    if (!/^[a-z_]+$/.test(k) || !/^[0-9a-z_-]{1,40}$/.test(String(query[k]))) { throw new Error('Geweigerd: ongeldige query.'); }
+                    return k + '=' + query[k];
+                }).join('&');
+                var headers = { 'Accept': 'application/json' };
+                if (methode !== 'GET') { headers['Idempotency-Key'] = uuid(); }
+                if (body) { headers['Content-Type'] = 'application/json'; }
+                Object.keys(koppen || {}).forEach(function (k) { headers[k] = koppen[k]; });
+                return ApiClient.fetch({ type: methode, url: ApiClient.getUrl(pad + (zoek ? '?' + zoek : '')), headers: headers, data: body ? JSON.stringify(body) : undefined, dataType: 'none' })
+                    .then(function (antwoord) {
+                        var etag = antwoord.headers && antwoord.headers.get ? antwoord.headers.get('ETag') : null;
+                        return antwoord.text().then(function (tekst) {
+                            try { return { data: tekst ? JSON.parse(tekst) : null, etag: etag }; } catch (e) { throw mislukt(502); }
+                        });
+                    }, function (fout) {
+                        var status = fout && typeof fout.status === 'number' ? fout.status : 0;
+                        if (fout && typeof fout.json === 'function') {
+                            return fout.json().then(function (j) { throw mislukt(status, j && j.details && typeof j.details.reason === 'string' ? j.details.reason : null); },
+                                function () { throw mislukt(status); });
+                        }
+                        throw mislukt(status);
+                    });
+            }
+
+            function el(soort, tekst) {
+                var e = document.createElement(soort);
+                if (tekst !== undefined && tekst !== null) { e.textContent = String(tekst); }
+                return e;
+            }
+            function knopje(tekst, klas) {
+                var k = el('button', tekst);
+                k.type = 'button';
+                k.className = klas || 'raised';
+                return k;
+            }
+            function meld(tekst) { pagina.querySelector('#jldMelding').textContent = tekst; }
+            function toestand(naam, tekst) {
+                var s = pagina.querySelector('#jldStatus');
+                s.setAttribute('data-toestand', naam);
+                s.textContent = tekst;
+                pagina.querySelector('#jldVerversen').disabled = naam === 'laden';
+            }
+            function inhoudEl() { return pagina.querySelector('#jldInhoud'); }
+            function detailEl() { return pagina.querySelector('#jldDetail'); }
+            function leeg() { inhoudEl().textContent = ''; detailEl().textContent = ''; }
+
+            function toonFout(f) {
+                leeg();
+                pagina.querySelector('#jldRapport').textContent = '';
+                if (f.status === 401 || f.status === 403) {
+                    toestand('geen-rechten', 'Alleen een beheerder kan dit bekijken.');
+                } else if (f.status === 404) {
+                    toestand('module-uit', 'De module Apparaten staat uit. Zet hem aan op de pagina Jelly Leon. Zolang hij uit is, werkt Jellyfin als stock en wordt er niets aangepast.');
+                } else {
+                    toestand('fout', 'De gegevens konden niet worden opgehaald. ' + foutTekst(f));
+                }
+            }
+
+            function datum(t) { return t ? String(t).replace('T', ' ').replace(/\.\d+Z$/, 'Z') : 'nooit'; }
+            function waarde(w) { return w === null || w === undefined ? 'onbekend' : String(w); }
+            function procent(r) { return r === null || r === undefined ? 'onbekend' : Math.round(r * 100) + '%'; }
+            function kortId(id) { return String(id).slice(0, 10) + '…'; }
+
+            var ROLLEN = {
+                jelly_leon_web: 'Jelly Leon web',
+                jelly_leon_app: 'Jelly Leon app',
+                official_app_serverweb: 'Officiële app (toont het serverscherm)',
+                stock_native: 'Stock-app van de fabrikant',
+                unknown: 'Onbekend (telt als stock)'
+            };
+            var STATEN = { waargenomen: 'Waargenomen', voorgesteld: 'Voorgesteld', bevestigd: 'Bevestigd', actief: 'Actief', ingetrokken: 'Ingetrokken of afgewezen', te_herbevestigen: 'Opnieuw bevestigen' };
+            var SOORTEN = { restrict: 'Beperkend', enable: 'Verruimend' };
+
+            function tabel(kolommen) {
+                var t = el('table');
+                t.className = 'jld-tabel';
+                t.style.borderCollapse = 'collapse';
+                var kop = el('tr');
+                kolommen.forEach(function (k) { var th = el('th', k); th.style.textAlign = 'left'; th.style.padding = '.3em .6em'; kop.appendChild(th); });
+                var thead = el('thead');
+                thead.appendChild(kop);
+                t.appendChild(thead);
+                t.appendChild(el('tbody'));
+                return t;
+            }
+            function rij(t, cellen) {
+                var tr = el('tr');
+                cellen.forEach(function (c) {
+                    var td = el('td');
+                    td.style.padding = '.3em .6em';
+                    if (c && c.nodeType) { td.appendChild(c); } else { td.textContent = c === null || c === undefined ? '' : String(c); }
+                    tr.appendChild(td);
+                });
+                t.querySelector('tbody').appendChild(tr);
+                return tr;
+            }
+
+            // Elke actie vraagt eerst om een bevestiging die zegt wat er verandert; er is geen weg om dat over te slaan.
+            function bevestig(plek, vraagTekst, uitvoer) {
+                plek.textContent = '';
+                var kader = el('div');
+                kader.setAttribute('role', 'alertdialog');
+                kader.setAttribute('data-bevestiging', '1');
+                kader.style.cssText = 'padding:1em;margin:.5em 0;border:1px solid rgba(128,128,128,.6);border-radius:.3em';
+                kader.appendChild(el('p', vraagTekst));
+                var ja = knopje('Ja, uitvoeren');
+                ja.setAttribute('data-actie', 'bevestig-ja');
+                var nee = knopje('Annuleren');
+                nee.setAttribute('data-actie', 'bevestig-nee');
+                ja.addEventListener('click', function () { ja.disabled = true; nee.disabled = true; plek.textContent = ''; uitvoer(); });
+                nee.addEventListener('click', function () { plek.textContent = ''; meld('Niets gewijzigd.'); });
+                kader.appendChild(ja);
+                kader.appendChild(nee);
+                plek.appendChild(kader);
+            }
+
+            function toonLijst(data) {
+                var items = data.items || [];
+                var uit = inhoudEl();
+                uit.textContent = '';
+                if (items.length === 0) {
+                    toestand('leeg', 'Nog geen apparaten gezien');
+                    return;
+                }
+                toestand('ok', items.length + (data.next_cursor ? '+' : '') + ' apparaten');
+                var t = tabel(['Apparaat', 'App', 'Versie', 'Staat', 'Laatst gezien', 'Starts', 'Direct Play', '']);
+                items.forEach(function (a) {
+                    var k = knopje('Details');
+                    k.setAttribute('data-actie', 'detail');
+                    k.setAttribute('data-device', a.device_id);
+                    k.addEventListener('click', function () { openDetail(a.device_id); });
+                    rij(t, [kortId(a.device_id), waarde(a.client), waarde(a.client_version), waarde(a.state), datum(a.last_seen), waarde(a.starts), procent(a.direct_play_ratio), k]);
+                });
+                uit.appendChild(t);
+            }
+
+            function openDetail(id) {
+                var nummer = ++lopend;
+                var plek = detailEl();
+                plek.textContent = 'Details worden opgehaald…';
+                vraag('GET', 'media/v1/devices/' + id).then(function (r) {
+                    if (nummer !== lopend) { return; }
+                    return mediaGuardDv().then(function (mg) { if (nummer === lopend) { toonDetail(r.data, r.etag, mg); } });
+                }).catch(function (f) { if (nummer === lopend) { plek.textContent = ''; plek.appendChild(el('p', 'De details konden niet worden opgehaald. ' + foutTekst(f))); } });
+            }
+
+            // Alleen lezen: een GET naar onze eigen route; MediaGuard zelf krijgt van de pagina nooit een verzoek.
+            function mediaGuardDv() {
+                return vraag('GET', 'media/v1/devices/mediaguard-dv').then(function (r) { return r.data; }, function () { return { status: 'onbekend', items: [], deeplink: null }; });
+            }
+
+            function jlDvBevestigd(regels) {
+                return regels.some(function (r) {
+                    return r.scope && typeof r.scope.video_range === 'string' && r.scope.video_range.indexOf('DOVI') === 0 && (r.state === 'bevestigd' || r.state === 'actief');
+                });
+            }
+
+            function toonDetail(d, etag, mg) {
+                var plek = detailEl();
+                plek.textContent = '';
+                plek.appendChild(el('h3', 'Apparaat ' + kortId(d.device_id)));
+                var rol = d.role || 'unknown';
+                var kop = tabel(['Eigenschap', 'Waarde']);
+                rij(kop, ['Rol', ROLLEN[rol] || 'Onbekend']);
+                rij(kop, ['App', waarde(d.client) + ' ' + (d.client_version || '')]);
+                rij(kop, ['Staat', waarde(d.state)]);
+                rij(kop, ['Eerst gezien', datum(d.first_seen)]);
+                rij(kop, ['Laatst gezien', datum(d.last_seen)]);
+                var s = d.stats || {};
+                rij(kop, ['Gemeten afspeelstarts', waarde(s.starts)]);
+                rij(kop, ['Direct Play', procent(s.direct_play_ratio)]);
+                plek.appendChild(kop);
+
+                var meldplek = el('div');
+                // Regels
+                plek.appendChild(el('h4', 'Regels'));
+                var regels = d.rules || [];
+                if (regels.length === 0) {
+                    plek.appendChild(el('p', 'Nog geen regels voor dit apparaat.'));
+                } else {
+                    var rt = tabel(['Soort', 'Staat', 'Bron', 'Bewijs', 'Beslist door', 'Wanneer', 'Beslissing']);
+                    regels.forEach(function (r) {
+                        var acties = el('span');
+                        var verruimend = r.kind === 'enable';
+                        var testveld = null;
+                        function knop(tekst, besluit, vraagTekst) {
+                            var k = knopje(tekst);
+                            k.setAttribute('data-actie', besluit);
+                            k.setAttribute('data-regel', r.rule_id);
+                            k.addEventListener('click', function () {
+                                var uitvoer = function () { beslis(d.device_id, r, besluit, testveld ? testveld.value : '', rr(redenVeld)); };
+                                bevestig(meldplek, vraagTekst, uitvoer);
+                            });
+                            acties.appendChild(k);
+                        }
+                        function rr(v) { return v ? v.value : ''; }
+                        var redenVeld = null;
+                        if (r.state === 'waargenomen' || r.state === 'voorgesteld' || r.state === 'te_herbevestigen') {
+                            if (verruimend) {
+                                testveld = el('input');
+                                testveld.type = 'text';
+                                testveld.maxLength = 128;
+                                testveld.placeholder = 'ID testsessie';
+                                testveld.setAttribute('aria-label', 'ID van de gelukte testsessie');
+                                testveld.setAttribute('data-veld', 'testsessie');
+                                acties.appendChild(testveld);
+                            }
+                            knop('Bevestigen', 'confirm', 'Deze regel wordt bevestigd en gaat meedoen in het afspeelprofiel van dit apparaat' + (verruimend ? ' (verruimend: het apparaat krijgt meer vrijheid, alleen na een gelukte testsessie)' : '') + '. Doorgaan?');
+                            knop('Afwijzen', 'reject', 'Deze regel wordt afgewezen en wordt niet toegepast. Doorgaan?');
+                        } else if (r.state === 'bevestigd' || r.state === 'actief') {
+                            knop('Intrekken', 'revoke', 'Deze regel wordt ingetrokken en stopt direct met meedoen in het afspeelprofiel van dit apparaat. Doorgaan?');
+                        }
+                        rij(rt, [SOORTEN[r.kind] || waarde(r.kind), STATEN[r.state] || waarde(r.state), waarde(r.source), waarde(r.evidence_count), waarde(r.decided_role), datum(r.decided_at), acties]);
+                    });
+                    plek.appendChild(rt);
+                }
+                plek.appendChild(meldplek);
+
+                // Schakelaars (E12)
+                plek.appendChild(el('h4', 'Afspeelprofiel van dit apparaat'));
+                var officieel = rol === 'official_app_serverweb';
+                var stock = rol === 'stock_native' || rol === 'unknown';
+                var bevplek = el('div');
+                function schakelaar(naam, veld, aan, uitleg, toegestaan, nietToegestaanTekst) {
+                    var blok = el('div');
+                    blok.style.margin = '.5em 0';
+                    var label = el('label');
+                    var cb = el('input');
+                    cb.type = 'checkbox';
+                    cb.checked = aan === true;
+                    cb.disabled = !toegestaan;
+                    cb.setAttribute('data-schakelaar', veld);
+                    label.appendChild(cb);
+                    label.appendChild(el('span', ' ' + naam));
+                    blok.appendChild(label);
+                    blok.appendChild(el('div', uitleg));
+                    if (!toegestaan) { blok.appendChild(el('div', nietToegestaanTekst)); }
+                    cb.addEventListener('change', function () {
+                        var nieuw = cb.checked;
+                        cb.checked = !nieuw; // pas na de bevestiging en het antwoord van de server
+                        bevestig(bevplek, naam + ' wordt ' + (nieuw ? 'aangezet' : 'uitgezet') + ' voor dit apparaat. ' + uitleg + ' Doorgaan?', function () { zetCorrectie(d.device_id, etag, veld, nieuw); });
+                    });
+                    plek.appendChild(blok);
+                }
+                schakelaar('Profieladvies', 'client_advice', d.client_advice, 'Het apparaat krijgt een advies om voorzichtiger af te spelen. Staat standaard uit.', officieel,
+                    'Alleen voor een officiële app; voor een stock-app van de fabrikant bestaat dit niet.');
+                if (rol === 'official_app_serverweb') {
+                    plek.appendChild(el('p', 'Dit is een officiële app: de app zelf wordt niet gewijzigd. Alleen de server past het afspeelprofiel voor dit apparaat aan.'));
+                }
+                schakelaar('Serverzijdige correctie', 'server_correction', d.server_correction, 'De server maakt het afspeelprofiel van dit apparaat alleen beperkender (nooit riskanter) voor regels die u hebt bevestigd. Staat standaard uit.', stock,
+                    'Alleen voor een stock-app van de fabrikant. Bij een officiële app wordt de app zelf niet gewijzigd.');
+                plek.appendChild(bevplek);
+
+                // DV: MediaGuard naast Jelly Leon
+                plek.appendChild(el('h4', 'Dolby Vision: MediaGuard naast Jelly Leon'));
+                var dv = el('div');
+                dv.setAttribute('data-dv', mg && mg.status === 'ok' ? 'ok' : 'onbekend');
+                var jl = jlDvBevestigd(regels);
+                dv.appendChild(el('p', 'Jelly Leon: ' + (jl ? 'Dolby Vision bevestigd voor dit apparaat' : 'geen bevestigde Dolby Vision-regel')));
+                if (!mg || mg.status !== 'ok') {
+                    dv.appendChild(el('p', 'MediaGuard: onbekend'));
+                } else {
+                    var n = (mg.items || []).length;
+                    dv.appendChild(el('p', 'MediaGuard: ' + (n === 0 ? 'geen bevestigde afspeelketens' : n + ' bevestigde afspeelketen(s)')));
+                    var mt = tabel(['Keten', 'Container', 'Codec', 'DV-profiel']);
+                    (mg.items || []).forEach(function (k) { rij(mt, [waarde(k.client) + ' / ' + waarde(k.server), waarde(k.container), waarde(k.codec), waarde(k.dv_profile)]); });
+                    if (n > 0) { dv.appendChild(mt); }
+                    if ((jl && n === 0) || (!jl && n > 0)) {
+                        var v = el('p', 'verschilt');
+                        v.setAttribute('data-markering', 'verschilt');
+                        v.style.fontWeight = 'bold';
+                        dv.appendChild(v);
+                    }
+                }
+                // De guard van de ingebedde webbronnen (ADR-0032) verbiedt elementen met een adres: de deeplink staat als tekst, alleen als het http(s) is.
+                if (mg && typeof mg.deeplink === 'string' && /^https?:\/\//i.test(mg.deeplink)) {
+                    var a = el('p', 'Bevestig ook in MediaGuard: ');
+                    a.setAttribute('data-deeplink', mg.deeplink);
+                    a.appendChild(el('code', mg.deeplink));
+                    dv.appendChild(a);
+                }
+                plek.appendChild(dv);
+            }
+
+            function beslis(deviceId, regel, besluit, test, reden) {
+                var body = { decision: besluit };
+                if (besluit === 'confirm' && test) { body.test_play_session_id = test; }
+                if (reden) { body.reason = reden; }
+                vraag('POST', 'media/v1/devices/' + deviceId + '/rules/' + regel.rule_id + '/decision', body, { 'If-Match': regel.etag }).then(function () {
+                    meld('De beslissing is opgeslagen.');
+                    openDetail(deviceId);
+                }, function (f) {
+                    meld('Niet gelukt: ' + foutTekst(f));
+                    if (f.status === 412) { openDetail(deviceId); }
+                });
+            }
+
+            function zetCorrectie(deviceId, etag, veld, aan) {
+                var body = {};
+                body[veld] = aan;
+                vraag('PUT', 'media/v1/devices/' + deviceId + '/correction', body, { 'If-Match': etag }).then(function () {
+                    meld('De instelling is opgeslagen.');
+                    openDetail(deviceId);
+                }, function (f) {
+                    meld('Niet gelukt: ' + foutTekst(f));
+                    openDetail(deviceId);
+                });
+            }
+
+            function toonRapport(status) {
+                var p = pagina.querySelector('#jldRapport');
+                var r = status && status.client_report;
+                if (r && r.state === 'ok') {
+                    p.setAttribute('data-rapport', 'ok');
+                    p.textContent = 'Clientrapport (Android TV): ' + r.reports + ' rapport(en) in het venster.';
+                } else {
+                    p.setAttribute('data-rapport', 'niet-beschikbaar');
+                    p.textContent = 'Clientrapport (Android TV): rapport niet beschikbaar';
+                }
+            }
+
+            function laad() {
+                var nummer = ++lopend;
+                toestand('laden', 'Gegevens worden opgehaald…');
+                leeg();
+                // Een uitgeschakelde module krijgt geen verzoek naar zijn eigen routes en er komt geen herhaling: de pagina zegt het één keer.
+                vraag('GET', 'media/v1/modules').then(function (m) {
+                    var eigen = (m.data.items || []).filter(function (x) { return x.slug === 'devices'; })[0];
+                    if (!(eigen && eigen.enabled)) { throw mislukt(404); }
+                    return vraag('GET', 'media/v1/devices/status').then(function (s) { if (nummer === lopend) { toonRapport(s.data); } }, function (f) { if (f.status !== 0 && f.status < 500) { throw f; } toonRapport(null); });
+                }).then(function () {
+                    if (nummer !== lopend) { return null; }
+                    return vraag('GET', 'media/v1/devices', null, null, { limit: '50' });
+                }).then(function (r) {
+                    if (r && nummer === lopend) { toonLijst(r.data); }
+                }).catch(function (f) { if (nummer === lopend) { toonFout(f); } });
+            }
+
+            pagina.querySelector('#jldVerversen').addEventListener('click', function () { meld(''); laad(); });
+            pagina.addEventListener('pageshow', function () { meld(''); laad(); });
+        })();
+    </script>
+</div>
+</body>
+</html>

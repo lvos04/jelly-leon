@@ -25,6 +25,7 @@
     <EmbeddedResource Include="Configuration/metadataPage.html" />
     <EmbeddedResource Include="Configuration/qualityPage.html" />
     <EmbeddedResource Include="Configuration/segmentsPage.html" />
+    <EmbeddedResource Include="Configuration/devicesPage.html" />
   </ItemGroup>
 
   <ItemGroup>

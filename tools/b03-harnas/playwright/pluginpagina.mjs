@@ -8,6 +8,8 @@
 // Invoer: {browser, url, gebruiker, wachtwoord, pagina ('JellyLeonMetadata'), acties?:[{kaart:'<begin van het item-ID>', knop:'Aannemen'|'Afwijzen'|'Bevestig'}],
 //          schermfoto?:'<pad>', breedte?:1440}
 // S-G4-16: pagina 'JellyLeonSegments' (Intro's en aftiteling): zelfde velden; een actie mag 'knoppen':[…] hebben en 'waarde' vult het eerste invoerveld en 'keuzes':{<id>:<waarde>} kiest in een keuzelijst.
+// S-G4-42: pagina 'JellyLeonDevices' (Apparaten): in plaats van tabs een reeks 'stappen':[{naam, doe:[{klik:'<css>', tekst?}|{vul:'<css>', waarde}]}]; na elke
+// stap volgt een momentopname (toestand, melding, lijst, detail, bevestiging, DV-blok, schakelaars) en de verzoeken sinds die stap.
 // Uitvoer: één JSON-object: toestand, tekst, kaarten (tekst per kaart), verzoeken naar /media/v1/ en hun status, paginastatus,
 // en per actie de overgebleven kaarten. Alleen voor ontwikkeling en CI, nooit tegen een echte server.
 import { chromium, firefox, webkit } from 'playwright';
@@ -17,6 +19,7 @@ const BROWSERS = { chromium, firefox, webkit };
 const [, , invoer] = process.argv;
 const cfg = JSON.parse(invoer && invoer.trim().startsWith('{') ? invoer : fs.readFileSync(invoer === '-' ? 0 : invoer, 'utf8'));
 const base = cfg.url.replace(/\/$/, '');
+const APPARATEN = cfg.pagina === 'JellyLeonDevices';
 
 async function login(page) {
   await page.goto(base + '/web/', { waitUntil: 'domcontentloaded' });
@@ -40,8 +43,8 @@ async function login(page) {
 }
 
 // Tabbladpagina's: Mediakwaliteit (jlq, S-G3-16) en Intro's en aftiteling (jls, S-G4-16) delen de uitleesroutine.
-const QUALITY = cfg.pagina === 'JellyLeonQuality' || cfg.pagina === 'JellyLeonSegments';
-const VOORVOEGSEL = cfg.pagina === 'JellyLeonSegments' ? 'jls' : 'jlq';
+const QUALITY = cfg.pagina === 'JellyLeonQuality' || cfg.pagina === 'JellyLeonSegments' || cfg.pagina === 'JellyLeonDevices';
+const VOORVOEGSEL = cfg.pagina === 'JellyLeonSegments' ? 'jls' : cfg.pagina === 'JellyLeonDevices' ? 'jld' : 'jlq';
 const STATUS = QUALITY ? `#${VOORVOEGSEL}Status` : '#jlmStatus';
 const stand = (page) => page.evaluate(([st, me]) => {
   const s = document.querySelector(st);
@@ -70,6 +73,10 @@ try {
   page.on('pageerror', (f) => paginafouten.push(String(f.message).slice(0, 200)));
   const verzoeken = [];
   let paginaStatus = null;
+  // S-G4-42: elk verzoek buiten de eigen server (de pagina mag nooit rechtstreeks naar MediaGuard) en optioneel een vaste dubbel voor de DV-route. De cast-sender van de stock-webclient zelf telt niet mee.
+  const vreemd = [];
+  page.on('request', (q) => { if (new URL(q.url()).origin !== new URL(base).origin && !q.url().endsWith('/cv/js/sender/v1/cast_sender.js')) vreemd.push({ methode: q.method(), url: q.url() }); });
+  if (cfg.mg_dubbel) await page.route('**/media/v1/devices/mediaguard-dv', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(cfg.mg_dubbel) }));
   page.on('response', (r) => {
     const u = new URL(r.url());
     if (u.pathname.toLowerCase().startsWith('/media/v1/')) verzoeken.push({ methode: r.request().method(), pad: u.pathname, status: r.status() });
@@ -91,6 +98,47 @@ try {
   uit.stand = await stand(page);
   uit.kaarten = QUALITY ? [] : await kaarten(page);
   kwaliteit: if (QUALITY) {
+    if (APPARATEN) {
+      const momentopname = () => page.evaluate(() => {
+        const t = (s) => document.querySelector(s)?.textContent ?? '';
+        const st = document.querySelector('#jldStatus');
+        return {
+          toestand: st?.getAttribute('data-toestand') ?? null, tekst: st?.textContent ?? '', melding: t('#jldMelding'), rapport: t('#jldRapport'),
+          rapport_stand: document.querySelector('#jldRapport')?.getAttribute('data-rapport') ?? null,
+          lijst: t('#jldInhoud'), detail: t('#jldDetail'), rijen: document.querySelectorAll('#jldInhoud tbody tr').length,
+          bevestiging: document.querySelector('#jldDetail [data-bevestiging]')?.textContent ?? null,
+          dv: document.querySelector('#jldDetail [data-dv]')?.getAttribute('data-dv') ?? null, dv_tekst: document.querySelector('#jldDetail [data-dv]')?.textContent ?? null,
+          verschilt: !!document.querySelector('#jldDetail [data-markering="verschilt"]'),
+          deeplink: document.querySelector('#jldDetail [data-deeplink]')?.getAttribute('data-deeplink') ?? null,
+          links: document.querySelectorAll('#jldDetail a, #jldInhoud a').length,
+          schakelaars: Object.fromEntries([...document.querySelectorAll('#jldDetail [data-schakelaar]')].map((c) => [c.getAttribute('data-schakelaar'), { aan: c.checked, uitgeschakeld: c.disabled }])),
+          regels: [...document.querySelectorAll('#jldDetail tbody tr')].map((r) => r.textContent),
+          scrollt_horizontaal: document.documentElement.scrollWidth > window.innerWidth + 1,
+        };
+      });
+      uit.pagina_status = paginaStatus;
+      uit.layout = await page.evaluate(() => localStorage.getItem('layout'));
+      uit.stappen = [];
+      uit.start = { ...(await momentopname()), verzoeken: [...verzoeken] };
+      for (const stap of cfg.stappen || []) {
+        verzoeken.length = 0;
+        for (const d of stap.doe || []) {
+          if (d.klik) await page.locator(d.klik).filter(d.tekst ? { hasText: d.tekst } : {}).first().click({ timeout: 10000 });
+          else if (d.vul) await page.locator(d.vul).first().fill(String(d.waarde));
+          await page.waitForTimeout(d.wacht ?? 1200);
+          await klaarMet(page);
+        }
+        uit.stappen.push({ naam: stap.naam, ...(await momentopname()), verzoeken: [...verzoeken] });
+      }
+      uit.vreemde_verzoeken = vreemd;
+      uit.pagina_status = paginaStatus;
+      uit.paginafouten = paginafouten;
+      uit.paginafouten_voor = fouten_voor;
+      uit.paginafouten_stock = fouten_stock.slice(fouten_voor.length);
+      if (cfg.schermfoto) await page.screenshot({ path: cfg.schermfoto, fullPage: true });
+      console.log(JSON.stringify(uit));
+      break kwaliteit;
+    }
     uit.pagina_status = paginaStatus;
     uit.adres_na_laden = await page.evaluate(() => document.location.hash);
     uit.layout = await page.evaluate(() => localStorage.getItem('layout'));

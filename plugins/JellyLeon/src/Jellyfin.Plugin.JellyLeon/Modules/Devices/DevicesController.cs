@@ -2,10 +2,13 @@ using System;
 using System.Globalization;
 using System.Linq;
 using System.Text.Json.Nodes;
+using System.Threading.Tasks;
 using Jellyfin.Plugin.JellyLeon.Core.Errors;
 using Jellyfin.Plugin.JellyLeon.Core.Http;
+using Jellyfin.Plugin.JellyLeon.Core.MediaGuard;
 using Jellyfin.Plugin.JellyLeon.Core.Modules;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Jellyfin.Plugin.JellyLeon.Modules.Devices;
 
@@ -170,6 +173,17 @@ public sealed class DevicesController : ControllerBase
         lezer.Klaar();
         var apparaat = wie.ApparaatId ?? throw Fouten.Verboden("device_required");
         return JlResult.Ok(new JsonObject { ["deleted_rows"] = Module.VergeetApparaat(apparaat) });
+    }
+
+    /// <summary>De DV-afspeelbevestigingen van MediaGuard (alleen gelezen) voor de beheerderspagina Apparaten; <c>onbekend</c> zonder MediaGuard.</summary>
+    /// <returns>De status en de ketens.</returns>
+    [HttpGet("mediaguard-dv")]
+    [JlRoute("devices.mediaguard_dv")]
+    public async Task<IActionResult> MediaGuardDv()
+    {
+        var antwoord = await Module.MediaGuardDvAsync(HttpContext.RequestAborted).ConfigureAwait(false);
+        antwoord["deeplink"] = MediaGuardAdres.Deeplink(_diensten.GetRequiredService<IModuleSwitches>().MediaGuardDeeplink);
+        return JlResult.Ok(antwoord);
     }
 
     /// <summary>Een apparaat met zijn regels voor de beheerder (E10), op pseudoniem.</summary>

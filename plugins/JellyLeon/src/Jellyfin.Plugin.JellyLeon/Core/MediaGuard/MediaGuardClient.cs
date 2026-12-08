@@ -62,6 +62,9 @@ internal sealed record MgBeeld(
         new(status, reden, gemetenOp, null, [], null, null, null);
 }
 
+/// <summary>Eén DV-afspeelbevestiging van MediaGuard: alleen de keten en het DV-profiel (S-G4-42).</summary>
+internal sealed record MgDvKeten(string? Client, string? Server, string? Container, string? Codec, int? DvProfile);
+
 /// <summary>
 /// De bronnen van MediaGuard (<c>encoding/resources</c>, B03-064, elke 5 minuten): plekken per baan, CPU-aandeel en stille uren
 /// (alleen "HH:MM"). Null = niet gemeten of onbruikbaar.
@@ -541,6 +544,42 @@ internal sealed partial class MediaGuardClient : IDisposable
             throw;
         }
 #pragma warning disable CA1031 // Geen antwoord van MediaGuard is "niet vrijgegeven": dan volgt gewoon de volledige controle.
+        catch (Exception)
+#pragma warning restore CA1031
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// De DV-afspeelbevestigingen van MediaGuard (S-G4-42), alleen gelezen. <c>null</c> = onbekend: geen weg, rol niet viewer,
+    /// geen of onbruikbaar antwoord. Nooit een lege lijst als MediaGuard niet antwoordde.
+    /// </summary>
+    public async Task<IReadOnlyList<MgDvKeten>?> DvBevestigingenAsync(CancellationToken annulering)
+    {
+        if (!_vervoer.Beschikbaar || _beeld.Status != MgStatus.Ok)
+        {
+            return null;
+        }
+
+        try
+        {
+            if (await LeesAsync(MediaGuardWitteLijst.DvBevestigingen, annulering).ConfigureAwait(false)
+                is not { } antwoord)
+            {
+                return null;
+            }
+
+            // Zonder items-lijst (een leeg antwoord geeft ook dat) heeft MediaGuard niets bruikbaars gezegd: onbekend.
+            return antwoord["items"] is JsonArray lijst
+                ? [.. lijst.Select(i => new MgDvKeten(Tekst(i?["client"]), Tekst(i?["server"]), Tekst(i?["container"]), Tekst(i?["codec"]), Getal(i?["dv_profile"])))]
+                : null;
+        }
+        catch (OperationCanceledException) when (annulering.IsCancellationRequested)
+        {
+            throw;
+        }
+#pragma warning disable CA1031 // Een storing bij MediaGuard is hier "onbekend", nooit een fout op de pagina.
         catch (Exception)
 #pragma warning restore CA1031
         {

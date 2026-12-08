@@ -86,6 +86,13 @@ internal static class MediaGuardWitteLijst
     public static readonly MgRoute SubtitlesMissing = new("mediaserver.subtitles.missing", "GET", "/api/v1/mediaserver/subtitles/missing?limit=1000",
         ["items[].key", "items[].instance_id", "items[].media_kind", "items[].provider_id", "items[].source", "items[].searched_at"]);
 
+    /// <summary>
+    /// De DV-afspeelbevestigingen van MediaGuard (S-G4-42, alleen lezen, nooit het POST-broertje): alleen de keten en het DV-profiel;
+    /// een notitie of de naam van wie bevestigde (<c>note</c>, <c>confirmed_by</c>) staat er bewust niet in.
+    /// </summary>
+    public static readonly MgRoute DvBevestigingen = new("dv.playback_confirmations", "GET", "/api/v1/dolby-vision/playback-confirmations",
+        ["items[].client", "items[].server", "items[].container", "items[].codec", "items[].dv_profile"]);
+
     /// <summary>Alle routes van de witte lijst. De routes zonder veldenlijst krijgen die van de module die ze nodig heeft.</summary>
     public static readonly IReadOnlyList<MgRoute> Alle =
     [
@@ -101,6 +108,7 @@ internal static class MediaGuardWitteLijst
         EncodingCapabilities,
         SubtitlesMissing,
         PolicyEffective,
+        DvBevestigingen,
         new("audio.inspect", "POST", "/api/v1/audio/inspect", []),
     ];
 
