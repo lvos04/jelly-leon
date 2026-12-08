@@ -147,6 +147,16 @@ Alle drie overschreden de lastgrens van 4,0. Het harnas stopte met exitcode 1. M
 voor deze sessie. De definitieve meting van beide profielen, de herhaalsessie en de vergelijking van stock met de fork
 staan open. [Lastgegevens van alle drie de pogingen](test-evidence/b03-016-afgewezen-functies-2026-11-27.json)
 
+### Definitieve baseline op de forkbasis van 8 december 2026 (S-P40-50-DEF)
+
+Op 8 december 2026 stond de machine rustig. Het corpus kwam vooraf overeen met zijn manifesten (34 bron-, 75 ondertitel- en
+31 afgeleide bestanden). `b03h baseline --label definitief-forkbasis --runs 3 --metingen dp,orakel,transcode,functies` meette
+op dezelfde vastgezette stockimage (versie 12.4.0, digest `fea863d0…1771`) in het meetslot `stack.lock`. Alle 96 runs waren geldig,
+de éénminuutslast vóór een run lag tussen 2,09 en 3,99 (grens 4,0), er waren geen ongeldige pogingen en geen fasefouten.
+Het bewijs staat in [b03-016-baseline-definitief-forkbasis.json](test-evidence/b03-016-baseline-definitief-forkbasis.json);
+`python -m b03h rapport` toont de cijfers per metriek. Het bestand wordt geaccepteerd door `b03h apparaten` (JLT-40) en
+`b03h segmenten` (JLT-50). De herhaalsessie en de vergelijking van stock met de fork staan open.
+
 ### Bibliotheekscan van de lokale testserver (I06-06-05)
 
 Op 27 november 2026 indexeerde stock 12.4 op de forkbasis-digest 40 films en 14 afleveringen. Elke film en elke
