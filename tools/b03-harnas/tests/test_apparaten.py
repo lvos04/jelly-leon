@@ -198,3 +198,11 @@ def test_meetslot_herkent_alleen_de_geerfde_vergrendeling(tmp_path):
     subprocess.run(["bash", "-c", 'exec 9<"$1"; flock -x 9 && "$2" -c "$3" "$4"', "slot", str(slot),
                     sys.executable, script, str(tmp_path)], check=True, env={**os.environ, "STACKSLOT": "1",
                                                                           "PYTHONPATH": str(Path(apparaten.__file__).parents[1])})
+
+
+def test_ondertitelconfig_vergeet_onthouden_spoorkeuze():
+    from b03h.apparaten import ondertitelconfig
+    standaard = {"SubtitleMode": "Default", "RememberSubtitleSelections": True, "PlayDefaultAudioTrack": True}
+    c = ondertitelconfig(standaard)
+    assert (c["SubtitleMode"], c["SubtitleLanguagePreference"], c["RememberSubtitleSelections"]) == ("Always", "dut", False)
+    assert c["PlayDefaultAudioTrack"] is True and standaard["RememberSubtitleSelections"] is True

@@ -84,6 +84,12 @@ def lees_start(geval: dict, groep: str, i: dict) -> dict:
                                  "videobereik", "audio_niet_stil", "foutmiddel_actief")}}
 
 
+def ondertitelconfig(standaard: dict) -> dict:
+    # RememberSubtitleSelections uit: anders wint de keuze die een eerdere groep (A5) voor hetzelfde bestand onthield
+    # (index -1) van SubtitleMode Always en kiest de server geen ondertitelspoor voor K7.
+    return {**standaard, "SubtitleLanguagePreference": "dut", "SubtitleMode": "Always", "RememberSubtitleSelections": False}
+
+
 def meet_client(sessie: baseline.Sessie, client: str, groepen: dict, f5: Path, splits: set[str]) -> dict:
     rijen = []
     versies = set()
@@ -93,7 +99,7 @@ def meet_client(sessie: baseline.Sessie, client: str, groepen: dict, f5: Path, s
             if groep in ("devset", "testset") and groep not in splits:
                 continue
             ondertitel = groep in ("ass", "srt")
-            config = {**standaard, "SubtitleLanguagePreference": "dut", "SubtitleMode": "Always"} if ondertitel else standaard
+            config = ondertitelconfig(standaard) if ondertitel else standaard
             sessie.jf.a.doe("POST", "/Users/Configuration", body=config)
             gevallen = [c for c in plan["gevallen"] if c.get("client", client) == client]
             for middel, deel in groupby(gevallen, key=lambda c: c.get("middel")):
