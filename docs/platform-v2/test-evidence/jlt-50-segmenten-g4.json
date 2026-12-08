@@ -1,0 +1,2789 @@
+{
+  "manifest_sha256": "c7ce932ba83d373d01792d757e0c002e38727e8807f36f0125b5d8840f0f0b6c",
+  "baseline_sha256": "1383433c6073221a814a5e721f82c2853b7b2bfefd6d6f8875632f3230d23a37",
+  "profielen": {
+    "stock-standaard": {
+      "image": "docker.io/jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771",
+      "image_id": "sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771",
+      "scores": {
+        "items": 62,
+        "duur_s": 80966.0,
+        "per_type": {
+          "intro": {
+            "n": 60,
+            "voorspeld": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 60,
+            "precisie": null,
+            "recall": {
+              "punt": 0.0,
+              "onder": 0.0,
+              "boven": 0.060172,
+              "methode": "wilson-95"
+            },
+            "f1": 0.0,
+            "grensfout": null,
+            "startfout": null,
+            "eindfout": null,
+            "gate": "gate",
+            "voldoet": false
+          },
+          "outro": {
+            "n": 78,
+            "voorspeld": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 78,
+            "precisie": null,
+            "recall": {
+              "punt": 0.0,
+              "onder": 0.0,
+              "boven": 0.046938,
+              "methode": "wilson-95"
+            },
+            "f1": 0.0,
+            "grensfout": null,
+            "startfout": null,
+            "eindfout": null,
+            "gate": "gate",
+            "voldoet": false
+          },
+          "recap": {
+            "n": 48,
+            "voorspeld": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 48,
+            "precisie": null,
+            "recall": {
+              "punt": 0.0,
+              "onder": 0.0,
+              "boven": 0.0741,
+              "methode": "wilson-95"
+            },
+            "f1": 0.0,
+            "grensfout": null,
+            "startfout": null,
+            "eindfout": null,
+            "gate": "gate",
+            "voldoet": false
+          },
+          "preview": {
+            "n": 30,
+            "voorspeld": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 30,
+            "precisie": null,
+            "recall": {
+              "punt": 0.0,
+              "onder": 0.0,
+              "boven": 0.113513,
+              "methode": "wilson-95"
+            },
+            "f1": 0.0,
+            "grensfout": null,
+            "startfout": null,
+            "eindfout": null,
+            "gate": "gate",
+            "voldoet": false
+          }
+        },
+        "deelgroepen": {
+          "intro_buiten_is_venster": {
+            "n": 20,
+            "voorspeld": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 20,
+            "precisie": null,
+            "recall": {
+              "punt": 0.0,
+              "onder": 0.0,
+              "boven": 0.161125,
+              "methode": "wilson-95"
+            },
+            "f1": 0.0,
+            "grensfout": null,
+            "startfout": null,
+            "eindfout": null,
+            "gate": "gate",
+            "voldoet": false
+          },
+          "seizoensvariant_nieuwe_op": {
+            "n": 28,
+            "voorspeld": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 28,
+            "precisie": null,
+            "recall": {
+              "punt": 0.0,
+              "onder": 0.0,
+              "boven": 0.120643,
+              "methode": "wilson-95"
+            },
+            "f1": 0.0,
+            "grensfout": null,
+            "startfout": null,
+            "eindfout": null,
+            "gate": "gate",
+            "voldoet": false
+          }
+        },
+        "per_augmentatie": {
+          "referentie": {
+            "intro": {
+              "n": 6,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 6,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.390334,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 6)",
+              "voldoet": null
+            },
+            "outro": {
+              "n": 9,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 9,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.299145,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 9)",
+              "voldoet": null
+            },
+            "recap": {
+              "n": 4,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 4,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.489891,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 4)",
+              "voldoet": null
+            },
+            "preview": {
+              "n": 3,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 3,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.561497,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 3)",
+              "voldoet": null
+            }
+          },
+          "luid_plus6": {
+            "intro": {
+              "n": 6,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 6,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.390334,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 6)",
+              "voldoet": null
+            },
+            "outro": {
+              "n": 6,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 6,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.390334,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 6)",
+              "voldoet": null
+            },
+            "recap": {
+              "n": 4,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 4,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.489891,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 4)",
+              "voldoet": null
+            },
+            "preview": {
+              "n": 3,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 3,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.561497,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 3)",
+              "voldoet": null
+            }
+          },
+          "luid_min6": {
+            "intro": {
+              "n": 6,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 6,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.390334,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 6)",
+              "voldoet": null
+            },
+            "outro": {
+              "n": 9,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 9,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.299145,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 9)",
+              "voldoet": null
+            },
+            "recap": {
+              "n": 5,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 5,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.434482,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 5)",
+              "voldoet": null
+            },
+            "preview": {
+              "n": 3,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 3,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.561497,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 3)",
+              "voldoet": null
+            }
+          },
+          "ingekort": {
+            "intro": {
+              "n": 6,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 6,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.390334,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 6)",
+              "voldoet": null
+            },
+            "outro": {
+              "n": 6,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 6,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.390334,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 6)",
+              "voldoet": null
+            },
+            "recap": {
+              "n": 5,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 5,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.434482,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 5)",
+              "voldoet": null
+            },
+            "preview": {
+              "n": 3,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 3,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.561497,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 3)",
+              "voldoet": null
+            }
+          },
+          "pal": {
+            "intro": {
+              "n": 6,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 6,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.390334,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 6)",
+              "voldoet": null
+            },
+            "outro": {
+              "n": 9,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 9,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.299145,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 9)",
+              "voldoet": null
+            },
+            "recap": {
+              "n": 5,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 5,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.434482,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 5)",
+              "voldoet": null
+            },
+            "preview": {
+              "n": 3,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 3,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.561497,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 3)",
+              "voldoet": null
+            }
+          },
+          "effect_over_intro": {
+            "intro": {
+              "n": 6,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 6,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.390334,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 6)",
+              "voldoet": null
+            },
+            "outro": {
+              "n": 6,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 6,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.390334,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 6)",
+              "voldoet": null
+            },
+            "recap": {
+              "n": 5,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 5,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.434482,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 5)",
+              "voldoet": null
+            },
+            "preview": {
+              "n": 3,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 3,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.561497,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 3)",
+              "voldoet": null
+            }
+          },
+          "snel_plus2": {
+            "intro": {
+              "n": 6,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 6,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.390334,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 6)",
+              "voldoet": null
+            },
+            "outro": {
+              "n": 9,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 9,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.299145,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 9)",
+              "voldoet": null
+            },
+            "recap": {
+              "n": 5,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 5,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.434482,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 5)",
+              "voldoet": null
+            },
+            "preview": {
+              "n": 3,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 3,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.561497,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 3)",
+              "voldoet": null
+            }
+          },
+          "snel_min2": {
+            "intro": {
+              "n": 6,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 6,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.390334,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 6)",
+              "voldoet": null
+            },
+            "outro": {
+              "n": 6,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 6,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.390334,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 6)",
+              "voldoet": null
+            },
+            "recap": {
+              "n": 5,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 5,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.434482,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 5)",
+              "voldoet": null
+            },
+            "preview": {
+              "n": 3,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 3,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.561497,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 3)",
+              "voldoet": null
+            }
+          },
+          "andere_mix": {
+            "intro": {
+              "n": 6,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 6,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.390334,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 6)",
+              "voldoet": null
+            },
+            "outro": {
+              "n": 9,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 9,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.299145,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 9)",
+              "voldoet": null
+            },
+            "recap": {
+              "n": 5,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 5,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.434482,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 5)",
+              "voldoet": null
+            },
+            "preview": {
+              "n": 3,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 3,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.561497,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 3)",
+              "voldoet": null
+            }
+          },
+          "herencode": {
+            "intro": {
+              "n": 6,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 6,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.390334,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 6)",
+              "voldoet": null
+            },
+            "outro": {
+              "n": 6,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 6,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.390334,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 6)",
+              "voldoet": null
+            },
+            "recap": {
+              "n": 5,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 5,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.434482,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 5)",
+              "voldoet": null
+            },
+            "preview": {
+              "n": 3,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 3,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.561497,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 3)",
+              "voldoet": null
+            }
+          },
+          "zonder_intro": {
+            "intro": {
+              "n": 0,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precisie": null,
+              "recall": null,
+              "f1": null,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 0)",
+              "voldoet": null
+            },
+            "outro": {
+              "n": 1,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 1,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.793451,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 1)",
+              "voldoet": null
+            },
+            "recap": {
+              "n": 0,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precisie": null,
+              "recall": null,
+              "f1": null,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 0)",
+              "voldoet": null
+            },
+            "preview": {
+              "n": 0,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precisie": null,
+              "recall": null,
+              "f1": null,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 0)",
+              "voldoet": null
+            }
+          },
+          "beeld_ernaast": {
+            "intro": {
+              "n": 0,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precisie": null,
+              "recall": null,
+              "f1": null,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 0)",
+              "voldoet": null
+            },
+            "outro": {
+              "n": 2,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 2,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.65762,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 2)",
+              "voldoet": null
+            },
+            "recap": {
+              "n": 0,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precisie": null,
+              "recall": null,
+              "f1": null,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 0)",
+              "voldoet": null
+            },
+            "preview": {
+              "n": 0,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precisie": null,
+              "recall": null,
+              "f1": null,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 0)",
+              "voldoet": null
+            }
+          }
+        },
+        "onterecht_overgeslagen_s_per_uur": 0.0,
+        "binnen_2s_per_uur": true,
+        "beschermd": {
+          "n": 63,
+          "geschonden_scenes": 0,
+          "overlap_s": 0.0,
+          "wilson": {
+            "punt": 0.0,
+            "onder": 0.0,
+            "boven": 0.057471,
+            "methode": "wilson-95"
+          },
+          "gate": "gate",
+          "nultolerantie": true
+        }
+      },
+      "aantal_gepubliceerd": 0,
+      "runs": [
+        {
+          "systeem": "stock-standaard",
+          "run": 1,
+          "begin": "2026-12-08T16:45:53Z",
+          "eind": "2026-12-08T16:45:53Z",
+          "loadavg_voor": [
+            2.79,
+            2.95,
+            3.0
+          ],
+          "loadavg_na": [
+            2.79,
+            2.95,
+            3.0
+          ],
+          "cpu": {
+            "duur_s": 0.631,
+            "machine_kernen": 2.331,
+            "eigen_kernen": 0.095,
+            "container_kernen": 1.134,
+            "andere_kernen": 1.102
+          },
+          "zware_sloten_voor": [],
+          "zware_sloten_na": [],
+          "geldig": true,
+          "reden": ""
+        },
+        {
+          "systeem": "stock-standaard",
+          "run": 2,
+          "begin": "2026-12-08T16:46:16Z",
+          "eind": "2026-12-08T16:46:17Z",
+          "loadavg_voor": [
+            2.92,
+            2.97,
+            3.0
+          ],
+          "loadavg_na": [
+            2.92,
+            2.97,
+            3.0
+          ],
+          "cpu": {
+            "duur_s": 0.637,
+            "machine_kernen": 2.589,
+            "eigen_kernen": 0.078,
+            "container_kernen": 1.296,
+            "andere_kernen": 1.214
+          },
+          "zware_sloten_voor": [],
+          "zware_sloten_na": [],
+          "geldig": true,
+          "reden": ""
+        },
+        {
+          "systeem": "stock-standaard",
+          "run": 3,
+          "begin": "2026-12-08T16:46:35Z",
+          "eind": "2026-12-08T16:46:35Z",
+          "loadavg_voor": [
+            2.91,
+            2.97,
+            3.0
+          ],
+          "loadavg_na": [
+            2.91,
+            2.97,
+            3.0
+          ],
+          "cpu": {
+            "duur_s": 0.661,
+            "machine_kernen": 2.406,
+            "eigen_kernen": 0.091,
+            "container_kernen": 1.224,
+            "andere_kernen": 1.091
+          },
+          "zware_sloten_voor": [],
+          "zware_sloten_na": [],
+          "geldig": true,
+          "reden": ""
+        }
+      ]
+    },
+    "jelly-leon": {
+      "image_id": "sha256:3f8534c47ff491e60c493f0828e6702321af2f47f563e979b262f644d2aea89a",
+      "basis": "docker.io/jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771",
+      "scores": {
+        "items": 62,
+        "duur_s": 80966.0,
+        "per_type": {
+          "intro": {
+            "n": 60,
+            "voorspeld": 58,
+            "tp": 0,
+            "fp": 58,
+            "fn": 60,
+            "precisie": {
+              "punt": 0.0,
+              "onder": 0.0,
+              "boven": 0.062118,
+              "methode": "wilson-95"
+            },
+            "recall": {
+              "punt": 0.0,
+              "onder": 0.0,
+              "boven": 0.060172,
+              "methode": "wilson-95"
+            },
+            "f1": 0.0,
+            "grensfout": null,
+            "startfout": null,
+            "eindfout": null,
+            "gate": "gate",
+            "voldoet": false
+          },
+          "outro": {
+            "n": 78,
+            "voorspeld": 39,
+            "tp": 37,
+            "fp": 2,
+            "fn": 41,
+            "precisie": {
+              "punt": 0.948718,
+              "onder": 0.831144,
+              "boven": 0.985822,
+              "methode": "wilson-95"
+            },
+            "recall": {
+              "punt": 0.474359,
+              "onder": 0.367373,
+              "boven": 0.583752,
+              "methode": "wilson-95"
+            },
+            "f1": 0.6324786324786325,
+            "grensfout": {
+              "mediaan_s": 1.25,
+              "p95_s": 2.51,
+              "aandeel_binnen_1s": 0.4864864864864865
+            },
+            "startfout": {
+              "mediaan_s": 0.52,
+              "p95_s": 1.52,
+              "aandeel_binnen_1s": 0.6486486486486487
+            },
+            "eindfout": {
+              "mediaan_s": 1.49,
+              "p95_s": 3.2059999999999853,
+              "aandeel_binnen_1s": 0.32432432432432434
+            },
+            "gate": "gate",
+            "voldoet": false
+          },
+          "recap": {
+            "n": 48,
+            "voorspeld": 37,
+            "tp": 5,
+            "fp": 32,
+            "fn": 43,
+            "precisie": {
+              "punt": 0.135135,
+              "onder": 0.059133,
+              "boven": 0.279774,
+              "methode": "wilson-95"
+            },
+            "recall": {
+              "punt": 0.104167,
+              "onder": 0.045322,
+              "boven": 0.221674,
+              "methode": "wilson-95"
+            },
+            "f1": 0.11764705882352941,
+            "grensfout": {
+              "mediaan_s": 9.595,
+              "p95_s": 19.4675,
+              "aandeel_binnen_1s": 0.5
+            },
+            "startfout": {
+              "mediaan_s": 0.0,
+              "p95_s": 19.176,
+              "aandeel_binnen_1s": 0.6
+            },
+            "eindfout": {
+              "mediaan_s": 18.21,
+              "p95_s": 19.53,
+              "aandeel_binnen_1s": 0.4
+            },
+            "gate": "gate",
+            "voldoet": false
+          },
+          "preview": {
+            "n": 30,
+            "voorspeld": 4,
+            "tp": 0,
+            "fp": 4,
+            "fn": 30,
+            "precisie": {
+              "punt": 0.0,
+              "onder": 0.0,
+              "boven": 0.489891,
+              "methode": "wilson-95"
+            },
+            "recall": {
+              "punt": 0.0,
+              "onder": 0.0,
+              "boven": 0.113513,
+              "methode": "wilson-95"
+            },
+            "f1": 0.0,
+            "grensfout": null,
+            "startfout": null,
+            "eindfout": null,
+            "gate": "gate",
+            "voldoet": false
+          }
+        },
+        "deelgroepen": {
+          "intro_buiten_is_venster": {
+            "n": 20,
+            "voorspeld": 19,
+            "tp": 0,
+            "fp": 19,
+            "fn": 20,
+            "precisie": {
+              "punt": 0.0,
+              "onder": 0.0,
+              "boven": 0.168179,
+              "methode": "wilson-95"
+            },
+            "recall": {
+              "punt": 0.0,
+              "onder": 0.0,
+              "boven": 0.161125,
+              "methode": "wilson-95"
+            },
+            "f1": 0.0,
+            "grensfout": null,
+            "startfout": null,
+            "eindfout": null,
+            "gate": "gate",
+            "voldoet": false
+          },
+          "seizoensvariant_nieuwe_op": {
+            "n": 28,
+            "voorspeld": 25,
+            "tp": 0,
+            "fp": 25,
+            "fn": 28,
+            "precisie": {
+              "punt": 0.0,
+              "onder": 0.0,
+              "boven": 0.133192,
+              "methode": "wilson-95"
+            },
+            "recall": {
+              "punt": 0.0,
+              "onder": 0.0,
+              "boven": 0.120643,
+              "methode": "wilson-95"
+            },
+            "f1": 0.0,
+            "grensfout": null,
+            "startfout": null,
+            "eindfout": null,
+            "gate": "gate",
+            "voldoet": false
+          }
+        },
+        "per_augmentatie": {
+          "referentie": {
+            "intro": {
+              "n": 6,
+              "voorspeld": 5,
+              "tp": 0,
+              "fp": 5,
+              "fn": 6,
+              "precisie": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.434482,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.390334,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 6)",
+              "voldoet": null
+            },
+            "outro": {
+              "n": 9,
+              "voorspeld": 5,
+              "tp": 5,
+              "fp": 0,
+              "fn": 4,
+              "precisie": {
+                "punt": 1.0,
+                "onder": 0.565518,
+                "boven": 1.0,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.555556,
+                "onder": 0.266651,
+                "boven": 0.811221,
+                "methode": "wilson-95"
+              },
+              "f1": 0.7142857142857143,
+              "grensfout": {
+                "mediaan_s": 1.24,
+                "p95_s": 1.52,
+                "aandeel_binnen_1s": 0.5
+              },
+              "startfout": {
+                "mediaan_s": 1.52,
+                "p95_s": 1.52,
+                "aandeel_binnen_1s": 0.4
+              },
+              "eindfout": {
+                "mediaan_s": 0.99,
+                "p95_s": 1.49,
+                "aandeel_binnen_1s": 0.6
+              },
+              "gate": "smoke-gate (n = 9)",
+              "voldoet": null
+            },
+            "recap": {
+              "n": 4,
+              "voorspeld": 5,
+              "tp": 0,
+              "fp": 5,
+              "fn": 4,
+              "precisie": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.434482,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.489891,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 4)",
+              "voldoet": null
+            },
+            "preview": {
+              "n": 3,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 3,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.561497,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 3)",
+              "voldoet": null
+            }
+          },
+          "luid_plus6": {
+            "intro": {
+              "n": 6,
+              "voorspeld": 6,
+              "tp": 0,
+              "fp": 6,
+              "fn": 6,
+              "precisie": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.390334,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.390334,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 6)",
+              "voldoet": null
+            },
+            "outro": {
+              "n": 6,
+              "voorspeld": 3,
+              "tp": 3,
+              "fp": 0,
+              "fn": 3,
+              "precisie": {
+                "punt": 1.0,
+                "onder": 0.438503,
+                "boven": 1.0,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.5,
+                "onder": 0.187616,
+                "boven": 0.812384,
+                "methode": "wilson-95"
+              },
+              "f1": 0.6666666666666666,
+              "grensfout": {
+                "mediaan_s": 0.515,
+                "p95_s": 2.26,
+                "aandeel_binnen_1s": 0.6666666666666666
+              },
+              "startfout": {
+                "mediaan_s": 0.5,
+                "p95_s": 0.518,
+                "aandeel_binnen_1s": 1.0
+              },
+              "eindfout": {
+                "mediaan_s": 1.51,
+                "p95_s": 2.41,
+                "aandeel_binnen_1s": 0.3333333333333333
+              },
+              "gate": "smoke-gate (n = 6)",
+              "voldoet": null
+            },
+            "recap": {
+              "n": 4,
+              "voorspeld": 5,
+              "tp": 2,
+              "fp": 3,
+              "fn": 2,
+              "precisie": {
+                "punt": 0.4,
+                "onder": 0.117621,
+                "boven": 0.769276,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.5,
+                "onder": 0.150039,
+                "boven": 0.849961,
+                "methode": "wilson-95"
+              },
+              "f1": 0.4444444444444444,
+              "grensfout": {
+                "mediaan_s": 10.03,
+                "p95_s": 19.182,
+                "aandeel_binnen_1s": 0.5
+              },
+              "startfout": {
+                "mediaan_s": 19.14,
+                "p95_s": 19.194,
+                "aandeel_binnen_1s": 0.0
+              },
+              "eindfout": {
+                "mediaan_s": 0.795,
+                "p95_s": 0.9615,
+                "aandeel_binnen_1s": 1.0
+              },
+              "gate": "smoke-gate (n = 4)",
+              "voldoet": null
+            },
+            "preview": {
+              "n": 3,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 3,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.561497,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 3)",
+              "voldoet": null
+            }
+          },
+          "luid_min6": {
+            "intro": {
+              "n": 6,
+              "voorspeld": 6,
+              "tp": 0,
+              "fp": 6,
+              "fn": 6,
+              "precisie": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.390334,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.390334,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 6)",
+              "voldoet": null
+            },
+            "outro": {
+              "n": 9,
+              "voorspeld": 5,
+              "tp": 5,
+              "fp": 0,
+              "fn": 4,
+              "precisie": {
+                "punt": 1.0,
+                "onder": 0.565518,
+                "boven": 1.0,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.555556,
+                "onder": 0.266651,
+                "boven": 0.811221,
+                "methode": "wilson-95"
+              },
+              "f1": 0.7142857142857143,
+              "grensfout": {
+                "mediaan_s": 1.24,
+                "p95_s": 2.2694999999999994,
+                "aandeel_binnen_1s": 0.5
+              },
+              "startfout": {
+                "mediaan_s": 0.52,
+                "p95_s": 1.52,
+                "aandeel_binnen_1s": 0.6
+              },
+              "eindfout": {
+                "mediaan_s": 1.49,
+                "p95_s": 2.392,
+                "aandeel_binnen_1s": 0.4
+              },
+              "gate": "smoke-gate (n = 9)",
+              "voldoet": null
+            },
+            "recap": {
+              "n": 5,
+              "voorspeld": 3,
+              "tp": 1,
+              "fp": 2,
+              "fn": 4,
+              "precisie": {
+                "punt": 0.333333,
+                "onder": 0.061492,
+                "boven": 0.79234,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.2,
+                "onder": 0.036224,
+                "boven": 0.624465,
+                "methode": "wilson-95"
+              },
+              "f1": 0.25,
+              "grensfout": {
+                "mediaan_s": 9.105,
+                "p95_s": 17.2995,
+                "aandeel_binnen_1s": 0.5
+              },
+              "startfout": {
+                "mediaan_s": 0.0,
+                "p95_s": 0.0,
+                "aandeel_binnen_1s": 1.0
+              },
+              "eindfout": {
+                "mediaan_s": 18.21,
+                "p95_s": 18.21,
+                "aandeel_binnen_1s": 0.0
+              },
+              "gate": "smoke-gate (n = 5)",
+              "voldoet": null
+            },
+            "preview": {
+              "n": 3,
+              "voorspeld": 1,
+              "tp": 0,
+              "fp": 1,
+              "fn": 3,
+              "precisie": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.793451,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.561497,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 3)",
+              "voldoet": null
+            }
+          },
+          "ingekort": {
+            "intro": {
+              "n": 6,
+              "voorspeld": 6,
+              "tp": 0,
+              "fp": 6,
+              "fn": 6,
+              "precisie": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.390334,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.390334,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 6)",
+              "voldoet": null
+            },
+            "outro": {
+              "n": 6,
+              "voorspeld": 3,
+              "tp": 3,
+              "fp": 0,
+              "fn": 3,
+              "precisie": {
+                "punt": 1.0,
+                "onder": 0.438503,
+                "boven": 1.0,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.5,
+                "onder": 0.187616,
+                "boven": 0.812384,
+                "methode": "wilson-95"
+              },
+              "f1": 0.6666666666666666,
+              "grensfout": {
+                "mediaan_s": 0.505,
+                "p95_s": 5.115,
+                "aandeel_binnen_1s": 0.6666666666666666
+              },
+              "startfout": {
+                "mediaan_s": 0.0,
+                "p95_s": 0.459,
+                "aandeel_binnen_1s": 1.0
+              },
+              "eindfout": {
+                "mediaan_s": 2.49,
+                "p95_s": 5.64,
+                "aandeel_binnen_1s": 0.3333333333333333
+              },
+              "gate": "smoke-gate (n = 6)",
+              "voldoet": null
+            },
+            "recap": {
+              "n": 5,
+              "voorspeld": 3,
+              "tp": 1,
+              "fp": 2,
+              "fn": 4,
+              "precisie": {
+                "punt": 0.333333,
+                "onder": 0.061492,
+                "boven": 0.79234,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.2,
+                "onder": 0.036224,
+                "boven": 0.624465,
+                "methode": "wilson-95"
+              },
+              "f1": 0.25,
+              "grensfout": {
+                "mediaan_s": 9.665,
+                "p95_s": 18.3635,
+                "aandeel_binnen_1s": 0.5
+              },
+              "startfout": {
+                "mediaan_s": 0.0,
+                "p95_s": 0.0,
+                "aandeel_binnen_1s": 1.0
+              },
+              "eindfout": {
+                "mediaan_s": 19.33,
+                "p95_s": 19.33,
+                "aandeel_binnen_1s": 0.0
+              },
+              "gate": "smoke-gate (n = 5)",
+              "voldoet": null
+            },
+            "preview": {
+              "n": 3,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 3,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.561497,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 3)",
+              "voldoet": null
+            }
+          },
+          "pal": {
+            "intro": {
+              "n": 6,
+              "voorspeld": 7,
+              "tp": 0,
+              "fp": 7,
+              "fn": 6,
+              "precisie": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.35433,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.390334,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 6)",
+              "voldoet": null
+            },
+            "outro": {
+              "n": 9,
+              "voorspeld": 5,
+              "tp": 5,
+              "fp": 0,
+              "fn": 4,
+              "precisie": {
+                "punt": 1.0,
+                "onder": 0.565518,
+                "boven": 1.0,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.555556,
+                "onder": 0.266651,
+                "boven": 0.811221,
+                "methode": "wilson-95"
+              },
+              "f1": 0.7142857142857143,
+              "grensfout": {
+                "mediaan_s": 0.995,
+                "p95_s": 8.284999999999988,
+                "aandeel_binnen_1s": 0.5
+              },
+              "startfout": {
+                "mediaan_s": 0.5,
+                "p95_s": 1.3159999999999998,
+                "aandeel_binnen_1s": 0.8
+              },
+              "eindfout": {
+                "mediaan_s": 2.49,
+                "p95_s": 10.909999999999998,
+                "aandeel_binnen_1s": 0.2
+              },
+              "gate": "smoke-gate (n = 9)",
+              "voldoet": null
+            },
+            "recap": {
+              "n": 5,
+              "voorspeld": 2,
+              "tp": 0,
+              "fp": 2,
+              "fn": 5,
+              "precisie": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.65762,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.434482,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 5)",
+              "voldoet": null
+            },
+            "preview": {
+              "n": 3,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 3,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.561497,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 3)",
+              "voldoet": null
+            }
+          },
+          "effect_over_intro": {
+            "intro": {
+              "n": 6,
+              "voorspeld": 6,
+              "tp": 0,
+              "fp": 6,
+              "fn": 6,
+              "precisie": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.390334,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.390334,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 6)",
+              "voldoet": null
+            },
+            "outro": {
+              "n": 6,
+              "voorspeld": 3,
+              "tp": 2,
+              "fp": 1,
+              "fn": 4,
+              "precisie": {
+                "punt": 0.666667,
+                "onder": 0.20766,
+                "boven": 0.938508,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.333333,
+                "onder": 0.096771,
+                "boven": 0.700007,
+                "methode": "wilson-95"
+              },
+              "f1": 0.4444444444444444,
+              "grensfout": {
+                "mediaan_s": 1.005,
+                "p95_s": 2.3569999999999998,
+                "aandeel_binnen_1s": 0.5
+              },
+              "startfout": {
+                "mediaan_s": 0.51,
+                "p95_s": 0.519,
+                "aandeel_binnen_1s": 1.0
+              },
+              "eindfout": {
+                "mediaan_s": 2.0,
+                "p95_s": 2.459,
+                "aandeel_binnen_1s": 0.0
+              },
+              "gate": "smoke-gate (n = 6)",
+              "voldoet": null
+            },
+            "recap": {
+              "n": 5,
+              "voorspeld": 1,
+              "tp": 0,
+              "fp": 1,
+              "fn": 5,
+              "precisie": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.793451,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.434482,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 5)",
+              "voldoet": null
+            },
+            "preview": {
+              "n": 3,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 3,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.561497,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 3)",
+              "voldoet": null
+            }
+          },
+          "snel_plus2": {
+            "intro": {
+              "n": 6,
+              "voorspeld": 5,
+              "tp": 0,
+              "fp": 5,
+              "fn": 6,
+              "precisie": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.434482,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.390334,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 6)",
+              "voldoet": null
+            },
+            "outro": {
+              "n": 9,
+              "voorspeld": 5,
+              "tp": 5,
+              "fp": 0,
+              "fn": 4,
+              "precisie": {
+                "punt": 1.0,
+                "onder": 0.565518,
+                "boven": 1.0,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.555556,
+                "onder": 0.266651,
+                "boven": 0.811221,
+                "methode": "wilson-95"
+              },
+              "f1": 0.7142857142857143,
+              "grensfout": {
+                "mediaan_s": 1.49,
+                "p95_s": 1.52,
+                "aandeel_binnen_1s": 0.4
+              },
+              "startfout": {
+                "mediaan_s": 1.52,
+                "p95_s": 1.52,
+                "aandeel_binnen_1s": 0.4
+              },
+              "eindfout": {
+                "mediaan_s": 1.49,
+                "p95_s": 1.49,
+                "aandeel_binnen_1s": 0.4
+              },
+              "gate": "smoke-gate (n = 9)",
+              "voldoet": null
+            },
+            "recap": {
+              "n": 5,
+              "voorspeld": 3,
+              "tp": 0,
+              "fp": 3,
+              "fn": 5,
+              "precisie": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.561497,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.434482,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 5)",
+              "voldoet": null
+            },
+            "preview": {
+              "n": 3,
+              "voorspeld": 1,
+              "tp": 0,
+              "fp": 1,
+              "fn": 3,
+              "precisie": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.793451,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.561497,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 3)",
+              "voldoet": null
+            }
+          },
+          "snel_min2": {
+            "intro": {
+              "n": 6,
+              "voorspeld": 6,
+              "tp": 0,
+              "fp": 6,
+              "fn": 6,
+              "precisie": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.390334,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.390334,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 6)",
+              "voldoet": null
+            },
+            "outro": {
+              "n": 6,
+              "voorspeld": 3,
+              "tp": 3,
+              "fp": 0,
+              "fn": 3,
+              "precisie": {
+                "punt": 1.0,
+                "onder": 0.438503,
+                "boven": 1.0,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.5,
+                "onder": 0.187616,
+                "boven": 0.812384,
+                "methode": "wilson-95"
+              },
+              "f1": 0.6666666666666666,
+              "grensfout": {
+                "mediaan_s": 1.005,
+                "p95_s": 1.8725,
+                "aandeel_binnen_1s": 0.5
+              },
+              "startfout": {
+                "mediaan_s": 0.52,
+                "p95_s": 0.52,
+                "aandeel_binnen_1s": 1.0
+              },
+              "eindfout": {
+                "mediaan_s": 1.49,
+                "p95_s": 1.949,
+                "aandeel_binnen_1s": 0.0
+              },
+              "gate": "smoke-gate (n = 6)",
+              "voldoet": null
+            },
+            "recap": {
+              "n": 5,
+              "voorspeld": 5,
+              "tp": 0,
+              "fp": 5,
+              "fn": 5,
+              "precisie": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.434482,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.434482,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 5)",
+              "voldoet": null
+            },
+            "preview": {
+              "n": 3,
+              "voorspeld": 1,
+              "tp": 0,
+              "fp": 1,
+              "fn": 3,
+              "precisie": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.793451,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.561497,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 3)",
+              "voldoet": null
+            }
+          },
+          "andere_mix": {
+            "intro": {
+              "n": 6,
+              "voorspeld": 4,
+              "tp": 0,
+              "fp": 4,
+              "fn": 6,
+              "precisie": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.489891,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.390334,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 6)",
+              "voldoet": null
+            },
+            "outro": {
+              "n": 9,
+              "voorspeld": 5,
+              "tp": 5,
+              "fp": 0,
+              "fn": 4,
+              "precisie": {
+                "punt": 1.0,
+                "onder": 0.565518,
+                "boven": 1.0,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.555556,
+                "onder": 0.266651,
+                "boven": 0.811221,
+                "methode": "wilson-95"
+              },
+              "f1": 0.7142857142857143,
+              "grensfout": {
+                "mediaan_s": 1.49,
+                "p95_s": 1.52,
+                "aandeel_binnen_1s": 0.4
+              },
+              "startfout": {
+                "mediaan_s": 1.52,
+                "p95_s": 1.52,
+                "aandeel_binnen_1s": 0.4
+              },
+              "eindfout": {
+                "mediaan_s": 1.49,
+                "p95_s": 1.49,
+                "aandeel_binnen_1s": 0.4
+              },
+              "gate": "smoke-gate (n = 9)",
+              "voldoet": null
+            },
+            "recap": {
+              "n": 5,
+              "voorspeld": 4,
+              "tp": 1,
+              "fp": 3,
+              "fn": 4,
+              "precisie": {
+                "punt": 0.25,
+                "onder": 0.045587,
+                "boven": 0.699358,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.2,
+                "onder": 0.036224,
+                "boven": 0.624465,
+                "methode": "wilson-95"
+              },
+              "f1": 0.2222222222222222,
+              "grensfout": {
+                "mediaan_s": 9.79,
+                "p95_s": 18.601,
+                "aandeel_binnen_1s": 0.5
+              },
+              "startfout": {
+                "mediaan_s": 0.0,
+                "p95_s": 0.0,
+                "aandeel_binnen_1s": 1.0
+              },
+              "eindfout": {
+                "mediaan_s": 19.58,
+                "p95_s": 19.58,
+                "aandeel_binnen_1s": 0.0
+              },
+              "gate": "smoke-gate (n = 5)",
+              "voldoet": null
+            },
+            "preview": {
+              "n": 3,
+              "voorspeld": 1,
+              "tp": 0,
+              "fp": 1,
+              "fn": 3,
+              "precisie": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.793451,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.561497,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 3)",
+              "voldoet": null
+            }
+          },
+          "herencode": {
+            "intro": {
+              "n": 6,
+              "voorspeld": 6,
+              "tp": 0,
+              "fp": 6,
+              "fn": 6,
+              "precisie": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.390334,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.390334,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 6)",
+              "voldoet": null
+            },
+            "outro": {
+              "n": 6,
+              "voorspeld": 1,
+              "tp": 1,
+              "fp": 0,
+              "fn": 5,
+              "precisie": {
+                "punt": 1.0,
+                "onder": 0.206549,
+                "boven": 1.0,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.166667,
+                "onder": 0.030053,
+                "boven": 0.563503,
+                "methode": "wilson-95"
+              },
+              "f1": 0.2857142857142857,
+              "grensfout": {
+                "mediaan_s": 2.25,
+                "p95_s": 2.475,
+                "aandeel_binnen_1s": 0.0
+              },
+              "startfout": {
+                "mediaan_s": 2.5,
+                "p95_s": 2.5,
+                "aandeel_binnen_1s": 0.0
+              },
+              "eindfout": {
+                "mediaan_s": 2.0,
+                "p95_s": 2.0,
+                "aandeel_binnen_1s": 0.0
+              },
+              "gate": "smoke-gate (n = 6)",
+              "voldoet": null
+            },
+            "recap": {
+              "n": 5,
+              "voorspeld": 5,
+              "tp": 0,
+              "fp": 5,
+              "fn": 5,
+              "precisie": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.434482,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.434482,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 5)",
+              "voldoet": null
+            },
+            "preview": {
+              "n": 3,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 3,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.561497,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 3)",
+              "voldoet": null
+            }
+          },
+          "zonder_intro": {
+            "intro": {
+              "n": 0,
+              "voorspeld": 1,
+              "tp": 0,
+              "fp": 1,
+              "fn": 0,
+              "precisie": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.793451,
+                "methode": "wilson-95"
+              },
+              "recall": null,
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 0)",
+              "voldoet": null
+            },
+            "outro": {
+              "n": 1,
+              "voorspeld": 1,
+              "tp": 0,
+              "fp": 1,
+              "fn": 1,
+              "precisie": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.793451,
+                "methode": "wilson-95"
+              },
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.793451,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 1)",
+              "voldoet": null
+            },
+            "recap": {
+              "n": 0,
+              "voorspeld": 1,
+              "tp": 0,
+              "fp": 1,
+              "fn": 0,
+              "precisie": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.793451,
+                "methode": "wilson-95"
+              },
+              "recall": null,
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 0)",
+              "voldoet": null
+            },
+            "preview": {
+              "n": 0,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precisie": null,
+              "recall": null,
+              "f1": null,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 0)",
+              "voldoet": null
+            }
+          },
+          "beeld_ernaast": {
+            "intro": {
+              "n": 0,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precisie": null,
+              "recall": null,
+              "f1": null,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 0)",
+              "voldoet": null
+            },
+            "outro": {
+              "n": 2,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 2,
+              "precisie": null,
+              "recall": {
+                "punt": 0.0,
+                "onder": 0.0,
+                "boven": 0.65762,
+                "methode": "wilson-95"
+              },
+              "f1": 0.0,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 2)",
+              "voldoet": null
+            },
+            "recap": {
+              "n": 0,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precisie": null,
+              "recall": null,
+              "f1": null,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 0)",
+              "voldoet": null
+            },
+            "preview": {
+              "n": 0,
+              "voorspeld": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precisie": null,
+              "recall": null,
+              "f1": null,
+              "grensfout": null,
+              "startfout": null,
+              "eindfout": null,
+              "gate": "smoke-gate (n = 0)",
+              "voldoet": null
+            }
+          }
+        },
+        "onterecht_overgeslagen_s_per_uur": 88.78037694834869,
+        "binnen_2s_per_uur": false,
+        "beschermd": {
+          "n": 63,
+          "geschonden_scenes": 0,
+          "overlap_s": 0.0,
+          "wilson": {
+            "punt": 0.0,
+            "onder": 0.0,
+            "boven": 0.057471,
+            "methode": "wilson-95"
+          },
+          "gate": "gate",
+          "nultolerantie": true
+        }
+      },
+      "aantal_gepubliceerd": 138,
+      "runs": [
+        {
+          "systeem": "jelly-leon",
+          "run": 1,
+          "begin": "2026-12-08T16:45:54Z",
+          "eind": "2026-12-08T16:45:55Z",
+          "loadavg_voor": [
+            2.79,
+            2.95,
+            3.0
+          ],
+          "loadavg_na": [
+            2.79,
+            2.95,
+            3.0
+          ],
+          "cpu": {
+            "duur_s": 1.446,
+            "machine_kernen": 3.215,
+            "eigen_kernen": 0.083,
+            "container_kernen": 1.139,
+            "andere_kernen": 1.993
+          },
+          "zware_sloten_voor": [],
+          "zware_sloten_na": [],
+          "geldig": true,
+          "reden": ""
+        },
+        {
+          "systeem": "jelly-leon",
+          "run": 2,
+          "begin": "2026-12-08T16:45:56Z",
+          "eind": "2026-12-08T16:45:57Z",
+          "loadavg_voor": [
+            2.79,
+            2.95,
+            3.0
+          ],
+          "loadavg_na": [
+            2.79,
+            2.95,
+            3.0
+          ],
+          "cpu": {
+            "duur_s": 1.365,
+            "machine_kernen": 2.747,
+            "eigen_kernen": 0.081,
+            "container_kernen": 1.26,
+            "andere_kernen": 1.407
+          },
+          "zware_sloten_voor": [],
+          "zware_sloten_na": [],
+          "geldig": true,
+          "reden": ""
+        },
+        {
+          "systeem": "jelly-leon",
+          "run": 3,
+          "begin": "2026-12-08T16:46:36Z",
+          "eind": "2026-12-08T16:46:37Z",
+          "loadavg_voor": [
+            2.91,
+            2.97,
+            3.0
+          ],
+          "loadavg_na": [
+            2.84,
+            2.95,
+            2.99
+          ],
+          "cpu": {
+            "duur_s": 1.377,
+            "machine_kernen": 2.201,
+            "eigen_kernen": 0.08,
+            "container_kernen": 0.968,
+            "andere_kernen": 1.152
+          },
+          "zware_sloten_voor": [],
+          "zware_sloten_na": [],
+          "geldig": true,
+          "reden": ""
+        }
+      ]
+    }
+  },
+  "gepaard_verschil_jl_min_is": {},
+  "schaduw": false
+}
