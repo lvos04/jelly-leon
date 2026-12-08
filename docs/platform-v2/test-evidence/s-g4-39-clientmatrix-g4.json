@@ -1,0 +1,279 @@
+{
+ "schema": "jelly-leon/b03-016-clientmatrix/1",
+ "begin": "2026-12-08T17:18:02Z",
+ "eind": "2026-12-08T17:19:56Z",
+ "server": "jelly-leon:s-g4-39",
+ "image_id": "sha256:8294a00fcb7a7d99539500ff5a5ff81edbfba0f797e3707b2fd1693aeff41e9a",
+ "alle_modules": true,
+ "actieve_modules": {
+  "ingebouwde_webclient": [
+   "devices",
+   "livetv",
+   "metadata",
+   "quality",
+   "recommendations",
+   "segments",
+   "subtitles",
+   "watch"
+  ],
+  "stock_webdir": [
+   "devices",
+   "livetv",
+   "metadata",
+   "quality",
+   "recommendations",
+   "segments",
+   "subtitles",
+   "watch"
+  ]
+ },
+ "testitem": "bron/blender/hero/hero.mp4 (CC BY 4.0)",
+ "clients": [
+  {
+   "id": "web-chromium",
+   "client": "chromium 153.0.8010.12 (Playwright 1.63, headless)",
+   "rol": "Jelly Leon-webclient (ingebouwd in de jelly-leon-image)",
+   "browser": "chromium 153.0.8010.12",
+   "aantal_pogingen": 1,
+   "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.8010.12 Safari/537.36",
+   "besluit": "DirectPlay",
+   "orakel_ok": true,
+   "eerste_frame_ms": 499,
+   "tijd_tot_2s_ms": 2570,
+   "audio_gedecodeerd": true,
+   "laatste_stand": {
+    "ct": 2.069333,
+    "w": 2048,
+    "rs": 4,
+    "err": null,
+    "p": false,
+    "ab": 38639,
+    "ma": null,
+    "t": 2570,
+    "fout": false
+   },
+   "orakel_reden": null,
+   "fout": null,
+   "profiel_directplay": null,
+   "status": "Sim-getest (rooktest speelt af)",
+   "opmerking": ""
+  },
+  {
+   "id": "web-firefox",
+   "client": "firefox 155.0 (Playwright 1.63, headless)",
+   "rol": "Jelly Leon-webclient (ingebouwd in de jelly-leon-image)",
+   "browser": "firefox 155.0",
+   "aantal_pogingen": 1,
+   "ua": "Mozilla/5.0 (X11; Linux x86_64; rv:155.0) Gecko/20100101 Firefox/155.0",
+   "besluit": "DirectPlay",
+   "orakel_ok": true,
+   "eerste_frame_ms": 468,
+   "tijd_tot_2s_ms": 2542,
+   "audio_gedecodeerd": true,
+   "laatste_stand": {
+    "ct": 2.043356,
+    "w": 2048,
+    "rs": 4,
+    "err": null,
+    "p": false,
+    "ab": null,
+    "ma": true,
+    "t": 2542,
+    "fout": false
+   },
+   "orakel_reden": null,
+   "fout": null,
+   "profiel_directplay": null,
+   "status": "Sim-getest (rooktest speelt af)",
+   "opmerking": ""
+  },
+  {
+   "id": "web-webkit",
+   "client": "webkit 26.6 (Playwright 1.63, headless)",
+   "rol": "Jelly Leon-webclient (ingebouwd in de jelly-leon-image)",
+   "browser": "webkit 26.6",
+   "aantal_pogingen": 1,
+   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6 Safari/605.1.15",
+   "besluit": null,
+   "orakel_ok": null,
+   "eerste_frame_ms": null,
+   "tijd_tot_2s_ms": null,
+   "audio_gedecodeerd": null,
+   "laatste_stand": null,
+   "orakel_reden": null,
+   "fout": "Error: page.evaluate: Target page, context or browser has been closed",
+   "profiel_directplay": null,
+   "status": "Geblokkeerd",
+   "opmerking": "WebKit op Linux is geen Safari"
+  },
+  {
+   "id": "ua-webos",
+   "client": "webos via UA-simulatie (Chromium-engine)",
+   "rol": "webclient (profielcode)",
+   "browser": "chromium 153.0.8010.12",
+   "aantal_pogingen": 1,
+   "ua": "Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/108.0.5359.211 Safari/537.36 WebAppMana",
+   "besluit": "DirectPlay",
+   "orakel_ok": true,
+   "eerste_frame_ms": 137,
+   "tijd_tot_2s_ms": 2219,
+   "audio_gedecodeerd": true,
+   "laatste_stand": {
+    "ct": 2.088231,
+    "w": 2048,
+    "rs": 4,
+    "err": null,
+    "p": false,
+    "ab": 39001,
+    "ma": null,
+    "t": 2218.5999999046326,
+    "fout": false
+   },
+   "orakel_reden": null,
+   "fout": null,
+   "profiel_directplay": [
+    [
+     "webm",
+     "vp8,vp9,av1",
+     "vorbis,opus"
+    ],
+    [
+     "mp4,m4v",
+     "h264,hevc,mpeg2video,vc1,vp9,av1",
+     "aac,mp3,ac3,eac3,mp2,pcm_s16le,pcm_s24le,opus,flac,vorbis"
+    ],
+    [
+     "mkv",
+     "h264,hevc,mpeg2video,vc1,vp9,av1",
+     "aac,mp3,ac3,eac3,mp2,pcm_s16le,pcm_s24le,opus,flac,vorbis"
+    ],
+    [
+     "m2ts",
+     "h264,vc1,mpeg2video",
+     "aac,mp3,ac3,eac3,mp2,pcm_s16le,pcm_s24le,opus,flac,vorbis"
+    ],
+    [
+     "wmv",
+     "",
+     ""
+    ],
+    [
+     "ts,mpegts",
+     "h264,hevc,vc1,mpeg2video",
+     "aac,mp3,ac3,eac3,mp2,pcm_s16le,pcm_s24le,opus,flac,vorbis"
+    ]
+   ],
+   "status": "Sim-getest (UA-simulatie, geen echte decoder)",
+   "opmerking": "alleen de takken in browserDeviceProfile.js; echte tv NIET GEVALIDEERD (hardware)"
+  },
+  {
+   "id": "ua-tizen",
+   "client": "tizen via UA-simulatie (Chromium-engine)",
+   "rol": "webclient (profielcode)",
+   "browser": "chromium 153.0.8010.12",
+   "aantal_pogingen": 1,
+   "ua": "Mozilla/5.0 (SMART-TV; LINUX; Tizen 8.0) AppleWebKit/537.36 (KHTML, like Gecko) 120.0.6099.5/8.0 TV Safari/537.36",
+   "besluit": "DirectPlay",
+   "orakel_ok": true,
+   "eerste_frame_ms": 97,
+   "tijd_tot_2s_ms": 2125,
+   "audio_gedecodeerd": true,
+   "laatste_stand": {
+    "ct": 2.02928,
+    "w": 2048,
+    "rs": 4,
+    "err": null,
+    "p": false,
+    "ab": 37955,
+    "ma": null,
+    "t": 2124.5,
+    "fout": false
+   },
+   "orakel_reden": null,
+   "fout": null,
+   "profiel_directplay": [
+    [
+     "webm",
+     "vp8,vp9,av1",
+     "vorbis,opus"
+    ],
+    [
+     "mp4,m4v",
+     "h264,hevc,mpeg2video,vc1,msmpeg4v2,vp9,av1",
+     "aac,mp3,ac3,eac3,mp2,pcm_s16le,pcm_s24le,aac_latm,vorbis"
+    ],
+    [
+     "mkv",
+     "h264,hevc,mpeg2video,vc1,msmpeg4v2,vp9,av1",
+     "aac,mp3,ac3,eac3,mp2,pcm_s16le,pcm_s24le,aac_latm,opus,vorbis"
+    ],
+    [
+     "m2ts",
+     "h264,vc1,mpeg2video",
+     "aac,mp3,ac3,eac3,mp2,pcm_s16le,pcm_s24le,aac_latm,vorbis"
+    ],
+    [
+     "wmv",
+     "",
+     ""
+    ],
+    [
+     "ts,mpegts",
+     "h264,hevc,vc1,mpeg2video",
+     "aac,mp3,ac3,eac3,mp2,pcm_s16le,pcm_s24le,aac_latm,vorbis"
+    ]
+   ],
+   "status": "Sim-getest (UA-simulatie, geen echte decoder)",
+   "opmerking": "alleen de takken in browserDeviceProfile.js; echte tv NIET GEVALIDEERD (hardware)"
+  },
+  {
+   "id": "webdir",
+   "client": "chromium 153.0.8010.12 tegen de Jelly Leon-server met de stock-web uit de stock-image",
+   "rol": "stock-web uit de stock-image (tegen Jelly Leon)",
+   "browser": "chromium 153.0.8010.12",
+   "aantal_pogingen": 1,
+   "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.8010.12 Safari/537.36",
+   "besluit": "DirectPlay",
+   "orakel_ok": true,
+   "eerste_frame_ms": 482,
+   "tijd_tot_2s_ms": 2545,
+   "audio_gedecodeerd": true,
+   "laatste_stand": {
+    "ct": 2.061333,
+    "w": 2048,
+    "rs": 4,
+    "err": null,
+    "p": false,
+    "ab": 38305,
+    "ma": null,
+    "t": 2544.5,
+    "fout": false
+   },
+   "orakel_reden": null,
+   "fout": null,
+   "profiel_directplay": null,
+   "status": "Sim-getest (rooktest speelt af)",
+   "opmerking": "stock-web tegen de Jelly Leon-server (JLT-63)"
+  }
+ ],
+ "desktop": {
+  "client": "jellyfin-desktop 2.0.0 onder Xvfb",
+  "status": "zie b03-016-desktop-spike.json"
+ },
+ "niet_hier": [
+  {
+   "client": "Swiftfin 1.6.1 (iOS/tvOS), Safari, Apple TV",
+   "rol": "stock-native",
+   "status": "NIET GEVALIDEERD (Mac/Xcode)",
+   "reden": "geen Mac/Xcode in deze bouwomgeving"
+  },
+  {
+   "client": "echte tv's, telefoons, tablets, receivers, Chromecast, DLNA",
+   "rol": "alle",
+   "status": "NIET GEVALIDEERD (hardware)",
+   "reden": "geen echte apparaten; D15 onbekend (JLT-69)"
+  }
+ ],
+ "logproxy": false,
+ "streaminlog": false
+}

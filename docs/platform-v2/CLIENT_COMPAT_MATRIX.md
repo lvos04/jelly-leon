@@ -223,3 +223,55 @@ Wat de server meetbaar vastlegt, geldt voor elke client die `PlaybackInfo` volgt
 | Jelly Leon-web en stock jellyfin-web | volgt de serverkeuze hierboven; de kopie staat in het menu met de markering, niet aangevinkt |
 | Android-telefoon, -tablet en Android TV (officieel en eigen ID) | idem (server-gemeten); weergave op het scherm in S-G4-30 |
 | Swiftfin, derden-clients, webOS/Tizen | server-gemeten; weergave NIET GEVALIDEERD (hardware, Mac/Xcode) |
+
+## 9. Eindrun golf 4 (S-G4-39, JLT-63, JLT-64, JLT-65, JLT-09, JLT-48)
+
+Meting van 8 december 2026 tegen de lokale bouw `jelly-leon:s-g4-39` (image-ID `sha256:8294a00fcb7a…`, alle modules
+aan: devices, livetv, metadata, quality, recommendations, segments, subtitles, watch) met de stockreferentie
+`jellyfin/jellyfin:12.4` op digest `sha256:fea863d0cd9e…`. Alles **Sim-getest** (wegwerpcontainers, geen echte NAS, Emby of
+accounts). Rapporten staan in `test-evidence/`: [compat-api](test-evidence/s-g4-39-compat-api.json) ·
+[compat-api met moduleproef](test-evidence/s-g4-39-compat-api-moduleproef.json) ·
+[upstream-gedrag op de image](test-evidence/s-g4-39-upstream-gedrag-runtime.json) ·
+[diffrun](test-evidence/s-g4-39-diffrun.json) · [negatieve proef](test-evidence/s-g4-39-diffrun-negatief.json) ·
+[toegestane verschillen](test-evidence/s-g4-39-toegestaan-samengevoegd.json) ·
+[terug naar stock](test-evidence/s-g4-39-terug-naar-stock.json) ·
+[webrijen](test-evidence/s-g4-39-clientmatrix-g4.json).
+
+| Proef | Uitkomst |
+|---|---|
+| Compat-API (`T-JL-COMPAT`), met en zonder moduleproef | OK, 0 verschillen (exit 0) |
+| Upstream-gedrag op de image | OK (exit 0) |
+| Diffrun stock tegen Jelly Leon | 0 verschillen buiten de vaste uitzonderingen (exit 0); niets toegevoegd aan de toegestane lijst |
+| Negatieve proef (opzettelijk verschil) | 2 verschillen buiten de uitzonderingen, exit 1: de proef is geldig |
+| Terug naar stock (plugin aan, uit, verwijderd, stock-image op dezelfde gegevens; JLT-09, JLT-48) | 645/645 controles OK (B03-002 9/9, JLT-64 125/125, JLT-65 46/46, JLT-68 465/465); kijkgegevens (hervatpunt, gezien, favoriet, beoordeling, spoorkeuzes) voor en na gelijk, 0 verschillen; 22 serverbestanden byte-gelijk |
+
+### Webrijen en emulatoren, alle Golf 4-rollen
+
+| Client / rol | Uitkomst |
+|---|---|
+| Jelly Leon-webclient, Chromium 153 | speelt `hero.mp4` (DirectPlay, eerste frame 0,5 s) — Sim-getest |
+| Jelly Leon-webclient, Firefox 155 | speelt (DirectPlay, eerste frame 0,5 s) — Sim-getest |
+| Jelly Leon-webclient, WebKit (Linux, geen Safari) | **Geblokkeerd**: de browser sloot tijdens de meting (`Target page, context or browser has been closed`). Eén herhaling op de host haalde de server niet binnen 240 s omhoog. Niet geforceerd; geen uitkomst. Safari **NIET GEVALIDEERD (Mac/Xcode)** |
+| webOS, Tizen via UA-simulatie | speelt — Sim-getest (geen echte decoder); echte tv **NIET GEVALIDEERD (hardware)** |
+| Stock-web uit de stock-image tegen de Jelly Leon-server (`webdir`) | speelt, alle acht modules actief — Sim-getest |
+| Android-telefoon en -tablet, fork en officieel, tegen Jelly Leon (S-G4-30) | alle verplichte stappen OK — Sim-getest; ondertitel wisselen op afstand mislukt ook op stock (informatief) |
+| Android TV, fork en officieel (S-G4-30) | OK; de eerste poging van de fork sprong bij hervatten kort terug naar 0 s (hervatpunt bleef bewaard), herhaling en hervatproef 3/3 op Jelly Leon en stock OK |
+| Desktop 2.0.0 | Geblokkeerd (desktop-build ontbreekt lokaal) |
+| Swiftfin, tvOS, Safari | **NIET GEVALIDEERD (Mac/Xcode)** |
+| Echte tv's, telefoons, tablets, Chromecast, DLNA | **NIET GEVALIDEERD (hardware)** |
+
+### Golf 4-functies per client
+
+| Functie | Web (Chromium, Firefox) | Android-telefoon en -tablet | Android TV | Swiftfin, Safari, tvOS | Echte apparaten |
+|---|---|---|---|---|---|
+| SyncPlay (genodigde, groepslijst; S-G3-27) | serverkant Sim-getest; in de webclient niet apart in S-G4-39 gemeten | niet gemeten | niet gemeten | NIET GEVALIDEERD (Mac/Xcode) | NIET GEVALIDEERD (hardware) |
+| Volgmodus | niet gemeten in S-G4-39 | niet gemeten | niet gemeten | NIET GEVALIDEERD (Mac/Xcode) | NIET GEVALIDEERD (hardware) |
+| Uitnodigingsmelding | niet gemeten in S-G4-39 | niet gemeten | niet gemeten | NIET GEVALIDEERD (Mac/Xcode) | NIET GEVALIDEERD (hardware) |
+| Watch Together | pagina Sim-getest (S-G4-44, Chromium, Firefox, WebKit) | niet gemeten | niet gemeten | NIET GEVALIDEERD (Mac/Xcode) | NIET GEVALIDEERD (hardware) |
+| Live TV opname-overlap | webhaken Sim-getest (S-G4-54) | niet gemeten | niet gemeten | NIET GEVALIDEERD (Mac/Xcode) | NIET GEVALIDEERD (hardware) |
+| Downloads | webclient niet van toepassing | serverproef 7 controles, fork-APK op telefoon Sim-getest (S-G4-51, S-G4-52) | niet gemeten | NIET GEVALIDEERD (Mac/Xcode) | NIET GEVALIDEERD (hardware) |
+| Aanbevelingen (S-G4-29) | webclient in de golf-4-web-run niet apart gemeten | aan met en zonder volgorde mislukt op telefoon en tablet (fork en officieel); uit en afspelen OK | alle stappen OK, fork en officieel | NIET GEVALIDEERD (Mac/Xcode) | NIET GEVALIDEERD (hardware) |
+| Segmenten, skipknop (S-G4-30) | niet apart gemeten | server levert geen segmenten in de run; knoptekst alleen unit-getest | "skip intro" (fork) en "skip" (officieel) OK, module uit en stock geen knop | NIET GEVALIDEERD (Mac/Xcode) | NIET GEVALIDEERD (hardware) |
+
+Open uit deze eindrun: de WebKit-rij, de drie SyncPlay-kolommen op de clients, de drie-standenproef voor officiële apps en
+de spoorkeuzes van de testgebruiker op de tv-hervatproef staan als niet gemeten. Zie `EVIDENCE.json` (JLT-63).

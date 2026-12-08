@@ -149,7 +149,8 @@ def meet(d: dict, sets: Path, fork: str | None, runs: int, splits: set[str], uit
         if fork:
             images["jelly-leon"] = fork
         for naam, image in images.items():
-            server = context.enter_context(StockServer(naam, image=image, werk=werk, koppelingen=mounts, gpu_verplicht=True, cpus="4", fork=naam == "jelly-leon"))
+            server = context.enter_context(StockServer(
+                naam, image=image, werk=werk, koppelingen=mounts, gpu_verplicht=True, cpus="4", fork=naam == "jelly-leon"))
             # Elke sessie heeft een nieuwe tijdelijke werkmap. De fork controleert de rechten op beide volumes.
             for sub in ("config", "cache"):
                 (server.map / sub).mkdir(mode=0o700, parents=True)

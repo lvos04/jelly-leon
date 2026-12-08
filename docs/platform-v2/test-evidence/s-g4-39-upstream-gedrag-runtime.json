@@ -1,0 +1,73 @@
+{
+ "schema": "jelly-leon/upstream-gedrag-runtime/1",
+ "image": "jelly-leon:s-g4-39",
+ "server": {
+  "versie": "12.4.0",
+  "product": "Jellyfin Server"
+ },
+ "tijd": "2026-12-08T17:16:12Z",
+ "geslaagd": true,
+ "tests": [
+  {
+   "test": "runtime:hardwareversnelling_standaard_uit",
+   "geslaagd": true,
+   "detail": "HardwareAccelerationType=none"
+  },
+  {
+   "test": "runtime:hls_verborgen_maar_actief",
+   "geslaagd": true,
+   "detail": "niet in OpenAPI: 3/3; zonder token HTTP {'/Videos/{itemId}/master.m3u8': 401, '/Videos/{itemId}/main.m3u8': 401, '/Audio/{itemId}/master.m3u8': 401} (404 = route verdwenen)"
+  },
+  {
+   "test": "runtime:legacy_auth_uit",
+   "geslaagd": true,
+   "detail": "EnableLegacyAuthorization=False; HTTP {'login X-Emby-Authorization': 400, 'X-Emby-Token': 401, 'X-MediaBrowser-Token': 401, 'X-Emby-Authorization': 401, 'api_key': 401, 'Authorization MediaBrowser Token': 200}"
+  },
+  {
+   "test": "runtime:mediasegmenten_alleen_lezen",
+   "geslaagd": true,
+   "detail": "routes {'/MediaSegments/{itemId}': ['get']}; MediaSegmentType ['Unknown', 'Commercial', 'Preview', 'Recap', 'Outro', 'Intro']"
+  },
+  {
+   "test": "runtime:playbackinfo_acties",
+   "geslaagd": true,
+   "detail": "GetPostedPlaybackInfo=True, OpenLiveStream=True"
+  },
+  {
+   "test": "runtime:playbackinfo_profiel_uit_body",
+   "geslaagd": true,
+   "detail": "profiel met mkv/h264/aac Direct Play=True; profiel zonder Direct Play-profielen Direct Play=False"
+  },
+  {
+   "test": "runtime:playbackinfo_query_wint",
+   "geslaagd": true,
+   "detail": "standaard Direct Play=True; body uit Direct Play=False; query uit met body aan Direct Play=False"
+  },
+  {
+   "test": "runtime:playbackinfo_zonder_spoorselectie",
+   "geslaagd": true,
+   "detail": "zonder bron en spoor Direct Play=True; met expliciet AC3-spoor transcode=True"
+  },
+  {
+   "test": "runtime:stream_zonder_token",
+   "geslaagd": true,
+   "detail": "zonder token: HTTP 206, 100 bytes"
+  },
+  {
+   "test": "runtime:syncplay_routes",
+   "geslaagd": true,
+   "detail": "22 operaties"
+  },
+  {
+   "test": "runtime:transcode_sleutel_gemaskeerd",
+   "geslaagd": true,
+   "detail": "ApiKey bevat de sessiesleutel=True; uitvoer maskeert hem=True"
+  },
+  {
+   "test": "runtime:watch_decorator",
+   "geslaagd": true,
+   "detail": "decorator_active=true"
+  }
+ ],
+ "soort": "Sim-getest (wegwerpcontainer op 127.0.0.1)"
+}
