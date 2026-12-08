@@ -72,7 +72,8 @@ class StockServer:
     def __init__(self, naam: str, *, image: str = STOCK_IMAGE, gpu: bool = True, corpus: Path = CORPUS,
                  koppelingen: dict[str, str] | None = None, werk: Path = WERK, geheugen: str = "3g",
                  webdir: Path | None = None, cpus: str | None = None, web_over: Path | None = None,
-                 gpu_verplicht: bool = False, omgeving: dict[str, str] | None = None, plugin: Path | None = None) -> None:
+                 gpu_verplicht: bool = False, omgeving: dict[str, str] | None = None, plugin: Path | None = None,
+                 fork: bool = False) -> None:
         self.naam = f"b03016-{naam}-{uuid.uuid4().hex}"
         self.image = image
         # Bij een verplichte hardwaremeting toetst Docker de rendernode bij het starten van de testserver.
@@ -90,6 +91,8 @@ class StockServer:
         self.omgeving = dict(omgeving or {})
         # Gebouwde plugin-DLL (Jelly Leon) die in de datamap van de wegwerpserver komt te staan; alleen voor proeven op stock.
         self.plugin = plugin
+        # De Jelly Leon-image (fork) weigert opslag voor elke andere gebruiker dan 568, ook zonder losse plugin-DLL.
+        self.uid568 = bool(plugin) or fork
         self.poort = 0
         self.container_id = ""
         self.jf: Jellyfin | None = None
@@ -102,23 +105,24 @@ class StockServer:
 
     def start(self, schoon: bool = True) -> StockServer:
         if schoon:
-            if self.plugin and (self.map / "config").exists():
+            if self.uid568 and (self.map / "config").exists():
                 self._eigenaar(f"{os.getuid()}:{os.getgid()}")  # restant van een eerdere run (eigenaar 568)
             shutil.rmtree(self.map, ignore_errors=True)
         for sub in ("config", "cache"):
             (self.map / sub).mkdir(parents=True, exist_ok=True)
-        if self.plugin:
+        if self.uid568:
             # De plugin eist 0700 op de data- en cachemap en proces-uid 568 (ADR-0032); anders 503 storage_unavailable.
             for sub in ("config", "cache"):
                 (self.map / sub).chmod(0o700)
-            doel = self.map / "config" / "plugins" / "JellyLeon_0.1.0.0"
-            doel.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(self.plugin, doel / self.plugin.name)
-            for map_ in (doel.parent, doel):  # geen groepsschrijfrecht op de pluginmappen (de configuratiecontrole weigert dat)
-                map_.chmod(0o755)
+            if self.plugin:
+                doel = self.map / "config" / "plugins" / "JellyLeon_0.1.0.0"
+                doel.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(self.plugin, doel / self.plugin.name)
+                for map_ in (doel.parent, doel):  # geen groepsschrijfrecht op de pluginmappen (de configuratiecontrole weigert dat)
+                    map_.chmod(0o755)
             self._eigenaar(f"{PLUGIN_UID}:{PLUGIN_UID}")
         self.poort = vrije_poort()
-        gebruiker = f"{PLUGIN_UID}:{PLUGIN_UID}" if self.plugin else f"{os.getuid()}:{os.getgid()}"
+        gebruiker = f"{PLUGIN_UID}:{PLUGIN_UID}" if self.uid568 else f"{os.getuid()}:{os.getgid()}"
         cmd = ["create", "--name", self.naam, "--user", gebruiker, "--memory", self.geheugen,
                "--security-opt", "no-new-privileges", "--cap-drop", "ALL", "-p", f"127.0.0.1:{self.poort}:8096",
                "-v", f"{self.map / 'config'}:/config", "-v", f"{self.map / 'cache'}:/cache", "-e", "TZ=UTC"]
@@ -180,7 +184,7 @@ class StockServer:
         if self.container_id:
             docker("rm", "-f", "-v", self.container_id, check=False)
             self.container_id = ""
-        if data and self.plugin and self.map.exists():
+        if data and self.uid568 and self.map.exists():
             self._eigenaar(f"{os.getuid()}:{os.getgid()}")
         if data:
             shutil.rmtree(self.map, ignore_errors=True)
