@@ -1302,6 +1302,13 @@ internal static class Regels
     public static readonly ImmutableArray<HttpWit> DoorstuurWitteLijst = ImmutableArray.Create(
         new HttpWit("Microsoft.Net.Http.Headers.HeaderNames", "Location", PluginNamespace + ".Core.Http.DoorstuurWacht"));
 
+    /// <summary>
+    /// De eigenschap waarmee een transportklasse (<see cref="NetwerkKlassen"/>) het volgen van omleidingen door haar eigen client
+    /// uitzet (S-P5-100, ADR-0053). Alleen een toewijzing van de constante <c>false</c> in zo'n klasse is toegestaan; al het andere
+    /// gebruik blijft JL0001 doorsturen.
+    /// </summary>
+    public static readonly ImmutableArray<string> OmleidingUit = ImmutableArray.Create("System.Net.Http.SocketsHttpHandler.AllowAutoRedirect");
+
     /// <summary>De aanroepen waarin een lid van <see cref="DoorstuurWitteLijst"/> als argument mag staan: kijken en weghalen.</summary>
     public static readonly ImmutableArray<string> DoorstuurWitAanroepen = ImmutableArray.Create("ContainsKey", "Remove");
 
@@ -1390,10 +1397,15 @@ internal static class Regels
     /// uitsluitend een unix-socket op een pad, met een controle van de gebruiker aan de andere kant; geen adres of poort.
     /// Daarnaast de lanesocket (ADR-0049, B03-063): een luisterende unix-socket op een vast pad in dezelfde map, met dezelfde
     /// controle van de gebruiker; ook zonder adres of poort.
+    /// Sinds S-P5-100 (ADR-0053) de vervoerder voor model-apps: hij weigert per verbinding, na het oplossen van de naam, alles buiten
+    /// loopback, RFC 1918 en ULA (dus ook link-local, CGNAT en openbare adressen), volgt nooit een omleiding en stuurt nooit een token
+    /// van de server mee (alleen het geheim van de model-app, naar vaste paden van die app). Loopback is hier bewust toegestaan: een
+    /// model-app draait als eigen app op dezelfde machine (contract §1, "Lokale modellen").
     /// </summary>
     public static readonly ImmutableArray<string> NetwerkKlassen = ImmutableArray.Create(
         PluginNamespace + ".Core.Werker.WerkerSocket",
-        PluginNamespace + ".Modules.Devices.LaneSocket");
+        PluginNamespace + ".Modules.Devices.LaneSocket",
+        PluginNamespace + ".Core.ModelApps.ModelAppVervoer");
 
     /// <summary>Waar als de namespace of de assembly bij de server-ABI hoort (niet de eigen plugin).</summary>
     public static bool IsServerAbi(string ruimte, string? assembly) =>

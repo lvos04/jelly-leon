@@ -52,6 +52,12 @@ internal interface IBatchUitkomst
 
     /// <summary>Het verzoek aan de werker voor deze taak, of null voor het standaardverzoek <c>{taak, bron}</c> (S-G3-06: de sync heeft ook de video nodig).</summary>
     System.Text.Json.Nodes.JsonObject? Verzoek(BatchTaak taak) => null;
+
+    /// <summary>
+    /// Voert de taak zelf uit in plaats van de werker (S-P5-104: <c>subtitle.translate</c>, omdat de werker het geheim van de motor nooit
+    /// krijgt, ADR-0053), of null: dan de werker. Hetzelfde antwoord als de werker (<c>klaar</c> of <c>fout</c>); de planner kiest het moment.
+    /// </summary>
+    System.Threading.Tasks.Task<JsonObject>? VoerZelfUitAsync(BatchTaak taak, System.Threading.CancellationToken annulering) => null;
 }
 
 /// <summary>

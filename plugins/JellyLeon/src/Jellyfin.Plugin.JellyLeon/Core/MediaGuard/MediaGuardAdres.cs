@@ -1,5 +1,6 @@
 using System;
 using System.Net;
+using Jellyfin.Plugin.JellyLeon.Core.ModelApps;
 
 namespace Jellyfin.Plugin.JellyLeon.Core.MediaGuard;
 
@@ -19,15 +20,7 @@ internal static class MediaGuardAdres
         host = host.Trim('[', ']');
         if (IPAddress.TryParse(host, out var adres))
         {
-            if (adres.IsIPv4MappedToIPv6)
-            {
-                adres = adres.MapToIPv4();
-            }
-
-            var b = adres.GetAddressBytes();
-            return IPAddress.IsLoopback(adres)
-                || (b.Length == 4 && (b[0] == 10 || (b[0] == 172 && (b[1] & 0xF0) == 16) || (b[0] == 192 && b[1] == 168)))
-                || (b.Length == 16 && (b[0] & 0xFE) == 0xFC);
+            return LokaalAdres.IpToegestaan(adres); // de ene adresregel (ADR-0053), ook voor model-apps
         }
 
         return host.Length > 0 && (!host.Contains('.', StringComparison.Ordinal) || host.Equals("localhost", StringComparison.OrdinalIgnoreCase)

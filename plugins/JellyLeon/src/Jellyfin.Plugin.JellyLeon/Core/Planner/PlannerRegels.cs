@@ -180,9 +180,9 @@ internal static class PlannerRegels
 
     /// <summary>
     /// Een jobtype met een eigen werkertaak van hetzelfde woord (geen bestandspas) waarvan de module het antwoord overneemt:
-    /// <c>subtitle.inventory</c> (B03-041) en <c>subtitle.sync</c> (B03-042).
+    /// <c>subtitle.inventory</c> (B03-041), <c>subtitle.sync</c> (B03-042) en <c>subtitle.translate</c> (S-P5-104, voert de module zelf uit).
     /// </summary>
-    public static bool IsTekstTaak(string jobType) => jobType is "subtitle.inventory" or "subtitle.sync";
+    public static bool IsTekstTaak(string jobType) => jobType is "subtitle.inventory" or "subtitle.sync" or "subtitle.translate";
 
     /// <summary>
     /// Het niveau van de kwaliteitspas (werkertaak <c>kwaliteit</c>) van een jobtype, of null: <c>quality.structure</c> is niveau 1,

@@ -66,6 +66,8 @@ internal sealed class NepSchakelaars : IModuleSwitches
 
     public string? MediaGuardDeeplink { get; set; }
 
+    public Jellyfin.Plugin.JellyLeon.Configuration.TranslationOptions? Vertaling { get; set; }
+
     public WatchInstellingen LeesWatch() => new(Toelating.Admission, Toelating.MaxParticipants, Toelating.LaneHoldMinuten, GroepBewaarUren, SyncSeedAan,
         Haperbeleid.Beleid, Haperbeleid.Wachttijd, [.. Gasten], [.. VerzorgersVan.Select(k => (k.Key, (Guid[])[.. k.Value]))]);
 

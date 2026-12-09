@@ -23,3 +23,6 @@ for naam in "${bestanden[@]}"; do
     docker run "${dockeropties[@]}" --entrypoint /bin/cat "$image" "$map/$naam" > "$rapportmap/$naam"
     test -s "$rapportmap/$naam"
 done
+# Geen modelgewichten in de image (S-P5-100, ADR-0053); de pakketten (torch, transformers, ctranslate2, sentencepiece,
+# faster-whisper) weigert de SBOM-controle al bij de imagebouw.
+docker run "${dockeropties[@]}" --entrypoint "$map/python/bin/python3" "$image" -IB -m jl_werker.inventaris gewichten /

@@ -111,6 +111,28 @@ public class MediaGuardOptions
     public string? DeeplinkBasis { get; set; }
 }
 
+/// <summary>
+/// Instellingen van de machinevertaling (F3.7, S-P5-102, ADR-0053). Standaard uit. Het geheim van de vertaalmotor staat nooit
+/// hier: alleen in de geheimenmap (<c>mt.secret</c>, 0600), in te stellen via <c>PUT /media/v1/subtitles/engine/secret</c>.
+/// </summary>
+public class TranslationOptions
+{
+    /// <summary>Gets or sets a value indicating whether vertalen aan staat (standaard uit).</summary>
+    public bool TranslationEnabled { get; set; }
+
+    /// <summary>Gets or sets de motor: <c>none</c>, <c>mt_app</c> of <c>ollama</c> (experimenteel, zonder gemeten budget altijd 501).</summary>
+    public string Engine { get; set; } = "none";
+
+    /// <summary>Gets or sets het adres van de vertaalapp; alleen loopback, RFC 1918 of ULA (bij gebruik en per verbinding gecontroleerd).</summary>
+    public string? EngineUrl { get; set; }
+
+    /// <summary>Gets or sets de vastgelegde sha256 van het modelartefact; wijkt <c>artifact_sha256</c> van de motor af, dan wordt hij niet gebruikt.</summary>
+    public string? EngineModelSha256 { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether de experimentele taalmodelroute aan staat (standaard uit; zonder gemeten budget 501).</summary>
+    public bool EnableExperimentalLlmRoute { get; set; }
+}
+
 /// <summary>Instellingen van de batchplanner (ADR-0018). De pauze bij afspelen is niet uit te zetten.</summary>
 public class PlannerOptions
 {
@@ -184,6 +206,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// </summary>
     [System.Text.Json.Serialization.JsonConverter(typeof(AlleenHold))]
     public string RememberedSelectionPolicy { get; set; } = "hold";
+
+    /// <summary>Gets or sets de instellingen van de machinevertaling (standaard uit; nooit het geheim).</summary>
+    public TranslationOptions Translation { get; set; } = new();
 
     /// <summary>Gets or sets de Watch Together-schakelaar en gastinstelling.</summary>
     public WatchTogetherOptions WatchTogether { get; set; } = new();

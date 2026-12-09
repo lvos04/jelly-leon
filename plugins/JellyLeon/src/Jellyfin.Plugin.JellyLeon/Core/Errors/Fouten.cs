@@ -100,8 +100,8 @@ internal static class Fouten
         return new JlException(422, "validation_error", "De invoer is ongeldig.", new JsonObject { ["fouten"] = lijst });
     }
 
-    public static JlException NietBeschikbaar(string wat) =>
-        new(501, "capability_unavailable", $"'{wat}' biedt Jelly Leon niet aan.", new JsonObject { ["capability"] = wat });
+    public static JlException NietBeschikbaar(string wat, string? reden = null) =>
+        new(501, "capability_unavailable", $"'{wat}' biedt Jelly Leon niet aan.", reden is null ? new JsonObject { ["capability"] = wat } : new JsonObject { ["capability"] = wat, ["reason"] = reden });
 
     public static JlException OpslagOnbeschikbaar() =>
         new(503, "storage_unavailable", "De eigen opslag van Jelly Leon is tijdelijk niet beschikbaar.", null, 30);
@@ -115,14 +115,14 @@ internal static class Fouten
     public static JlException ReplayControleOnbeschikbaar() =>
         new(503, "replay_check_unavailable", "De herhaalcontrole van tokens is tijdelijk niet beschikbaar.", null, 30);
 
-    public static JlException AfhankelijkheidOnbeschikbaar(string wat) =>
+    public static JlException AfhankelijkheidOnbeschikbaar(string wat, string? reden = null, int wachtSeconden = 60) =>
         new(503, wat switch
         {
             "worker" => "worker_unavailable",
             "mediaguard" => "mediaguard_unavailable",
             "engine" => "engine_unavailable",
             _ => "dependency_unavailable",
-        }, $"'{wat}' is tijdelijk niet beschikbaar.", new JsonObject { ["dependency"] = wat }, 60);
+        }, $"'{wat}' is tijdelijk niet beschikbaar.", reden is null ? new JsonObject { ["dependency"] = wat } : new JsonObject { ["dependency"] = wat, ["reason"] = reden }, wachtSeconden);
 
     /// <summary>503 dependency_unavailable met reason hub_not_linked: er is geen weg naar <paramref name="wat"/> (F4.5.4).</summary>
     public static JlException HubNietGekoppeld(string wat) =>

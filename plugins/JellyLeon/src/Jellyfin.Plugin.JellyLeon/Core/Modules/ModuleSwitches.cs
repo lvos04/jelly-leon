@@ -72,6 +72,9 @@ internal interface IModuleSwitches
 
     /// <summary>Gets het webadres waarmee een deeplink naar MediaGuard begint (MediaGuard.DeeplinkBasis); alleen voor een link, nooit voor een aanroep.</summary>
     string? MediaGuardDeeplink => null;
+
+    /// <summary>Gets de instellingen van de machinevertaling (S-P5-102); null is uit.</summary>
+    Jellyfin.Plugin.JellyLeon.Configuration.TranslationOptions? Vertaling => null;
 }
 
 /// <summary>De instellingen van Watch Together die de beheerpagina leest en schrijft (alleen opties uit F1.7).</summary>
@@ -143,6 +146,8 @@ internal sealed class PluginModuleSwitches : IModuleSwitches
     public PlannerOptions? Planner => Config?.Planner;
 
     public string? MediaGuardDeeplink => Config?.MediaGuard?.DeeplinkBasis;
+
+    public TranslationOptions? Vertaling => Config?.Translation;
 
     // Zonder leesbare configuratie zaait niemand: de webplugin draait gezaaide waarden dan terug.
     public bool SyncSeedAan => Config is { } config && (config.WatchTogether?.SyncSeed?.Enabled ?? true);

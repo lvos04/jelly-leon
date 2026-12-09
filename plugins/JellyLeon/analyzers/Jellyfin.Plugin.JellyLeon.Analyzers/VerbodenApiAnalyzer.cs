@@ -96,7 +96,7 @@ public sealed class VerbodenApiAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor _netwerk = new(
         Regels.ServerSchrijf,
         "Netwerkclients alleen in een benoemde transportklasse",
-        "'{0}' is een netwerkclient (HTTP, sockets of websockets); daarmee kan plugincode de eigen server aanroepen met het token van een verzoek. Dat mag alleen in een transportklasse die loopback, het eigen serveradres en link-local weigert (ADR-0032, kop \"HTTP-laag en netwerk\"); zo'n klasse is er nu niet.",
+        "'{0}' is een netwerkclient (HTTP, sockets of websockets); daarmee kan plugincode de eigen server aanroepen met het token van een verzoek. Dat mag alleen in een transportklasse uit Regels.NetwerkKlassen (ADR-0032, kop \"HTTP-laag en netwerk\"; ADR-0053): die geeft nooit het token van een verzoek door, volgt geen doorverwijzing en toetst het adres per verbinding.",
         Categorie,
         DiagnosticSeverity.Error,
         true,
@@ -1258,12 +1258,23 @@ public sealed class VerbodenApiAnalyzer : DiagnosticAnalyzer
         /// van <see cref="Regels.DoorstuurWitAanroepen"/> op de koppen van een antwoord (kijken of weghalen, nooit zetten).
         /// </summary>
         private bool DoorstuurToegestaan(IOperation operatie, ISymbol lid, string? klasse) =>
+            UitgaandZonderOmleiding(operatie, lid, klasse) ||
             operatie is IFieldReferenceOperation or IPropertyReferenceOperation
             && _doorstuurWit.Any(w => w.Wit.Lid == lid.Name && w.Wit.Klasse == klasse && SymbolEqualityComparer.Default.Equals(lid.ContainingType?.OriginalDefinition, w.Type))
             && operatie.Parent is IArgumentOperation { Parent: IInvocationOperation aanroep }
             && Regels.DoorstuurWitAanroepen.Contains(aanroep.TargetMethod.Name)
             && aanroep.Instance is IPropertyReferenceOperation { Property.Name: "Headers" } koppen
             && koppen.Property.ContainingType?.OriginalDefinition.ToDisplayString() == Regels.DoorstuurWitKoppen;
+
+        /// <summary>
+        /// S-P5-100 (ADR-0053): een transportklasse uit <see cref="Regels.NetwerkKlassen"/> mag het volgen van omleidingen van haar eigen
+        /// client uitzetten, en alleen dat: <see cref="Regels.OmleidingUit"/> krijgt de constante <c>false</c>. Lezen of iets anders toewijzen blijft JL0001.
+        /// </summary>
+        private static bool UitgaandZonderOmleiding(IOperation operatie, ISymbol lid, string? klasse) =>
+            operatie is IPropertyReferenceOperation && klasse is not null && Regels.NetwerkKlassen.Contains(klasse)
+            && Regels.OmleidingUit.Contains((lid.ContainingType?.OriginalDefinition.ToDisplayString() ?? string.Empty) + "." + lid.Name)
+            && operatie.Parent is IAssignmentOperation toewijzing && ReferenceEquals(toewijzing.Target, operatie)
+            && toewijzing.Value.ConstantValue is { HasValue: true, Value: false };
 
         private static bool IsDoorstuurType(INamedTypeSymbol type) =>
             Regels.InNamespace(type.ContainingNamespace?.ToDisplayString() ?? string.Empty, Regels.DoorstuurNamespaces);

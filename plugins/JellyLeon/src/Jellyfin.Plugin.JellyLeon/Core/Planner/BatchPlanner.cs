@@ -337,7 +337,7 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
     {
         null => "geen_antwoord",
         "validation_error" or "not_found" or "media_read_failed" or "media_decode_failed" or "media_changed"
-            or "storage_unavailable" or "dependency_unavailable" => code,
+            or "storage_unavailable" or "dependency_unavailable" or "engine_unavailable" or "capability_unavailable" or "vertaling_ongeldig" => code,
         _ => "onbekend",
     };
 
@@ -489,7 +489,8 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
                 : taak.Van is double van
                 ? new JsonObject { ["taak"] = "beeldpas", ["bron"] = taak.Bron, ["van_s"] = van, ["fase"] = PlannerRegels.BeeldFase(taak.JobType) }
                     : new JsonObject { ["taak"] = "bestandspas", ["bron"] = taak.Bron, ["afnemer"] = taak.Afnemer };
-            antwoord = await _werker.VoerUitAsync(verzoek, CancellationToken.None).ConfigureAwait(false);
+            var zelf = (_rij.Modules.FirstOrDefault(m => m.Slug == taak.Module) as IBatchUitkomst)?.VoerZelfUitAsync(taak, CancellationToken.None);
+            antwoord = zelf is not null ? await zelf.ConfigureAwait(false) : await _werker.VoerUitAsync(verzoek, CancellationToken.None).ConfigureAwait(false);
         }
 #pragma warning disable CA1031 // Een mislukte taak telt als mislukt; de planner en de server lopen door.
         catch (Exception fout)

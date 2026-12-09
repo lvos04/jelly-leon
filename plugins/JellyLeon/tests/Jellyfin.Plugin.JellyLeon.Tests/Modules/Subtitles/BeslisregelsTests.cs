@@ -205,7 +205,7 @@ public sealed class BeslisregelsTests : IDisposable
         Assert.True(aan_de_beurt.AanDeBeurt);
         Assert.False(aan_de_beurt.StartVertaling);
         // Alleen de taaldetectie uit tekst (S-G3-05) en de sync (S-G3-06); geen vertaaltaak, ook niet na de inventaris.
-        Assert.Equal([SubtitlesModule.InventarisJob, SubtitlesModule.SyncJob], _h.Dienst<SubtitlesModule>().JobTypes);
+        Assert.Equal([SubtitlesModule.InventarisJob, SubtitlesModule.SyncJob, SubtitlesModule.VertaalJob], _h.Dienst<SubtitlesModule>().JobTypes);
     }
 
     [Fact]

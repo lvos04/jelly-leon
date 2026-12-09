@@ -481,13 +481,13 @@
   },
   {
     "id": "C1.3-JL-09",
-    "status": "Niet gestart",
-    "validatie": "Niet getest",
-    "bewijs": "—",
-    "blokkade": "",
-    "opmerking": "Moment P5 (na BG-06/BG-18). Gemeten 2026-11-29 (S-G1-70) in jelly-leon:lokaal-86c608a65: de interpreter /opt/jelly-leon/python bevat 16 pakketten, zonder torch, transformers, ctranslate2 of auditok; find op het hele bestandssysteem van de image vond geen van die namen; de SBOM-controle in de build (jl_werker.inventaris, S-G1-30) slaagde.",
+    "status": "Bezig",
+    "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "commit JL P5 chunk A (S-P5-100, S-P5-102, S-P5-104), ADR-0053; adresregel Core/ModelApps/LokaalAdres.cs + vervoer ModelAppVervoer.cs (ModelAppsTests); vertaling via de app mt: Modules/Subtitles/MtVertaalClient.cs (VertalingTests); imagebewaking: VERBODEN in jl_werker.inventaris uitgebreid met sentencepiece en faster-whisper (SBOM-controle bij de imagebouw) en zoek_gewichten (modelgewichten *.safetensors/*.pt/*.pth/*.ckpt/*.gguf en CT2 model.bin) als stap in tools/analysewerker/imageproef.sh; test_werker.py.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): alleen unit-tests en simulatoren (mock-motor NepMt, nep-HTTP-server NepModelApp op loopback); geen echte mt-app, geen echte NAS.",
+    "opmerking": "Moment P5 (na BG-06/BG-18). Gemeten 2026-11-29 (S-G1-70) in jelly-leon:lokaal-86c608a65: de interpreter /opt/jelly-leon/python bevat 16 pakketten, zonder torch, transformers, ctranslate2 of auditok; find op het hele bestandssysteem van de image vond geen van die namen; de SBOM-controle in de build (jl_werker.inventaris, S-G1-30) slaagde. 2026-12-09: de gewichtenscan lokaal op een bestaande image (als 568, alleen-lezen, zonder netwerk) vond niets; de stap in imageproef.sh draait in de CI-job image (alleen bij PR, main, hotfix, sync, release, tags en handmatig). De echte mt-app (S-P5-103) bestaat nog niet.",
     "repo": "jelly-leon",
-    "bijgewerkt": "2026-11-29"
+    "bijgewerkt": "2026-12-09"
   },
   {
     "id": "REVIEW-jelly-leon-golf-1",
@@ -1596,6 +1596,56 @@
     "bewijs": "geen; S-G4-10 (en het webdeel S-G4-24) vervalt door besluit BG-12 'chat en reacties uit'. Niets gebouwd of getest; ADR-0046 punt 8 legt vast dat chat niet bestaat.",
     "blokkade": "Geblokkeerd (besluit BG-12). NIET GEVALIDEERD (echte NAS): chat en reacties staan uit door besluit BG-12. Deblokkeren vraagt BG-12 op 'aan' door de gebruiker, daarna bouw en proef van S-G4-10.",
     "opmerking": "Niet uitgevoerd: S-G4-10 en S-G4-24 (vervallen). Eigen regel na S-G4-90 (aandachtspunt).",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-09"
+  },
+  {
+    "id": "B03-044",
+    "status": "Bezig",
+    "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "commit JL P5 chunk A (S-P5-100, S-P5-102, S-P5-104), ADR-0053; MtVertaalClient (alleen via de validator: /readyz, /translate/v1/models met licentie- en sha256-controle, /translate/v1/batch), standaard uit (TranslationEnabled=false, Engine=none); VertalingTests: uit → 501 capability_unavailable terwijl sync werkt, onbereikbaar → 503 engine_unavailable met Retry-After, publieke host/100.64/doorverwijzing geweigerd, NC-licentie en afwijkende sha256 geweigerd, geheim alleen in de geheimenmap (0600) en nergens in config, logs of andere bestanden.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): alleen unit-tests en simulatoren (mock-motor NepMt, nep-HTTP-server NepModelApp op loopback); geen echte mt-app, geen echte NAS.",
+    "opmerking": "Alleen de pluginkant. De mt-app zelf (image, artefact, zelftest, eigen CPU/RAM-grens) is S-P5-103 en bestaat nog niet; de motor is in alle tests een mock. Geen beheer-UI voor de motorinstellingen; EngineUrl wordt bij gebruik getoetst, niet bij opslaan. De experimentele LLM-route blijft dicht zonder gemeten budget.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-09"
+  },
+  {
+    "id": "B03-045",
+    "status": "Bezig",
+    "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "commit JL P5 chunk A (S-P5-100, S-P5-102, S-P5-104), ADR-0053; Modules/Subtitles/VertaalPijplijn.cs (zinssamenvoeging ≤ 3 cues/250 tekens, plaatshouders voor tags, ASS-positie, ♪ en namen, SDH en dialoogstreepjes apart, regelafbreking 2 x 42 of gemarkeerd, injectie als platte tekst); taaktype subtitle.translate (standaard uit) via de planner, batches ≤ 512 segmenten en ≤ 900 KiB, idempotent op bronhash + model + pijplijnversie; uitvoer met herkomst machinevertaling in de eigen opslag van de plugin (nooit /media); VertaalPijplijnTests, VertalingTests, PlannerTests.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): alleen unit-tests en simulatoren (mock-motor NepMt, nep-HTTP-server NepModelApp op loopback); geen echte mt-app, geen echte NAS.",
+    "opmerking": "NIET GEDRAAID: de kwaliteitsmeting (venster-chrF2 op de bevroren testset) en de kalibratie, want de mt-app (S-P5-103) ontbreekt. Namen uit de bibliotheek worden nog niet doorgegeven; geen verlenging van eindtijden; vertaalgeheugen alleen-lezen (leeg); geen publicatie (S-P5-105).",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-09"
+  },
+  {
+    "id": "B03-038",
+    "status": "Bezig",
+    "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "commit JL P5 chunk A (S-P5-100, S-P5-102, S-P5-104), ADR-0053; alleen de gedeelde adres- en verbindingsregel voor model-apps (LokaalAdres, ModelAppVervoer): publieke en 100.64/10-adressen geweigerd, IP-controle per verbinding (DNS-rebinding), geen doorverwijzing; ModelAppsTests.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): alleen unit-tests; de embeddingbron zelf is niet gebouwd.",
+    "opmerking": "Alleen de gemeenschappelijke basis (S-P5-100). IEmbeddingSource, Embeddings.Mode en besluit O-4 (BG-06) volgen in een latere stap.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-09"
+  },
+  {
+    "id": "JLT-27",
+    "status": "Bezig",
+    "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "commit JL P5 chunk A (S-P5-100, S-P5-102, S-P5-104), ADR-0053; VertalingTests en ModelAppsTests: uit → 501; onbereikbaar → 503 met Retry-After, nooit gesimuleerd succes; publieke host, 100.64/10, link-local, metadata, 0.0.0.0/8 en :: geweigerd; doorverwijzing (301/302/307/308) niet gevolgd; NC-licentie en verkeerde sha256 geweigerd; <script>, <img onerror> en ASS-overrides als platte tekst; geheim lekt niet.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): alleen unit-tests en simulatoren (mock-motor NepMt, nep-HTTP-server NepModelApp op loopback); geen echte mt-app, geen echte NAS.",
+    "opmerking": "Deels uitgevoerd: alleen met de mock-motor. Niet uitgevoerd: de buildtest met een NC-model in de allowlist van de echte mt-app en de installatie van een artefact met verkeerde sha256 (beide S-P5-103).",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-09"
+  },
+  {
+    "id": "JLT-21",
+    "status": "Bezig",
+    "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "commit JL P5 chunk A (S-P5-100, S-P5-102, S-P5-104), ADR-0053; VertaalPijplijnTests: deel (b) leesregels en opmaak (≤ 2 regels van 42 tekens of gemarkeerd, cursief, ♪, dialoogstreepjes, positie, geen cueverlies, tijdcodes letterlijk).",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): alleen unit-tests met een deterministische mock-vertaling.",
+    "opmerking": "Deels uitgevoerd: alleen (b) met unit-tests. NIET GEDRAAID: (a) kwaliteit op de testset, tekens per seconde en de kalibratie (mt-app S-P5-103 ontbreekt).",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-12-09"
   }

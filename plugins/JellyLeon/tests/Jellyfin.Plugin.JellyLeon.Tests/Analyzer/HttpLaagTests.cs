@@ -338,10 +338,10 @@ public class HttpLaagTests
     /// een test dat zij loopback, het eigen serveradres en link-local weigert.
     /// </summary>
     [Fact]
-    public async Task Netwerk_TransportlijstIsAlleenDeUnixsocketsEnElkeAndereClientIsOveralJL0001()
+    public async Task Netwerk_TransportlijstIsDeUnixsocketsEnDeModelAppVervoerder_ElkeAndereClientIsOveralJL0001()
     {
         Assert.Equal(
-            new[] { "Jellyfin.Plugin.JellyLeon.Core.Werker.WerkerSocket", "Jellyfin.Plugin.JellyLeon.Modules.Devices.LaneSocket" },
+            new[] { "Jellyfin.Plugin.JellyLeon.Core.Werker.WerkerSocket", "Jellyfin.Plugin.JellyLeon.Modules.Devices.LaneSocket", "Jellyfin.Plugin.JellyLeon.Core.ModelApps.ModelAppVervoer" },
             Jellyfin.Plugin.JellyLeon.Analyzers.Regels.NetwerkKlassen.ToArray());
         foreach (var (ruimte, klasse) in new[] { ("Jellyfin.Plugin.JellyLeon.Core.Werker", "WerkerSocket"), (Modules + ".Devices", "LaneSocket") })
         {
@@ -354,7 +354,8 @@ public class HttpLaagTests
             Assert.Empty(await AnalyzerHarnas.AnalyseerAsync(transport, null, TestContext.Current.CancellationToken));
         }
 
-        foreach (var ruimte in new[] { Modules + ".Proef", Modules + ".Devices", "Jellyfin.Plugin.JellyLeon.Core.MediaGuard", "Jellyfin.Plugin.JellyLeon.Core.Storage", "Jellyfin.Plugin.JellyLeon.Core.Secrets", "Jellyfin.Plugin.JellyLeon.Core.Werker" })
+        // S-P5-100 (g): een module (ook Subtitles) of een andere klasse naast de vervoerder die zelf een HTTP-client maakt, faalt.
+        foreach (var ruimte in new[] { Modules + ".Proef", Modules + ".Devices", Modules + ".Subtitles", "Jellyfin.Plugin.JellyLeon.Core.ModelApps", "Jellyfin.Plugin.JellyLeon.Core.MediaGuard", "Jellyfin.Plugin.JellyLeon.Core.Storage", "Jellyfin.Plugin.JellyLeon.Core.Secrets", "Jellyfin.Plugin.JellyLeon.Core.Werker" })
         {
             var bron = AnalyzerHarnas.Klasse(ruimte, "MediaGuardVervoerder", """
                 public async System.Threading.Tasks.Task M(System.Net.Http.HttpClient http, System.Uri doel)

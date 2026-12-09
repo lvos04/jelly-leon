@@ -1219,6 +1219,60 @@ internal static partial class OpenApiBouwer
           "translation_id": {"type": "string", "pattern": "^[0-9a-f]{32}$", "description": "Alleen bij release"}
         }
       },
+      "SubtitleTaakVerzoek": {
+        "type": "object", "additionalProperties": false, "required": ["mode"], "description": "F3.5.2 route 2 (S-P5-104): alleen translate van en naar nl",
+        "properties": {
+          "mode": {"type": "string", "enum": ["translate"]},
+          "target_language": {"type": "string", "enum": ["nl"]},
+          "source_track_key": {"type": "string", "nullable": true, "maxLength": 512, "description": "null = automatische bronkeuze (extern Engels SRT-bestand)"},
+          "priority": {"type": "string", "enum": ["normal", "high"]},
+          "skip_human_grace": {"type": "boolean"}
+        }
+      },
+      "SubtitleTaak": {
+        "type": "object", "additionalProperties": false, "required": ["job_id", "status", "position", "links"],
+        "properties": {
+          "job_id": {"type": "string", "format": "uuid"}, "status": {"type": "string", "enum": ["queued"]}, "position": {"type": "integer", "minimum": 0},
+          "links": {"type": "object", "additionalProperties": false, "required": ["job"], "properties": {"job": {"type": "string"}}}
+        }
+      },
+      "SubtitleTaakStand": {
+        "type": "object", "additionalProperties": false,
+        "required": ["job_id", "item_id", "mode", "status", "phase", "progress", "result", "error", "translation"],
+        "properties": {
+          "job_id": {"type": "string", "format": "uuid"}, "item_id": {"type": "string"}, "mode": {"type": "string", "enum": ["translate"]},
+          "status": {"type": "string", "enum": ["queued", "done", "failed"]}, "phase": {"type": "string", "enum": ["translate"]},
+          "progress": {"type": "number", "minimum": 0, "maximum": 1},
+          "result": {"type": "object", "additionalProperties": false, "required": ["translation_id", "status"], "properties": {
+            "translation_id": {"type": "string", "nullable": true}, "status": {"type": "string", "nullable": true}}},
+          "error": {"type": "object", "nullable": true, "additionalProperties": false, "required": ["code", "message"], "properties": {
+            "code": {"type": "string"}, "message": {"type": "string", "nullable": true}}},
+          "translation": {"type": "object", "additionalProperties": false,
+            "required": ["translation_id", "item_id", "target_language", "origin", "revision", "sha256", "model_id", "model_revision", "status", "reason", "too_long_cues"],
+            "properties": {
+              "translation_id": {"type": "string", "pattern": "^[0-9a-f]{32}$"}, "item_id": {"type": "string"}, "target_language": {"type": "string"},
+              "origin": {"type": "string", "enum": ["machinevertaling"]}, "revision": {"type": "integer", "minimum": 0}, "sha256": {"type": "string", "nullable": true},
+              "model_id": {"type": "string", "nullable": true}, "model_revision": {"type": "string", "nullable": true},
+              "status": {"type": "string", "enum": ["ingepland", "klaar", "mislukt"]}, "reason": {"type": "string", "nullable": true}, "too_long_cues": {"type": "integer", "minimum": 0}}}
+        }
+      },
+      "SubtitleMotor": {
+        "type": "object", "additionalProperties": false, "description": "F3.5.2 route 12 (S-P5-102): het geheim komt nooit terug, alleen secret_set en de laatste 4 tekens",
+        "required": ["state", "availability", "reason", "engine", "experimental_llm_route", "url_host", "secret_set", "secret_last4", "models", "last_check"],
+        "properties": {
+          "state": {"type": "string", "enum": ["uit", "klaar", "degraded"]},
+          "availability": {"type": "string", "enum": ["uit", "beschikbaar", "onbereikbaar", "geweigerd"]},
+          "reason": {"type": "string"}, "engine": {"type": "string", "enum": ["mt_app", "ollama", "none"]}, "experimental_llm_route": {"type": "boolean"},
+          "url_host": {"type": "string", "nullable": true}, "secret_set": {"type": "boolean"}, "secret_last4": {"type": "string", "nullable": true, "maxLength": 4},
+          "models": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "pair", "revision", "artifact_sha256"], "properties": {
+            "id": {"type": "string"}, "pair": {"type": "string"}, "revision": {"type": "string", "nullable": true}, "artifact_sha256": {"type": "string", "nullable": true}}}},
+          "last_check": {"type": "string"}
+        }
+      },
+      "SubtitleMotorGeheim": {
+        "type": "object", "additionalProperties": false, "required": ["secret"],
+        "properties": {"secret": {"type": "string", "minLength": 16, "maxLength": 512, "description": "Alleen schrijven; zichtbare ASCII-tekens"}}
+      },
       "LiveTvOpnameVerzoek": {
         "type": "object", "additionalProperties": false, "required": ["title", "channel_id", "tuner_id", "start", "end"],
         "properties": {

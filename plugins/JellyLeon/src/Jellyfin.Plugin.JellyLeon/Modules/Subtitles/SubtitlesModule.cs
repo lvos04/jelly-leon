@@ -80,7 +80,7 @@ internal sealed partial class SubtitlesModule : ModuleBasis, ITaakKosten, IBatch
         """;
 
     /// <summary>De schemamigraties van subtitles.db, in volgorde (voor de terugzetproef).</summary>
-    internal static readonly string[] Migraties = [Schema, TekstTaalSchema, SyncSchema, Niveau3Schema, PublicatieSchema, ScenesSchema];
+    internal static readonly string[] Migraties = [Schema, TekstTaalSchema, SyncSchema, Niveau3Schema, PublicatieSchema, ScenesSchema, VertalingSchema];
 
     private const string KopieKolommen = "id, video, bron, taal, revisie, sha256, status, reden, item, map, naam, gepubliceerd_sha, nl_bij_publicatie, vrijgegeven";
     private readonly JlPaths _paden;
@@ -105,7 +105,7 @@ internal sealed partial class SubtitlesModule : ModuleBasis, ITaakKosten, IBatch
 
     public override IReadOnlyList<string> EventTypes => [];
 
-    public override IReadOnlyList<string> JobTypes => [InventarisJob, SyncJob];
+    public override IReadOnlyList<string> JobTypes => [InventarisJob, SyncJob, VertaalJob];
 
     /// <summary>Gets de kostenschatting van <see cref="InventarisJob"/>: leest een tekstbestand, geen decode; het taalmodel is het geheugen.</summary>
     /// <summary>Gets de kostenschattingen: <see cref="InventarisJob"/> leest een tekstbestand (het taalmodel is het geheugen); <see cref="SyncJob"/>
@@ -114,6 +114,7 @@ internal sealed partial class SubtitlesModule : ModuleBasis, ITaakKosten, IBatch
     [
         new(InventarisJob, 1, 1, [new("tekst", 128 * MiB, 0)]),
         new(SyncJob, 1, 1, [new("audio", 192 * MiB, 0.01)]),
+        new(VertaalJob, 1, 1, [new("tekst", 64 * MiB, 0)]), // S-P5-104: SRT-tekst in de plugin; het rekenwerk doet de motor in zijn eigen app
     ];
 
     // Het register noemt elke module; deze tabellen bevatten geen account en geen sessie.

@@ -12071,6 +12071,414 @@
         }
       }
     },
+    "/media/v1/subtitles/items/{itemId}/jobs": {
+      "post": {
+        "operationId": "JlSubtitlesJobs",
+        "summary": "Ondertitels: een machinevertaling (en naar nl) aanvragen uit een extern SRT-bestand (501 als vertalen uit staat, 503 engine_unavailable met Retry-After als de motor onbereikbaar is)",
+        "tags": [
+          "subtitles"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubtitleTaakVerzoek"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ondertitels: een machinevertaling (en naar nl) aanvragen uit een extern SRT-bestand (501 als vertalen uit staat, 503 engine_unavailable met Retry-After als de motor onbereikbaar is)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubtitleTaak"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Een verzoek met dezelfde Idempotency-Key wordt nog verwerkt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/subtitles/jobs/{jobId}": {
+      "get": {
+        "operationId": "JlSubtitlesJob",
+        "summary": "Ondertitels: de stand van één vertaaltaak",
+        "tags": [
+          "subtitles"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ondertitels: de stand van één vertaaltaak",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubtitleTaakStand"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/subtitles/engine": {
+      "get": {
+        "operationId": "JlSubtitlesEngine",
+        "summary": "Ondertitels: stand van de vertaalmotor (uit, beschikbaar, onbereikbaar of geweigerd); het geheim komt nooit terug",
+        "tags": [
+          "subtitles"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie van een volwassen beheerder.",
+        "responses": {
+          "200": {
+            "description": "Ondertitels: stand van de vertaalmotor (uit, beschikbaar, onbereikbaar of geweigerd); het geheim komt nooit terug",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubtitleMotor"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/subtitles/engine/secret": {
+      "put": {
+        "operationId": "JlSubtitlesEngineSecret",
+        "summary": "Ondertitels: het geheim van de vertaalmotor bewaren in de geheimenmap (alleen schrijven)",
+        "tags": [
+          "subtitles"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie van een volwassen beheerder.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubtitleMotorGeheim"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ondertitels: het geheim van de vertaalmotor bewaren in de geheimenmap (alleen schrijven)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubtitleMotor"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Een verzoek met dezelfde Idempotency-Key wordt nog verwerkt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/media/v1/quality/export": {
       "get": {
         "operationId": "JlQualityExport",
@@ -24588,6 +24996,343 @@
             "type": "string",
             "pattern": "^[0-9a-f]{32}$",
             "description": "Alleen bij release"
+          }
+        }
+      },
+      "SubtitleTaakVerzoek": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "mode"
+        ],
+        "description": "F3.5.2 route 2 (S-P5-104): alleen translate van en naar nl",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "translate"
+            ]
+          },
+          "target_language": {
+            "type": "string",
+            "enum": [
+              "nl"
+            ]
+          },
+          "source_track_key": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 512,
+            "description": "null = automatische bronkeuze (extern Engels SRT-bestand)"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "high"
+            ]
+          },
+          "skip_human_grace": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SubtitleTaak": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "job_id",
+          "status",
+          "position",
+          "links"
+        ],
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued"
+            ]
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "links": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "job"
+            ],
+            "properties": {
+              "job": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "SubtitleTaakStand": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "job_id",
+          "item_id",
+          "mode",
+          "status",
+          "phase",
+          "progress",
+          "result",
+          "error",
+          "translation"
+        ],
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "item_id": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "translate"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "done",
+              "failed"
+            ]
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "translate"
+            ]
+          },
+          "progress": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "result": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "translation_id",
+              "status"
+            ],
+            "properties": {
+              "translation_id": {
+                "type": "string",
+                "nullable": true
+              },
+              "status": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          },
+          "error": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          },
+          "translation": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "translation_id",
+              "item_id",
+              "target_language",
+              "origin",
+              "revision",
+              "sha256",
+              "model_id",
+              "model_revision",
+              "status",
+              "reason",
+              "too_long_cues"
+            ],
+            "properties": {
+              "translation_id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}$"
+              },
+              "item_id": {
+                "type": "string"
+              },
+              "target_language": {
+                "type": "string"
+              },
+              "origin": {
+                "type": "string",
+                "enum": [
+                  "machinevertaling"
+                ]
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "sha256": {
+                "type": "string",
+                "nullable": true
+              },
+              "model_id": {
+                "type": "string",
+                "nullable": true
+              },
+              "model_revision": {
+                "type": "string",
+                "nullable": true
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "ingepland",
+                  "klaar",
+                  "mislukt"
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "nullable": true
+              },
+              "too_long_cues": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      },
+      "SubtitleMotor": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "F3.5.2 route 12 (S-P5-102): het geheim komt nooit terug, alleen secret_set en de laatste 4 tekens",
+        "required": [
+          "state",
+          "availability",
+          "reason",
+          "engine",
+          "experimental_llm_route",
+          "url_host",
+          "secret_set",
+          "secret_last4",
+          "models",
+          "last_check"
+        ],
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "uit",
+              "klaar",
+              "degraded"
+            ]
+          },
+          "availability": {
+            "type": "string",
+            "enum": [
+              "uit",
+              "beschikbaar",
+              "onbereikbaar",
+              "geweigerd"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "mt_app",
+              "ollama",
+              "none"
+            ]
+          },
+          "experimental_llm_route": {
+            "type": "boolean"
+          },
+          "url_host": {
+            "type": "string",
+            "nullable": true
+          },
+          "secret_set": {
+            "type": "boolean"
+          },
+          "secret_last4": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 4
+          },
+          "models": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "pair",
+                "revision",
+                "artifact_sha256"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "pair": {
+                  "type": "string"
+                },
+                "revision": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "artifact_sha256": {
+                  "type": "string",
+                  "nullable": true
+                }
+              }
+            }
+          },
+          "last_check": {
+            "type": "string"
+          }
+        }
+      },
+      "SubtitleMotorGeheim": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "secret"
+        ],
+        "properties": {
+          "secret": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 512,
+            "description": "Alleen schrijven; zichtbare ASCII-tekens"
           }
         }
       },

@@ -2,6 +2,7 @@
 
 import csv
 import json
+import os
 import platform
 import re
 import subprocess
@@ -12,7 +13,9 @@ from pathlib import Path
 from .opdrachten import FFMPEG_MAP, versies
 
 MAP = Path("/opt/jelly-leon")
-VERBODEN = {"auditok", "ctranslate2", "torch", "transformers"}
+VERBODEN = {"auditok", "ctranslate2", "faster-whisper", "sentencepiece", "torch", "transformers"}
+# Modelgewichten horen in een losse model-app, nooit in de jelly-leon-image (S-P5-100, ADR-0053).
+GEWICHTEN = (".safetensors", ".pt", ".pth", ".ckpt", ".gguf")
 
 
 def naam(waarde: str) -> str:
@@ -24,6 +27,17 @@ def controleer_componenten(componenten: list[dict]) -> None:
         if naam(item["name"]) in VERBODEN:
             raise ValueError(f"verboden component in de SBOM: {item['name']}")
         controleer_componenten(item.get("components", []))
+
+
+def zoek_gewichten(wortel: Path) -> list[str]:
+    """Paden van modelgewichten onder wortel: de bekende extensies en het CTranslate2-model (model.bin)."""
+    gevonden = []
+    for map_, mappen, bestanden in os.walk(wortel):
+        if map_ in ("/proc", "/sys", "/dev"):
+            mappen.clear()
+            continue
+        gevonden += [os.path.join(map_, b) for b in bestanden if b.lower().endswith(GEWICHTEN) or b == "model.bin"]
+    return sorted(gevonden)
 
 
 def lees_lock(pad: Path) -> dict[str, tuple[str, str]]:
@@ -110,5 +124,8 @@ if __name__ == "__main__":
         (MAP / "werker.cdx.json").write_text(json.dumps(werker_sbom(), indent=2) + "\n")
     elif len(sys.argv) == 3 and sys.argv[1] == "image":
         schrijf_image(Path(sys.argv[2]))
+    elif len(sys.argv) == 3 and sys.argv[1] == "gewichten":
+        if gewichten := zoek_gewichten(Path(sys.argv[2])):
+            sys.exit("verboden modelgewichten in de image:\n" + "\n".join(gewichten))
     else:
-        sys.exit("Verwacht werker of image <Syft-inventaris>.")
+        sys.exit("Verwacht werker, image <Syft-inventaris> of gewichten <map>.")

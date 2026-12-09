@@ -781,6 +781,35 @@ public sealed class PlannerTests : IDisposable
     }
 
     [Fact]
+    public void BatchPlanner_Vertaaltaak_VoertDeModuleZelfUit_DeWerkerKrijgtNietsEnGeenGeheim()
+    {
+        // S-P5-104 (ADR-0053): subtitle.translate loopt via de ene planner (vensters, rustbudget, pauze), maar nooit via de werker.
+        var schakelaars = new NepSchakelaars();
+        schakelaars.Zet("subtitles", true);
+        var module = _h.Dienst<SubtitlesModule>();
+        var rij = new BatchWachtrij(new ModuleRegistry([module], schakelaars));
+        var pad = Path.Combine(_h.Map, "film.en.srt");
+        File.WriteAllText(pad, "1\n00:00:01,000 --> 00:00:02,000\nHello\n");
+        var werker = new RijWerker();
+        using var planner = Vrij(werker, rij, opDeNas: false);
+        var id = module.PlanVertaling(Guid.NewGuid(), pad, "nl");
+        Assert.True(rij.Voeg("subtitles", SubtitlesModule.VertaalJob, 1, pad));
+        Assert.False(rij.VraagAan(pad, "F3")); // de kenmerkendienst kiest nooit de vertaaltaak
+        for (var i = 0; i < 4; i++)
+        {
+            planner.Tik();
+        }
+
+        // De module leest de bron asynchroon; wacht tot de taak is afgerond.
+        Assert.True(SpinWait.SpinUntil(() => module.VertalingVan(id)!.Status != "ingepland", TimeSpan.FromSeconds(10)));
+        Assert.Empty(werker.Verzoeken);
+        Assert.Equal(0, rij.Aantal);
+        var vertaling = module.VertalingVan(id)!;
+        Assert.Equal(("mislukt", 0), (vertaling.Status, vertaling.Revisie)); // vertalen staat standaard uit: geen gesimuleerd succes
+        Assert.StartsWith("capability_unavailable", vertaling.Reden, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void BatchPlanner_BeeldpasStuurtAlleenDeVasteVormMetStaartbegin()
     {
         var (rij, _) = TweeModules();

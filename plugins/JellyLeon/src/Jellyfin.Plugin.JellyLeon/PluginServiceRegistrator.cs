@@ -116,6 +116,10 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<SubtitlesModule>();
         serviceCollection.AddSingleton<IJellyLeonModule>(sp => sp.GetRequiredService<SubtitlesModule>());
         serviceCollection.AddSingleton<OndertitelInventaris>();
+        // S-P5-100/102 (ADR-0053): de ene vervoerder naar model-apps en de mt-client; zonder instelling staat vertalen uit.
+        serviceCollection.TryAddSingleton<Core.ModelApps.IModelAppVervoer, Core.ModelApps.ModelAppVervoer>();
+        serviceCollection.AddSingleton<MtVertaalClient>();
+        serviceCollection.TryAddSingleton<IMtVertaalClient>(sp => sp.GetRequiredService<MtVertaalClient>());
         serviceCollection.AddSingleton<IHealthBron, SubtitlesHealthBron>();
         serviceCollection.AddSingleton<IPublicatieServer, JellyfinPublicatieServer>();
         serviceCollection.AddSingleton<PublicatieDienst>();

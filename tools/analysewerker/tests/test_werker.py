@@ -5,10 +5,11 @@ import sqlite3
 import subprocess
 import sys
 import zipfile
+from pathlib import Path
 
 import pytest
 from jl_werker import __main__ as werker
-from jl_werker.inventaris import controleer_componenten, lees_lock, vergelijk_versies
+from jl_werker.inventaris import controleer_componenten, lees_lock, vergelijk_versies, zoek_gewichten
 from jl_werker.opdrachten import bouw_opdracht
 from meet_groei import GRENS, main
 
@@ -98,12 +99,22 @@ def test_ffmpeg_weigert_andere_uitvoer(opties):
         bouw_opdracht("ffmpeg", *opties)
 
 
-@pytest.mark.parametrize("pakket", ["auditok", "torch", "ctranslate2", "TRANSFORMERS"])
+@pytest.mark.parametrize("pakket", ["auditok", "torch", "ctranslate2", "TRANSFORMERS", "sentencepiece", "faster_whisper", "Faster-Whisper"])
 def test_synthetische_sbom_met_verboden_pakket_wordt_geweigerd(tmp_path, pakket):
     pad = tmp_path / "proef.cdx.json"
     pad.write_text(json.dumps({"components": [{"name": "proef", "components": [{"name": pakket}]}]}))
     with pytest.raises(ValueError, match="verboden component"):
         controleer_componenten(json.loads(pad.read_text())["components"])
+
+
+def test_modelgewichten_worden_gevonden_en_andere_bestanden_niet(tmp_path):
+    paden = ["a/model.safetensors", "a/b/x.PT", "c/w.pth", "c/w.ckpt", "d/m.gguf", "ct2/model.bin"]
+    for pad in paden + ["ok/model.json", "ok/data.bin", "ok/pt.txt"]:
+        (tmp_path / pad).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / pad).write_bytes(b"x")
+    gevonden = [Path(p).relative_to(tmp_path).as_posix() for p in zoek_gewichten(tmp_path)]
+    assert gevonden == ["a/b/x.PT", "a/model.safetensors", "c/w.ckpt", "c/w.pth", "ct2/model.bin", "d/m.gguf"]
+    assert zoek_gewichten(tmp_path / "ok") == []
 
 
 def test_versieafwijking_in_sbom_wordt_geweigerd():

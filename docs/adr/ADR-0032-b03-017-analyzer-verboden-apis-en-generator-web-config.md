@@ -570,7 +570,13 @@ het oplossen van de naam en na een omleiding, fail-closed, met een test daarop. 
 eist dat de lijst leeg is; wie er een klasse op zet, past die test bewust aan.
 *Bijgewerkt:* sinds ADR-0038 staat `Core.Werker.WerkerSocket` op de lijst en sinds S-G4-02 (ADR-0049)
 `Modules.Devices.LaneSocket`; beide alleen met een unix-socket op een vast pad (geen adres of poort) en een
-SO_PEERCRED-controle. De test (nu `HttpLaagTests.Netwerk_TransportlijstIsAlleenDeUnixsocketsEnElkeAndereClientIsOveralJL0001`) noemt de lijst letterlijk.
+SO_PEERCRED-controle. Sinds S-P5-100 (ADR-0053) staat ook `Core.ModelApps.ModelAppVervoer` op de lijst: de vervoerder voor
+model-apps, met een TCP-verbinding naar loopback, RFC 1918 of ULA (per verbinding na de naamomzetting gecontroleerd, nooit een
+omleiding, geen proxy, geen token van de server). Loopback is daar bewust toegestaan (een model-app is een eigen app op dezelfde
+machine, contract §1); het eigen serveradres is via die klasse alleen met vaste paden van de model-app en het geheim van die app
+te bereiken, nooit met een token van de server. Omleidingsleden blijven daar verboden, behalve de toewijzing
+`AllowAutoRedirect = false` (`Regels.OmleidingUit`). De test (nu
+`HttpLaagTests.Netwerk_TransportlijstIsDeUnixsocketsEnDeModelAppVervoerder_ElkeAndereClientIsOveralJL0001`) noemt de lijst letterlijk.
 
 Tests: `HttpLaagTests.Herreview7Punt3_VormenAtotD_GevenNuEenJLFout` (de vormen A tot en met D van herreview 7, nagebouwd),
 `.Varianten_ElkeWegLangsDeHttpLaagOfHetNetwerkIsJL0001` (34 vormen: andere uitbreidingspunten, policies en schema's, features,

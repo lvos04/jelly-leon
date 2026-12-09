@@ -150,7 +150,7 @@ public sealed class TekstTaalTests : IDisposable
     {
         Assert.Equal(Module.JobTypes, Module.Kosten.Select(k => k.JobType));
         Assert.All(Module.Kosten, k => Assert.Null(PlannerRegels.KostenAfwijking(k)));
-        Assert.Equal([SubtitlesModule.InventarisJob, SubtitlesModule.SyncJob], Module.JobTypes);
+        Assert.Equal([SubtitlesModule.InventarisJob, SubtitlesModule.SyncJob, SubtitlesModule.VertaalJob], Module.JobTypes);
         Assert.True(PlannerRegels.IsTekstTaak(SubtitlesModule.InventarisJob));
         Assert.True(PlannerRegels.IsTekstTaak(SubtitlesModule.SyncJob));
         Assert.False(PlannerRegels.IsTekstTaak("quality.scan"));

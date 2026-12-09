@@ -195,7 +195,7 @@ public sealed partial class PrivacyTests : IDisposable
             ("segments", "voorstellen"), ("segments", "analysejobs"), ("segments", "kalibratie"), ("segments", "leertellers"),
             ("livetv", "instellingen"), ("livetv", "dvr"), ("livetv", "opnamen"),
             ("metadata", "instellingen"), ("metadata", "externe_ids"), ("metadata", "afleveringen"),
-            ("subtitles", "instellingen"), ("subtitles", "items"), ("subtitles", "sporen"), ("subtitles", "tekst_taal"), ("subtitles", "sync"), ("subtitles", "kopie"), ("subtitles", "kopie_revisie"), ("subtitles", "publicatie_staat"), ("subtitles", "scene_item"), ("subtitles", "scene_cue"),
+            ("subtitles", "instellingen"), ("subtitles", "items"), ("subtitles", "sporen"), ("subtitles", "tekst_taal"), ("subtitles", "sync"), ("subtitles", "kopie"), ("subtitles", "kopie_revisie"), ("subtitles", "publicatie_staat"), ("subtitles", "scene_item"), ("subtitles", "scene_cue"), ("subtitles", "vertaling"), ("subtitles", "vertaling_revisie"), ("subtitles", "vertaalgeheugen"),
             ("devices", "gpu_mapping"), ("devices", "gpu_capacity"), ("devices", "encoding_backup")];
         var data = _h.Dienst<JlPaths>().DataRoot;
         foreach (var bestand in Directory.GetFiles(data, "*.db", SearchOption.AllDirectories))
