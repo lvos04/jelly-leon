@@ -832,12 +832,12 @@
   {
     "id": "JLT-48",
     "status": "Bezig",
-    "validatie": "Unit-getest; Sim-getest",
+    "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (Mac/Xcode); NIET GEVALIDEERD (hardware); NIET GEVALIDEERD (echte NAS)",
     "bewijs": "Deel invoergrenzen (S-G4-05): zonder sessie 401 (ook vóór de bodygrens); probe groter dan 64 KiB en groter dan 1 MiB, met en zonder lengte: 413 met details.max_bytes 65536, precies 64 KiB mag door; ongeldige JSON 422; rapport voor een ander apparaat 403 other_device (playback.outcomes); kind zet de opt-in niet (403 kid_profile); ontbrekende Idempotency-Key 400, hergebruikt met andere body 422, herhaling met dezelfde body Idempotent-Replay; If-Match ontbreekt 428, verkeerd 412; elke route weigert één byte boven zijn eigen grens (FoutcatalogusTests). Deel socketrechten (S-G4-02): de lanesocket /run/jelly-leon/lane.sock is 0600 in een map van precies 0700 van de eigen gebruiker (anders start de dienst niet), een symlink op het socketpad wordt niet gevolgd, en SO_PEERCRED laat alleen de uid van de server toe (DevicesLaneSocketTests, LaneWrapperTests). Deel latentie en terug naar stock (S-G4-07, ADR-0050): p95 van PlaybackInfo over 200 verzoeken per rol in het meetslot, meerkost tegen stock hooguit 8,9 ms (grens 20 ms; beheerder en gekozen apparaat, plugin uit, aan en aan met opt-in); terugrol op de opt-in-kopie: Devices uit geeft het gekozen apparaat weer exact de stock-beslissingen, \"alles van F5 verwijderen\" na export (200, applied) laat 0 rijen in de moduletabellen en de GPU-tabellen, plugin verwijderd en terug op stock 12.4: beslissingen gelijk aan stock, Direct Play (206, bytes) en transcode (eerste HLS-segment) spelen. Restanten zoals gedocumenteerd: devices.db (leeg schema), de gedeelde geheimenmap, encoding.xml zoals laatst bevestigd en de bestanden van andere modules. E12-foutpaden: 403 zonder beheerder, 404 onbekend apparaat, 422 lege body, 412 verouderde ETag, 409 not_stock_client en device_excluded (ServerCorrectieTests). Sim-getest, test-evidence/b03-068-correctie-proef.json. Deel Hub (S-G4-18): connector-items device, playback_stats en gpu_lane alleen per apparaatklasse en rol (of nodeklasse) met ondoorzichtige ID's; zonder pin 401 not_linked, Hub-rol kind 403 role_kind, group_by=device 403 forbidden met reason group_by_device (ook bij herhaalde parameter of andere hoofdletters), elke andere group_by 422; propose, apply en rollback 501 capability_unavailable (DevicesConnectorTests). Deel terug naar stock (S-G4-39, test-evidence/s-g4-39-terug-naar-stock.json): plugin aan, uit, verwijderd en stock-image op dezelfde gegevens, 645/645 controles OK (JLT-64 125/125, JLT-65 46/46), kijkgegevens voor en na gelijk. Safari NIET GEVALIDEERD (Mac/Xcode); echte tv's NIET GEVALIDEERD (hardware); upgrade op de echte NAS NIET GEVALIDEERD (NAS).",
-    "blokkade": "",
+    "blokkade": "Safari NIET GEVALIDEERD (Mac/Xcode); echte tv's NIET GEVALIDEERD (hardware); upgrade op de echte NAS NIET GEVALIDEERD (echte NAS).",
     "opmerking": "Deel Hub uitgevoerd in S-G4-18 (alleen tegen de Hub-simulator). Overige delen in S-G4-21, S-G4-37 en S-G4-39 (o.a. massale verdwijning, 24-uursopruiming, logscan, sha256sum -c van de mediamap); die zijn hier niet uitgevoerd. De latentiemeting liep op wegwerpcontainers na elkaar op een gedeelde ontwikkelmachine (spreiding tussen runs enkele ms).",
     "repo": "jelly-leon",
-    "bijgewerkt": "2026-12-07"
+    "bijgewerkt": "2026-12-09"
   },
   {
     "id": "B03-068",
@@ -852,12 +852,12 @@
   {
     "id": "JLT-46",
     "status": "Bezig",
-    "validatie": "Unit-getest; Sim-getest",
+    "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (hardware)",
     "bewijs": "Serverdeel (S-G4-07): PlaybackInfo-integratietest met geladen plugin (correctie_proef.py) in de standen stock, plugin uit, aan en aan met opt-in voor een ander apparaat; rollen beheerder, tweede apparaat met dezelfde waargenomen regel zonder opt-in en API-sleutel, profielen chromium, firefox, webkit en MediaGuard TV_PROFILE; vaste veldenlijst zonder PlaySessionId, tokens en DeviceId; encoding-configuratie gelijk in alle standen: 0 afwijkingen. Gekozen apparaat: alleen binnen de scope minder Direct Play (36), nooit meer, MediaGuard-profiel gelijk. Eigenschapstest I1 over 19 × 33 upstream-testbestanden (ServerCorrectieI1Tests). Sim-getest, test-evidence/b03-068-correctie-proef.json. S-G4-42 (deel beheer): pluginpagina Apparaten (IHasWebPages, alleen beheerder, Modern en Legacy zonder wijziging in jelly-leon-web, veilige DOM): lijst (E9), detail (E10), beslissingen bevestigen, afwijzen en intrekken (E11) elk met eerst een bevestigingsvraag, schakelaars Profieladvies en Serverzijdige correctie (E12, standaard uit; bij een officiële app staat dat de app zelf niet wordt gewijzigd), MediaGuard-DV alleen lezen (nieuwe leesroute devices.mediaguard_dv; onbereikbaar geeft 'MediaGuard: onbekend', nooit 'gelijk'; teller schrijvende verzoeken 0), 'rapport niet beschikbaar', alle toestanden zichtbaar (module uit zonder lus). Bewijs: Devices-filter (FullyQualifiedName~Devices, DevicesBeheerPaginaTests e.a.) 165/165 als uid 568; apart OpenApiDrift 3/3; apart MediaGuard/BrowserTussenpersoon 62/62; de volle testrun had 6 omgevingsgebonden rode tests (Failed: 6, Passed: 1596), waarvan de CI-run het bewijs moet leveren; Playwright-proef apparatenpagina_proef.py 141/141 in Chromium, Firefox en WebKit, Modern en Legacy op een weggooibare stock-Jellyfin met de plugin, met de negatieve eisen (a) kijker 403 op E9 t/m E12 en de DV-leesroute; de pagina-HTML zelf is (upstream, zonder patch) zonder rechten opvraagbaar (200) en bevat geen gegevens; de stock-webclient opent haar niet voor een kijker (browserproef eist doorverwijzing of de melding 'alleen een beheerder'), (b) elke weigering van E11 en E12 een eigen test, (c) MediaGuard onbereikbaar, (d) geen schrijvend verzoek naar MediaGuard, (e) module uit zonder lus. OPEN PUNT (I-2): apparaatklasse en gemeten mogelijkheden staan nog niet op de pagina: E10 levert geen device_class en geen proefmogelijkheden. De klasse wordt nu afgeleid (KlasseSql, bij E-statistieken) en het proefrapport zit in playback_capability, dus uitbreiden kan alleen toevoegend, maar valt buiten deze ronde (vervolgtaak met E10, OpenAPI en pagina).",
-    "blokkade": "",
+    "blokkade": "Officiële apps (Android TV-APK, desktopapp) en echte apparaten (tv's, telefoons, tablets) NIET GEVALIDEERD (hardware): alleen het serverdeel is gemeten; de emulatorbaan (S-G4-30) voor de officiële apps is hier niet uitgevoerd.",
     "opmerking": "Alleen het serverdeel is uitgevoerd. Niet uitgevoerd: stock-web uit de stock-image als browserrol, officiële Android TV-APK, native ExoPlayer- en webspeler van de officiële Android-APK, officiële desktopapp en MediaGuard judge_playback zelf (emulatorbaan, S-G4-30); het Android TV-profiel is niet gevangen. Derden-clients met legacy-headers: niet beweerd. deel beheer (S-G4-42): pluginpagina Apparaten; de rest volgt in de clientstappen.",
     "repo": "jelly-leon",
-    "bijgewerkt": "2026-12-08"
+    "bijgewerkt": "2026-12-09"
   },
   {
     "id": "B03-078",
@@ -1528,5 +1528,75 @@
     "opmerking": "desktop: Geblokkeerd (geen uitgevoerde desktop-spike). Chromium-, Firefox- en WebKit-profielen zijn gevangen profielen, geen live browsers; groepspauze van 10 min met een bezette A310-lane alleen in de simulator; NIET GEVALIDEERD (echte NAS).",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-12-07"
+  },
+  {
+    "id": "EX06",
+    "status": "Bezig",
+    "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware)",
+    "bewijs": "Alleen het Jelly Leon-deel (S-G3-15, zie B03-056 en JLT-37): bij een actieve noodstop van MediaGuard geeft het herstelverzoek 409 emergency_stop_active en doet de viewerclient geen muterende aanroep. MediaGuardIntegratieTests (45, simulator achter een loggende proxy: 0 muterende aanroepen); rode proef: de noodstoptest faalde zonder de wijziging; volledige pluginsuite 1293 van 1293.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware): er is geen Hub-vervoer (BG-04, ADR-0032: geen netwerkclient in de plugin), dus geen meting tegen een echte MediaGuard met viewer-sleutel op de echte NAS. Deblokkeren vraagt het Hub-vervoer (VERSIE 2) en een proef op de echte NAS (STAPPEN_P6.md).",
+    "opmerking": "Deel: alleen het Jelly Leon-deel tegen de MediaGuard-simulator. Niet uitgevoerd: de noodstop van een echte MediaGuard via de Hub en de rest van de rij in andere repos. Eerder alleen als tekst genoemd in B03-056 en JLT-37; nu een eigen regel (S-G4-90, B-1).",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-09"
+  },
+  {
+    "id": "EX16",
+    "status": "Bezig",
+    "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware)",
+    "bewijs": "Alleen het Jelly Leon-deel (S-G3-15, zie B03-056 en JLT-37): een 401 van MediaGuard geeft 'connector onbekend', zonder opnieuw proberen met andere gegevens; een operator-sleutel wordt geweigerd en niet opgeslagen. MediaGuardIntegratieTests (45, simulator achter een loggende proxy: 0 muterende aanroepen); rode proef: de 401-test faalde zonder de wijziging; volledige pluginsuite 1293 van 1293.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware): er is geen Hub-vervoer (BG-04, ADR-0032: geen netwerkclient in de plugin), dus geen meting tegen een echte MediaGuard met viewer-sleutel op de echte NAS. Deblokkeren vraagt het Hub-vervoer (VERSIE 2) en een proef op de echte NAS (STAPPEN_P6.md).",
+    "opmerking": "Deel: alleen het Jelly Leon-deel tegen de MediaGuard-simulator. Niet uitgevoerd: een echte MediaGuard met ingetrokken sleutel en de rest van de rij in andere repos (daar Geblokkeerd). Eerder alleen als tekst genoemd in B03-056 en JLT-37; nu een eigen regel (S-G4-90, B-1).",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-09"
+  },
+  {
+    "id": "B03-037",
+    "status": "Bezig",
+    "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware)",
+    "bewijs": "Serverdeel en eindrun (S-G4-39, CLIENT_COMPAT_MATRIX.md §9, test-evidence/s-g4-39-clientmatrix-g4.json): aanbevelingen (S-G4-29) op Android TV fork en officieel alle stappen OK; op telefoon en tablet (fork en officieel) mislukt 'aan met en zonder volgorde', 'uit' en afspelen OK; in de golf-4-webrun niet apart gemeten. Diffrun stock tegen Jelly Leon 0 verschillen buiten de vaste uitzonderingen. Client- en webbewijs: jelly-leon-clients (B03-037, s-g4-29-clientmatrix.md) en jelly-leon-web (B03-036, JLT-14).",
+    "blokkade": "NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware): echte tv's, telefoons en tablets en de echte NAS ontbreken. Swiftfin en Safari staan in jelly-leon-clients als Mac/Xcode open. Desktop Geblokkeerd (desktop-build ontbreekt lokaal).",
+    "opmerking": "Deel: emulatoren en wegwerpcontainers. Niet uitgevoerd: de aanbevelingsrij op telefoon en tablet (mislukt in S-G4-29), de webrij in de golf-4-webrun en echte apparaten. Eigen regel na S-G4-90 (B-2).",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-09"
+  },
+  {
+    "id": "JLT-14",
+    "status": "Bezig",
+    "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware)",
+    "bewijs": "Eindrun golf 4 (S-G4-39, CLIENT_COMPAT_MATRIX.md §9, test-evidence/s-g4-39-clientmatrix-g4.json): stock-web uit de stock-image tegen de Jelly Leon-server speelt met alle acht modules actief; Jelly Leon-webclient in Chromium en Firefox speelt (DirectPlay); diffrun 0 verschillen buiten de vaste uitzonderingen, negatieve proef geldig (exit 1). Meer zoals dit: Android TV fork en officieel OK (S-G4-29). Webdeel in jelly-leon-web (JLT-14: web_smoke.py --aanbevelingen 45/45, zonder module 47/47), emulatordeel in jelly-leon-clients (JLT-14).",
+    "blokkade": "NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware): echte tv's, telefoons en tablets en de echte NAS ontbreken. WebKit-rij Geblokkeerd in S-G4-39 (browser sloot tijdens de meting); Safari en Swiftfin open (Mac/Xcode, zie jelly-leon-clients).",
+    "opmerking": "Deel: emulatoren en wegwerpcontainers. Niet uitgevoerd: de WebKit-rij, Meer zoals dit op telefoon en tablet (mislukt in S-G4-29) en echte apparaten. Eigen regel na S-G4-90 (B-2).",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-09"
+  },
+  {
+    "id": "B03-027",
+    "status": "Geblokkeerd",
+    "validatie": "NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "geen; S-G3-23 vervalt door besluit BG-09 'nee, alleen thuis' (2026-11-27). Niets gebouwd of getest. Zie JLT-08 voor dezelfde stap.",
+    "blokkade": "Geblokkeerd (besluit BG-09). NIET GEVALIDEERD (echte NAS): S-G3-23 is vervallen door besluit BG-09 'nee, alleen thuis' (2026-11-27); er zijn geen externe deelnemers via VPN en ExternalMode is niet gebouwd. Deblokkeren vraagt BG-09 op 'aan' door de gebruiker, daarna bouw en gesimuleerde proef van S-G3-23 en een proef op de echte NAS (zie JLT-08).",
+    "opmerking": "Niet uitgevoerd: bouw en proef van S-G3-23 (vervallen). Eigen regel na S-G4-90 (aandachtspunt).",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-09"
+  },
+  {
+    "id": "EX34",
+    "status": "Geblokkeerd",
+    "validatie": "NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "geen; S-G3-23 vervalt door besluit BG-09 'nee, alleen thuis' (2026-11-27). Niets gebouwd of getest. Zie JLT-08 voor dezelfde stap.",
+    "blokkade": "Geblokkeerd (besluit BG-09). NIET GEVALIDEERD (echte NAS): S-G3-23 is vervallen door besluit BG-09 'nee, alleen thuis' (2026-11-27); er zijn geen externe deelnemers via VPN en ExternalMode is niet gebouwd. Deblokkeren vraagt BG-09 op 'aan' door de gebruiker, daarna bouw en gesimuleerde proef van S-G3-23 en een proef op de echte NAS (zie JLT-08).",
+    "opmerking": "Niet uitgevoerd: de testrij voor externe deelnemers (S-G3-23 vervallen). Eigen regel na S-G4-90 (aandachtspunt).",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-09"
+  },
+  {
+    "id": "B03-028",
+    "status": "Geblokkeerd",
+    "validatie": "NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "geen; S-G4-10 (en het webdeel S-G4-24) vervalt door besluit BG-12 'chat en reacties uit'. Niets gebouwd of getest; ADR-0046 punt 8 legt vast dat chat niet bestaat.",
+    "blokkade": "Geblokkeerd (besluit BG-12). NIET GEVALIDEERD (echte NAS): chat en reacties staan uit door besluit BG-12. Deblokkeren vraagt BG-12 op 'aan' door de gebruiker, daarna bouw en proef van S-G4-10.",
+    "opmerking": "Niet uitgevoerd: S-G4-10 en S-G4-24 (vervallen). Eigen regel na S-G4-90 (aandachtspunt).",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-09"
   }
 ]
