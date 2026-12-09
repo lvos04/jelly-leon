@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
 namespace Jellyfin.Plugin.JellyLeon.Modules.Subtitles;
@@ -20,18 +21,25 @@ internal sealed record VertaalPlan(IReadOnlyList<SrtCue> Cues, IReadOnlyList<Ver
 /// <summary>De vertaalde SRT, met het aantal cues dat langer is dan 2 regels van 42 tekens (gemarkeerd, niet ingekort).</summary>
 internal sealed record VertaalUitvoer(string Srt, int Cues, int TeLang);
 
+/// <summary>Eén term uit de woordenlijst (F3.5.2 route 10): <c>niet_vertalen</c> houdt de bron, <c>vaste_vertaling</c> zet <see cref="Doel"/>.</summary>
+internal sealed record WoordenlijstTerm(string Bron, string? Doel, string Modus, bool Hoofdletters)
+{
+    public JsonObject Json() => new() { ["source"] = Bron, ["target"] = Doel, ["mode"] = Modus, ["case_sensitive"] = Hoofdletters };
+}
+
 /// <summary>
 /// De vertaalpijplijn van module Subtitles (B03-045, S-P5-104): lichte tekstverwerking in de plugin, zodat het geheim van de motor
 /// nooit naar de werker gaat (ADR-0053). Stappen: SRT lezen (de tijdregels blijven letterlijk), opmaak en namen naar plaatshouders,
 /// dialoogregels en SDH-delen als eigen segment, zinnen over hooguit 3 cues of 250 tekens samenvoegen, na de vertaling terugverdelen
 /// over dezelfde cues, regels van hooguit 42 tekens op hooguit 2 regels (anders gemarkeerd als <c>te_lang</c>), en elke tekst die geen
-/// eigen plaatshouder is als platte tekst neutraliseren. Geen cue gaat verloren; een lege vertaling van een niet-lege cue maakt het
+/// eigen plaatshouder is als platte tekst neutraliseren (ook toegestane opmaak die de motor zelf toevoegt); een tijdregel in de vertaling
+/// maakt het geheel ongeldig. Geen cue gaat verloren; een lege vertaling van een niet-lege cue maakt het
 /// geheel ongeldig (null). Schrijft en leest geen bestanden.
 /// </summary>
 internal static partial class VertaalPijplijn
 {
     /// <summary>Verandert bij elke wijziging van de pijplijn; zit in de idempotentiesleutel van een vertaling.</summary>
-    public const string Versie = "p5-104.1";
+    public const string Versie = "p5-105.1";
 
     public const int MaxRegel = 42;
 
@@ -57,8 +65,12 @@ internal static partial class VertaalPijplijn
     [GeneratedRegex(@"⟦(\d{1,3})⟧", RegexOptions.CultureInvariant)]
     private static partial Regex Plaatshouder();
 
-    [GeneratedRegex(@"\n[ \t]*\n", RegexOptions.CultureInvariant)]
-    private static partial Regex BlokGrens();
+    [GeneratedRegex(@"^\s*\d{1,6}\s*$", RegexOptions.CultureInvariant)]
+    private static partial Regex CueNummer();
+
+    // Een tijdregel waar dan ook in een vertaalde regel (K2): de motor mag geen cuestructuur injecteren.
+    [GeneratedRegex(@"\d{1,2}:\d{2}:\d{2}[,.]\d{1,3}\s*-->", RegexOptions.CultureInvariant)]
+    private static partial Regex TijdInTekst();
 
     [GeneratedRegex(@"^\{\\an[1-9]\}", RegexOptions.CultureInvariant)]
     private static partial Regex Positie();
@@ -66,31 +78,37 @@ internal static partial class VertaalPijplijn
     [GeneratedRegex(@"^\s*(?:\[[^\[\]]*\]|\([^()]*\))\s*$", RegexOptions.CultureInvariant)]
     private static partial Regex SdhRegel();
 
-    /// <summary>Leest SRT (UTF-8, met of zonder BOM, CRLF of LF). Een blok zonder tijdregel hoort bij de vorige cue. Null zonder cues.</summary>
+    /// <summary>
+    /// Leest SRT (UTF-8, met of zonder BOM, CRLF of LF). Elke regel die op een tijdregel past start een nieuwe cue, ook zonder lege regel
+    /// ervoor (K3); een nummerregel direct boven een tijdregel is het cuenummer. Overige tekst hoort bij de cue erboven, niets valt weg.
+    /// Null zonder cues.
+    /// </summary>
     public static IReadOnlyList<SrtCue>? Lees(string srt)
     {
         ArgumentNullException.ThrowIfNull(srt);
         var cues = new List<(string Tijd, List<string> Regels)>();
-        foreach (var blok in BlokGrens().Split(srt.TrimStart('\uFEFF').Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n')))
+        var vooraf = new List<string>();
+        var regels = srt.TrimStart('\uFEFF').Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Split('\n');
+        for (var i = 0; i < regels.Length; i++)
         {
-            var regels = blok.Trim('\n').Split('\n').ToList();
-            var tijd = regels.FindIndex(r => TijdRegel().IsMatch(r));
-            if (tijd is < 0 or > 1)
+            var regel = regels[i].TrimEnd();
+            var huidig = cues.Count > 0 ? cues[^1].Regels : vooraf;
+            if (TijdRegel().IsMatch(regel))
             {
-                // Geen tijdregel (of pas na de tekst): de tekst hoort bij de vorige cue, niets valt weg.
-                if (cues.Count > 0 && regels.Any(r => r.Trim().Length > 0))
+                if (i > 0 && huidig.Count > 0 && CueNummer().IsMatch(regels[i - 1]))
                 {
-                    cues[^1].Regels.Add(string.Empty);
-                    cues[^1].Regels.AddRange(regels.Where(r => r.Trim().Length > 0));
+                    huidig.RemoveAt(huidig.Count - 1);
                 }
 
-                continue;
+                cues.Add((regel.Trim(), []));
             }
-
-            cues.Add((regels[tijd].Trim(), regels.Skip(tijd + 1).Select(r => r.TrimEnd()).Where(r => r.Length > 0).ToList()));
+            else if (regel.Trim().Length > 0)
+            {
+                huidig.Add(regel);
+            }
         }
 
-        return cues.Count == 0 ? null : cues.Select(c => new SrtCue(c.Tijd, string.Join('\n', c.Regels.Where(r => r.Length > 0)))).ToList();
+        return cues.Count == 0 ? null : cues.Select(c => new SrtCue(c.Tijd, string.Join('\n', c.Regels))).ToList();
     }
 
     /// <summary>Schrijft SRT met UTF-8-tekst, LF en doorlopende nummers; de tijdregels letterlijk.</summary>
@@ -116,11 +134,16 @@ internal static partial class VertaalPijplijn
     public static string GeheugenSleutel(string bron, string doelTaal) =>
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(doelTaal + "\n" + bron)));
 
-    /// <summary>Maakt plaatshouders, delen en segmenten. <paramref name="namen"/> worden niet vertaald (hele woorden, hoofdlettergevoelig).</summary>
-    public static VertaalPlan Plan(IReadOnlyList<SrtCue> cues, IReadOnlyCollection<string>? namen = null)
+    /// <summary>
+    /// Maakt plaatshouders, delen en segmenten. <paramref name="namen"/> worden niet vertaald (hele woorden, hoofdlettergevoelig); de
+    /// <paramref name="termen"/> uit de woordenlijst worden plaatshouders met de bron (<c>niet_vertalen</c>) of de vaste vertaling.
+    /// </summary>
+    public static VertaalPlan Plan(IReadOnlyList<SrtCue> cues, IReadOnlyCollection<string>? namen = null, IReadOnlyList<WoordenlijstTerm>? termen = null)
     {
         ArgumentNullException.ThrowIfNull(cues);
-        var namenLijst = (namen ?? []).Where(n => n.Trim().Length >= 2).Select(n => n.Trim()).Distinct(StringComparer.Ordinal).OrderByDescending(n => n.Length).ToList();
+        var namenLijst = (namen ?? []).Where(n => n.Trim().Length >= 2).Select(n => n.Trim()).Distinct(StringComparer.Ordinal)
+            .Select(n => new WoordenlijstTerm(n, null, "niet_vertalen", true))
+            .Concat(termen ?? []).Where(t => t.Bron.Length >= 2).OrderByDescending(n => n.Bron.Length).ToList();
         var opbouw = cues.Select(c => Ontleed(c.Tekst)).ToList();
         var segmenten = new List<VertaalSegment>();
 
@@ -173,7 +196,15 @@ internal static partial class VertaalPijplijn
                 return null;
             }
 
-            var schoon = HerstelPlaatshouders(Neutraliseer(Ruimte(tekst)), segment.Plaatshouders);
+            if (TijdInTekst().IsMatch(tekst))
+            {
+                // K2: een tijdregel in de vertaling wordt geweigerd (geen extra cue met een vrije tijdcode).
+                return null;
+            }
+
+            // K1: ook toegestane opmaak uit het motorantwoord wordt platte tekst; alleen de eigen plaatshouders worden weer opmaak.
+            var schoon = HerstelPlaatshouders(Plat(Ruimte(tekst)), segment.Plaatshouders);
+
             var stukken = Verdeel(schoon, segment.Gewichten);
             if (stukken is null)
             {
@@ -304,7 +335,7 @@ internal static partial class VertaalPijplijn
     }
 
     /// <summary>Eén segment: opmaak, muzieknoten en namen naar plaatshouders <c>⟦n⟧</c> (per segment genummerd).</summary>
-    private static VertaalSegment Segment(int nummer, List<(int, int)> plaatsen, List<string> teksten, List<string> namen)
+    private static VertaalSegment Segment(int nummer, List<(int, int)> plaatsen, List<string> teksten, List<WoordenlijstTerm> namen)
     {
         var houders = new List<string>();
         string Bescherm(string tekst)
@@ -316,7 +347,9 @@ internal static partial class VertaalPijplijn
             }
             foreach (var naam in namen)
             {
-                tekst = Regex.Replace(tekst, @"(?<![\p{L}\p{N}])" + Regex.Escape(naam) + @"(?![\p{L}\p{N}])", _ => Houder(naam), RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+                var opties = RegexOptions.CultureInvariant | (naam.Hoofdletters ? RegexOptions.None : RegexOptions.IgnoreCase);
+                tekst = Regex.Replace(tekst, @"(?<![\p{L}\p{N}⟦])" + Regex.Escape(Neutraliseer(naam.Bron)) + @"(?![\p{L}\p{N}⟧])",
+                    m => Houder(naam.Modus == "vaste_vertaling" && naam.Doel is { } doel ? Neutraliseer(doel) : m.Value), opties, TimeSpan.FromSeconds(1));
             }
 
             return tekst;

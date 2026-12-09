@@ -485,7 +485,7 @@
     "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS)",
     "bewijs": "commit JL P5 chunk A (S-P5-100, S-P5-102, S-P5-104), ADR-0053; adresregel Core/ModelApps/LokaalAdres.cs + vervoer ModelAppVervoer.cs (ModelAppsTests); vertaling via de app mt: Modules/Subtitles/MtVertaalClient.cs (VertalingTests); imagebewaking: VERBODEN in jl_werker.inventaris uitgebreid met sentencepiece en faster-whisper (SBOM-controle bij de imagebouw) en zoek_gewichten (modelgewichten *.safetensors/*.pt/*.pth/*.ckpt/*.gguf en CT2 model.bin) als stap in tools/analysewerker/imageproef.sh; test_werker.py.",
     "blokkade": "NIET GEVALIDEERD (echte NAS): alleen unit-tests en simulatoren (mock-motor NepMt, nep-HTTP-server NepModelApp op loopback); geen echte mt-app, geen echte NAS.",
-    "opmerking": "Moment P5 (na BG-06/BG-18). Gemeten 2026-11-29 (S-G1-70) in jelly-leon:lokaal-86c608a65: de interpreter /opt/jelly-leon/python bevat 16 pakketten, zonder torch, transformers, ctranslate2 of auditok; find op het hele bestandssysteem van de image vond geen van die namen; de SBOM-controle in de build (jl_werker.inventaris, S-G1-30) slaagde. 2026-12-09: de gewichtenscan lokaal op een bestaande image (als 568, alleen-lezen, zonder netwerk) vond niets; de stap in imageproef.sh draait in de CI-job image (alleen bij PR, main, hotfix, sync, release, tags en handmatig). De echte mt-app (S-P5-103) bestaat nog niet.",
+    "opmerking": "Moment P5 (na BG-06/BG-18). Gemeten 2026-11-29 (S-G1-70) in jelly-leon:lokaal-86c608a65: de interpreter /opt/jelly-leon/python bevat 16 pakketten, zonder torch, transformers, ctranslate2 of auditok; find op het hele bestandssysteem van de image vond geen van die namen; de SBOM-controle in de build (jl_werker.inventaris, S-G1-30) slaagde. 2026-12-09: de gewichtenscan lokaal op een bestaande image (als 568, alleen-lezen, zonder netwerk) vond niets; de stap in imageproef.sh draait in de CI-job image (alleen bij PR, main, hotfix, sync, release, tags en handmatig). De pluginkant is niet getoetst tegen de echte mt-app uit S-P5-103.",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-12-09"
   },
@@ -1020,6 +1020,16 @@
     "bijgewerkt": "2026-12-03"
   },
   {
+    "id": "B03-048",
+    "status": "Bezig",
+    "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "commit JL P5 chunk B (S-P5-105, S-P5-106, S-P5-107, S-P5-111), ADR-0053; Modules/Subtitles/BeoordelingController.cs en SubtitlesModule.Beoordeling.cs: lijst, detail (ETag), cues met brontekst, SRT, PATCH cues als nieuwe onveranderlijke revisie (If-Match verplicht: 428/412, revision in de body: 409 revision_conflict, nooit stil verlies), beoordeling approve/publish/reject/hide/restore (publiceren alleen na goedkeuren: 409 not_approved; goedkeuren met blokkade: 422 quality_blocked), menselijke revisie nooit door een machinerevisie vervangen, vertaalgeheugen gevuld bij goedkeuren en correctie, woordenlijst per serie/bibliotheek/server met beheer (GET/PUT met If-Match) en toegepast in de pijplijn, audit zonder geheimen, privacy (auteur en audit gepseudonimiseerd bij het verwijderen van een gebruiker). Publicatie via de hoofdkopie (B03-047) in de interne metadatamap met markering .Machinevertaling., nooit /media. BeoordelingTests, VertaalKwaliteitTests, PrivacyTests, OpenApiDriftTests (OpenAPI opnieuw gegenereerd).",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): alleen plugintests met de mock-motor; geen echte gebruikers, geen echte bibliotheek.",
+    "opmerking": "Serverdeel. Niet gebouwd: route 9 (feedback), woordenlijstvoorstellen (lege lijst) en de schermen (S-P5-120, S-P5-121). Rollen: lezen SessieBeheerder, schrijven PersoonlijkeBeheerder (gewone gebruiker 403). Niet apart getest: 25 machinerevisies met behoud van menselijke revisies en kinderprofiel 404.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-10"
+  },
+  {
     "id": "JLT-24",
     "status": "Bezig",
     "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS)",
@@ -1333,11 +1343,11 @@
     "id": "B03-049",
     "status": "Bezig",
     "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS); NIET GEVALIDEERD (hardware)",
-    "bewijs": "S-G4-13: Geen client- en geen core-patch. Proef tools/jelly-leon/e2e/ondertitelspoor_proef.py tegen stock 12.4 (digest vast) met twee zelfgemaakte items (Met: menselijk NL-spoor; Zonder: geen) en de publicatie nagebootst zoals in S-G3-08 (bestand <video>.Gesynchroniseerd.nl.srt in de interne metadatamap + refresh ValidationOnly): 20 combinaties (5 ondertitelmodi x 2 items x 2 profielen), 0 fouten (test-evidence/s-g4-13-ondertitelspoor.json). De kopie verschijnt als extern spoor met Title Gesynchroniseerd, taal nld, IsDefault en IsForced onwaar, achter het menselijke spoor (index 1 na index 0); de standaardkeuze met menselijk spoor is gelijk aan stock in alle modi; PlayMethod, SupportsDirectPlay/-Stream/-Transcoding, TranscodeReasons (ContainerNotSupported,VideoCodecNotSupported,AudioCodecNotSupported bij het transcodeprofiel), TranscodingSubProtocol en -Container met en zonder kopie gelijk; na depubliceren (bestand weg + refresh) is het antwoord per combinatie gelijk aan stock. Negatieve proef (--negatief: .default. in de bestandsnaam): 20 fouten, exitcode 1 (s-g4-13-ondertitelspoor-negatief.json). PublicatieTests.GepubliceerdeNaamDraagtDeMarkeringEnNooitEenVlag: de gepubliceerde naam bevat nooit .default./.forced./.sdh., ook niet als de bron zo heet (rood bij een mutatie van PublicatieDienst.Naam). Harde eis: mediabestanden en menselijk spoor byte-gelijk; alle databasetabellen behalve MediaStreamInfos en BaseItems.Data van de twee items ongewijzigd, ook UserData met onthouden spoorkeuze (1 rij, SubtitleStreamIndex 0, voor en na gelijk). Standaard per clientrol: CLIENT_COMPAT_MATRIX.md §8. CI: stap in de job b03-harnas.",
+    "bewijs": "S-G4-13: Geen client- en geen core-patch. Proef tools/jelly-leon/e2e/ondertitelspoor_proef.py tegen stock 12.4 (digest vast) met twee zelfgemaakte items (Met: menselijk NL-spoor; Zonder: geen) en de publicatie nagebootst zoals in S-G3-08 (bestand <video>.Gesynchroniseerd.nl.srt in de interne metadatamap + refresh ValidationOnly): 20 combinaties (5 ondertitelmodi x 2 items x 2 profielen), 0 fouten (test-evidence/s-g4-13-ondertitelspoor.json). De kopie verschijnt als extern spoor met Title Gesynchroniseerd, taal nld, IsDefault en IsForced onwaar, achter het menselijke spoor (index 1 na index 0); de standaardkeuze met menselijk spoor is gelijk aan stock in alle modi; PlayMethod, SupportsDirectPlay/-Stream/-Transcoding, TranscodeReasons (ContainerNotSupported,VideoCodecNotSupported,AudioCodecNotSupported bij het transcodeprofiel), TranscodingSubProtocol en -Container met en zonder kopie gelijk; na depubliceren (bestand weg + refresh) is het antwoord per combinatie gelijk aan stock. Negatieve proef (--negatief: .default. in de bestandsnaam): 20 fouten, exitcode 1 (s-g4-13-ondertitelspoor-negatief.json). PublicatieTests.GepubliceerdeNaamDraagtDeMarkeringEnNooitEenVlag: de gepubliceerde naam bevat nooit .default./.forced./.sdh., ook niet als de bron zo heet (rood bij een mutatie van PublicatieDienst.Naam). Harde eis: mediabestanden en menselijk spoor byte-gelijk; alle databasetabellen behalve MediaStreamInfos en BaseItems.Data van de twee items ongewijzigd, ook UserData met onthouden spoorkeuze (1 rij, SubtitleStreamIndex 0, voor en na gelijk). Standaard per clientrol: CLIENT_COMPAT_MATRIX.md §8. CI: stap in de job b03-harnas. P5 (S-P5-107, S-P5-111): commit JL P5 chunk B (S-P5-105, S-P5-106, S-P5-107, S-P5-111), ADR-0053; events media.subtitle.translated, review_requested, rejected, corrected, depublished en media.subtitle_engine.changed (alleen codes, scores en ondoorzichtige ID's, InhoudsBewaker), connector-itemtypen subtitle_coverage en subtitle_translation zonder item_id en zonder tekst (velden zoals de Hub-projectie van S-P5-62 ze leest); beheerpagina Ondertitels (Configuration/subtitlesPage.html: motorstand, geheim alleen schrijven met de laatste 4 tekens, kalibratie en drempels, vertalingen met goedkeuren/publiceren/afkeuren achter bevestiging, woordenlijst; geen innerHTML, geen inline handlers, geen herhaald ophalen; module uit = nette melding zonder verzoeken). BeoordelingTests, BrowserTussenpersoonTests, tools/jelly-leon/tests/test_subtitles_pagina.py (Node, nep-DOM).",
     "blokkade": "NIET GEVALIDEERD (echte NAS) en NIET GEVALIDEERD (hardware): echte clients en tv's.",
-    "opmerking": "Alleen het P4-deel; machinevertaling, events, connector-items en Hub-kaart horen bij P5 (S-P5-107, S-P5-62 in STAPPEN_P5.md). Niet uitgevoerd: de publicatie door de plugin zelf in een container (nagebootst, zoals S-G3-08), echte clients (S-G4-30) en de echte NAS. Waarneming (geen wijziging van een spoorkeuze nodig): zonder menselijk NL-spoor kiest stock de kopie als eerste en enige spoor in de voorkeurstaal van de gebruiker in de modi Default, Smart en Always; dat is de eigen taalvoorkeur van de gebruiker, geen vlag op de kopie. Besluit of de kopie daar toch uit moet blijven: VERSIE 2.",
+    "opmerking": "Alleen het P4-deel; machinevertaling, events, connector-items en Hub-kaart horen bij P5 (S-P5-107, S-P5-62 in STAPPEN_P5.md). Niet uitgevoerd: de publicatie door de plugin zelf in een container (nagebootst, zoals S-G3-08), echte clients (S-G4-30) en de echte NAS. Waarneming (geen wijziging van een spoorkeuze nodig): zonder menselijk NL-spoor kiest stock de kopie als eerste en enige spoor in de voorkeurstaal van de gebruiker in de modi Default, Smart en Always; dat is de eigen taalvoorkeur van de gebruiker, geen vlag op de kopie. Besluit of de kopie daar toch uit moet blijven: VERSIE 2. P5: events superseded, synced en store.frozen blijven gepland (ADR-0051). NIET GEDRAAID: de pagina in echte browsers tegen de lokale image (Modern en Legacy) en een echte Hub.",
     "repo": "jelly-leon",
-    "bijgewerkt": "2026-12-04"
+    "bijgewerkt": "2026-12-10"
   },
   {
     "id": "JLT-25",
@@ -1605,9 +1615,9 @@
     "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS)",
     "bewijs": "commit JL P5 chunk A (S-P5-100, S-P5-102, S-P5-104), ADR-0053; MtVertaalClient (alleen via de validator: /readyz, /translate/v1/models met licentie- en sha256-controle, /translate/v1/batch), standaard uit (TranslationEnabled=false, Engine=none); VertalingTests: uit → 501 capability_unavailable terwijl sync werkt, onbereikbaar → 503 engine_unavailable met Retry-After, publieke host/100.64/doorverwijzing geweigerd, NC-licentie en afwijkende sha256 geweigerd, geheim alleen in de geheimenmap (0600) en nergens in config, logs of andere bestanden.",
     "blokkade": "NIET GEVALIDEERD (echte NAS): alleen unit-tests en simulatoren (mock-motor NepMt, nep-HTTP-server NepModelApp op loopback); geen echte mt-app, geen echte NAS.",
-    "opmerking": "Alleen de pluginkant. De mt-app zelf (image, artefact, zelftest, eigen CPU/RAM-grens) is S-P5-103 en bestaat nog niet; de motor is in alle tests een mock. Geen beheer-UI voor de motorinstellingen; EngineUrl wordt bij gebruik getoetst, niet bij opslaan. De experimentele LLM-route blijft dicht zonder gemeten budget.",
+    "opmerking": "Alleen de pluginkant. De mt-app zelf (image, artefact, zelftest, eigen CPU/RAM-grens) is S-P5-103; de pluginkant is niet getoetst tegen de echte mt-app uit S-P5-103, de motor is in alle tests een mock. Sinds chunk B (S-P5-111) beheerpagina Ondertitels en PUT settings: EngineUrl wordt ook bij opslaan getoetst (422 bij een publiek adres); vertalen aan vraagt akkoord met de naamsvermelding. De experimentele LLM-route blijft dicht zonder gemeten budget.",
     "repo": "jelly-leon",
-    "bijgewerkt": "2026-12-09"
+    "bijgewerkt": "2026-12-10"
   },
   {
     "id": "B03-045",
@@ -1615,9 +1625,19 @@
     "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS)",
     "bewijs": "commit JL P5 chunk A (S-P5-100, S-P5-102, S-P5-104), ADR-0053; Modules/Subtitles/VertaalPijplijn.cs (zinssamenvoeging ≤ 3 cues/250 tekens, plaatshouders voor tags, ASS-positie, ♪ en namen, SDH en dialoogstreepjes apart, regelafbreking 2 x 42 of gemarkeerd, injectie als platte tekst); taaktype subtitle.translate (standaard uit) via de planner, batches ≤ 512 segmenten en ≤ 900 KiB, idempotent op bronhash + model + pijplijnversie; uitvoer met herkomst machinevertaling in de eigen opslag van de plugin (nooit /media); VertaalPijplijnTests, VertalingTests, PlannerTests.",
     "blokkade": "NIET GEVALIDEERD (echte NAS): alleen unit-tests en simulatoren (mock-motor NepMt, nep-HTTP-server NepModelApp op loopback); geen echte mt-app, geen echte NAS.",
-    "opmerking": "NIET GEDRAAID: de kwaliteitsmeting (venster-chrF2 op de bevroren testset) en de kalibratie, want de mt-app (S-P5-103) ontbreekt. Namen uit de bibliotheek worden nog niet doorgegeven; geen verlenging van eindtijden; vertaalgeheugen alleen-lezen (leeg); geen publicatie (S-P5-105).",
+    "opmerking": "NIET GEDRAAID: de kwaliteitsmeting (venster-chrF2 op de bevroren testset) en de kalibratie: niet getoetst tegen de echte mt-app uit S-P5-103. Namen uit de bibliotheek worden nog niet doorgegeven; geen verlenging van eindtijden; vertaalgeheugen en woordenlijst sinds chunk B (S-P5-106); publicatie alleen na beoordeling (S-P5-105, BG-20).",
     "repo": "jelly-leon",
-    "bijgewerkt": "2026-12-09"
+    "bijgewerkt": "2026-12-10"
+  },
+  {
+    "id": "B03-046",
+    "status": "Bezig",
+    "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "commit JL P5 chunk B (S-P5-105, S-P5-106, S-P5-107, S-P5-111), ADR-0053; Modules/Subtitles/VertaalKwaliteit.cs: deterministische score 0,25 structuur + 0,25 taal + 0,20 trouw + 0,15 leesbaarheid + 0,15 sync (F3.3.10) met harde blokkades vóór de score (structuurfout, lege_cues, onvertaald, herkomst); besluit afgekeurd (< RejectBelowScore, standaard 0,60) | te_beoordelen | publiceren (alleen met AutoPublish en een kalibratie die het toestaat); kalibratie alleen geldig met kloppende kalibratie.json.sha256; AutoPublish standaard uit (BG-20) en PUT settings weigert aanzetten zonder kalibratie die het toestaat (422 calibration_not_passed). VertaalKwaliteitTests (determinisme, gewichten, elke blokkade, banden, kalibratie ontbreekt/sha256 fout/ongeldige versie), VertalingTests, BeoordelingTests.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): alleen unit-tests en simulatoren (mock-motor NepMt, nep-HTTP-server NepModelApp op loopback); niet getoetst tegen de echte mt-app uit S-P5-103, geen echte NAS.",
+    "opmerking": "NIET GEDRAAID: de kalibratierun (testset, varianten per fouttype, Wilson-grenzen, Spearman) en de generatoren; de plugin leest alleen het kalibratiebestand. shortcut: de taalscore is een proxy (aandeel onvertaalde cues), geen taalherkenning per venster. Terugvertaling doet niet mee (geen omgekeerd model). Statussen: concept, te_beoordelen (= wacht op beoordeling), goedgekeurd, gepubliceerd, afgekeurd, verborgen. AutoPublish aanzetten vraagt besluit B-F3-3.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-10"
   },
   {
     "id": "B03-038",
@@ -1633,20 +1653,30 @@
     "id": "JLT-27",
     "status": "Bezig",
     "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS)",
-    "bewijs": "commit JL P5 chunk A (S-P5-100, S-P5-102, S-P5-104), ADR-0053; VertalingTests en ModelAppsTests: uit → 501; onbereikbaar → 503 met Retry-After, nooit gesimuleerd succes; publieke host, 100.64/10, link-local, metadata, 0.0.0.0/8 en :: geweigerd; doorverwijzing (301/302/307/308) niet gevolgd; NC-licentie en verkeerde sha256 geweigerd; <script>, <img onerror> en ASS-overrides als platte tekst; geheim lekt niet.",
+    "bewijs": "commit JL P5 chunk A (S-P5-100, S-P5-102, S-P5-104), ADR-0053; VertalingTests en ModelAppsTests: uit → 501; onbereikbaar → 503 met Retry-After, nooit gesimuleerd succes; publieke host, 100.64/10, link-local, metadata, 0.0.0.0/8 en :: geweigerd; doorverwijzing (301/302/307/308) niet gevolgd; NC-licentie en verkeerde sha256 geweigerd; <script>, <img onerror> en ASS-overrides als platte tekst; geheim lekt niet. Chunk B: BeoordelingTests (gewone gebruiker 403 op alle nieuwe routes, 412/428/409 bij correcties en woordenlijst, scopeId met padtekens 404, scope buiten series|library|server 422, <script> in een correctie als platte tekst; events en connector-items zonder ondertiteltekst of geheim).",
     "blokkade": "NIET GEVALIDEERD (echte NAS): alleen unit-tests en simulatoren (mock-motor NepMt, nep-HTTP-server NepModelApp op loopback); geen echte mt-app, geen echte NAS.",
-    "opmerking": "Deels uitgevoerd: alleen met de mock-motor. Niet uitgevoerd: de buildtest met een NC-model in de allowlist van de echte mt-app en de installatie van een artefact met verkeerde sha256 (beide S-P5-103).",
+    "opmerking": "Deels uitgevoerd: alleen met de mock-motor. Niet uitgevoerd: de buildtest met een NC-model in de allowlist van de echte mt-app en de installatie van een artefact met verkeerde sha256 (beide S-P5-103). De Hub-route geeft 401 (Hub-token), niet 403.",
     "repo": "jelly-leon",
-    "bijgewerkt": "2026-12-09"
+    "bijgewerkt": "2026-12-10"
+  },
+  {
+    "id": "JLT-29",
+    "status": "Bezig",
+    "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "commit JL P5 chunk B (S-P5-105, S-P5-106, S-P5-107, S-P5-111), ADR-0053; BeoordelingTests: correctie maakt een nieuwe revisie met nieuwe kwaliteitscontrole; goedgekeurde zinnen komen in de volgende vertaling uit het geheugen (geen nieuw motorverzoek); herstellen maakt een nieuwe revisie; verouderde If-Match 412 zonder wijziging; gewone gebruiker 403; scope en scopeId geweigerd (422/404); GUID na verwijderen weg uit revisies en audit.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): alleen plugintests met de mock-motor.",
+    "opmerking": "Serverdeel, deels uitgevoerd. Niet uitgevoerd: het scherm (S-P5-120, S-P5-121), 25 machinerevisies, kinderprofiel 404 en de bytezoektocht in de ruwe databasebestanden (de test controleert de tellingen en het pseudoniem).",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-10"
   },
   {
     "id": "JLT-21",
     "status": "Bezig",
     "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
-    "bewijs": "commit JL P5 chunk A (S-P5-100, S-P5-102, S-P5-104), ADR-0053; VertaalPijplijnTests: deel (b) leesregels en opmaak (≤ 2 regels van 42 tekens of gemarkeerd, cursief, ♪, dialoogstreepjes, positie, geen cueverlies, tijdcodes letterlijk).",
+    "bewijs": "commit JL P5 chunk A (S-P5-100, S-P5-102, S-P5-104), ADR-0053; VertaalPijplijnTests: deel (b) leesregels en opmaak (≤ 2 regels van 42 tekens of gemarkeerd, cursief, ♪, dialoogstreepjes, positie, geen cueverlies, tijdcodes letterlijk). Deel M7 (chunk B): VertaalKwaliteitTests (score deterministisch, banden, kalibratie sha256 en weigering van AutoPublish zonder kalibratie die het toestaat).",
     "blokkade": "NIET GEVALIDEERD (echte NAS): alleen unit-tests met een deterministische mock-vertaling.",
-    "opmerking": "Deels uitgevoerd: alleen (b) met unit-tests. NIET GEDRAAID: (a) kwaliteit op de testset, tekens per seconde en de kalibratie (mt-app S-P5-103 ontbreekt).",
+    "opmerking": "Deels uitgevoerd: alleen (b) met unit-tests. NIET GEDRAAID: (a) kwaliteit op de testset, tekens per seconde en de kalibratie: niet getoetst tegen de echte mt-app uit S-P5-103.",
     "repo": "jelly-leon",
-    "bijgewerkt": "2026-12-09"
+    "bijgewerkt": "2026-12-10"
   }
 ]

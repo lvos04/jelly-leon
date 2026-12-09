@@ -1241,19 +1241,133 @@ internal static partial class OpenApiBouwer
         "required": ["job_id", "item_id", "mode", "status", "phase", "progress", "result", "error", "translation"],
         "properties": {
           "job_id": {"type": "string", "format": "uuid"}, "item_id": {"type": "string"}, "mode": {"type": "string", "enum": ["translate"]},
-          "status": {"type": "string", "enum": ["queued", "done", "failed"]}, "phase": {"type": "string", "enum": ["translate"]},
+          "status": {"type": "string", "enum": ["queued", "done", "failed"]}, "phase": {"type": "string", "enum": ["translate", "qc"]},
           "progress": {"type": "number", "minimum": 0, "maximum": 1},
           "result": {"type": "object", "additionalProperties": false, "required": ["translation_id", "status"], "properties": {
             "translation_id": {"type": "string", "nullable": true}, "status": {"type": "string", "nullable": true}}},
           "error": {"type": "object", "nullable": true, "additionalProperties": false, "required": ["code", "message"], "properties": {
             "code": {"type": "string"}, "message": {"type": "string", "nullable": true}}},
-          "translation": {"type": "object", "additionalProperties": false,
-            "required": ["translation_id", "item_id", "target_language", "origin", "revision", "sha256", "model_id", "model_revision", "status", "reason", "too_long_cues"],
-            "properties": {
+          "translation": {"$ref": "#/components/schemas/SubtitleVertalingKern"}
+        }
+      },
+      "SubtitleVertalingKern": {
+        "type": "object", "additionalProperties": false, "description": "Eén machinevertaling (S-P5-105, S-P5-106)",
+        "required": ["translation_id", "item_id", "target_language", "origin", "revision", "sha256", "model_id", "model_revision", "status", "reason", "quality_score", "job_status", "job_error", "too_long_cues", "etag", "updated_at"],
+        "properties": {
               "translation_id": {"type": "string", "pattern": "^[0-9a-f]{32}$"}, "item_id": {"type": "string"}, "target_language": {"type": "string"},
               "origin": {"type": "string", "enum": ["machinevertaling"]}, "revision": {"type": "integer", "minimum": 0}, "sha256": {"type": "string", "nullable": true},
               "model_id": {"type": "string", "nullable": true}, "model_revision": {"type": "string", "nullable": true},
-              "status": {"type": "string", "enum": ["ingepland", "klaar", "mislukt"]}, "reason": {"type": "string", "nullable": true}, "too_long_cues": {"type": "integer", "minimum": 0}}}
+              "status": {"type": "string", "enum": ["concept", "te_beoordelen", "goedgekeurd", "gepubliceerd", "afgekeurd", "verborgen"], "description": "De beoordeling (S-P5-105); AutoPublish staat standaard uit (BG-20)"},
+              "reason": {"type": "string", "nullable": true, "description": "Vaste reden van de beoordeling, bijvoorbeeld score_band, auto_publish_uit, kalibratie_niet_toegestaan of een blokkade"},
+              "quality_score": {"type": "number", "nullable": true, "minimum": 0, "maximum": 1},
+              "job_status": {"type": "string", "enum": ["ingepland", "klaar", "mislukt"]}, "job_error": {"type": "string", "nullable": true},
+              "too_long_cues": {"type": "integer", "minimum": 0}, "etag": {"type": "string"}, "updated_at": {"type": "string"}
+        }
+      },
+      "SubtitleVertalingen": {
+        "type": "object", "additionalProperties": false, "required": ["items", "next_cursor"],
+        "properties": {"items": {"type": "array", "items": {"$ref": "#/components/schemas/SubtitleVertalingKern"}}, "next_cursor": {"type": "string", "nullable": true}}
+      },
+      "SubtitleVertaling": {
+        "type": "object", "additionalProperties": false, "description": "F3.5.2 route 5: met kwaliteitscontrole, kalibratie, revisies en publicatiestand",
+        "required": ["translation_id", "item_id", "target_language", "origin", "revision", "sha256", "model_id", "model_revision", "status", "reason", "quality_score", "job_status", "job_error", "too_long_cues", "etag", "updated_at", "qc", "revisions", "publication"],
+        "properties": {
+              "translation_id": {"type": "string", "pattern": "^[0-9a-f]{32}$"}, "item_id": {"type": "string"}, "target_language": {"type": "string"},
+              "origin": {"type": "string", "enum": ["machinevertaling"]}, "revision": {"type": "integer", "minimum": 0}, "sha256": {"type": "string", "nullable": true},
+              "model_id": {"type": "string", "nullable": true}, "model_revision": {"type": "string", "nullable": true},
+              "status": {"type": "string", "enum": ["concept", "te_beoordelen", "goedgekeurd", "gepubliceerd", "afgekeurd", "verborgen"], "description": "De beoordeling (S-P5-105); AutoPublish staat standaard uit (BG-20)"},
+              "reason": {"type": "string", "nullable": true, "description": "Vaste reden van de beoordeling, bijvoorbeeld score_band, auto_publish_uit, kalibratie_niet_toegestaan of een blokkade"},
+              "quality_score": {"type": "number", "nullable": true, "minimum": 0, "maximum": 1},
+              "job_status": {"type": "string", "enum": ["ingepland", "klaar", "mislukt"]}, "job_error": {"type": "string", "nullable": true},
+              "too_long_cues": {"type": "integer", "minimum": 0}, "etag": {"type": "string"}, "updated_at": {"type": "string"},
+          "qc": {"type": "object", "nullable": true, "additionalProperties": false, "required": ["score", "blockers", "components", "threshold", "reject_below", "calibration"], "properties": {
+            "score": {"type": "number", "minimum": 0, "maximum": 1}, "blockers": {"type": "array", "items": {"type": "string"}},
+            "components": {"type": "object", "additionalProperties": {"type": "number"}}, "threshold": {"type": "number"}, "reject_below": {"type": "number"},
+            "calibration": {"$ref": "#/components/schemas/SubtitleKalibratie"}}},
+          "revisions": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["revision", "kind", "author", "sha256", "quality_score", "created_at"], "properties": {
+            "revision": {"type": "integer", "minimum": 1}, "kind": {"type": "string", "enum": ["machine", "correctie", "herstel"]},
+            "author": {"type": "string", "nullable": true, "description": "user:<id> of verwijderde gebruiker; alleen voor beheerders"},
+            "sha256": {"type": "string"}, "quality_score": {"type": "number", "nullable": true}, "created_at": {"type": "string"}}}},
+          "publication": {"type": "object", "additionalProperties": false, "required": ["status", "reason", "published"], "properties": {
+            "status": {"type": "string", "nullable": true}, "reason": {"type": "string", "nullable": true}, "published": {"type": "boolean"}}}
+        }
+      },
+      "SubtitleKalibratie": {
+        "type": "object", "additionalProperties": false, "required": ["version", "auto_publish_allowed", "text"],
+        "properties": {"version": {"type": "string", "nullable": true}, "auto_publish_allowed": {"type": "boolean"},
+          "text": {"type": "string", "description": "Letterlijk: AutoPublish mag aan: ja/nee, kalibratie <versie>"}}
+      },
+      "SubtitleCues": {
+        "type": "object", "additionalProperties": false, "required": ["revision", "items", "next_cursor", "etag"],
+        "properties": {
+          "revision": {"type": "integer", "minimum": 1},
+          "items": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["cue_id", "start_ms", "end_ms", "source_text", "text", "cps", "lines"], "properties": {
+            "cue_id": {"type": "string", "pattern": "^c[0-9]{4,6}$"}, "start_ms": {"type": "integer", "minimum": 0}, "end_ms": {"type": "integer", "minimum": 0},
+            "source_text": {"type": "string", "nullable": true}, "text": {"type": "string"}, "cps": {"type": "number", "nullable": true}, "lines": {"type": "integer", "minimum": 1}}}},
+          "next_cursor": {"type": "string", "nullable": true}, "etag": {"type": "string"}
+        }
+      },
+      "SubtitleSrt": {
+        "type": "object", "additionalProperties": false, "required": ["translation_id", "revision", "sha256", "srt"],
+        "properties": {"translation_id": {"type": "string", "pattern": "^[0-9a-f]{32}$"}, "revision": {"type": "integer", "minimum": 1}, "sha256": {"type": "string"}, "srt": {"type": "string"}}
+      },
+      "SubtitleCueCorrectie": {
+        "type": "object", "additionalProperties": false, "required": ["changes"], "description": "F3.5.2 route 7; tekst buiten de toegestane opmaak wordt platte tekst",
+        "properties": {
+          "global_offset_ms": {"type": "integer", "minimum": -600000, "maximum": 600000},
+          "revision": {"type": "integer", "minimum": 1, "description": "Optioneel; niet de huidige = 409 revision_conflict"},
+          "changes": {"type": "array", "maxItems": 500, "items": {"type": "object", "additionalProperties": false, "required": ["cue_id"], "properties": {
+            "cue_id": {"type": "string", "pattern": "^c[0-9]{1,6}$"}, "text": {"type": "string", "maxLength": 500}, "start_ms": {"type": "integer", "minimum": 0}, "end_ms": {"type": "integer", "minimum": 0}}}},
+          "comment": {"type": "string", "maxLength": 500}
+        }
+      },
+      "SubtitleBeoordeling": {
+        "type": "object", "additionalProperties": false, "required": ["decision"], "description": "F3.5.2 route 8; publish kan alleen na approve",
+        "properties": {
+          "decision": {"type": "string", "enum": ["approve", "publish", "reject", "hide", "restore"]},
+          "revision": {"type": "integer", "minimum": 1, "description": "Bij restore de te herstellen revisie; anders optioneel de beoordeelde (409 revision_conflict)"},
+          "reason": {"type": "string", "maxLength": 500}
+        }
+      },
+      "SubtitleWoordenlijst": {
+        "type": "object", "additionalProperties": false, "required": ["scope", "scope_id", "terms", "suggestions", "revision", "etag"],
+        "properties": {
+          "scope": {"type": "string", "enum": ["series", "library", "server"]}, "scope_id": {"type": "string"},
+          "terms": {"type": "array", "items": {"$ref": "#/components/schemas/SubtitleTerm"}},
+          "suggestions": {"type": "array", "items": {"$ref": "#/components/schemas/SubtitleTerm"}, "description": "Voorstellen worden pas toegepast na bevestiging (nog leeg)"},
+          "revision": {"type": "integer", "minimum": 0}, "etag": {"type": "string"}
+        }
+      },
+      "SubtitleTerm": {
+        "type": "object", "additionalProperties": false, "required": ["source", "target", "mode", "case_sensitive"],
+        "properties": {"source": {"type": "string", "minLength": 1, "maxLength": 100}, "target": {"type": "string", "nullable": true, "maxLength": 100},
+          "mode": {"type": "string", "enum": ["niet_vertalen", "vaste_vertaling"]}, "case_sensitive": {"type": "boolean"}}
+      },
+      "SubtitleWoordenlijstVerzoek": {
+        "type": "object", "additionalProperties": false, "required": ["terms"],
+        "properties": {"terms": {"type": "array", "maxItems": 2000, "items": {"type": "object", "additionalProperties": false, "required": ["source"], "properties": {
+          "source": {"type": "string", "minLength": 1, "maxLength": 100}, "target": {"type": "string", "nullable": true, "maxLength": 100},
+          "mode": {"type": "string", "enum": ["niet_vertalen", "vaste_vertaling"]}, "case_sensitive": {"type": "boolean"}}}}}
+      },
+      "SubtitleInstellingen": {
+        "type": "object", "additionalProperties": false, "description": "F3.7 (sectie Subtitles), zonder geheim",
+        "required": ["translation_enabled", "engine", "engine_url", "engine_model_sha256", "attribution_accepted", "auto_publish", "experimental_llm_route", "min_quality_score", "reject_below_score", "calibration", "etag"],
+        "properties": {
+          "translation_enabled": {"type": "boolean"}, "engine": {"type": "string", "enum": ["none", "mt_app", "ollama"]}, "engine_url": {"type": "string", "nullable": true},
+          "engine_model_sha256": {"type": "string", "nullable": true}, "attribution_accepted": {"type": "boolean"}, "auto_publish": {"type": "boolean"},
+          "experimental_llm_route": {"type": "boolean"}, "min_quality_score": {"type": "number"}, "reject_below_score": {"type": "number"},
+          "calibration": {"$ref": "#/components/schemas/SubtitleKalibratie"}, "etag": {"type": "string"}
+        }
+      },
+      "SubtitleInstellingenVerzoek": {
+        "type": "object", "additionalProperties": false,
+        "required": ["translation_enabled", "engine", "engine_url", "engine_model_sha256", "attribution_accepted", "auto_publish", "experimental_llm_route", "min_quality_score", "reject_below_score"],
+        "properties": {
+          "translation_enabled": {"type": "boolean"}, "engine": {"type": "string", "enum": ["none", "mt_app", "ollama"]},
+          "engine_url": {"type": "string", "nullable": true, "maxLength": 256, "description": "Alleen loopback, RFC 1918 of ULA"},
+          "engine_model_sha256": {"type": "string", "nullable": true, "pattern": "^[0-9a-f]{64}$"}, "attribution_accepted": {"type": "boolean"},
+          "auto_publish": {"type": "boolean", "description": "422 calibration_not_passed zonder kalibratie die het toestaat"}, "experimental_llm_route": {"type": "boolean"},
+          "min_quality_score": {"type": "number", "minimum": 0.5, "maximum": 0.95}, "reject_below_score": {"type": "number", "minimum": 0.3, "maximum": 0.95}
         }
       },
       "SubtitleMotor": {
@@ -2160,7 +2274,7 @@ internal static partial class OpenApiBouwer
         }
         else
         {
-            codes.Add(route.Id switch { "watch.purge" or "watch.participants.remove" => 202, "recommendations.feedback.post" or "watch.invites.create" or "watch.followers.add" or "quality.suppression.create" => 201, "recommendations.feedback.delete" or "watch.telemetry" or "quality.suppression.delete" => 204, "recommendations.rebuild" or "recommendations.evaluate" or "recommendations.export.create" or "playback.outcomes" or "devices.self.probe" or "segments.report" or "segments.analyze" => 202, _ => 200 });
+            codes.Add(route.Id switch { "watch.purge" or "watch.participants.remove" => 202, "recommendations.feedback.post" or "watch.invites.create" or "watch.followers.add" or "quality.suppression.create" => 201, "recommendations.feedback.delete" or "watch.telemetry" or "quality.suppression.delete" => 204, "recommendations.rebuild" or "recommendations.evaluate" or "recommendations.export.create" or "playback.outcomes" or "devices.self.probe" or "segments.report" or "segments.analyze" or "subtitles.jobs" => 202, _ => 200 });
         }
 
         if (route.Id == "transcode.plan")
@@ -2190,6 +2304,12 @@ internal static partial class OpenApiBouwer
             codes.Add(409);
         }
 
+        // B1 (audit N5): vertalen staat standaard uit of de motor is geweigerd (501 capability_unavailable).
+        if (route.Id is "subtitles.jobs")
+        {
+            codes.Add(501);
+        }
+
         // B03-022: privacyroutes vragen een actieve decorator (501 capability_unavailable).
         if (route.Id is "watch.meta.put" or "watch.invites.create" or "watch.participants.remove" or "watch.followers.add" or "watch.followers.remove")
         {
@@ -2203,7 +2323,7 @@ internal static partial class OpenApiBouwer
 
         if (route.HeeftBody || route.Id is "connector.items" or "connector.events" or "watch.groups" or "segments.item" or "segments.families" or "segments.orphans" or "segments.export" or "segments.history" or "segments.review" or "segments.quality"
             or "recommendations.home" or "recommendations.similar" or "recommendations.onboarding.candidates" or "recommendations.feedback.list"
-            or "devices.list" or "playback.stats" or "devices.self.advice" or "subtitles.coverage" or "metadata.conflicts" or "metadata.sections" or "livetv.recordings.list" or "scenes.search" or "scenes.item")
+            or "devices.list" or "playback.stats" or "devices.self.advice" or "subtitles.coverage" or "subtitles.translations" or "subtitles.translation.cues" or "subtitles.translation.srt" or "subtitles.glossary" or "metadata.conflicts" or "metadata.sections" or "livetv.recordings.list" or "scenes.search" or "scenes.item")
         {
             codes.Add(422);
         }

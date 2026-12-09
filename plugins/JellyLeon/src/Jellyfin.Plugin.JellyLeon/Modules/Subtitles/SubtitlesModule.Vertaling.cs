@@ -13,12 +13,22 @@ using Jellyfin.Plugin.JellyLeon.Core.Storage;
 
 namespace Jellyfin.Plugin.JellyLeon.Modules.Subtitles;
 
-/// <summary>De stand van één machinevertaling (B03-045): de huidige revisie en de uitkomst van de laatste taak.</summary>
+/// <summary>
+/// De stand van één machinevertaling (B03-045, S-P5-105): de huidige revisie, de beoordeling (<see cref="Status"/>: <c>concept</c>,
+/// <c>te_beoordelen</c>, <c>goedgekeurd</c>, <c>gepubliceerd</c>, <c>afgekeurd</c> of <c>verborgen</c>) en de stand van de laatste taak
+/// (<see cref="Taak"/>: <c>ingepland</c>, <c>klaar</c> of <c>mislukt</c>, met <see cref="Reden"/>).
+/// </summary>
 internal sealed record Vertaling(string Id, Guid Item, string Ondertitel, string DoelTaal, string Herkomst, int Revisie, string? Sha256, string? ModelId,
-    string? ModelRevisie, string Status, string? Reden, int TeLang)
+    string? ModelRevisie, string Status, string? Reden, int TeLang, string Taak, double? Score, string? Qc, string? Beslis, string? Video, Guid? Bibliotheek,
+    Guid? Serie, long Gewijzigd)
 {
+    /// <summary>Gets de ETag van de huidige revisie (If-Match bij corrigeren en beoordelen).</summary>
+    public string Etag => "\"r" + Revisie.ToString(CultureInfo.InvariantCulture) + "\"";
+
     internal static Vertaling Uit(object?[] r) => new((string)r[0]!, Guid.ParseExact((string)r[1]!, "N"), (string)r[2]!, (string)r[3]!, (string)r[4]!,
-        (int)(long)r[5]!, r[6] as string, r[7] as string, r[8] as string, (string)r[9]!, r[10] as string, (int)(long)r[11]!);
+        (int)(long)r[5]!, r[6] as string, r[7] as string, r[8] as string, (string)r[9]!, r[10] as string, (int)(long)r[11]!, (string)r[12]!, r[13] as double?,
+        r[14] as string, r[15] as string, r[16] as string, r[17] is string b ? Guid.ParseExact(b, "N") : null, r[18] is string se ? Guid.ParseExact(se, "N") : null,
+        (long)r[19]!);
 
     public JsonObject Json() => new()
     {
@@ -31,8 +41,13 @@ internal sealed record Vertaling(string Id, Guid Item, string Ondertitel, string
         ["model_id"] = ModelId,
         ["model_revision"] = ModelRevisie,
         ["status"] = Status,
-        ["reason"] = Reden,
+        ["reason"] = Beslis,
+        ["quality_score"] = Score,
+        ["job_status"] = Taak,
+        ["job_error"] = Reden,
         ["too_long_cues"] = TeLang,
+        ["etag"] = Etag,
+        ["updated_at"] = Core.Outbox.Outbox.Iso(DateTimeOffset.FromUnixTimeSeconds(Gewijzigd)),
     };
 }
 
@@ -41,7 +56,8 @@ internal sealed record Vertaling(string Id, Guid Item, string Ondertitel, string
 /// beschikbaar is). De planner kiest het moment (vensters, rustbudget, pauze bij een kijksessie); de module voert de taak zelf uit
 /// (<see cref="IBatchUitkomst.VoerZelfUitAsync"/>), omdat het geheim van de motor nooit naar de werker mag (ADR-0053). De bron wordt
 /// alleen gelezen; de vertaalde SRT komt in de eigen opslag (<c>vertalingen/&lt;id&gt;/rNNN.srt</c>) met herkomst <c>machinevertaling</c>.
-/// Idempotent op de sha256 van de bron, het model en de pijplijnversie. Er wordt niets gepubliceerd (dat is S-P5-105).
+/// Idempotent op de sha256 van de bron, het model en de pijplijnversie. Na de vertaling volgt de kwaliteitscontrole (S-P5-105,
+/// <see cref="VertaalKwaliteit"/>): afgekeurd, te beoordelen of (alleen met AutoPublish en een kalibratie die het toestaat) gepubliceerd.
 /// </summary>
 internal sealed partial class SubtitlesModule
 {
@@ -63,18 +79,51 @@ internal sealed partial class SubtitlesModule
         CREATE TABLE vertaalgeheugen(sleutel TEXT PRIMARY KEY, doel TEXT NOT NULL);
         """;
 
-    private const string VertalingKolommen = "id, item, ondertitel, doel_taal, herkomst, revisie, sha256, model_id, model_revisie, status, reden, te_lang";
+    // S-P5-105/106: additief. status wordt de beoordeling, taak de stand van de laatste vertaaltaak; revisies krijgen soort en auteur
+    // (correctie of herstel door een beheerder); woordenlijst per bereik; een audit per actie (zonder tekst en zonder geheimen).
+    private const string BeoordelingSchema = """
+        ALTER TABLE vertaling ADD COLUMN taak TEXT NOT NULL DEFAULT 'ingepland';
+        ALTER TABLE vertaling ADD COLUMN score REAL;
+        ALTER TABLE vertaling ADD COLUMN qc TEXT;
+        ALTER TABLE vertaling ADD COLUMN beslis TEXT;
+        ALTER TABLE vertaling ADD COLUMN video TEXT;
+        ALTER TABLE vertaling ADD COLUMN bibliotheek TEXT;
+        ALTER TABLE vertaling ADD COLUMN serie TEXT;
+        UPDATE vertaling SET taak = CASE status WHEN 'klaar' THEN 'klaar' WHEN 'mislukt' THEN 'mislukt' ELSE 'ingepland' END,
+            status = CASE WHEN revisie > 0 THEN 'te_beoordelen' ELSE 'concept' END;
+        ALTER TABLE vertaling_revisie ADD COLUMN soort TEXT NOT NULL DEFAULT 'machine';
+        ALTER TABLE vertaling_revisie ADD COLUMN auteur TEXT;
+        ALTER TABLE vertaling_revisie ADD COLUMN score REAL;
+        CREATE TABLE woordenlijst(scope TEXT NOT NULL, scope_id TEXT NOT NULL, termen TEXT NOT NULL, revisie INTEGER NOT NULL, gewijzigd INTEGER NOT NULL,
+            PRIMARY KEY(scope, scope_id));
+        CREATE TABLE vertaling_audit(nr INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL, actie TEXT NOT NULL, revisie INTEGER NOT NULL, wie TEXT NOT NULL,
+            gemaakt INTEGER NOT NULL);
+        """;
+
+    private const string VertalingKolommen = "id, item, ondertitel, doel_taal, herkomst, revisie, sha256, model_id, model_revisie, status, reden, te_lang, "
+        + "taak, score, qc, beslis, video, bibliotheek, serie, gewijzigd";
 
     private readonly IMtVertaalClient? _vertaler;
     private readonly TimeProvider _klok = TimeProvider.System;
+    private readonly Core.Outbox.Outbox? _outbox;
+    private readonly Core.Modules.IModuleSwitches? _schakelaars;
 
-    /// <summary>Initializes a new instance of the <see cref="SubtitlesModule"/> class met de vertaalmotor (S-P5-104).</summary>
-    public SubtitlesModule(JlPaths paden, Core.Secrets.SecretStore geheimen, IMtVertaalClient vertaler, TimeProvider klok)
+    /// <summary>Initializes a new instance of the <see cref="SubtitlesModule"/> class met de vertaalmotor (S-P5-104) en de outbox (S-P5-107).</summary>
+    public SubtitlesModule(JlPaths paden, Core.Secrets.SecretStore geheimen, IMtVertaalClient vertaler, TimeProvider klok, Core.Outbox.Outbox outbox,
+        Core.Modules.IModuleSwitches schakelaars)
         : this(paden, geheimen)
     {
         _vertaler = vertaler;
         _klok = klok;
+        _outbox = outbox;
+        _schakelaars = schakelaars;
     }
+
+    /// <summary>Gets de map met het kalibratiebestand (B03-046); de meting zelf maakt het, de plugin leest het alleen.</summary>
+    internal string KalibratieMap => Path.Combine(_paden.ModuleDir(ModuleSlug), "kalibratie");
+
+    /// <summary>Gets de huidige kalibratiestand (geen of ongeldig bestand = AutoPublish mag niet aan).</summary>
+    public Kalibratie Kalibratie => VertaalKwaliteit.LeesKalibratie(KalibratieMap);
 
     /// <summary>Gets de map met de machinevertalingen (eigen opslag, nooit in een mediamap).</summary>
     internal string VertaalMap => Path.Combine(_paden.ModuleDir(ModuleSlug), "vertalingen");
@@ -89,14 +138,17 @@ internal sealed partial class SubtitlesModule
     public IReadOnlyList<Vertaling> Vertalingen(Guid item) => Db.Met(v => JlDatabase.Rijen(v, $"SELECT {VertalingKolommen} FROM vertaling WHERE item = $i ORDER BY id",
         ("$i", item.ToString("N"))).Select(Vertaling.Uit).ToList());
 
-    /// <summary>Zet een vertaling klaar (status <c>ingepland</c>); een bestaande revisie blijft staan. Geeft het ID.</summary>
-    public string PlanVertaling(Guid item, string ondertitel, string doelTaal)
+    /// <summary>Zet een vertaaltaak klaar (taak <c>ingepland</c>); een bestaande revisie en haar beoordeling blijven staan. Geeft het ID.</summary>
+    public string PlanVertaling(Guid item, string ondertitel, string doelTaal, string? video = null, Guid? bibliotheek = null, Guid? serie = null)
     {
         var id = VertalingId(ondertitel);
         var nu = _klok.GetUtcNow().ToUnixTimeSeconds();
-        Db.Met(v => JlDatabase.Voer(v, "INSERT INTO vertaling(id, item, ondertitel, doel_taal, status, gewijzigd) VALUES($i, $it, $o, $d, 'ingepland', $t) "
-            + "ON CONFLICT(id) DO UPDATE SET item = $it, doel_taal = $d, status = 'ingepland', reden = NULL, gewijzigd = $t",
-            ("$i", id), ("$it", item.ToString("N")), ("$o", ondertitel), ("$d", doelTaal), ("$t", nu)));
+        Db.Met(v => JlDatabase.Voer(v, "INSERT INTO vertaling(id, item, ondertitel, doel_taal, status, taak, video, bibliotheek, serie, gewijzigd) "
+            + "VALUES($i, $it, $o, $d, 'concept', 'ingepland', $v, $b, $s, $t) "
+            + "ON CONFLICT(id) DO UPDATE SET item = $it, doel_taal = $d, taak = 'ingepland', reden = NULL, video = COALESCE($v, video), "
+            + "bibliotheek = COALESCE($b, bibliotheek), serie = COALESCE($s, serie), gewijzigd = $t",
+            ("$i", id), ("$it", item.ToString("N")), ("$o", ondertitel), ("$d", doelTaal), ("$v", video), ("$b", bibliotheek?.ToString("N")),
+            ("$s", serie?.ToString("N")), ("$t", nu)));
         return id;
     }
 
@@ -168,11 +220,13 @@ internal sealed partial class SubtitlesModule
 
         var bronSha = Convert.ToHexStringLower(SHA256.HashData(bron));
         var sleutel = string.Join('\n', bronSha, status.ModelId, status.Revisie, VertaalPijplijn.Versie, vertaling.DoelTaal);
-        var huidige = Db.Met(v => JlDatabase.Scalar(v, "SELECT sleutel FROM vertaling_revisie WHERE id = $i AND revisie = $r", ("$i", id), ("$r", vertaling.Revisie)) as string);
-        if (huidige == sleutel && VertaalInhoud(vertaling) is not null)
+        var huidige = Db.Met(v => JlDatabase.Rijen(v, "SELECT sleutel, soort FROM vertaling_revisie WHERE id = $i AND revisie = $r", ("$i", id), ("$r", vertaling.Revisie))
+            .FirstOrDefault());
+        if ((huidige is not null && (string)huidige[1]! != "machine") || ((huidige?[0] as string) == sleutel && VertaalInhoud(vertaling) is not null))
         {
-            // Dezelfde bron, hetzelfde model en dezelfde pijplijn: geen nieuwe revisie.
-            ZetVertaalStatus(id, "klaar", null);
+            // Dezelfde bron, hetzelfde model en dezelfde pijplijn: geen nieuwe revisie. Een menselijke revisie (correctie of herstel)
+            // wordt nooit door een machinerevisie vervangen.
+            ZetTaak(id, "klaar", null);
             return new JsonObject { ["klaar"] = new JsonObject { ["translation_id"] = id, ["revision"] = vertaling.Revisie, ["unchanged"] = true } };
         }
 
@@ -181,7 +235,7 @@ internal sealed partial class SubtitlesModule
             return Fout(id, "vertaling_ongeldig", "geen_cues");
         }
 
-        var plan = VertaalPijplijn.Plan(cues);
+        var plan = VertaalPijplijn.Plan(cues, null, Termen(vertaling));
         var vertaald = new Dictionary<string, string>(StringComparer.Ordinal);
         var open = new List<MtSegment>();
         foreach (var segment in plan.Segmenten)
@@ -216,21 +270,10 @@ internal sealed partial class SubtitlesModule
         }
 
         var inhoud = Encoding.UTF8.GetBytes(uitvoer.Srt);
-        var sha = Convert.ToHexStringLower(SHA256.HashData(inhoud));
-        var nu = _klok.GetUtcNow().ToUnixTimeSeconds();
-        var revisie = Db.Transactioneel(v =>
-        {
-            var nieuw = (int)JlDatabase.Getal(v, "SELECT COALESCE(MAX(revisie), 0) FROM vertaling_revisie WHERE id = $i", ("$i", id)) + 1;
-            new InternalWriteScope(_paden).SchrijfAtomisch(VertalingPad(id, nieuw), inhoud);
-            JlDatabase.Voer(v, "INSERT INTO vertaling_revisie(id, revisie, sha256, bytes, sleutel, gemaakt) VALUES($i, $r, $h, $n, $s, $t)",
-                ("$i", id), ("$r", nieuw), ("$h", sha), ("$n", inhoud.Length), ("$s", sleutel), ("$t", nu));
-            JlDatabase.Voer(v, "UPDATE vertaling SET bron_sha256 = $b, herkomst = $herkomst, revisie = $r, sha256 = $h, model_id = $m, model_revisie = $mr, sleutel = $s, "
-                + "status = 'klaar', reden = NULL, te_lang = $l, gewijzigd = $t WHERE id = $i",
-                ("$i", id), ("$b", bronSha), ("$herkomst", Herkomst), ("$r", nieuw), ("$h", sha), ("$m", status.ModelId), ("$mr", status.Revisie), ("$s", sleutel),
-                ("$l", uitvoer.TeLang), ("$t", nu));
-            return nieuw;
-        });
-
+        var revisie = NieuweRevisie(vertaling, inhoud, "machine", null, cues, sleutel, null, v =>
+            JlDatabase.Voer(v, "UPDATE vertaling SET bron_sha256 = $b, herkomst = $herkomst, model_id = $m, model_revisie = $mr, sleutel = $s, taak = 'klaar', "
+                + "reden = NULL, te_lang = $l WHERE id = $i",
+                ("$i", id), ("$b", bronSha), ("$herkomst", Herkomst), ("$m", status.ModelId), ("$mr", status.Revisie), ("$s", sleutel), ("$l", uitvoer.TeLang)));
         return new JsonObject { ["klaar"] = new JsonObject { ["translation_id"] = id, ["revision"] = revisie, ["cues"] = uitvoer.Cues, ["too_long_cues"] = uitvoer.TeLang } };
     }
 
@@ -240,12 +283,17 @@ internal sealed partial class SubtitlesModule
     {
         if (id is not null)
         {
-            ZetVertaalStatus(id, "mislukt", reden is null ? code : code + ":" + reden);
+            ZetTaak(id, "mislukt", reden is null ? code : code + ":" + reden);
+            if (code == "vertaling_ongeldig")
+            {
+                // Een kapot motorantwoord is een blokkade (F3.5.5 rejected); een onbereikbare motor niet (dat is de motorstand).
+                MeldVertaling("media.subtitle.rejected", id, new JsonObject { ["blockers"] = new JsonArray("vertaling_ongeldig") });
+            }
         }
 
         return new JsonObject { ["fout"] = code };
     }
 
-    private void ZetVertaalStatus(string id, string status, string? reden) => Db.Met(v => JlDatabase.Voer(v,
-        "UPDATE vertaling SET status = $s, reden = $r, gewijzigd = $t WHERE id = $i", ("$i", id), ("$s", status), ("$r", reden), ("$t", _klok.GetUtcNow().ToUnixTimeSeconds())));
+    private void ZetTaak(string id, string taak, string? reden) => Db.Met(v => JlDatabase.Voer(v,
+        "UPDATE vertaling SET taak = $s, reden = $r, gewijzigd = $t WHERE id = $i", ("$i", id), ("$s", taak), ("$r", reden), ("$t", _klok.GetUtcNow().ToUnixTimeSeconds())));
 }

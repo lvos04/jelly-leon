@@ -143,4 +143,34 @@ public sealed class VertaalPijplijnTests
         var uit = VertaalPijplijn.Lees(VertaalPijplijn.Bouw(plan, new Dictionary<string, string> { [segment.Id] = "Zeg ⟦1⟧Ja⟦2⟧ ⟦9⟧" })!.Srt)![0].Tekst;
         Assert.Equal("Zeg <b>Ja</b> ♪", uit);
     }
+
+    [Fact]
+    public void Lees_TijdregelZonderLegeRegelErvoor_StartEenNieuweCue()
+    {
+        // K3 (audit N5): misvormde SRT zonder lege regels verliest geen cue en geen timing.
+        var cues = VertaalPijplijn.Lees("1\n00:00:01,000 --> 00:00:02,000\nEen\n2\n00:00:03,000 --> 00:00:04,000\nTwee\nnog een regel\n00:00:05,000 --> 00:00:06,000\nDrie\n")!;
+        Assert.Equal(["00:00:01,000 --> 00:00:02,000", "00:00:03,000 --> 00:00:04,000", "00:00:05,000 --> 00:00:06,000"], cues.Select(c => c.Tijd));
+        Assert.Equal(["Een", "Twee\nnog een regel", "Drie"], cues.Select(c => c.Tekst));
+    }
+
+    [Fact]
+    public void Bouw_OpmaakDieDeMotorZelfToevoegt_WordtPlatteTekst()
+    {
+        // K1 (audit N5): alleen de eigen plaatshouders worden weer opmaak; <i> of {\an8} van de motor zelf niet.
+        var plan = VertaalPijplijn.Plan(VertaalPijplijn.Lees("1\n00:00:01,000 --> 00:00:02,000\nHello.\n")!);
+        var uit = VertaalPijplijn.Lees(VertaalPijplijn.Bouw(plan, Vertaal(plan, _ => "{\\an8}<i>Hallo.</b> <font color=\"red\">x"))!.Srt)![0].Tekst;
+        Assert.DoesNotContain("<", uit, StringComparison.Ordinal);
+        Assert.DoesNotContain("{", uit, StringComparison.Ordinal);
+        Assert.Equal("⦃\\an8⦄‹i›Hallo.‹/b› ‹font color=\"red\"›x", uit);
+    }
+
+    [Theory]
+    [InlineData("Hallo 00:00:09,000 --> 00:00:10,000 extra")]
+    [InlineData("1 00:00:09.000-->00:00:10.000")]
+    public void Bouw_TijdregelInDeVertaling_GeeftNull(string vertaling)
+    {
+        // K2 (audit N5): de motor mag geen cuestructuur injecteren.
+        var plan = VertaalPijplijn.Plan(VertaalPijplijn.Lees("1\n00:00:01,000 --> 00:00:02,000\nHello.\n")!);
+        Assert.Null(VertaalPijplijn.Bouw(plan, Vertaal(plan, _ => vertaling)));
+    }
 }

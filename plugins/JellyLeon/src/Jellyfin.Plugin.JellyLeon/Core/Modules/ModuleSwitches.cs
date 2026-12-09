@@ -67,6 +67,9 @@ internal interface IModuleSwitches
     /// <summary>Slaat OutroEofGuardSeconds op (0 tot 5; F6.7). Standaard een no-op zonder configuratie.</summary>
     void ZetOutroEofGuard(double seconden) { }
 
+    /// <summary>Bewaart de vertaalinstellingen (S-P5-105); de aanroeper heeft ze al gecontroleerd.</summary>
+    void ZetVertaling(Jellyfin.Plugin.JellyLeon.Configuration.TranslationOptions nieuw) { }
+
     /// <summary>Gets het ene vensterbeleid van de planner (S-G1-36); null geeft het standaardvenster.</summary>
     PlannerOptions? Planner => null;
 
@@ -303,6 +306,27 @@ internal sealed class PluginModuleSwitches : IModuleSwitches
             var config = Config ?? throw Fouten.OpslagOnbeschikbaar();
             config.OutroEofGuardSeconds = Math.Clamp(seconden, 0, 5);
             SlaOp(plugin);
+        }
+    }
+
+    public void ZetVertaling(TranslationOptions nieuw)
+    {
+        lock (_configSlot)
+        {
+            _ = _opslag.Paden;
+            var plugin = Plugin.Instance ?? throw new InvalidOperationException("De plugin is nog niet geladen.");
+            var config = Config ?? throw Fouten.OpslagOnbeschikbaar();
+            var vorige = config.Translation;
+            config.Translation = nieuw;
+            try
+            {
+                SlaOp(plugin);
+            }
+            catch
+            {
+                config.Translation = vorige;
+                throw;
+            }
         }
     }
 

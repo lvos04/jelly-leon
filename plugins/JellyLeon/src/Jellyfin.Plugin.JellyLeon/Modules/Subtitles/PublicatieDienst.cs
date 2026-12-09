@@ -58,7 +58,10 @@ internal sealed class PublicatieDienst(IServiceProvider diensten, SubtitlesModul
 
     private DateTimeOffset Nu => klok.GetUtcNow();
 
-    internal static string Naam(string videoNaam, string taal) => videoNaam + Markering + taal + ".srt";
+    /// <summary>De markering van een gepubliceerde machinevertaling (S-P5-106; <c>MarkerTitle</c> standaard, F3.7).</summary>
+    public const string MachineMarkering = ".Machinevertaling.";
+
+    internal static string Naam(string videoNaam, string taal, bool machine = false) => videoNaam + (machine ? MachineMarkering : Markering) + taal + ".srt";
 
     internal void Wek() => _wakker.Writer.TryWrite(true);
 
@@ -157,7 +160,7 @@ internal sealed class PublicatieDienst(IServiceProvider diensten, SubtitlesModul
             return;
         }
 
-        var naam = Naam(item.VideoNaam, kopie.Taal);
+        var naam = Naam(item.VideoNaam, kopie.Taal, module.IsVertaling(kopie.Id));
         if (!JlPaths.Binnen(item.MetadataMap, Server.MetadataWortel) || MetadataPublicatie.InBibliotheek(Server.MetadataWortel, bibliotheken)
             || MetadataPublicatie.Doel(item.MetadataMap, naam, bibliotheken) is null)
         {
@@ -221,7 +224,8 @@ internal sealed class PublicatieDienst(IServiceProvider diensten, SubtitlesModul
         }
 
         var bibliotheken = media.Paden();
-        if (!JlPaths.Binnen(map, Server.MetadataWortel) || !naam.Contains(Markering, StringComparison.Ordinal) || MetadataPublicatie.Doel(map, naam, bibliotheken) is null)
+        if (!JlPaths.Binnen(map, Server.MetadataWortel) || !(naam.Contains(Markering, StringComparison.Ordinal) || naam.Contains(MachineMarkering, StringComparison.Ordinal))
+            || MetadataPublicatie.Doel(map, naam, bibliotheken) is null)
         {
             MeldIncident("verwijderen_geweigerd_pad");
             return false;
@@ -270,6 +274,23 @@ internal sealed class PublicatieDienst(IServiceProvider diensten, SubtitlesModul
             }
 
             return StatusZonderSlot();
+        }
+        finally
+        {
+            _slot.Release();
+        }
+    }
+
+    /// <summary>
+    /// Depubliceert één machinevertaling na afkeuren of verbergen (S-P5-106): het gepubliceerde bestand weg met readback (§4.5), de
+    /// hoofdkopie blijft. Onwaar: niet verwijderd (incident); de aanroeper verandert dan niets aan de beoordeling.
+    /// </summary>
+    public async Task<bool> DepubliceerVertaling(string id, string reden, CancellationToken stop)
+    {
+        await _slot.WaitAsync(stop).ConfigureAwait(false);
+        try
+        {
+            return module.KopieVan(id) is not { } kopie || Depubliceer(kopie, "gedepubliceerd", reden);
         }
         finally
         {

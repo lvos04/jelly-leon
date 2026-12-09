@@ -376,6 +376,33 @@ public class HttpLaagTests
     }
 
     /// <summary>
+    /// B4 en K5 (audit N5, ADR-0053): de uitzondering <c>UitgaandZonderOmleiding</c> laat alleen <c>SocketsHttpHandler.AllowAutoRedirect = false</c>
+    /// (een gewone toewijzing van de constante false) toe, en alleen in een transportklasse. Aanzetten, lezen, een samengestelde
+    /// toewijzing, een andere handler of een klasse buiten de lijst blijven JL0001.
+    /// </summary>
+    [Theory]
+    [InlineData("ModelAppVervoer", "System.Net.Http.SocketsHttpHandler h", "h.AllowAutoRedirect = true; // JL0001")]
+    [InlineData("ModelAppVervoer", "System.Net.Http.SocketsHttpHandler h", "_ = h.AllowAutoRedirect; // JL0001")]
+    [InlineData("ModelAppVervoer", "System.Net.Http.SocketsHttpHandler h", "h.AllowAutoRedirect |= false; // JL0001")]
+    [InlineData("ModelAppVervoer", "System.Net.Http.SocketsHttpHandler h", "h.AllowAutoRedirect &= false; // JL0001")]
+    [InlineData("ModelAppVervoer", "System.Net.Http.HttpClientHandler h", "h.AllowAutoRedirect = false; // JL0001")]
+    [InlineData("AnderVervoer", "System.Net.Http.SocketsHttpHandler h", "h.AllowAutoRedirect = false; // JL0001")]
+    [InlineData("ModelAppVervoer", "System.Net.Http.SocketsHttpHandler h", "h.AllowAutoRedirect = false;")]
+    public async Task Omleiding_AlleenUitzettenMetGewoneToewijzingInDeVervoerder(string klasse, string parameter, string regel)
+    {
+        var bron = AnalyzerHarnas.Klasse("Jellyfin.Plugin.JellyLeon.Core.ModelApps", klasse, $$"""
+            public void M({{parameter}})
+            {
+                {{regel}}
+            }
+            """);
+
+        var gevonden = await AnalyzerHarnas.AnalyseerAsync(bron, null, TestContext.Current.CancellationToken);
+
+        Assert.Equal(Verwacht(bron), gevonden.Select(b => (b.Regel, b.Id)).ToHashSet());
+    }
+
+    /// <summary>
     /// Herreview 7, grenzen 2 en 3 (besluit: dichten als omweg, JL0002, nergens): reflectie in een Microsoft- of BCL-bibliotheek
     /// die een eigenschap van een levend serverobject zet (ConfigurationBinder.Bind/Get, TypeDescriptor en
     /// PropertyDescriptor.SetValue), DispatchProxy.Create (een implementatie van een serverinterface zonder eigen klasse),

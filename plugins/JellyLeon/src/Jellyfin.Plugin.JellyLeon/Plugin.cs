@@ -102,5 +102,12 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
             // Ook niet in het hoofdmenu (zelfde reden); bereikbaar via de pagina Jelly Leon.
             EmbeddedResourcePath = typeof(Plugin).Namespace + ".Configuration.watchPage.html",
         };
+        yield return new PluginPageInfo
+        {
+            Name = "JellyLeonSubtitles",
+            DisplayName = "Ondertitels",
+            // Ook niet in het hoofdmenu (zelfde reden); bereikbaar via de pagina Jelly Leon (S-P5-111).
+            EmbeddedResourcePath = typeof(Plugin).Namespace + ".Configuration.subtitlesPage.html",
+        };
     }
 }

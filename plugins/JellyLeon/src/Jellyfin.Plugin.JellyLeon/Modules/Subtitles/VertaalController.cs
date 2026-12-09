@@ -38,7 +38,7 @@ public sealed class VertaalController(IServiceProvider diensten) : ControllerBas
         var doel = lezer.Tekst("target_language", false, 8) ?? "nl";
         var bronSleutel = lezer.Node("source_track_key", false) is { } n && n.GetValueKind() != System.Text.Json.JsonValueKind.Null ? lezer.Tekst("source_track_key", false, 512) : null;
         var prioriteit = lezer.Tekst("priority", false, 8) ?? "normal";
-        _ = lezer.Bool("skip_human_grace", false); // er wordt in deze stap niets gepubliceerd (S-P5-105); menselijke voorrang blijft
+        _ = lezer.Bool("skip_human_grace", false); // publiceren gebeurt alleen na beoordeling (S-P5-105, BG-20); menselijke voorrang blijft
         if (modus is not null && modus != "translate")
         {
             // sync_copy loopt in deze stap alleen via de planner (B03-042), nog niet als aanvraag.
@@ -101,7 +101,7 @@ public sealed class VertaalController(IServiceProvider diensten) : ControllerBas
             throw Fouten.Conflict("job_already_queued");
         }
 
-        var vertaling = Module.PlanVertaling(item.Id, bron.Pad, doel);
+        var vertaling = Module.PlanVertaling(item.Id, bron.Pad, doel, item.Pad, item.Bibliotheek, item.Serie);
         if (!rij.Voeg(SubtitlesModule.ModuleSlug, SubtitlesModule.VertaalJob, prioriteit == "high" ? 2 : 1, bron.Pad))
         {
             throw Fouten.Conflict("queue_unavailable");
@@ -129,16 +129,16 @@ public sealed class VertaalController(IServiceProvider diensten) : ControllerBas
             throw Fouten.NietGevonden();
         }
 
-        var fout = v.Status == "mislukt" ? v.Reden?.Split(':')[0] : null;
+        var fout = v.Taak == "mislukt" ? v.Reden?.Split(':')[0] : null;
         return JlResult.Ok(new JsonObject
         {
             ["job_id"] = id.ToString("D"),
             ["item_id"] = v.Item.ToString("N"),
             ["mode"] = "translate",
-            ["status"] = v.Status switch { "klaar" => "done", "mislukt" => "failed", _ => "queued" },
-            ["phase"] = "translate",
-            ["progress"] = v.Status == "klaar" ? 1.0 : 0.0,
-            ["result"] = new JsonObject { ["translation_id"] = v.Revisie > 0 ? v.Id : null, ["status"] = v.Revisie > 0 ? "machinevertaling" : null },
+            ["status"] = v.Taak switch { "klaar" => "done", "mislukt" => "failed", _ => "queued" },
+            ["phase"] = v.Taak == "klaar" ? "qc" : "translate",
+            ["progress"] = v.Taak == "klaar" ? 1.0 : 0.0,
+            ["result"] = new JsonObject { ["translation_id"] = v.Revisie > 0 ? v.Id : null, ["status"] = v.Revisie > 0 ? v.Status : null },
             ["error"] = fout is null ? null : new JsonObject { ["code"] = fout, ["message"] = v.Reden },
             ["translation"] = v.Json(),
         });
@@ -148,7 +148,12 @@ public sealed class VertaalController(IServiceProvider diensten) : ControllerBas
     /// <returns>De motorstand.</returns>
     [HttpGet("engine")]
     [JlRoute("subtitles.engine")]
-    public async Task<IActionResult> Motorstand() => JlResult.Ok(await Motor.StandAsync(Nu, HttpContext.RequestAborted).ConfigureAwait(false));
+    public async Task<IActionResult> Motorstand()
+    {
+        var stand = await Motor.StandAsync(Nu, HttpContext.RequestAborted).ConfigureAwait(false);
+        Module.MeldMotor(stand["availability"]!.GetValue<string>(), stand["engine"]!.GetValue<string>());
+        return JlResult.Ok(stand);
+    }
 
     /// <summary>Bewaart het geheim van de vertaalmotor in de geheimenmap (0600, atomisch); alleen schrijven, nooit teruglezen.</summary>
     /// <returns>De motorstand.</returns>

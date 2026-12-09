@@ -1229,7 +1229,7 @@ public sealed class VerbodenApiAnalyzer : DiagnosticAnalyzer
                 }
 
                 if (lid is IPropertySymbol eigenschap && Regels.DoorstuurStatusNamen.Contains(eigenschap.Name)
-                    && operatie.Parent is IAssignmentOperation toewijzing && ReferenceEquals(toewijzing.Target, operatie) && Is3xx(toewijzing.Value))
+                    && operatie.Parent is ISimpleAssignmentOperation toewijzing && ReferenceEquals(toewijzing.Target, operatie) && Is3xx(toewijzing.Value))
                 {
                     return naam + " = 3xx";
                 }
@@ -1273,7 +1273,7 @@ public sealed class VerbodenApiAnalyzer : DiagnosticAnalyzer
         private static bool UitgaandZonderOmleiding(IOperation operatie, ISymbol lid, string? klasse) =>
             operatie is IPropertyReferenceOperation && klasse is not null && Regels.NetwerkKlassen.Contains(klasse)
             && Regels.OmleidingUit.Contains((lid.ContainingType?.OriginalDefinition.ToDisplayString() ?? string.Empty) + "." + lid.Name)
-            && operatie.Parent is IAssignmentOperation toewijzing && ReferenceEquals(toewijzing.Target, operatie)
+            && operatie.Parent is ISimpleAssignmentOperation toewijzing && ReferenceEquals(toewijzing.Target, operatie)
             && toewijzing.Value.ConstantValue is { HasValue: true, Value: false };
 
         private static bool IsDoorstuurType(INamedTypeSymbol type) =>

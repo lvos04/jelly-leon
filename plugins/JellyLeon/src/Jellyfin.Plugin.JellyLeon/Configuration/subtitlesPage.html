@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <title>Ondertitels</title>
+</head>
+<body>
+<div id="JellyLeonSubtitlesPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-button">
+    <div data-role="content">
+        <div class="content-primary">
+            <h2 class="sectionTitle">Ondertitels</h2>
+            <p class="fieldDescription">
+                Beheer van de Nederlandse machinevertaling van ondertitels. Een vertaling wordt nooit vanzelf gepubliceerd: u keurt haar eerst
+                goed en publiceert daarna. Gepubliceerde vertalingen staan in de eigen metadatamap van Jelly Leon, nooit naast uw mediabestanden.
+                De pagina toont geen bestandspaden, titels of ondertiteltekst en het geheim van de vertaalmotor komt nooit terug.
+            </p>
+            <div id="jlsTabs" role="tablist" style="display:flex;flex-wrap:wrap;gap:.5em;margin:1em 0">
+                <button type="button" role="tab" class="raised" data-tab="motor" aria-selected="true">Vertaalmotor</button>
+                <button type="button" role="tab" class="raised" data-tab="vertalingen" aria-selected="false">Vertalingen</button>
+                <button type="button" role="tab" class="raised" data-tab="woordenlijst" aria-selected="false">Woordenlijst</button>
+            </div>
+            <div id="jlsStatus" role="status" aria-live="polite" data-toestand="laden" style="padding:1em;margin:1em 0;border-radius:.3em;background:rgba(128,128,128,.15)">Gegevens worden opgehaald…</div>
+            <p id="jlsMelding" role="alert" style="min-height:1.5em"></p>
+            <button type="button" class="raised" id="jlsVerversen"><span>Verversen</span></button>
+            <div id="jlsInhoud" role="tabpanel" style="overflow-x:auto"></div>
+        </div>
+    </div>
+    <script type="text/javascript">
+        (function () {
+            var pagina = document.querySelector('#JellyLeonSubtitlesPage');
+            var lopend = 0;
+            var actief = 'motor';
+            var filter = 'te_beoordelen';
+            var cursors = [0];
+            var bereik = { scope: 'server', id: 'default' };
+
+            function uuid() {
+                var b = new Uint8Array(16);
+                window.crypto.getRandomValues(b);
+                b[6] = (b[6] & 0x0f) | 0x40;
+                b[8] = (b[8] & 0x3f) | 0x80;
+                var h = Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+                return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+            }
+
+            // Fail-closed (R-HARDE-EIS-18, ADR-0032): alleen eigen paden van Jelly Leon; elk ander pad wordt geweigerd vóór er een verzoek
+            // vertrekt. Elke wijziging krijgt een nieuwe Idempotency-Key. Een query komt alleen als object met korte codes of getallen mee.
+            var EIGEN_PAD = /^(?:media|connector)\/v1\/[a-z0-9-]+(?:\/[a-z0-9-]+)*$/;
+            var METHODEN = ['GET', 'POST', 'PUT'];
+
+            function mislukt(status, data) {
+                var f = new Error('Het is niet gelukt.');
+                f.status = status;
+                f.data = data || null;
+                return f;
+            }
+
+            // De foutteksten zijn vast: er komt nooit vrije tekst van de server in beeld, alleen bekende codes.
+            function foutTekst(f) {
+                if (f.status === 401 || f.status === 403) { return 'U hebt beheerdersrechten nodig voor deze pagina.'; }
+                if (f.status === 404) { return 'Dit onderdeel bestaat niet meer of de module staat uit.'; }
+                if (f.status === 409) { return 'Dit kan nu niet: de vertaling is eerst goed te keuren, of ze is intussen gewijzigd.'; }
+                if (f.status === 412) { return 'De gegevens zijn intussen gewijzigd. Ze zijn opnieuw opgehaald; probeer het nog eens.'; }
+                if (f.status === 422) { return 'De invoer is niet geldig' + codes(f) + '.'; }
+                if (f.status === 0) { return 'De server is niet bereikbaar.'; }
+                return 'De server gaf een fout (' + f.status + ').';
+            }
+
+            var FOUTCODES = {
+                attribution_required: 'vertalen kan pas aan na akkoord met de naamsvermelding',
+                calibration_not_passed: 'AutoPublish kan niet aan zonder kalibratie die het toestaat',
+                quality_blocked: 'de kwaliteitscontrole blokkeert goedkeuren',
+                bereik: 'een waarde valt buiten het bereik',
+                pattern: 'de sha256 heeft niet de juiste vorm',
+                invalid_term: 'een term is ongeldig',
+                enum: 'een keuze is onbekend'
+            };
+
+            function codes(f) {
+                var lijst = f.data && f.data.details && f.data.details.fouten ? f.data.details.fouten : [];
+                var teksten = lijst.map(function (x) { return Object.prototype.hasOwnProperty.call(FOUTCODES, x.code) ? FOUTCODES[x.code] : null; })
+                    .filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+                return teksten.length ? ': ' + teksten.join('; ') : '';
+            }
+
+            function vraag(methode, pad, body, koppen, query) {
+                if (typeof pad !== 'string' || !EIGEN_PAD.test(pad) || METHODEN.indexOf(methode) < 0) { throw new Error('Geweigerd: geen eigen pad van Jelly Leon.'); }
+                var zoek = Object.keys(query || {}).map(function (k) {
+                    if (!/^[a-z]+$/.test(k) || !/^[a-z0-9_]{1,32}$/.test(String(query[k]))) { throw new Error('Geweigerd: ongeldige query.'); }
+                    return k + '=' + query[k];
+                }).join('&');
+                var headers = { 'Accept': 'application/json' };
+                if (methode !== 'GET') { headers['Idempotency-Key'] = uuid(); }
+                if (body) { headers['Content-Type'] = 'application/json'; }
+                Object.keys(koppen || {}).forEach(function (k) { headers[k] = koppen[k]; });
+                return ApiClient.fetch({ type: methode, url: ApiClient.getUrl(pad + (zoek ? '?' + zoek : '')), headers: headers, data: body ? JSON.stringify(body) : undefined, dataType: 'none' })
+                    .then(function (antwoord) {
+                        var etag = antwoord.headers && antwoord.headers.get ? antwoord.headers.get('ETag') : null;
+                        return antwoord.text().then(function (tekst) {
+                            try { return { data: tekst ? JSON.parse(tekst) : null, etag: etag }; } catch (e) { throw mislukt(502); }
+                        });
+                    }, function (fout) {
+                        var status = fout && typeof fout.status === 'number' ? fout.status : 0;
+                        if (fout && typeof fout.json === 'function') {
+                            return fout.json().then(function (d) { throw mislukt(status, d); }, function () { throw mislukt(status); });
+                        }
+                        throw mislukt(status);
+                    });
+            }
+
+            function el(soort, tekst) {
+                var e = document.createElement(soort);
+                if (tekst !== undefined && tekst !== null) { e.textContent = String(tekst); }
+                return e;
+            }
+
+            function knop(tekst, klasse) {
+                var k = el('button', tekst);
+                k.type = 'button';
+                k.className = klasse || 'raised';
+                return k;
+            }
+
+            function meld(tekst) { pagina.querySelector('#jlsMelding').textContent = tekst; }
+
+            function toestand(naam, tekst) {
+                var status = pagina.querySelector('#jlsStatus');
+                status.setAttribute('data-toestand', naam);
+                status.textContent = tekst;
+                pagina.querySelector('#jlsVerversen').disabled = naam === 'laden';
+            }
+
+            function inhoud() {
+                var i = pagina.querySelector('#jlsInhoud');
+                i.textContent = '';
+                return i;
+            }
+
+            function toonFout(f) {
+                inhoud();
+                if (f.status === 401 || f.status === 403) {
+                    toestand('geen-rechten', 'U hebt beheerdersrechten nodig voor deze pagina. Meld u aan als beheerder.');
+                } else if (f.status === 404) {
+                    toestand('module-uit', 'De module Subtitles staat uit. Zet hem aan op de pagina Jelly Leon om deze gegevens te zien.');
+                } else {
+                    toestand('fout', 'De gegevens konden niet worden opgehaald. ' + foutTekst(f));
+                }
+            }
+
+            function datum(t) { return t ? String(t).replace('T', ' ').replace(/\.\d+Z$/, 'Z') : 'nooit'; }
+
+            function tabel(kop, rijen) {
+                var t = el('table');
+                t.className = 'detailTable';
+                t.style.cssText = 'width:100%;border-collapse:collapse';
+                var k = el('tr');
+                kop.forEach(function (c) { k.appendChild(el('th', c)); });
+                t.appendChild(k);
+                rijen.forEach(function (rij) {
+                    var tr = el('tr');
+                    rij.forEach(function (c) {
+                        var knoop = c !== null && typeof c === 'object';
+                        var td = el('td', knoop ? null : c);
+                        if (knoop) { td.appendChild(c); }
+                        td.style.cssText = 'padding:.3em .6em;text-align:left';
+                        tr.appendChild(td);
+                    });
+                    t.appendChild(tr);
+                });
+                return t;
+            }
+
+            function doos(blok, titel) {
+                var d = el('div');
+                d.setAttribute('data-blok', blok);
+                d.style.cssText = 'border:1px solid rgba(128,128,128,.4);border-radius:.3em;padding:1em;margin:1em 0';
+                if (titel) { d.appendChild(el('h3', titel)); }
+                return d;
+            }
+
+            function veld(label, invoer) {
+                var l = el('label', label + ' ');
+                l.style.cssText = 'display:block;margin:.5em 0';
+                l.appendChild(invoer);
+                return l;
+            }
+
+            function invoer(soort, waarde) {
+                var i = el('input');
+                i.type = soort;
+                if (soort === 'checkbox') { i.checked = !!waarde; } else { i.value = waarde === null || waarde === undefined ? '' : String(waarde); }
+                return i;
+            }
+
+            // Een handeling met gevolg vraagt altijd eerst om bevestiging, op de pagina zelf.
+            function bevestig(houder, vraagTekst, uitvoeren) {
+                var vak = el('div');
+                vak.setAttribute('data-bevestiging', '');
+                vak.appendChild(el('p', vraagTekst));
+                var ja = knop('Bevestigen', 'raised button-submit');
+                var nee = knop('Annuleren');
+                ja.addEventListener('click', function () { ja.disabled = true; nee.disabled = true; uitvoeren(); });
+                nee.addEventListener('click', function () { houder.removeChild(vak); });
+                vak.appendChild(ja);
+                vak.appendChild(nee);
+                houder.appendChild(vak);
+                ja.focus();
+            }
+
+            var BESCHIKBAAR = { uit: 'uit', beschikbaar: 'beschikbaar', onbereikbaar: 'onbereikbaar', geweigerd: 'geweigerd' };
+            var STATUS = { concept: 'concept', te_beoordelen: 'wacht op beoordeling', goedgekeurd: 'goedgekeurd', gepubliceerd: 'gepubliceerd', afgekeurd: 'afgekeurd', verborgen: 'verborgen' };
+            var REDEN = {
+                auto_publish_uit: 'AutoPublish staat uit', kalibratie_niet_toegestaan: 'geen kalibratie die het toestaat', score_band: 'score onder de publicatiedrempel',
+                onder_afkeurgrens: 'score onder de afkeurgrens', structuurfout: 'structuurfout', lege_cues: 'lege regels', onvertaald: 'deels onvertaald',
+                herkomst: 'onbekende herkomst', bron_onleesbaar: 'bron onleesbaar', video_onbekend: 'video onbekend', beheerder: 'door beheerder', auto_publish: 'automatisch gepubliceerd'
+            };
+            var MODUS = { vaste_vertaling: 'vaste vertaling', niet_vertalen: 'niet vertalen' };
+
+            function veilig(tabelNaam, sleutel) { return sleutel === null || sleutel === undefined ? '—' : Object.prototype.hasOwnProperty.call(tabelNaam, sleutel) ? tabelNaam[sleutel] : String(sleutel); }
+
+            // ---------------------------------------------------------------- vertaalmotor, geheim en instellingen
+            function motor(nummer) {
+                return Promise.all([vraag('GET', 'media/v1/subtitles/engine'), vraag('GET', 'media/v1/subtitles/settings')]).then(function (r) {
+                    if (nummer !== lopend) { return; }
+                    var m = r[0].data;
+                    var s = r[1].data;
+                    var etag = r[1].etag;
+                    var vak = inhoud();
+
+                    var d = doos('motor', 'Vertaalmotor: ' + veilig(BESCHIKBAAR, m.availability));
+                    d.setAttribute('data-beschikbaar', m.availability);
+                    d.appendChild(tabel(['Onderdeel', 'Waarde'], [
+                        ['Stand', veilig(BESCHIKBAAR, m.availability)],
+                        ['Reden', m.reason || '—'],
+                        ['Motor', m.engine],
+                        ['Adres', m.url_host || 'niet ingesteld'],
+                        ['Model', m.models && m.models.length ? m.models[0].id + (m.models[0].revision ? ' (' + m.models[0].revision + ')' : '') : '—'],
+                        ['Laatste controle', datum(m.last_check)]
+                    ]));
+                    vak.appendChild(d);
+
+                    var g = doos('geheim', 'Geheim van de vertaalmotor');
+                    g.appendChild(el('p', m.secret_set ? 'Er is een geheim ingesteld, eindigend op …' + (m.secret_last4 || '') + '. Het geheim zelf wordt nooit getoond.' : 'Er is nog geen geheim ingesteld.'));
+                    var geheim = invoer('password', '');
+                    geheim.autocomplete = 'new-password';
+                    geheim.setAttribute('data-veld', 'geheim');
+                    g.appendChild(veld('Nieuw geheim (16 tot 512 tekens)', geheim));
+                    var bewaar = knop('Geheim opslaan', 'raised button-submit');
+                    bewaar.addEventListener('click', function () {
+                        var waarde = geheim.value;
+                        if (waarde.length < 16 || waarde.length > 512) { meld('Vul een geheim van 16 tot 512 tekens in.'); return; }
+                        bewaar.disabled = true;
+                        meld('');
+                        vraag('PUT', 'media/v1/subtitles/engine/secret', { secret: waarde }).then(function () {
+                            geheim.value = '';
+                            meld('Het geheim is opgeslagen.');
+                            laad();
+                        }, function (f) {
+                            geheim.value = '';
+                            bewaar.disabled = false;
+                            meld(foutTekst(f));
+                        });
+                    });
+                    g.appendChild(bewaar);
+                    vak.appendChild(g);
+
+                    var k = doos('instellingen', 'Instellingen, kalibratie en drempels');
+                    var kal = el('p', s.calibration ? s.calibration.text : 'AutoPublish mag aan: nee, kalibratie geen');
+                    kal.setAttribute('data-kalibratie', s.calibration && s.calibration.auto_publish_allowed ? 'ja' : 'nee');
+                    k.appendChild(kal);
+                    var aan = invoer('checkbox', s.translation_enabled);
+                    var motorKeuze = el('select');
+                    ['none', 'mt_app', 'ollama'].forEach(function (x) { var o = el('option', x); o.value = x; motorKeuze.appendChild(o); });
+                    motorKeuze.value = s.engine;
+                    var adres = invoer('text', s.engine_url);
+                    var sha = invoer('text', s.engine_model_sha256);
+                    var akkoord = invoer('checkbox', s.attribution_accepted);
+                    var auto = invoer('checkbox', s.auto_publish);
+                    auto.disabled = !(s.calibration && s.calibration.auto_publish_allowed) && !s.auto_publish;
+                    var min = invoer('number', s.min_quality_score);
+                    min.min = '0.5'; min.max = '0.95'; min.step = '0.01';
+                    var afkeur = invoer('number', s.reject_below_score);
+                    afkeur.min = '0.3'; afkeur.max = '0.95'; afkeur.step = '0.01';
+                    k.appendChild(veld('Vertalen aan', aan));
+                    k.appendChild(veld('Motor', motorKeuze));
+                    k.appendChild(veld('Adres van de motor (alleen een privéadres)', adres));
+                    k.appendChild(veld('Sha256 van het modelartefact', sha));
+                    k.appendChild(veld('Akkoord met de naamsvermelding van het model (CC-BY 4.0)', akkoord));
+                    k.appendChild(veld('AutoPublish (alleen met een kalibratie die het toestaat; standaard uit)', auto));
+                    k.appendChild(veld('Publicatiedrempel (0,50 tot 0,95)', min));
+                    k.appendChild(veld('Afkeurgrens (0,30 tot de publicatiedrempel)', afkeur));
+                    var opslaan = knop('Instellingen opslaan', 'raised button-submit');
+                    opslaan.addEventListener('click', function () {
+                        var body = {
+                            translation_enabled: aan.checked, engine: motorKeuze.value, engine_url: adres.value.trim() || null,
+                            engine_model_sha256: sha.value.trim().toLowerCase() || null, attribution_accepted: akkoord.checked, auto_publish: auto.checked,
+                            experimental_llm_route: s.experimental_llm_route, min_quality_score: Number(min.value), reject_below_score: Number(afkeur.value)
+                        };
+                        if (!(body.min_quality_score >= 0.5 && body.min_quality_score <= 0.95 && body.reject_below_score >= 0.3 && body.reject_below_score <= body.min_quality_score)) {
+                            meld('De drempels vallen buiten het bereik.');
+                            return;
+                        }
+                        opslaan.disabled = true;
+                        meld('');
+                        vraag('PUT', 'media/v1/subtitles/settings', body, { 'If-Match': etag || '' }).then(function () {
+                            meld('De instellingen zijn opgeslagen.');
+                            laad();
+                        }, function (f) {
+                            if (f.status === 403) { toonFout(f); return; }
+                            opslaan.disabled = false;
+                            meld(foutTekst(f));
+                            if (f.status === 412) { laad(); }
+                        });
+                    });
+                    k.appendChild(opslaan);
+                    vak.appendChild(k);
+                    toestand('klaar', 'Vertaalmotor: ' + veilig(BESCHIKBAAR, m.availability) + '.');
+                });
+            }
+
+            // ---------------------------------------------------------------- vertalingen
+            function actie(v, houder, besluit, tekst, vraagTekst) {
+                var k = knop(tekst);
+                k.setAttribute('data-actie', besluit);
+                k.addEventListener('click', function () {
+                    meld('');
+                    bevestig(houder, vraagTekst, function () {
+                        vraag('POST', 'media/v1/subtitles/translations/' + v.translation_id + '/review', { decision: besluit, revision: v.revision }, { 'If-Match': v.etag }).then(function () {
+                            meld('De vertaling is ' + veilig(STATUS, { approve: 'goedgekeurd', publish: 'gepubliceerd', reject: 'afgekeurd' }[besluit]) + '.');
+                            laad();
+                        }, function (f) {
+                            if (f.status === 403) { toonFout(f); return; }
+                            meld(foutTekst(f));
+                            laad();
+                        });
+                    });
+                });
+                return k;
+            }
+
+            function vertalingen(nummer) {
+                return vraag('GET', 'media/v1/subtitles/translations', null, null, { status: filter, limit: 25, cursor: cursors[cursors.length - 1] }).then(function (r) {
+                    if (nummer !== lopend) { return; }
+                    var a = r.data;
+                    var vak = inhoud();
+                    var keuze = el('select');
+                    keuze.setAttribute('aria-label', 'Filter op status');
+                    Object.keys(STATUS).forEach(function (x) { var o = el('option', STATUS[x]); o.value = x; keuze.appendChild(o); });
+                    keuze.value = filter;
+                    keuze.addEventListener('change', function () { filter = keuze.value; cursors = [0]; laad(); });
+                    vak.appendChild(veld('Status', keuze));
+                    if (!a.items.length) {
+                        toestand('leeg', 'Er zijn geen vertalingen met deze status.');
+                        return;
+                    }
+                    a.items.forEach(function (v) {
+                        var k = doos('vertaling');
+                        k.setAttribute('data-vertaling', v.translation_id);
+                        k.appendChild(el('h3', 'Vertaling ' + v.translation_id.slice(0, 8) + ' · revisie ' + v.revision));
+                        k.appendChild(el('p', 'Status: ' + veilig(STATUS, v.status) + ' (' + veilig(REDEN, v.reason) + ') · score: '
+                            + (v.quality_score === null ? 'onbekend' : v.quality_score.toFixed(2)) + ' · bijgewerkt ' + datum(v.updated_at)));
+                        if (v.revision > 0 && (v.status === 'te_beoordelen' || v.status === 'concept')) {
+                            k.appendChild(actie(v, k, 'approve', 'Goedkeuren', 'Deze vertaling goedkeuren? Ze wordt daarmee nog niet gepubliceerd.'));
+                        }
+                        if (v.status === 'goedgekeurd') {
+                            k.appendChild(actie(v, k, 'publish', 'Publiceren', 'Deze vertaling publiceren? Ze verschijnt dan als Nederlandse ondertitel (machinevertaling).'));
+                        }
+                        if (v.status !== 'afgekeurd' && v.revision > 0) {
+                            k.appendChild(actie(v, k, 'reject', 'Afkeuren', 'Deze vertaling afkeuren? Een gepubliceerde vertaling wordt eerst weggehaald.'));
+                        }
+                        vak.appendChild(k);
+                    });
+                    var nav = el('div');
+                    var terug = knop('Vorige pagina');
+                    terug.disabled = cursors.length < 2;
+                    terug.addEventListener('click', function () { cursors.pop(); laad(); });
+                    nav.appendChild(terug);
+                    var volgende = knop('Volgende pagina');
+                    volgende.disabled = a.next_cursor === null || a.next_cursor === undefined;
+                    volgende.addEventListener('click', function () { cursors.push(a.next_cursor); laad(); });
+                    nav.appendChild(volgende);
+                    vak.appendChild(nav);
+                    toestand('klaar', a.items.length + ' ' + (a.items.length === 1 ? 'vertaling' : 'vertalingen') + ' getoond.');
+                });
+            }
+
+            // ---------------------------------------------------------------- woordenlijst
+            function termRij(lijst, rijen, t) {
+                var rij = el('div');
+                rij.setAttribute('data-term', '');
+                rij.style.cssText = 'display:flex;flex-wrap:wrap;gap:.5em;align-items:center;margin:.3em 0';
+                var bron = invoer('text', t.source);
+                bron.setAttribute('aria-label', 'Bronterm');
+                bron.maxLength = 100;
+                var doel = invoer('text', t.target);
+                doel.setAttribute('aria-label', 'Vertaling');
+                doel.maxLength = 100;
+                var modus = el('select');
+                modus.setAttribute('aria-label', 'Soort');
+                Object.keys(MODUS).forEach(function (x) { var o = el('option', MODUS[x]); o.value = x; modus.appendChild(o); });
+                modus.value = t.mode || 'vaste_vertaling';
+                var hoofd = invoer('checkbox', t.case_sensitive);
+                hoofd.setAttribute('aria-label', 'Hoofdlettergevoelig');
+                function pas() { doel.disabled = modus.value === 'niet_vertalen'; if (doel.disabled) { doel.value = ''; } }
+                modus.addEventListener('change', pas);
+                pas();
+                var weg = knop('Verwijderen');
+                weg.addEventListener('click', function () { lijst.removeChild(rij); rijen.splice(rijen.indexOf(rij), 1); });
+                [bron, modus, doel, hoofd, weg].forEach(function (x) { rij.appendChild(x); });
+                rij.lees = function () {
+                    return { source: bron.value.trim(), target: modus.value === 'niet_vertalen' ? null : doel.value.trim(), mode: modus.value, case_sensitive: hoofd.checked };
+                };
+                rijen.push(rij);
+                lijst.appendChild(rij);
+            }
+
+            function woordenlijst(nummer) {
+                return vraag('GET', 'media/v1/subtitles/glossary/' + bereik.scope + '/' + bereik.id).then(function (r) {
+                    if (nummer !== lopend) { return; }
+                    var w = r.data;
+                    var etag = r.etag;
+                    var vak = inhoud();
+                    var kies = doos('bereik', 'Bereik');
+                    var scope = el('select');
+                    [['server', 'hele server'], ['library', 'bibliotheek'], ['series', 'serie']].forEach(function (x) { var o = el('option', x[1]); o.value = x[0]; scope.appendChild(o); });
+                    scope.value = bereik.scope;
+                    var id = invoer('text', bereik.scope === 'server' ? '' : bereik.id);
+                    id.disabled = bereik.scope === 'server';
+                    scope.addEventListener('change', function () { id.disabled = scope.value === 'server'; if (id.disabled) { id.value = ''; } });
+                    kies.appendChild(veld('Bereik', scope));
+                    kies.appendChild(veld('ID van de bibliotheek of serie (32 hexadecimale tekens)', id));
+                    var toon = knop('Tonen');
+                    toon.addEventListener('click', function () {
+                        var waarde = id.value.trim().toLowerCase().replace(/-/g, '');
+                        if (scope.value !== 'server' && !/^[0-9a-f]{32}$/.test(waarde)) { meld('Vul een geldig ID in.'); return; }
+                        bereik = { scope: scope.value, id: scope.value === 'server' ? 'default' : waarde };
+                        meld('');
+                        laad();
+                    });
+                    kies.appendChild(toon);
+                    vak.appendChild(kies);
+
+                    var d = doos('woordenlijst', 'Termen (revisie ' + w.revision + ')');
+                    d.appendChild(el('p', 'Een vaste vertaling vervangt de term altijd door dezelfde Nederlandse tekst; een term die niet vertaald wordt (zoals een naam) blijft letterlijk staan. De vertaalpijplijn gebruikt de woordenlijst bij de volgende vertaling.'));
+                    var lijst = el('div');
+                    var rijen = [];
+                    (w.terms || []).forEach(function (t) { termRij(lijst, rijen, t); });
+                    d.appendChild(lijst);
+                    var erbij = knop('Term toevoegen');
+                    erbij.addEventListener('click', function () { termRij(lijst, rijen, { source: '', target: '', mode: 'vaste_vertaling', case_sensitive: false }); });
+                    d.appendChild(erbij);
+                    var opslaan = knop('Woordenlijst opslaan', 'raised button-submit');
+                    opslaan.addEventListener('click', function () {
+                        var termen = rijen.map(function (r) { return r.lees(); }).filter(function (t) { return t.source; });
+                        meld('');
+                        bevestig(d, 'De woordenlijst vervangen door deze ' + termen.length + ' termen?', function () {
+                            vraag('PUT', 'media/v1/subtitles/glossary/' + bereik.scope + '/' + bereik.id, { terms: termen }, { 'If-Match': etag || '' }).then(function () {
+                                meld('De woordenlijst is opgeslagen.');
+                                laad();
+                            }, function (f) {
+                                if (f.status === 403) { toonFout(f); return; }
+                                meld(foutTekst(f));
+                                if (f.status === 412) { laad(); }
+                            });
+                        });
+                    });
+                    d.appendChild(opslaan);
+                    vak.appendChild(d);
+                    toestand(w.terms && w.terms.length ? 'klaar' : 'leeg', w.terms && w.terms.length ? w.terms.length + ' termen.' : 'De woordenlijst is leeg.');
+                });
+            }
+
+            // ---------------------------------------------------------------- laden (geen herhaald ophalen: alleen bij openen, wisselen of verversen)
+            var BLADEN = { motor: motor, vertalingen: vertalingen, woordenlijst: woordenlijst };
+
+            function laad() {
+                var nummer = ++lopend;
+                toestand('laden', 'Gegevens worden opgehaald…');
+                inhoud();
+                // Eerst de modulestand: een uitgeschakelde module krijgt geen verzoek naar zijn eigen routes (die geven 404).
+                vraag('GET', 'media/v1/modules').then(function (m) {
+                    var eigen = (m.data.items || []).filter(function (x) { return x.slug === 'subtitles'; })[0];
+                    if (!(eigen && eigen.enabled)) { throw mislukt(404); }
+                    if (nummer !== lopend) { return null; }
+                    return BLADEN[actief](nummer);
+                }).catch(function (f) { if (nummer === lopend) { toonFout(f); } });
+            }
+
+            function kies(naam) {
+                actief = naam;
+                Array.prototype.forEach.call(pagina.querySelectorAll('#jlsTabs [data-tab]'), function (t) {
+                    t.setAttribute('aria-selected', t.getAttribute('data-tab') === naam ? 'true' : 'false');
+                });
+                meld('');
+                laad();
+            }
+
+            Array.prototype.forEach.call(pagina.querySelectorAll('#jlsTabs [data-tab]'), function (t) {
+                t.addEventListener('click', function () { kies(t.getAttribute('data-tab')); });
+            });
+            pagina.querySelector('#jlsVerversen').addEventListener('click', function () { meld(''); laad(); });
+            pagina.addEventListener('pageshow', function () { cursors = [0]; meld(''); laad(); });
+        })();
+    </script>
+</div>
+</body>
+</html>

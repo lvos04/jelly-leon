@@ -1,11 +1,12 @@
 # ADR-0053 — P5: gedeelde adresregel voor model-apps, mt-client en taaktype subtitle.translate
 
-- **Status:** Aanvaard (2026-12-09, S-P5-100, S-P5-102, S-P5-104). Programmafase P5; de echte mt-app (S-P5-103) bestaat nog
-  niet, de motor is in alle tests een mock.
-- **Taken:** B03-044 (pluginkant), B03-045 (pijplijn), C1.3-JL-09 (model-apps en image), JLT-27 (negatieve tests, deels),
-  basis voor B03-038.
-- **Bewaking:** `ModelAppsTests`, `VertalingTests`, `VertaalPijplijnTests`, `PlannerTests`, `HttpLaagTests`,
-  `RoutetabelTests`, `OpenApiDriftTests`, `ContractOpsommingTests`, `PrivacyTests`; `test_werker.py` (imagebewaking).
+- **Status:** Aanvaard (2026-12-09, S-P5-100, S-P5-102, S-P5-104; aangevuld 2026-12-10 met S-P5-105, S-P5-106, S-P5-107 en
+  S-P5-111). Programmafase P5; niet getoetst tegen de echte mt-app uit S-P5-103, de motor is in alle tests een mock.
+- **Taken:** B03-044 (pluginkant), B03-045 (pijplijn), B03-046 (score en kalibratie), B03-048 (beoordeling, serverdeel),
+  B03-049 (events, connector, beheerpagina), C1.3-JL-09 (model-apps en image), JLT-21, JLT-27 en JLT-29 (deels), basis voor B03-038.
+- **Bewaking:** `ModelAppsTests`, `VertalingTests`, `VertaalPijplijnTests`, `VertaalKwaliteitTests`, `BeoordelingTests`,
+  `PlannerTests`, `HttpLaagTests`, `RoutetabelTests`, `OpenApiDriftTests`, `ContractOpsommingTests`, `PrivacyTests`,
+  `BrowserTussenpersoonTests`; `test_werker.py` (imagebewaking), `test_subtitles_pagina.py` (beheerpagina).
 
 ## Besluiten
 
@@ -24,7 +25,7 @@
 3. **Alleen via de validator.** `MtVertaalClient` controleert in vaste volgorde: aan/uit, motor, adres, vastgelegde
    sha256 van het modelartefact, geheim, `/readyz`, `/translate/v1/models` (licentie CC-BY-4.0, Apache-2.0 of MIT, nooit
    NC; `artifact_sha256` gelijk aan de ingestelde waarde; taalpaar en-nl). Pas daarna gaat er een batch naar
-   `/translate/v1/batch`. Elk antwoord wordt streng gelezen (zelfde model en revisie, zelfde aantal en volgorde van id's,
+   `/translate/v1/batch`. Elk antwoord wordt streng gelezen (zelfde model en revisie, beide verplicht; zelfde aantal en volgorde van id's,
    precies de sleutels id en text, geen lege uitvoer voor niet-lege bron, lengteverhouding 0,5 tot 2,0). Statussen:
    `uit`, `beschikbaar`, `onbereikbaar` en `geweigerd`. Uit of geweigerd geeft 501 `capability_unavailable`, onbereikbaar
    503 `engine_unavailable` met Retry-After; nooit een nagebootst succes.
@@ -46,13 +47,51 @@
    ctranslate2, sentencepiece, faster-whisper en auditok in de SBOM; `imageproef.sh` zoekt in de CI-job image naar
    modelgewichten (`*.safetensors`, `*.pt`, `*.pth`, `*.ckpt`, `*.gguf` en CT2 `model.bin`).
 
+9. **Score en besluit (S-P5-105, F3.3.10).** `VertaalKwaliteit` scoort deterministisch zonder referentie:
+   0,25 structuur + 0,25 taal + 0,20 trouw + 0,15 leesbaarheid + 0,15 sync. Harde blokkades gaan vóór de score
+   (`structuurfout`, `lege_cues`, `onvertaald`, `herkomst`). Onder `RejectBelowScore` (standaard 0,60) afgekeurd; daarboven
+   te beoordelen; publiceren zonder beoordeling alleen met `AutoPublish` én een kalibratie die het toestaat. Shortcut: de taalscore
+   is het aandeel onvertaalde cues, geen taalherkenning per venster.
+10. **BG-20: AutoPublish standaard uit.** De plugin leest `kalibratie.json` met `kalibratie.json.sha256` in de eigen
+    modulemap; ontbreekt een van beide of klopt de sha256 niet, dan is er geen kalibratie. `PUT settings` weigert
+    AutoPublish zonder kalibratie die het toestaat (422 `calibration_not_passed`) en vertalen aan zonder akkoord met de
+    naamsvermelding (422 `attribution_required`). De kalibratierun zelf draait niet in de plugin.
+11. **Statussen.** Taakstand (`taak`: ingepland, klaar, mislukt) en beoordeling (`status`) zijn gescheiden. Beoordeling:
+    `concept` (nog geen revisie), `te_beoordelen` (= "wacht op beoordeling" uit de opdracht), `goedgekeurd`,
+    `gepubliceerd`, `afgekeurd`, `verborgen`. Goedkeuren en publiceren zijn twee stappen (B03 laat goedkeuren direct
+    publiceren); publiceren zonder goedkeuring geeft 409 `not_approved`. Goedkeuren met een blokkade geeft 422
+    `validation_error` met code `quality_blocked` en per blokkade een regel: contract 1.3 §5 kent geen eigen foutcode.
+12. **Revisies (S-P5-106).** Elke correctie of elk herstel is een nieuwe onveranderlijke revisie met nieuwe
+    kwaliteitscontrole. `If-Match` is verplicht (428/412) en `revision` in de body geeft bij verschil 409
+    `revision_conflict`: nooit stil verlies. Een menselijke revisie wordt nooit door een machinerevisie vervangen.
+    Tekst wordt geneutraliseerd (`<` wordt `‹`). Goedkeuren en corrigeren vullen het vertaalgeheugen (alleen cues van één
+    deel zonder plaatshouders). Woordenlijst per serie, bibliotheek of server (`default`) met ETag; de pijplijn past
+    `vaste_vertaling` en `niet_vertalen` toe als plaatshouders. Audit (`vertaling_audit`) bevat alleen ID, actie, revisie
+    en account; bij het verwijderen van een gebruiker wordt het account in revisies en audit gepseudonimiseerd.
+13. **Publicatie.** Alleen via de hoofdkopie en `PublicatieDienst` (B03-047) in de interne metadatamap, met markering
+    `.Machinevertaling.`; afkeuren of verbergen depubliceert eerst (lukt dat niet: 409 `depublish_failed`, niets gewijzigd).
+    Nooit een schrijfactie op `/media`.
+14. **Events en connector (S-P5-107).** Gebouwd: `media.subtitle.translated`, `review_requested`, `rejected`, `corrected`,
+    `depublished` en `media.subtitle_engine.changed` (alleen bij een wijziging). `superseded`, `synced` en `store.frozen`
+    blijven gepland (ADR-0051). Connector-itemtypen `subtitle_coverage` en `subtitle_translation`: alleen aantallen, codes,
+    scores en ondoorzichtige ID's, zonder `item_id` (de Hub-projectie van S-P5-62 weigert sleutels die op itemid eindigen)
+    en zonder ondertiteltekst of geheim. De Hub krijgt bij een verkeerd token 401, niet 403.
+15. **Beheerpagina Ondertitels (S-P5-111).** `subtitlesPage.html` (niet in het hoofdmenu): motorstand, geheim alleen
+    schrijven (laatste vier tekens), kalibratietekst en drempels, vertalingen met goedkeuren, publiceren en afkeuren achter
+    een bevestiging op de pagina, woordenlijst. Geen `innerHTML`, geen inline handlers, geen herhaald ophalen; module uit
+    geeft een nette melding zonder verzoek naar de eigen routes. Correctie van cues (PATCH) zit niet op deze pagina maar in
+    de webfork (S-P5-121).
+
 ## Gevolgen en open punten
 
-- Geen beheer-UI voor de motorinstellingen; `EngineUrl` wordt bij gebruik getoetst, niet bij opslaan.
+- Motorinstellingen via de beheerpagina Ondertitels en `PUT /media/v1/subtitles/settings`; `EngineUrl` wordt bij opslaan én bij gebruik getoetst.
 - Namen uit de bibliotheek worden nog niet als plaatshouder doorgegeven; geen verlenging van eindtijden.
-- Het vertaalgeheugen wordt alleen gelezen (nog leeg); publicatie van een vertaling volgt in S-P5-105.
+- Vertaalgeheugen en publicatie: zie besluiten 9 tot en met 14.
 - `sync_copy` via de nieuwe jobroute geeft 422; DELETE op een job is niet gebouwd.
-- De motorroute is alleen voor beheerders; gewone gebruikers zien alleen de stand van een taak.
-- De kwaliteitsmeting (venster-chrF2, M2/M4) is NIET GEDRAAID: de mt-app ontbreekt.
+- De motorroute en de taakroutes (`subtitles.jobs`, `subtitles.job`) zijn alleen voor beheerders; gewone gebruikers zien geen taakstand.
+- De kwaliteitsmeting (venster-chrF2, M2/M4) en de kalibratierun zijn NIET GEDRAAID: niet getoetst tegen de echte mt-app uit S-P5-103.
 - De gewichtenscan draait als 568: mappen die 568 niet kan lezen, slaat hij over.
+- Niet gebouwd: route 9 (feedback), routes 14 en 15 (selectiejournaal), woordenlijstvoorstellen (lege lijst);
+  route 12 blijft alleen voor beheerders.
+- NIET GEDRAAID: de beheerpagina in echte browsers tegen de lokale image (Modern en Legacy).
 - NIET GEVALIDEERD (echte NAS): alleen unit-tests en simulatoren.

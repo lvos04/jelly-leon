@@ -80,15 +80,17 @@ internal sealed partial class SubtitlesModule : ModuleBasis, ITaakKosten, IBatch
         """;
 
     /// <summary>De schemamigraties van subtitles.db, in volgorde (voor de terugzetproef).</summary>
-    internal static readonly string[] Migraties = [Schema, TekstTaalSchema, SyncSchema, Niveau3Schema, PublicatieSchema, ScenesSchema, VertalingSchema];
+    internal static readonly string[] Migraties = [Schema, TekstTaalSchema, SyncSchema, Niveau3Schema, PublicatieSchema, ScenesSchema, VertalingSchema, BeoordelingSchema];
 
     private const string KopieKolommen = "id, video, bron, taal, revisie, sha256, status, reden, item, map, naam, gepubliceerd_sha, nl_bij_publicatie, vrijgegeven";
     private readonly JlPaths _paden;
+    private readonly SecretStore _geheimen;
 
     public SubtitlesModule(JlPaths paden, SecretStore geheimen)
         : base(paden, ModuleSlug, 90, Migraties, geheimen, [])
     {
         _paden = paden;
+        _geheimen = geheimen;
     }
 
     /// <summary>Na een nieuwe hoofdkopie of revisie: de publicatiedienst wekken.</summary>
@@ -101,9 +103,9 @@ internal sealed partial class SubtitlesModule : ModuleBasis, ITaakKosten, IBatch
 
     public override string Naam => "Ondertitels";
 
-    public override IReadOnlyList<string> ItemTypes => [];
+    public override IReadOnlyList<string> ItemTypes => ["subtitle_coverage", "subtitle_translation"];
 
-    public override IReadOnlyList<string> EventTypes => [];
+    public override IReadOnlyList<string> EventTypes => VertaalEvents;
 
     public override IReadOnlyList<string> JobTypes => [InventarisJob, SyncJob, VertaalJob];
 
@@ -117,18 +119,22 @@ internal sealed partial class SubtitlesModule : ModuleBasis, ITaakKosten, IBatch
         new(VertaalJob, 1, 1, [new("tekst", 64 * MiB, 0)]), // S-P5-104: SRT-tekst in de plugin; het rekenwerk doet de motor in zijn eigen app
     ];
 
-    // Het register noemt elke module; deze tabellen bevatten geen account en geen sessie.
+    // Het register noemt elke module; alleen revisies en audit van de machinevertaling bevatten een account-ID (de beheerder die corrigeerde of beoordeelde).
     public override IReadOnlyList<PersoonsgegevenRegel> Persoonsgegevens { get; } =
     [
         new(ModuleSlug, "items en sporen", "geen: alleen item-ID's, ondertitelsporen, NL-status, de taal uit de tekst, de sync-uitkomst en de eigen ondertitelkopieën", "NL-dekking per item tonen",
             "tot het item bij een volledige inventaris niet meer gezien wordt", "niets te wissen: geen account"),
+        new(ModuleSlug, "vertaling_revisie", "account-ID van de beheerder die een vertaling corrigeerde of een revisie herstelde", "revisies verantwoorden",
+            "revisie blijft bewaard, auteur tot accountverwijdering", "auteur pseudonimiseren, de revisie behouden en een lokale beheerexport met diens pseudoniem intrekken"),
+        new(ModuleSlug, "vertaling_audit", "account-ID van de beheerder die een vertaling beoordeelde of de woordenlijst wijzigde", "beoordelingen verantwoorden",
+            "auditregel blijft bewaard, auteur tot accountverwijdering", "auteur pseudonimiseren, de auditregel behouden en een lokale beheerexport met diens pseudoniem intrekken"),
     ];
 
-    public override IReadOnlyList<JsonObject> Items(string type, DateTimeOffset nu) => [];
+    public override IReadOnlyList<JsonObject> Items(string type, DateTimeOffset nu) => VertaalItems(type, nu);
 
-    public override int VerwijderGebruiker(Guid gebruiker) => 0;
+    public override int VerwijderGebruiker(Guid gebruiker) => HeeftDatabase ? VerwijderVertaalGebruiker(gebruiker) : 0;
 
-    public override int TelGebruiker(Guid gebruiker) => 0;
+    public override int TelGebruiker(Guid gebruiker) => HeeftDatabase ? TelVertaalGebruiker(gebruiker) : 0;
 
     public override JsonObject Status(DateTimeOffset nu) => Db.Met(v => new JsonObject
     {

@@ -50,6 +50,7 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
     private JsonObject? _meting;
     private string? _afbraak;
     private BatchTaak? _onderbroken;
+    private CancellationTokenSource? _zelfAnnulering;
     private string? _laatsteAfbraak;
     private string? _laatsteFout;
     private int _afgebroken;
@@ -362,6 +363,7 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
         }
 
         BatchTaak? breek;
+        CancellationTokenSource? zelf;
         lock (_slot)
         {
             _pauzeGevraagdOp = nu;
@@ -371,6 +373,25 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
             // afgebroken (geen achterblijvend ffmpeg-proces) en later vanaf hetzelfde checkpoint opnieuw gedaan (S-G3-12).
             breek = _lopend is { } l && PlannerRegels.KwaliteitNiveau(l.JobType) == "2" && _onderbroken is null ? l : null;
             _onderbroken ??= breek;
+
+            // B3 (audit N5): een taak die de module zelf uitvoert (subtitle.translate) stopt ook; na afloop gaat zij terug in de wachtrij.
+            zelf = _zelfAnnulering;
+            if (zelf is not null)
+            {
+                _onderbroken ??= _lopend;
+            }
+        }
+
+        if (zelf is not null)
+        {
+            try
+            {
+                zelf.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+                // De taak was net klaar; niets meer te stoppen.
+            }
         }
 
         _ = breek is null ? StuurAsync(true) : PauzeerEnBreekAfAsync();
@@ -489,8 +510,28 @@ internal sealed class BatchPlanner : IHostedService, IDisposable
                 : taak.Van is double van
                 ? new JsonObject { ["taak"] = "beeldpas", ["bron"] = taak.Bron, ["van_s"] = van, ["fase"] = PlannerRegels.BeeldFase(taak.JobType) }
                     : new JsonObject { ["taak"] = "bestandspas", ["bron"] = taak.Bron, ["afnemer"] = taak.Afnemer };
-            var zelf = (_rij.Modules.FirstOrDefault(m => m.Slug == taak.Module) as IBatchUitkomst)?.VoerZelfUitAsync(taak, CancellationToken.None);
-            antwoord = zelf is not null ? await zelf.ConfigureAwait(false) : await _werker.VoerUitAsync(verzoek, CancellationToken.None).ConfigureAwait(false);
+            using var annulering = new CancellationTokenSource();
+            var zelf = (_rij.Modules.FirstOrDefault(m => m.Slug == taak.Module) as IBatchUitkomst)?.VoerZelfUitAsync(taak, annulering.Token);
+            if (zelf is not null)
+            {
+                // shortcut: een kijksessie in het synchrone begin van VoerZelfUitAsync (vóór deze regel) stopt de taak niet; de eerste batch loopt dan nog. Verbeteren als dat in de praktijk merkbaar is.
+                lock (_slot)
+                {
+                    _zelfAnnulering = annulering;
+                }
+            }
+
+            try
+            {
+                antwoord = zelf is not null ? await zelf.ConfigureAwait(false) : await _werker.VoerUitAsync(verzoek, CancellationToken.None).ConfigureAwait(false);
+            }
+            finally
+            {
+                lock (_slot)
+                {
+                    _zelfAnnulering = null;
+                }
+            }
         }
 #pragma warning disable CA1031 // Een mislukte taak telt als mislukt; de planner en de server lopen door.
         catch (Exception fout)

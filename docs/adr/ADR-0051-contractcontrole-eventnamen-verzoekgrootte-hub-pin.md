@@ -93,14 +93,14 @@ Werkwoord = het derde segment van de naam. Klasse volgens de letterlijke lijsten
 | `media.segment.review_requested` | segments | review_requested | informatie | info | houden | Gelijk. |
 | `media.storage.read_failed` | core | read_failed | informatie | incident | houden | Gedeeld event van de planner; de Hub kent het bij naam (ernst hoog), `read_failed` staat niet letterlijk in §7. |
 | `app.health.changed` | outbox | changed | informatie | info | houden | Gedeeld domein `app` (§7); de outbox laat het toe, de plugin meldt het nu niet (health via poll, §6). |
-| `media.subtitle.translated` | gepland | translated | informatie | info | houden | F3, nog niet gebouwd. |
+| `media.subtitle.translated` | subtitles | translated | informatie | info | houden | F3, S-P5-107: geschoonde lading (ondoorzichtige ID, score, codes; geen item-ID en geen tekst). |
 | `media.subtitle.synced` | gepland | synced | informatie | info | houden | F3, nog niet gebouwd. |
-| `media.subtitle.review_requested` | gepland | review_requested | informatie | info | houden | F3, nog niet gebouwd. |
-| `media.subtitle.corrected` | gepland | corrected | informatie | info | houden | F3, nog niet gebouwd. |
-| `media.subtitle.rejected` | gepland | rejected | probleem | info | houden | Eén afgewezen ondertitel, geen storing (ADR-0031); de Hub houdt het op info. |
+| `media.subtitle.review_requested` | subtitles | review_requested | informatie | info | houden | F3, S-P5-107: geschoonde lading (ondoorzichtige ID, score, codes; geen item-ID en geen tekst). |
+| `media.subtitle.corrected` | subtitles | corrected | informatie | info | houden | F3, S-P5-107: geschoonde lading (ondoorzichtige ID, score, codes; geen item-ID en geen tekst). |
+| `media.subtitle.rejected` | subtitles | rejected | probleem | info | houden | Eén afgewezen ondertitel, geen storing (ADR-0031); de Hub houdt het op info. |
 | `media.subtitle.superseded` | gepland | superseded | informatie | info | houden | F3, nog niet gebouwd. |
-| `media.subtitle.depublished` | gepland | depublished | informatie | info | houden | F3, nog niet gebouwd. |
-| `media.subtitle_engine.changed` | gepland | changed | informatie | info | houden | F3, nog niet gebouwd. |
+| `media.subtitle.depublished` | subtitles | depublished | informatie | info | houden | F3, S-P5-107: geschoonde lading (ondoorzichtige ID, score, codes; geen item-ID en geen tekst). |
+| `media.subtitle_engine.changed` | subtitles | changed | informatie | info | houden | F3, S-P5-107: geschoonde lading (ondoorzichtige ID, score, codes; geen item-ID en geen tekst). |
 | `media.subtitle_store.frozen` | gepland | frozen | informatie | incident | houden | Zoals `segment_orphans.frozen`. |
 | `media.quality_finding.reopened` | gepland | reopened | informatie | info | houden | F4, nog niet gebouwd. |
 | `media.quality_scan.paused` | gepland | paused | informatie | voorwaarde | houden | De Hub maakt alleen bij `reason` `mass_orphans` een incident. |

@@ -57,6 +57,9 @@ internal sealed class MtVertaalClient(IModelAppVervoer vervoer, SecretStore gehe
     /// <summary>Hooguit 512 segmenten per verzoek (F3.5.4).</summary>
     public const int MaxSegmenten = 512;
 
+    /// <summary>Hooguit 1000 tekens per segment (S-P5-103, <c>MAX_TEXT</c>); een langer segment wordt geweigerd met <c>segment_te_lang</c>.</summary>
+    public const int MaxTekst = 1000;
+
     /// <summary>Ruim onder de 1 MiB van de motor, met marge voor de omhulling van het verzoek.</summary>
     public const int MaxVerzoekBytes = 900 * 1024;
 
@@ -99,9 +102,16 @@ internal sealed class MtVertaalClient(IModelAppVervoer vervoer, SecretStore gehe
             return new(null, status.Stand == "onbereikbaar" ? "engine_unavailable" : "capability_unavailable", status);
         }
 
+        if (segmenten.Any(s => s.Tekst.Length > MaxTekst))
+        {
+            // B2: de motor weigert langer dan MAX_TEXT met 422 validation_error; vooraf weigeren met een eigen reden.
+            return new(null, "vertaling_ongeldig", status with { Reden = "segment_te_lang" });
+        }
+
         var uit = new List<MtSegment>(segmenten.Count);
         foreach (var batch in Batches(segmenten))
         {
+            annulering.ThrowIfCancellationRequested();
             if (batch is null)
             {
                 return new(null, "vertaling_ongeldig", status with { Reden = "segment_te_groot" });
@@ -119,7 +129,8 @@ internal sealed class MtVertaalClient(IModelAppVervoer vervoer, SecretStore gehe
                 return antwoord.Status switch
                 {
                     401 or 403 => new(null, "capability_unavailable", new MtStatus("geweigerd", "geheim_geweigerd")),
-                    422 => new(null, "capability_unavailable", new MtStatus("geweigerd", "taalpaar_niet_ondersteund")),
+                    422 when FoutCode(antwoord.Inhoud) == "language_pair_unsupported" => new(null, "capability_unavailable", new MtStatus("geweigerd", "taalpaar_niet_ondersteund")),
+                    422 => new(null, "vertaling_ongeldig", status with { Reden = "verzoek_afgewezen" }),
                     _ => new(null, "engine_unavailable", new MtStatus("onbereikbaar", antwoord.Fout ?? "motor_fout", RetryAfterSeconden: antwoord.RetryAfterSeconden)),
                 };
             }
@@ -166,6 +177,19 @@ internal sealed class MtVertaalClient(IModelAppVervoer vervoer, SecretStore gehe
         }
     }
 
+    /// <summary>De <c>code</c> uit een foutantwoord van de motor (S-P5-103 <c>Error</c>), of null.</summary>
+    internal static string? FoutCode(byte[] inhoud)
+    {
+        try
+        {
+            return inhoud.Length > 0 && JsonNode.Parse(inhoud) is JsonObject json && json["code"] is JsonValue code && code.TryGetValue<string>(out var tekst) ? tekst : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
     private static byte[] Verzoek(string model, string bron, string doel, IReadOnlyList<MtSegment> batch) => JsonSerializer.SerializeToUtf8Bytes(new JsonObject
     {
         ["model_id"] = model,
@@ -176,7 +200,7 @@ internal sealed class MtVertaalClient(IModelAppVervoer vervoer, SecretStore gehe
     });
 
     /// <summary>
-    /// Valideert het antwoord (F3.5.4): hetzelfde model en dezelfde revisie, evenveel segmenten met dezelfde ID's in dezelfde volgorde,
+    /// Valideert het antwoord (F3.5.4): hetzelfde model en dezelfde revisie (beide verplicht, K4), evenveel segmenten met dezelfde ID's in dezelfde volgorde,
     /// per segment alleen <c>id</c> en <c>text</c>, geen lege vertaling van een niet-lege bron, en een lengteverhouding van 0,5 tot 2,0
     /// (per segment vanaf 20 tekens bron, en over de hele batch). Null bij elke afwijking: dan is de taak mislukt, geen vertaling.
     /// </summary>
@@ -185,7 +209,7 @@ internal sealed class MtVertaalClient(IModelAppVervoer vervoer, SecretStore gehe
         try
         {
             if (JsonNode.Parse(inhoud) is not JsonObject json || json["segments"] is not JsonArray lijst || lijst.Count != batch.Count
-                || json["model_id"]?.GetValue<string>() != status.ModelId || (json["revision"] is { } r && r.GetValue<string>() != status.Revisie))
+                || json["model_id"]?.GetValue<string>() != status.ModelId || json["revision"]?.GetValue<string>() is not { } revisie || revisie != status.Revisie)
             {
                 return null;
             }
@@ -233,6 +257,12 @@ internal sealed class MtVertaalClient(IModelAppVervoer vervoer, SecretStore gehe
         if (instellingen is not { TranslationEnabled: true })
         {
             return (new("uit", "vertalen_uit"), null, null);
+        }
+
+        if (!instellingen.AttributionAccepted)
+        {
+            // B03-044: zonder akkoord met de naamsvermelding van het model (CC-BY 4.0) wordt er niet vertaald.
+            return (new("uit", "naamsvermelding_ontbreekt"), null, null);
         }
 
         switch (instellingen.Engine)

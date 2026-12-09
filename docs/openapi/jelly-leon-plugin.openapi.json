@@ -12105,7 +12105,7 @@
           }
         },
         "responses": {
-          "200": {
+          "202": {
             "description": "Ondertitels: een machinevertaling (en naar nl) aanvragen uit een extern SRT-bestand (501 als vertalen uit staat, 503 engine_unavailable met Retry-After als de motor onbereikbaar is)",
             "content": {
               "application/json": {
@@ -12177,6 +12177,16 @@
           },
           "422": {
             "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Niet beschikbaar in deze versie (capability_unavailable).",
             "content": {
               "application/json": {
                 "schema": {
@@ -12458,6 +12468,1143 @@
           },
           "422": {
             "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/subtitles/translations": {
+      "get": {
+        "operationId": "JlSubtitlesTranslations",
+        "summary": "Ondertitels: machinevertalingen met beoordeling en score (filter status, cursor)",
+        "tags": [
+          "subtitles"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ondertitels: machinevertalingen met beoordeling en score (filter status, cursor)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubtitleVertalingen"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/subtitles/translations/{translationId}": {
+      "get": {
+        "operationId": "JlSubtitlesTranslation",
+        "summary": "Ondertitels: één machinevertaling met kwaliteitscontrole, kalibratie, revisies en publicatiestand (ETag)",
+        "tags": [
+          "subtitles"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ondertitels: één machinevertaling met kwaliteitscontrole, kalibratie, revisies en publicatiestand (ETag)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubtitleVertaling"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/subtitles/translations/{translationId}/cues": {
+      "get": {
+        "operationId": "JlSubtitlesTranslationCues",
+        "summary": "Ondertitels: de cues van een revisie met de brontekst (ETag)",
+        "tags": [
+          "subtitles"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ondertitels: de cues van een revisie met de brontekst (ETag)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubtitleCues"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "JlSubtitlesTranslationCuesPatch",
+        "summary": "Ondertitels: cues corrigeren als nieuwe revisie met nieuwe kwaliteitscontrole (412 bij een verouderde ETag, 409 revision_conflict)",
+        "tags": [
+          "subtitles"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie van een volwassen beheerder.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "De ETag van de laatste GET"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubtitleCueCorrectie"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ondertitels: cues corrigeren als nieuwe revisie met nieuwe kwaliteitscontrole (412 bij een verouderde ETag, 409 revision_conflict)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubtitleVertaling"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Een verzoek met dezelfde Idempotency-Key wordt nog verwerkt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "If-Match klopt niet meer; details.huidige_etag geeft de huidige ETag.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match ontbreekt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/subtitles/translations/{translationId}/srt": {
+      "get": {
+        "operationId": "JlSubtitlesTranslationSrt",
+        "summary": "Ondertitels: de SRT van een revisie uit de eigen opslag (sha256 gecontroleerd)",
+        "tags": [
+          "subtitles"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ondertitels: de SRT van een revisie uit de eigen opslag (sha256 gecontroleerd)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubtitleSrt"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/subtitles/translations/{translationId}/review": {
+      "post": {
+        "operationId": "JlSubtitlesTranslationReview",
+        "summary": "Ondertitels: goedkeuren, publiceren (alleen na goedkeuring), afkeuren, verbergen of een revisie herstellen (422 quality_blocked)",
+        "tags": [
+          "subtitles"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie van een volwassen beheerder.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "De ETag van de laatste GET"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubtitleBeoordeling"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ondertitels: goedkeuren, publiceren (alleen na goedkeuring), afkeuren, verbergen of een revisie herstellen (422 quality_blocked)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubtitleVertaling"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Een verzoek met dezelfde Idempotency-Key wordt nog verwerkt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "If-Match klopt niet meer; details.huidige_etag geeft de huidige ETag.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match ontbreekt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/subtitles/glossary/{scope}/{scopeId}": {
+      "get": {
+        "operationId": "JlSubtitlesGlossary",
+        "summary": "Ondertitels: woordenlijst per serie, bibliotheek of server (ETag)",
+        "tags": [
+          "subtitles"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ondertitels: woordenlijst per serie, bibliotheek of server (ETag)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubtitleWoordenlijst"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "JlSubtitlesGlossaryPut",
+        "summary": "Ondertitels: woordenlijst vervangen; de vertaalpijplijn past haar toe",
+        "tags": [
+          "subtitles"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie van een volwassen beheerder.",
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "De ETag van de laatste GET"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubtitleWoordenlijstVerzoek"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ondertitels: woordenlijst vervangen; de vertaalpijplijn past haar toe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubtitleWoordenlijst"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Een verzoek met dezelfde Idempotency-Key wordt nog verwerkt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "If-Match klopt niet meer; details.huidige_etag geeft de huidige ETag.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match ontbreekt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/v1/subtitles/settings": {
+      "get": {
+        "operationId": "JlSubtitlesSettingsGet",
+        "summary": "Ondertitels: vertaalinstellingen en kalibratiestand (zonder geheim)",
+        "tags": [
+          "subtitles"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie van een volwassen beheerder.",
+        "responses": {
+          "200": {
+            "description": "Ondertitels: vertaalinstellingen en kalibratiestand (zonder geheim)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubtitleInstellingen"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "JlSubtitlesSettingsPut",
+        "summary": "Ondertitels: vertaalinstellingen vervangen; AutoPublish alleen met een kalibratie die het toestaat, vertalen alleen met akkoord op de naamsvermelding, motoradres alleen privé",
+        "tags": [
+          "subtitles"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie van een volwassen beheerder.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "De ETag van de laatste GET"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubtitleInstellingenVerzoek"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ondertitels: vertaalinstellingen vervangen; AutoPublish alleen met een kalibratie die het toestaat, vertalen alleen met akkoord op de naamsvermelding, motoradres alleen privé",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubtitleInstellingen"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Een verzoek met dezelfde Idempotency-Key wordt nog verwerkt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "If-Match klopt niet meer; details.huidige_etag geeft de huidige ETag.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "If-Match ontbreekt.",
             "content": {
               "application/json": {
                 "schema": {
@@ -25114,7 +26261,8 @@
           "phase": {
             "type": "string",
             "enum": [
-              "translate"
+              "translate",
+              "qc"
             ]
           },
           "progress": {
@@ -25159,71 +26307,777 @@
             }
           },
           "translation": {
+            "$ref": "#/components/schemas/SubtitleVertalingKern"
+          }
+        }
+      },
+      "SubtitleVertalingKern": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Eén machinevertaling (S-P5-105, S-P5-106)",
+        "required": [
+          "translation_id",
+          "item_id",
+          "target_language",
+          "origin",
+          "revision",
+          "sha256",
+          "model_id",
+          "model_revision",
+          "status",
+          "reason",
+          "quality_score",
+          "job_status",
+          "job_error",
+          "too_long_cues",
+          "etag",
+          "updated_at"
+        ],
+        "properties": {
+          "translation_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "item_id": {
+            "type": "string"
+          },
+          "target_language": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "machinevertaling"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sha256": {
+            "type": "string",
+            "nullable": true
+          },
+          "model_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "model_revision": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "concept",
+              "te_beoordelen",
+              "goedgekeurd",
+              "gepubliceerd",
+              "afgekeurd",
+              "verborgen"
+            ],
+            "description": "De beoordeling (S-P5-105); AutoPublish staat standaard uit (BG-20)"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Vaste reden van de beoordeling, bijvoorbeeld score_band, auto_publish_uit, kalibratie_niet_toegestaan of een blokkade"
+          },
+          "quality_score": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 1
+          },
+          "job_status": {
+            "type": "string",
+            "enum": [
+              "ingepland",
+              "klaar",
+              "mislukt"
+            ]
+          },
+          "job_error": {
+            "type": "string",
+            "nullable": true
+          },
+          "too_long_cues": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "etag": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string"
+          }
+        }
+      },
+      "SubtitleVertalingen": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubtitleVertalingKern"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "SubtitleVertaling": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "F3.5.2 route 5: met kwaliteitscontrole, kalibratie, revisies en publicatiestand",
+        "required": [
+          "translation_id",
+          "item_id",
+          "target_language",
+          "origin",
+          "revision",
+          "sha256",
+          "model_id",
+          "model_revision",
+          "status",
+          "reason",
+          "quality_score",
+          "job_status",
+          "job_error",
+          "too_long_cues",
+          "etag",
+          "updated_at",
+          "qc",
+          "revisions",
+          "publication"
+        ],
+        "properties": {
+          "translation_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "item_id": {
+            "type": "string"
+          },
+          "target_language": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "machinevertaling"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sha256": {
+            "type": "string",
+            "nullable": true
+          },
+          "model_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "model_revision": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "concept",
+              "te_beoordelen",
+              "goedgekeurd",
+              "gepubliceerd",
+              "afgekeurd",
+              "verborgen"
+            ],
+            "description": "De beoordeling (S-P5-105); AutoPublish staat standaard uit (BG-20)"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Vaste reden van de beoordeling, bijvoorbeeld score_band, auto_publish_uit, kalibratie_niet_toegestaan of een blokkade"
+          },
+          "quality_score": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 1
+          },
+          "job_status": {
+            "type": "string",
+            "enum": [
+              "ingepland",
+              "klaar",
+              "mislukt"
+            ]
+          },
+          "job_error": {
+            "type": "string",
+            "nullable": true
+          },
+          "too_long_cues": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "etag": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string"
+          },
+          "qc": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": false,
+            "required": [
+              "score",
+              "blockers",
+              "components",
+              "threshold",
+              "reject_below",
+              "calibration"
+            ],
+            "properties": {
+              "score": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "blockers": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "components": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number"
+                }
+              },
+              "threshold": {
+                "type": "number"
+              },
+              "reject_below": {
+                "type": "number"
+              },
+              "calibration": {
+                "$ref": "#/components/schemas/SubtitleKalibratie"
+              }
+            }
+          },
+          "revisions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "revision",
+                "kind",
+                "author",
+                "sha256",
+                "quality_score",
+                "created_at"
+              ],
+              "properties": {
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "machine",
+                    "correctie",
+                    "herstel"
+                  ]
+                },
+                "author": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "user:<id> of verwijderde gebruiker; alleen voor beheerders"
+                },
+                "sha256": {
+                  "type": "string"
+                },
+                "quality_score": {
+                  "type": "number",
+                  "nullable": true
+                },
+                "created_at": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "publication": {
             "type": "object",
             "additionalProperties": false,
             "required": [
-              "translation_id",
-              "item_id",
-              "target_language",
-              "origin",
-              "revision",
-              "sha256",
-              "model_id",
-              "model_revision",
               "status",
               "reason",
-              "too_long_cues"
+              "published"
             ],
             "properties": {
-              "translation_id": {
-                "type": "string",
-                "pattern": "^[0-9a-f]{32}$"
-              },
-              "item_id": {
-                "type": "string"
-              },
-              "target_language": {
-                "type": "string"
-              },
-              "origin": {
-                "type": "string",
-                "enum": [
-                  "machinevertaling"
-                ]
-              },
-              "revision": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "sha256": {
-                "type": "string",
-                "nullable": true
-              },
-              "model_id": {
-                "type": "string",
-                "nullable": true
-              },
-              "model_revision": {
-                "type": "string",
-                "nullable": true
-              },
               "status": {
                 "type": "string",
-                "enum": [
-                  "ingepland",
-                  "klaar",
-                  "mislukt"
-                ]
+                "nullable": true
               },
               "reason": {
                 "type": "string",
                 "nullable": true
               },
-              "too_long_cues": {
-                "type": "integer",
-                "minimum": 0
+              "published": {
+                "type": "boolean"
               }
             }
+          }
+        }
+      },
+      "SubtitleKalibratie": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "auto_publish_allowed",
+          "text"
+        ],
+        "properties": {
+          "version": {
+            "type": "string",
+            "nullable": true
+          },
+          "auto_publish_allowed": {
+            "type": "boolean"
+          },
+          "text": {
+            "type": "string",
+            "description": "Letterlijk: AutoPublish mag aan: ja/nee, kalibratie <versie>"
+          }
+        }
+      },
+      "SubtitleCues": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "revision",
+          "items",
+          "next_cursor",
+          "etag"
+        ],
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "cue_id",
+                "start_ms",
+                "end_ms",
+                "source_text",
+                "text",
+                "cps",
+                "lines"
+              ],
+              "properties": {
+                "cue_id": {
+                  "type": "string",
+                  "pattern": "^c[0-9]{4,6}$"
+                },
+                "start_ms": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "end_ms": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "source_text": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "text": {
+                  "type": "string"
+                },
+                "cps": {
+                  "type": "number",
+                  "nullable": true
+                },
+                "lines": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "etag": {
+            "type": "string"
+          }
+        }
+      },
+      "SubtitleSrt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "translation_id",
+          "revision",
+          "sha256",
+          "srt"
+        ],
+        "properties": {
+          "translation_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "srt": {
+            "type": "string"
+          }
+        }
+      },
+      "SubtitleCueCorrectie": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "changes"
+        ],
+        "description": "F3.5.2 route 7; tekst buiten de toegestane opmaak wordt platte tekst",
+        "properties": {
+          "global_offset_ms": {
+            "type": "integer",
+            "minimum": -600000,
+            "maximum": 600000
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Optioneel; niet de huidige = 409 revision_conflict"
+          },
+          "changes": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "cue_id"
+              ],
+              "properties": {
+                "cue_id": {
+                  "type": "string",
+                  "pattern": "^c[0-9]{1,6}$"
+                },
+                "text": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "start_ms": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "end_ms": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "SubtitleBeoordeling": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "decision"
+        ],
+        "description": "F3.5.2 route 8; publish kan alleen na approve",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "publish",
+              "reject",
+              "hide",
+              "restore"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Bij restore de te herstellen revisie; anders optioneel de beoordeelde (409 revision_conflict)"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "SubtitleWoordenlijst": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "scope",
+          "scope_id",
+          "terms",
+          "suggestions",
+          "revision",
+          "etag"
+        ],
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "series",
+              "library",
+              "server"
+            ]
+          },
+          "scope_id": {
+            "type": "string"
+          },
+          "terms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubtitleTerm"
+            }
+          },
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubtitleTerm"
+            },
+            "description": "Voorstellen worden pas toegepast na bevestiging (nog leeg)"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "etag": {
+            "type": "string"
+          }
+        }
+      },
+      "SubtitleTerm": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "target",
+          "mode",
+          "case_sensitive"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "target": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 100
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "niet_vertalen",
+              "vaste_vertaling"
+            ]
+          },
+          "case_sensitive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SubtitleWoordenlijstVerzoek": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "terms"
+        ],
+        "properties": {
+          "terms": {
+            "type": "array",
+            "maxItems": 2000,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "source"
+              ],
+              "properties": {
+                "source": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "target": {
+                  "type": "string",
+                  "nullable": true,
+                  "maxLength": 100
+                },
+                "mode": {
+                  "type": "string",
+                  "enum": [
+                    "niet_vertalen",
+                    "vaste_vertaling"
+                  ]
+                },
+                "case_sensitive": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      },
+      "SubtitleInstellingen": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "F3.7 (sectie Subtitles), zonder geheim",
+        "required": [
+          "translation_enabled",
+          "engine",
+          "engine_url",
+          "engine_model_sha256",
+          "attribution_accepted",
+          "auto_publish",
+          "experimental_llm_route",
+          "min_quality_score",
+          "reject_below_score",
+          "calibration",
+          "etag"
+        ],
+        "properties": {
+          "translation_enabled": {
+            "type": "boolean"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "none",
+              "mt_app",
+              "ollama"
+            ]
+          },
+          "engine_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "engine_model_sha256": {
+            "type": "string",
+            "nullable": true
+          },
+          "attribution_accepted": {
+            "type": "boolean"
+          },
+          "auto_publish": {
+            "type": "boolean"
+          },
+          "experimental_llm_route": {
+            "type": "boolean"
+          },
+          "min_quality_score": {
+            "type": "number"
+          },
+          "reject_below_score": {
+            "type": "number"
+          },
+          "calibration": {
+            "$ref": "#/components/schemas/SubtitleKalibratie"
+          },
+          "etag": {
+            "type": "string"
+          }
+        }
+      },
+      "SubtitleInstellingenVerzoek": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "translation_enabled",
+          "engine",
+          "engine_url",
+          "engine_model_sha256",
+          "attribution_accepted",
+          "auto_publish",
+          "experimental_llm_route",
+          "min_quality_score",
+          "reject_below_score"
+        ],
+        "properties": {
+          "translation_enabled": {
+            "type": "boolean"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "none",
+              "mt_app",
+              "ollama"
+            ]
+          },
+          "engine_url": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 256,
+            "description": "Alleen loopback, RFC 1918 of ULA"
+          },
+          "engine_model_sha256": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "attribution_accepted": {
+            "type": "boolean"
+          },
+          "auto_publish": {
+            "type": "boolean",
+            "description": "422 calibration_not_passed zonder kalibratie die het toestaat"
+          },
+          "experimental_llm_route": {
+            "type": "boolean"
+          },
+          "min_quality_score": {
+            "type": "number",
+            "minimum": 0.5,
+            "maximum": 0.95
+          },
+          "reject_below_score": {
+            "type": "number",
+            "minimum": 0.3,
+            "maximum": 0.95
           }
         }
       },

@@ -13,8 +13,8 @@ using Microsoft.Extensions.Logging;
 namespace Jellyfin.Plugin.JellyLeon.Tests.Hulp;
 
 /// <summary>
-/// MOCK, GEEN ECHTE MOTOR: een nagebootste vertaalapp <c>mt</c> achter <see cref="IModelAppVervoer"/> (S-P5-102, S-P5-104). De echte
-/// app (S-P5-103) bestaat nog niet; dit bewijst alleen het gedrag van de plugin. Deterministisch: een vast woordenboek, de rest
+/// MOCK, GEEN ECHTE MOTOR: een nagebootste vertaalapp <c>mt</c> achter <see cref="IModelAppVervoer"/> (S-P5-102, S-P5-104). Niet getoetst
+/// tegen de echte mt-app uit S-P5-103; dit bewijst alleen het gedrag van de plugin. Deterministisch: een vast woordenboek, de rest
 /// blijft staan; <see cref="Vervalsing"/> maakt een kapot antwoord na.
 /// </summary>
 internal sealed class NepMt : IModelAppVervoer

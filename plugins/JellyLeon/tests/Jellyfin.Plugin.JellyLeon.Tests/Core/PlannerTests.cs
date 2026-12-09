@@ -801,12 +801,36 @@ public sealed class PlannerTests : IDisposable
         }
 
         // De module leest de bron asynchroon; wacht tot de taak is afgerond.
-        Assert.True(SpinWait.SpinUntil(() => module.VertalingVan(id)!.Status != "ingepland", TimeSpan.FromSeconds(10)));
+        Assert.True(SpinWait.SpinUntil(() => module.VertalingVan(id)!.Taak != "ingepland", TimeSpan.FromSeconds(10)));
         Assert.Empty(werker.Verzoeken);
         Assert.Equal(0, rij.Aantal);
         var vertaling = module.VertalingVan(id)!;
-        Assert.Equal(("mislukt", 0), (vertaling.Status, vertaling.Revisie)); // vertalen staat standaard uit: geen gesimuleerd succes
+        Assert.Equal(("mislukt", "concept", 0), (vertaling.Taak, vertaling.Status, vertaling.Revisie)); // vertalen staat standaard uit: geen gesimuleerd succes
         Assert.StartsWith("capability_unavailable", vertaling.Reden, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void BatchPlanner_KijksessieStoptEenZelfUitgevoerdeTaak_EnZetHaarTerugInDeWachtrij()
+    {
+        // B3 (audit N5): regel G6a geldt ook voor een taak die de module zelf uitvoert (subtitle.translate): de kijksessie annuleert
+        // haar (geen volgende batch naar de motor) en de taak komt opnieuw in de wachtrij, niet als mislukt.
+        var schakelaars = new NepSchakelaars();
+        schakelaars.Zet("nep", true);
+        var module = new ZelfModule();
+        var rij = new BatchWachtrij(new ModuleRegistry([module], schakelaars));
+        var sessies = new NepSessieBron();
+        var werker = new RijWerker();
+        using var planner = Vrij(werker, rij, sessies: sessies, opDeNas: false);
+        Assert.True(rij.Voeg("nep", NepBatchModule.Job, 1, "/media/nep.mkv"));
+        planner.Tik();
+        Assert.True(module.Gestart.Wait(TimeSpan.FromSeconds(10), Ct));
+        Assert.Equal(0, rij.Aantal);
+
+        sessies.Start();
+
+        Assert.True(SpinWait.SpinUntil(() => rij.Aantal == 1, TimeSpan.FromSeconds(10)));
+        Assert.True(module.Geannuleerd);
+        Assert.Empty(werker.Verzoeken);
     }
 
     [Fact]
@@ -1641,6 +1665,70 @@ public sealed class PlannerTests : IDisposable
         public IReadOnlyList<PersoonsgegevenRegel> Persoonsgegevens => [];
 
         public IEnumerable<BatchVraag> BatchTaken(IReadOnlyList<string> mediamappen) => [new(Job, 1, "/media/nep.mkv")];
+
+        public IReadOnlyList<JsonObject> Items(string type, DateTimeOffset nu) => [];
+
+        public int VerwijderGebruiker(Guid gebruiker) => 0;
+
+        public int TelGebruiker(Guid gebruiker) => 0;
+
+        public void WisSporen()
+        {
+        }
+
+        public void ControleerOpslag()
+        {
+        }
+
+        public JsonObject Exporteer() => [];
+
+        public JsonObject ImporteerVoorbeeld(JsonObject bundel, string aanvrager, DateTimeOffset nu) => [];
+
+        public JsonObject Importeer(string previewHash, string aanvrager, DateTimeOffset nu) => [];
+    }
+
+    /// <summary>Een module die haar taak zelf uitvoert (zoals subtitle.translate) en wacht tot de planner haar annuleert.</summary>
+    private sealed class ZelfModule : IJellyLeonModule, IBatchBron, ITaakKosten, IBatchUitkomst
+    {
+        public ManualResetEventSlim Gestart { get; } = new();
+
+        public bool Geannuleerd { get; private set; }
+
+        public IReadOnlyList<TaakKosten> Kosten => [];
+
+        public string Slug => "nep";
+
+        public string Naam => "Nep";
+
+        public IReadOnlyList<string> ItemTypes => [];
+
+        public IReadOnlyList<string> EventTypes => [];
+
+        public IReadOnlyList<string> JobTypes => [NepBatchModule.Job];
+
+        public IReadOnlyList<PersoonsgegevenRegel> Persoonsgegevens => [];
+
+        public IEnumerable<BatchVraag> BatchTaken(IReadOnlyList<string> mediamappen) => [];
+
+        public void NeemOp(BatchTaak taak, JsonObject klaar, DateTimeOffset nu)
+        {
+        }
+
+        public async Task<JsonObject>? VoerZelfUitAsync(BatchTaak taak, CancellationToken annulering)
+        {
+            Gestart.Set();
+            try
+            {
+                await Task.Delay(Timeout.Infinite, annulering).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                Geannuleerd = true;
+                throw;
+            }
+
+            return new JsonObject { ["klaar"] = new JsonObject() };
+        }
 
         public IReadOnlyList<JsonObject> Items(string type, DateTimeOffset nu) => [];
 

@@ -68,6 +68,8 @@ internal sealed class NepSchakelaars : IModuleSwitches
 
     public Jellyfin.Plugin.JellyLeon.Configuration.TranslationOptions? Vertaling { get; set; }
 
+    public void ZetVertaling(Jellyfin.Plugin.JellyLeon.Configuration.TranslationOptions nieuw) => Vertaling = nieuw;
+
     public WatchInstellingen LeesWatch() => new(Toelating.Admission, Toelating.MaxParticipants, Toelating.LaneHoldMinuten, GroepBewaarUren, SyncSeedAan,
         Haperbeleid.Beleid, Haperbeleid.Wachttijd, [.. Gasten], [.. VerzorgersVan.Select(k => (k.Key, (Guid[])[.. k.Value]))]);
 

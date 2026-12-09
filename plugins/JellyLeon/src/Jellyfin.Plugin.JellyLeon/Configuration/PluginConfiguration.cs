@@ -131,6 +131,18 @@ public class TranslationOptions
 
     /// <summary>Gets or sets a value indicating whether de experimentele taalmodelroute aan staat (standaard uit; zonder gemeten budget 501).</summary>
     public bool EnableExperimentalLlmRoute { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether de beheerder akkoord gaat met de naamsvermelding van het model (CC-BY 4.0); zonder akkoord blijft vertalen uit.</summary>
+    public bool AttributionAccepted { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether een vertaling boven de drempel zonder beoordeling gepubliceerd wordt. Standaard uit (BG-20); aan kan alleen met een kalibratie die het toestaat.</summary>
+    public bool AutoPublish { get; set; }
+
+    /// <summary>Gets or sets de publicatiedrempel (0,50–0,95; startwaarde 0,80, F3.3.10).</summary>
+    public double MinQualityScore { get; set; } = 0.80;
+
+    /// <summary>Gets or sets de afkeurgrens (0,30 tot <see cref="MinQualityScore"/>; startwaarde 0,60).</summary>
+    public double RejectBelowScore { get; set; } = 0.60;
 }
 
 /// <summary>Instellingen van de batchplanner (ADR-0018). De pauze bij afspelen is niet uit te zetten.</summary>

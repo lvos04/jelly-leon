@@ -8,6 +8,7 @@ using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using System.Xml.Serialization;
 using Jellyfin.Plugin.JellyLeon.Configuration;
+using Jellyfin.Plugin.JellyLeon.Core.Http;
 using Jellyfin.Plugin.JellyLeon.Core.Media;
 using Jellyfin.Plugin.JellyLeon.Core.ModelApps;
 using Jellyfin.Plugin.JellyLeon.Core.Planner;
@@ -23,7 +24,7 @@ namespace Jellyfin.Plugin.JellyLeon.Tests.Modules.Subtitles;
 
 /// <summary>
 /// De mt-client (S-P5-102) en de vertaaltaak <c>subtitle.translate</c> (S-P5-104) tegen een NAGEBOOTSTE motor (<see cref="NepMt"/>,
-/// mock; de echte app van S-P5-103 bestaat nog niet). Vertalen staat standaard uit; de bron wordt alleen gelezen; het geheim lekt nergens.
+/// mock; niet getoetst tegen de echte mt-app uit S-P5-103). Vertalen staat standaard uit; de bron wordt alleen gelezen; het geheim lekt nergens.
 /// </summary>
 [SupportedOSPlatform("linux")]
 public sealed class VertalingTests : IDisposable
@@ -66,7 +67,7 @@ public sealed class VertalingTests : IDisposable
 
     private void ZetAan(string url = "http://10.0.0.5:8080/", string engine = "mt_app", bool geheim = true)
     {
-        _h.Schakelaars.Vertaling = new TranslationOptions { TranslationEnabled = true, Engine = engine, EngineUrl = url, EngineModelSha256 = NepMt.ArtefactSha };
+        _h.Schakelaars.Vertaling = new TranslationOptions { TranslationEnabled = true, AttributionAccepted = true, Engine = engine, EngineUrl = url, EngineModelSha256 = NepMt.ArtefactSha };
         if (geheim)
         {
             Client.ZetGeheim(NepMt.Geheim);
@@ -203,7 +204,8 @@ public sealed class VertalingTests : IDisposable
         var klaar = await Module.VoerZelfUitAsync(Taak, TestContext.Current.CancellationToken)!;
         Assert.Equal(1, klaar["klaar"]!["revision"]!.GetValue<int>());
         var vertaling = Assert.Single(Module.Vertalingen(_item));
-        Assert.Equal(("machinevertaling", "klaar", "nep-en-nl", 1), (vertaling.Herkomst, vertaling.Status, vertaling.ModelId, vertaling.Revisie));
+        Assert.Equal(("machinevertaling", "klaar", "nep-en-nl", 1), (vertaling.Herkomst, vertaling.Taak, vertaling.ModelId, vertaling.Revisie));
+        Assert.Equal(("te_beoordelen", "kalibratie_niet_toegestaan"), (vertaling.Status, vertaling.Beslis)); // BG-20: zonder kalibratie nooit vanzelf gepubliceerd
         var uit = Encoding.UTF8.GetString(Module.VertaalInhoud(vertaling)!);
         Assert.Equal("1\n00:00:01,000 --> 00:00:02,000\nHallo wereld.\n\n2\n00:00:03,000 --> 00:00:04,000\n<i>Ik ben ga naar huis.</i>\n\n3\n00:00:05,000 --> 00:00:06,000\n- Ja.\n- Nee.\n\n", uit);
         Assert.StartsWith(Path.Combine(_h.Map, "data"), Module.VertalingPad(vertaling.Id, 1), StringComparison.Ordinal);
@@ -258,7 +260,7 @@ public sealed class VertalingTests : IDisposable
         var taak = await Module.VoerZelfUitAsync(Taak, TestContext.Current.CancellationToken)!;
         Assert.Equal("vertaling_ongeldig", taak["fout"]!.GetValue<string>());
         var vertaling = Assert.Single(Module.Vertalingen(_item));
-        Assert.Equal((0, "mislukt"), (vertaling.Revisie, vertaling.Status));
+        Assert.Equal((0, "mislukt", "concept"), (vertaling.Revisie, vertaling.Taak, vertaling.Status));
         Assert.False(Directory.Exists(Module.VertaalMap) && Directory.EnumerateFiles(Module.VertaalMap, "*", SearchOption.AllDirectories).Any());
     }
 
@@ -338,11 +340,19 @@ public sealed class VertalingTests : IDisposable
     [Fact]
     public void Migratie_IsAlleenToevoegend()
     {
-        var laatste = SubtitlesModule.Migraties[^1];
-        Assert.Contains("CREATE TABLE vertaling(", laatste, StringComparison.Ordinal);
-        Assert.DoesNotContain("DROP", laatste, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("DELETE", laatste, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("ALTER", laatste, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("CREATE TABLE vertaling(", SubtitlesModule.Migraties[^2], StringComparison.Ordinal);
+        foreach (var migratie in SubtitlesModule.Migraties[^2..])
+        {
+            Assert.DoesNotContain("DROP", migratie, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("DELETE", migratie, StringComparison.OrdinalIgnoreCase);
+        }
+
+        // S-P5-105/106: alleen kolommen en tabellen erbij; de ene UPDATE zet de oude taakstatus over naar de nieuwe kolom.
+        var opdrachten = SubtitlesModule.Migraties[^1].Split(';').Select(o => o.Trim()).Where(o => o.Length > 0).ToList();
+        Assert.All(opdrachten, o => Assert.True(
+            o.StartsWith("ALTER TABLE ", StringComparison.Ordinal) && o.Contains(" ADD COLUMN ", StringComparison.Ordinal)
+            || o.StartsWith("CREATE TABLE ", StringComparison.Ordinal) || o.StartsWith("UPDATE vertaling SET taak", StringComparison.Ordinal), o));
+        Assert.Single(opdrachten, o => o.StartsWith("UPDATE", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -350,5 +360,102 @@ public sealed class VertalingTests : IDisposable
     {
         _h.Dienst<SecretStore>().Schrijf(MtVertaalClient.GeheimNaam, Encoding.ASCII.GetBytes(NepMt.Geheim));
         Assert.Equal(NepMt.Geheim, Encoding.ASCII.GetString(_h.Dienst<SecretStore>().Lees(MtVertaalClient.GeheimNaam)!));
+    }
+
+    [Fact]
+    public void OpenApi_VertaalAanvraag_Is202MetSchema_En501BijUit()
+    {
+        // B1 (audit N5): de code geeft 202 (ingepland) en 501 (vertalen uit); het document noemt beide en geen 200.
+        var post = OpenApiBouwer.Bouw()["paths"]!["/media/v1/subtitles/items/{itemId}/jobs"]!["post"]!["responses"]!.AsObject();
+        Assert.Equal("#/components/schemas/SubtitleTaak", post["202"]!["content"]!["application/json"]!["schema"]!["$ref"]!.GetValue<string>());
+        Assert.True(post.ContainsKey("501"));
+        Assert.False(post.ContainsKey("200"));
+    }
+
+    [Fact]
+    public async Task Motorroutes_Geven403ZonderPersoonlijkeBeheerderssessie_GeheimBlijftOngewijzigd()
+    {
+        // B5 (audit N5): stand en geheim van de motor alleen voor een persoonlijke beheerderssessie; geen gewone gebruiker, geen
+        // API-sleutel van de server (SessieBeheerder): 403. De Hub: 401 (zoals bij de overnameroutes).
+        var routes = RouteTable.Alle.Where(r => r.Id is "subtitles.engine" or "subtitles.engine.secret").ToList();
+        Assert.Equal(2, routes.Count);
+        Assert.All(routes, r => Assert.Equal(JlAuth.PersoonlijkeBeheerder, r.Auth));
+        var body = "{\"secret\":\"" + NepMt.Geheim + "\"}";
+        foreach (var route in routes)
+        {
+            foreach (var sessie in new[] { new SessieIdentiteit(Guid.NewGuid(), false, false), new SessieIdentiteit(null, true, false) })
+            {
+                _h.Sessies.Wie = sessie;
+                var antwoord = await _h.Roep(route.Id, route.Methode == "PUT" ? body : null, ["Idempotency-Key: " + Guid.NewGuid()]);
+                Assert.Equal((route.Id, 403), (route.Id, antwoord.Status));
+            }
+
+            _h.Sessies.Wie = null;
+            var hub = await _h.RoepHub(route.Id, _h.Hub.Token(_h.Klok.Nu, "admin"), route.Methode == "PUT" ? body : null);
+            Assert.Equal((route.Id, 401), (route.Id, hub.Status)); // de Hub heeft hier geen route: een geldig Hub-token opent niets
+        }
+
+        Assert.False(Client.Geheim.Ingesteld);
+        _h.Sessies.Wie = new SessieIdentiteit(Guid.NewGuid(), true, false);
+        Assert.Equal(200, (await _h.Roep("subtitles.engine")).Status);
+        Assert.Equal(200, (await _h.Roep("subtitles.engine.secret", body, ["Idempotency-Key: " + Guid.NewGuid()])).Status);
+        Assert.True(Client.Geheim.Ingesteld);
+    }
+
+    [Fact]
+    public async Task SegmentLangerDanDuizendTekens_GeweigerdMetEigenReden_GeenVerzoekNaarDeMotor()
+    {
+        // B2 (audit N5): de mt-app weigert langer dan MAX_TEXT = 1000 tekens; de plugin weigert vooraf met segment_te_lang.
+        ZetAan();
+        await File.WriteAllTextAsync(_ondertitel, "1\n00:00:01,000 --> 00:00:09,000\n" + string.Join(' ', Enumerable.Repeat("Hello", 220)) + "\n", TestContext.Current.CancellationToken);
+        Module.PlanVertaling(_item, _ondertitel, "nl");
+        var taak = await Module.VoerZelfUitAsync(Taak, TestContext.Current.CancellationToken)!;
+        Assert.Equal("vertaling_ongeldig", taak["fout"]!.GetValue<string>());
+        Assert.Equal("vertaling_ongeldig:segment_te_lang", Assert.Single(Module.Vertalingen(_item)).Reden);
+        Assert.Equal(0, _mt.Batches);
+    }
+
+    [Theory]
+    [InlineData("language_pair_unsupported", "capability_unavailable", "geweigerd", "taalpaar_niet_ondersteund")]
+    [InlineData("validation_error", "vertaling_ongeldig", "beschikbaar", "verzoek_afgewezen")]
+    [InlineData(null, "vertaling_ongeldig", "beschikbaar", "verzoek_afgewezen")]
+    public async Task Motor422_LeestDeEchteCode(string? code, string fout, string stand, string reden)
+    {
+        // B2 (audit N5): niet elke 422 is een niet-ondersteund taalpaar.
+        ZetAan();
+        var vervoer = new Motor422(_mt, code);
+        var client = new MtVertaalClient(vervoer, _h.Dienst<SecretStore>(), _h.Schakelaars);
+        var uitkomst = await client.VertaalAsync([new MtSegment("s0", "Hello")], "en", "nl", TestContext.Current.CancellationToken);
+        Assert.Equal((fout, stand, reden), (uitkomst.Fout, uitkomst.Status.Stand, uitkomst.Status.Reden));
+    }
+
+    [Fact]
+    public async Task BatchAntwoordZonderRevisie_Ongeldig()
+    {
+        // K4 (audit N5): revision is verplicht in het batchantwoord (S-P5-103 BatchResponse).
+        ZetAan();
+        var status = await Client.StatusAsync(TestContext.Current.CancellationToken);
+        var batch = new[] { new MtSegment("s0", "Hello") };
+        byte[] Antwoord(string? revisie) => Encoding.UTF8.GetBytes(new JsonObject
+        {
+            ["model_id"] = status.ModelId,
+            ["revision"] = revisie,
+            ["segments"] = new JsonArray(new JsonObject { ["id"] = "s0", ["text"] = "Hallo" }),
+        }.ToJsonString());
+        Assert.NotNull(MtVertaalClient.Lees(Antwoord(status.Revisie), batch, status));
+        Assert.Null(MtVertaalClient.Lees(Antwoord(null), batch, status));
+        Assert.Null(MtVertaalClient.Lees(Antwoord("r2"), batch, status));
+        var zonder = JsonNode.Parse(Antwoord(status.Revisie))!.AsObject();
+        zonder.Remove("revision");
+        Assert.Null(MtVertaalClient.Lees(Encoding.UTF8.GetBytes(zonder.ToJsonString()), batch, status));
+    }
+
+    /// <summary>MOCK: de nagebootste motor, maar elke batch geeft 422 met de opgegeven <c>code</c> (S-P5-103 <c>Error</c>).</summary>
+    private sealed class Motor422(NepMt mt, string? code) : IModelAppVervoer
+    {
+        public Task<ModelAppAntwoord> StuurAsync(ModelAppVerzoek verzoek, System.Threading.CancellationToken annulering) =>
+            verzoek.Pad == "/translate/v1/batch"
+                ? Task.FromResult(new ModelAppAntwoord(422, code is null ? [] : Encoding.UTF8.GetBytes(new JsonObject { ["code"] = code, ["message"] = "x", ["details"] = new JsonObject(), ["trace_id"] = "t" }.ToJsonString()), null, null))
+                : mt.StuurAsync(verzoek, annulering);
     }
 }
