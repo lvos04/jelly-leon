@@ -201,3 +201,33 @@ Het corpusdeel gebruikte een kopie van de gedeelde mediabestanden. Alle 24 corpu
 De overnametool doorliep de lintcontrole en 112 tests. Bij de eerste Chromium-proef sloot de speler een verbinding terwijl de doelproxy het antwoord schreef. Het verzoek was geteld. De proxy handelt dit inmiddels af zonder fouttrace. Twee regressiegevallen controleren het behoud van de meting na een vroeg gesloten verbinding. `test_doel_dat_emby_is_wordt_geweigerd_voor_elke_schrijfactie` meet exit 9. `test_akkoord_verplicht_en_plan_moet_gelijk_zijn` controleert het planakkoord. `test_testhaak_schrijfpoging_geweigerd_voor_het_netwerk` controleert de client. `test_bronproxy_weigert_schrijfpoging_en_keurt_proef_af` controleert HTTP 405, nul doorgestuurde schrijfpogingen en afkeuring van JLT-73. `test_emby_image_zonder_geldige_digest_stopt_voor_docker` controleert exit 2 vóór Docker of de uitvoermap worden aangeraakt. De eindscan omvat ook de herimportrapporten.
 
 **Niet uitgevoerd.** De beheerpagina uit S-P40-82 ontbreekt in de plugin- en webbronnen van de geteste image. De browserproef betrof de mediaspeler. Voor N-P6-11 staan de beheerproef en de herhaling met de door D07 te meten Emby-versie op vaste digest open. JLT-62 geldt alleen als D07 een bestaande Jellyfin-installatie meet. JLT-74 blijft geblokkeerd voor de echte overname, de laatste delta en de verwijdercontrolelijst bij N-P6-11, N-P6-12 en N-P6-13. [Ontwerp van de beheerpagina](../adr/ADR-0036-b03-015-overname-assistent-in-het-beheer.md)
+
+## P6-herhaling: generale repetitie op de eindimage (S-P6-32, 2026-12-10)
+
+**De archiefroute en de overname-assistent zijn op de eindimage beproefd tegen een lokale Emby-testcontainer met kijkgeschiedenis. Op de echte NAS en met de echte Emby is niets gedaan.**
+
+Doel: `jelly-leon:p6`, image-ID `sha256:6bf0393ff9203a05a1537f5e0fa7b9782138f6fa43d094773bc38d2d49932dfc`, servercommit `787dde77dcdf2458b5aaf3f43f0baa2a9aee1da6`, versie 12.4.0-jl.2, webcommit `6bca2f7ab495`. Bron: een eigen lokale container `docker.io/emby/embyserver:4.10.2.0@sha256:7082c63b10a2fcb3805a7eaebba407d5723bc57c085c9f0b29b7d0a702765cc1` (meldde 4.10.2.0), met vijf testgebruikers (beheerder, twee volwassenen, kind, gast) en 36 items met kijkgegevens, achter de loggende proxy. De Emby-versie van de gebruiker (D07) is niet gemeten; deze repetitie bewijst dus alleen het gedrag met 4.10.2.0. Alle runs gingen via `.lokaal/stackslot nice -n 10`. [Meetwaarden](test-evidence/s-p6-32-generale-repetitie-eindimage.json)
+
+**Harnasherstel.** De eerste twee proefruns van deze dag faalden vóór de eerste controle: het doel kwam niet binnen 300 s op. De containerlog gaf de oorzaak: `/config` had modus 775. De eindimage weigert een datamap die voor groep of anderen beschrijfbaar is, en de plugin draait alleen als 568. `proefrun.py` maakt de doelmappen nu met modus 0700 en start een niet-stock-image als root, zoals een TrueNAS Custom App; de entrypoint draait dan als 568. `assistent.py` deed dat al. Stock Jellyfin draait ongewijzigd als de harnasgebruiker. Daarna zijn beide proefruns opnieuw gedraaid.
+
+| Onderdeel | Proefrun synthetisch | Proefrun corpus | Overname-assistent (beheerroutes) |
+|---|---|---|---|
+| Controles | 58/61 (JLT-70 21/24, JLT-71 11/11, JLT-72 7/7, JLT-73 19/19) | 59/59 (corpus 1/1, JLT-70 21/21, JLT-71 11/11, JLT-72 7/7, JLT-73 19/19) | 44/44 (assistent 15/15, JLT-70 12/12, JLT-71 1/1, JLT-72 2/2, JLT-73 14/14) |
+| Eerste overzetting | 43 schrijfacties (12 gebruikersroutes, 31 UserData), alle 43 zichtbaar in de doelproxy; 31 exact, 5 op de afhandellijst, 36 = 36 | gelijk | 31 exact, 5 op de afhandellijst, 36 = 36 |
+| Delta, afbreken en hervatten | delta: 31 exact, 5 op de lijst, 1 nieuwer op het doel; kill na 2 schrijfacties (exit 137), na hervatten 34 exact, 5 op de lijst, 1 nieuwer | gelijk | delta zonder wijziging 0 schrijfacties; delta met wijziging 1 |
+| Herimport uit het archief op een leeg doel | 35 exact, 5 op de lijst | gelijk | — |
+| Gezien / hervatpunten / favorieten | 21 van 25 gelijk (4 op de lijst) / 7 van 7 op de tick / 5 van 6 (1 op de lijst) | gelijk | 100 % van de koppelbare items |
+| Onthouden spoorkeuzes | 25 van 33 gelijk, 8 op de lijst | 26 van 33 gelijk, 7 op de lijst | niet apart geteld |
+| Beoordelingen | 0 in Emby | 0 in Emby | — |
+| HTTP naar Emby | 905 verzoeken, alle GET | 905 verzoeken, alle GET | 593 verzoeken, alle GET |
+| MediaGuard-simulator | 50/50 polls per server, kijkpauze op Emby en Jelly Leon gezien | 15/15 per server, kijkpauze op beide gezien | — |
+| Akkoord en weigeringen | eindakkoord volledig: overstap toegestaan; één verschil zonder akkoord: exit 6 | gelijk | overzetten vóór proefrun en zonder akkoord 409; gedeeltelijk akkoord 422 (39 verschillen) en niet opgeslagen; Jelly Leon ongewijzigd na de weigeringen |
+| Verkeerd doel | exit 9 | exit 9 | exit 9, daarna overzetten en delta dicht (409) tot een nieuwe geslaagde proefrun |
+| Rechten | kind en gast niet meer dan in Emby; wachtwoorden niet overgezet | gelijk | gelijk; anoniem 401, API-sleutel en gewone gebruiker 403 |
+| Chromium | **mislukt**: de afspeelknop op de itempagina werd binnen 10 s niet gevonden; daardoor ook geen beeld en geen hervatmeting | niet voorzien | — |
+
+Redenen op de afhandellijst bij de eerste overzetting: wachtwoord niet overgezet 4, recht zonder tegenhanger 5, recht handmatig 2, recht strenger 2, geen_id 2, ontbreekt 2, dubbel 1, ander_bestand 1, spoorkeuze niet overzetbaar 2.
+
+**Chromium-deel.** De oorzaak is niet vastgesteld. De webbron op `6bca2f7ab495` bevat de knopklassen nog (`mainDetailButtons`, `btnPlay`). Het harnas maakt bij een fout geen schermafdruk. Op de eerdere eindimage (2026-11-28) lukte dit deel wel. Dit blijft open: JLT-70 is voor het browserdeel op deze image Sim-mislukt.
+
+**Niet uitgevoerd.** Echte NAS en echte Emby (N-P6-11); herhaling met de door D07 gemeten Emby-versie op vaste digest; Chromium bij het corpus. JLT-74 blijft geblokkeerd; JLT-62 is niet gestart.

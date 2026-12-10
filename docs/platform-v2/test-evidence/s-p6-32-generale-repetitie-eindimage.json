@@ -1,0 +1,331 @@
+{
+  "stap": "S-P6-32",
+  "datum": "2026-12-10",
+  "omvang": "Generale repetitie op strikt lokale testcontainers: echte Emby-testcontainer met synthetische kijkgeschiedenis (5 gebruikers) achter een loggende proxy, doel de eindimage. Nooit tegen de echte NAS of de echte Emby.",
+  "validatie": "Sim (echte containers op de ontwikkelmachine); NIET GEVALIDEERD (echte NAS); Emby-versie van de gebruiker (D07) niet gemeten",
+  "doelimage": {
+    "tag": "jelly-leon:p6",
+    "id": "sha256:6bf0393ff9203a05a1537f5e0fa7b9782138f6fa43d094773bc38d2d49932dfc",
+    "servercommit": "787dde77dcdf2458b5aaf3f43f0baa2a9aee1da6",
+    "versie": "12.4.0-jl.2",
+    "webcommit": "6bca2f7ab495"
+  },
+  "emby_image": "docker.io/emby/embyserver:4.10.2.0@sha256:7082c63b10a2fcb3805a7eaebba407d5723bc57c085c9f0b29b7d0a702765cc1",
+  "emby_versie": "4.10.2.0",
+  "harnas": "tools/emby-overname/e2e/proefrun.py en assistent.py; proefrun.py start de jelly-leon-image sinds deze stap als root (entrypoint draait als 568) met doelmappen in modus 0700",
+  "commando": ".lokaal/stackslot nice -n 10 python tools/emby-overname/e2e/proefrun.py --modus synthetisch|corpus --ffmpeg docker [--browser chromium] --jellyfin-image jelly-leon:p6 --uitvoer <werkmap>; .lokaal/stackslot nice -n 10 python tools/emby-overname/e2e/assistent.py --image jelly-leon:p6 --uitvoer <werkmap>",
+  "eerdere_pogingen": "Twee eerdere proefruns (synthetisch en corpus) op dezelfde dag faalden vóór de eerste controle: het doel startte niet binnen 300 s. Oorzaak: het harnas maakte de datamap met modus 775 en startte als de harnasgebruiker; de eindimage weigert beide bewust (veiligheidsgrens van de plugin). Na herstel van het harnas zijn beide proefruns opnieuw gedraaid; alleen die uitkomsten staan hieronder.",
+  "proeven": {
+    "synthetisch": {
+      "modus": "synthetisch",
+      "begin": "2026-12-10T14:46:22Z",
+      "einde": "2026-12-10T14:48:25Z",
+      "servers": {
+        "emby": {
+          "versie": "4.10.2.0"
+        },
+        "jellyfin": {
+          "versie": "12.4.0",
+          "product": "Jellyfin Server"
+        }
+      },
+      "samenvatting": {
+        "controles": 61,
+        "geslaagd": 58,
+        "mislukt": 3
+      },
+      "per_test": {
+        "JLT-70": "Sim-mislukt (21/24)",
+        "JLT-71": "Sim-geslaagd (11/11)",
+        "JLT-72": "Sim-geslaagd (7/7)",
+        "JLT-73": "Sim-geslaagd (19/19)"
+      },
+      "verkeer": {
+        "emby": {
+          "verzoeken": 905,
+          "methodes": {
+            "GET": 905
+          }
+        },
+        "jelly_leon": {
+          "GET": 440,
+          "POST": 51
+        }
+      },
+      "mediaguard_sim": {
+        "polls": {
+          "emby": {
+            "ok": 50,
+            "fout": 0
+          },
+          "jelly_leon": {
+            "ok": 50,
+            "fout": 0
+          }
+        },
+        "fouten": [],
+        "kijkpauze_waarnemingen": {
+          "emby": 1,
+          "jelly_leon": 1
+        }
+      },
+      "afhandellijst_redenen": {
+        "wachtwoord_niet_overgezet": 4,
+        "recht_zonder_tegenhanger": 5,
+        "ander_bestand": 1,
+        "geen_id": 2,
+        "spoorkeuze_niet_overzetbaar": 2,
+        "dubbel": 1,
+        "ontbreekt": 2,
+        "recht_handmatig": 2,
+        "recht_strenger": 2
+      },
+      "emby_kijkgegevens_aantallen": {
+        "beheerder": 13,
+        "Anna": 6,
+        "Bram": 10,
+        "Kim": 5,
+        "Gast": 2
+      },
+      "overzetting_1": {
+        "schrijfacties_tool": 43,
+        "proxy_niet_get": 43,
+        "routes": {
+          "Users": 12,
+          "UserItems/UserData": 31
+        },
+        "totaal": {
+          "gezien": {
+            "emby": 25,
+            "gekoppeld": 21,
+            "gelijk": 21,
+            "jelly_leon_nieuwer": 0,
+            "afhandellijst": 4
+          },
+          "hervatpunten": {
+            "emby": 7,
+            "gekoppeld": 7,
+            "gelijk": 7,
+            "jelly_leon_nieuwer": 0,
+            "afhandellijst": 0
+          },
+          "favorieten": {
+            "emby": 6,
+            "gekoppeld": 5,
+            "gelijk": 5,
+            "jelly_leon_nieuwer": 0,
+            "afhandellijst": 1
+          },
+          "beoordelingen": {
+            "emby": 0,
+            "gekoppeld": 0,
+            "gelijk": 0,
+            "jelly_leon_nieuwer": 0,
+            "afhandellijst": 0
+          },
+          "spoorkeuzes": {
+            "emby": 33,
+            "gekoppeld": 28,
+            "gelijk": 25,
+            "jelly_leon_nieuwer": 0,
+            "afhandellijst": 8
+          }
+        }
+      },
+      "archief": {
+        "voor_sha256": "524dee4033f001f5c89eadc460f371897f7a982e776320a6b3e9f9f1a3acb03f",
+        "voor_inhoud_sha256": "a499927795c03e9a5ff62b1a5d79becbdaea1258983377bb15bf33fd18d75a12",
+        "gebruikers": 5,
+        "items_met_kijkgegevens": 36,
+        "na_sha256": "37e38d01e962d9dac252e8cc6bccff3de0f0d75357a01f10729550e2a534280c"
+      },
+      "mislukt": [
+        {
+          "test": "JLT-70",
+          "naam": "webclient in chromium: inloggen met het nieuwe wachtwoord en het item openen",
+          "detail": "TimeoutError: locator.click: Timeout 10000ms exceeded.\nCall log:\n  - waiting for locator('.itemDetailPage:not(.hide)').locator('.mainDetailButtons .btnPlay, button.btnPlay, [data-action=\"resume\"], [data-action=\"play\"]').visible().first()\n"
+        },
+        {
+          "test": "JLT-70",
+          "naam": "webclient in chromium: beeld loopt (breedte > 0, tijd loopt op, geen mediafout)",
+          "detail": {
+            "laatste": {},
+            "spoor": [],
+            "besluit": null
+          }
+        },
+        {
+          "test": "JLT-70",
+          "naam": "webclient in chromium: hervat op het overgezette hervatpunt (eerste PositionTicks binnen 3 s)",
+          "detail": {
+            "verwacht": 222276007,
+            "eerste": null,
+            "posities": []
+          }
+        }
+      ]
+    },
+    "corpus": {
+      "modus": "corpus",
+      "begin": "2026-12-10T14:48:25Z",
+      "einde": "2026-12-10T14:50:24Z",
+      "servers": {
+        "emby": {
+          "versie": "4.10.2.0"
+        },
+        "jellyfin": {
+          "versie": "12.4.0",
+          "product": "Jellyfin Server"
+        }
+      },
+      "samenvatting": {
+        "controles": 59,
+        "geslaagd": 59,
+        "mislukt": 0
+      },
+      "per_test": {
+        "B03-016": "Sim-geslaagd (1/1)",
+        "JLT-70": "Sim-geslaagd (21/21)",
+        "JLT-71": "Sim-geslaagd (11/11)",
+        "JLT-72": "Sim-geslaagd (7/7)",
+        "JLT-73": "Sim-geslaagd (19/19)"
+      },
+      "verkeer": {
+        "emby": {
+          "verzoeken": 905,
+          "methodes": {
+            "GET": 905
+          }
+        },
+        "jelly_leon": {
+          "GET": 440,
+          "POST": 51
+        }
+      },
+      "mediaguard_sim": {
+        "polls": {
+          "emby": {
+            "ok": 15,
+            "fout": 0
+          },
+          "jelly_leon": {
+            "ok": 15,
+            "fout": 0
+          }
+        },
+        "fouten": [],
+        "kijkpauze_waarnemingen": {
+          "emby": 1,
+          "jelly_leon": 1
+        }
+      },
+      "afhandellijst_redenen": {
+        "wachtwoord_niet_overgezet": 4,
+        "recht_zonder_tegenhanger": 5,
+        "ander_bestand": 1,
+        "geen_id": 2,
+        "spoorkeuze_niet_overzetbaar": 1,
+        "dubbel": 1,
+        "ontbreekt": 2,
+        "recht_handmatig": 2,
+        "recht_strenger": 2
+      },
+      "emby_kijkgegevens_aantallen": {
+        "beheerder": 13,
+        "Anna": 6,
+        "Bram": 10,
+        "Kim": 5,
+        "Gast": 2
+      },
+      "overzetting_1": {
+        "schrijfacties_tool": 43,
+        "proxy_niet_get": 43,
+        "routes": {
+          "Users": 12,
+          "UserItems/UserData": 31
+        },
+        "totaal": {
+          "gezien": {
+            "emby": 25,
+            "gekoppeld": 21,
+            "gelijk": 21,
+            "jelly_leon_nieuwer": 0,
+            "afhandellijst": 4
+          },
+          "hervatpunten": {
+            "emby": 7,
+            "gekoppeld": 7,
+            "gelijk": 7,
+            "jelly_leon_nieuwer": 0,
+            "afhandellijst": 0
+          },
+          "favorieten": {
+            "emby": 6,
+            "gekoppeld": 5,
+            "gelijk": 5,
+            "jelly_leon_nieuwer": 0,
+            "afhandellijst": 1
+          },
+          "beoordelingen": {
+            "emby": 0,
+            "gekoppeld": 0,
+            "gelijk": 0,
+            "jelly_leon_nieuwer": 0,
+            "afhandellijst": 0
+          },
+          "spoorkeuzes": {
+            "emby": 33,
+            "gekoppeld": 28,
+            "gelijk": 26,
+            "jelly_leon_nieuwer": 0,
+            "afhandellijst": 7
+          }
+        }
+      },
+      "archief": {
+        "voor_sha256": "da580249b1ba89b0d5ebf89ff1d42373276a7f155a82fe7501c171489163ec51",
+        "voor_inhoud_sha256": "d1dd01c2aad5e6692be166da259cf4a62ea3a588b5baaec4adaa55bf3a3957dc",
+        "gebruikers": 5,
+        "items_met_kijkgegevens": 36,
+        "na_sha256": "a458309c46f61135bdb98b17bcf3a0affb9fa3a5f04c9176b592e81113512413"
+      },
+      "mislukt": []
+    },
+    "assistent": {
+      "modus": "synthetisch",
+      "begin": "2026-12-10T14:35:30Z",
+      "einde": "2026-12-10T14:36:40Z",
+      "servers": {
+        "emby": "4.10.2.0",
+        "jelly_leon": {
+          "versie": "12.4.0",
+          "product": "Jellyfin Server"
+        }
+      },
+      "samenvatting": {
+        "controles": 44,
+        "geslaagd": 44,
+        "mislukt": 0
+      },
+      "per_test": {
+        "ASSISTENT": "Sim-geslaagd (15/15)",
+        "JLT-70": "Sim-geslaagd (12/12)",
+        "JLT-71": "Sim-geslaagd (1/1)",
+        "JLT-72": "Sim-geslaagd (2/2)",
+        "JLT-73": "Sim-geslaagd (14/14)"
+      },
+      "mislukt": [],
+      "verkeer_emby": {
+        "verzoeken": 593,
+        "methodes": {
+          "GET": 593
+        }
+      }
+    }
+  },
+  "niet_uitgevoerd": [
+    "echte NAS en echte Emby van de gebruiker (N-P6-11)",
+    "proefrun met de door D07 gemeten Emby-versie op vaste digest",
+    "Chromium-deel bij het corpus (niet voorzien in het harnas)"
+  ]
+}

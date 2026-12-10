@@ -172,6 +172,12 @@ def docker(*args: str, check: bool = True) -> subprocess.CompletedProcess:
     return subprocess.run(["docker", *args], capture_output=True, text=True, check=check, timeout=900)
 
 
+def doel_gebruiker() -> list[str]:
+    """Stock draait als de harnasgebruiker. De jelly-leon-image start als root, zoals een TrueNAS Custom App:
+    de entrypoint maakt /config en /cache van 568 en draait dan als 568 (de plugin weigert een andere uid)."""
+    return ["--user", f"{os.getuid()}:{os.getgid()}"] if DOEL_IMAGE == JL_IMAGE else []
+
+
 def ticks(tekst: str) -> str:
     return tekst.replace("Z", ".0000000Z") if "." not in tekst else tekst
 
@@ -566,10 +572,10 @@ def start_archiefdoel(werk: Path, prefix: str, naam: str, containers: list[str],
                       beheerwachtwoord: str) -> tuple[Jellyfin, str, set[str]]:
     """Start een leeg lokaal doel met dezelfde mediamount als de eerste overzetting."""
     config, cache = werk / f"{prefix}-config", werk / f"{prefix}-cache"
-    config.mkdir()
-    cache.mkdir()
+    config.mkdir(mode=0o700)
+    cache.mkdir(mode=0o700)
     poort = vrije_poort()
-    docker("run", "-d", "--name", naam, "--user", f"{os.getuid()}:{os.getgid()}", "-p", f"127.0.0.1:{poort}:8096",
+    docker("run", "-d", "--name", naam, *doel_gebruiker(), "-p", f"127.0.0.1:{poort}:8096",
            "-v", f"{config}:/config", "-v", f"{cache}:/cache", "-v", f"{werk / 'bib' / 'jl'}:{JL_ROOT}:ro",
            "--memory", "1536m", "--cpus", "4", DOEL_IMAGE)
     containers.append(naam)
@@ -687,7 +693,8 @@ def main(argv: list[str] | None = None) -> int:  # noqa: C901, PLR0915 - één d
                          all(c["klopt"] for c in manifest["corpuscontrole"]), f"{len(manifest['corpuscontrole'])} bronbestanden")
         for sub in ("emby-config", "jl-config", "jl-cache", "geheimen"):
             (werk / sub).mkdir(parents=True, exist_ok=True)
-        os.chmod(werk / "geheimen", 0o700)
+        for sub in ("jl-config", "jl-cache", "geheimen"):
+            os.chmod(werk / sub, 0o700)  # de jelly-leon-image weigert een voor groep of anderen beschrijfbare datamap
 
         # Containers (alleen op 127.0.0.1; media alleen-lezen).
         p_emby, p_jl = vrije_poort(), vrije_poort()
@@ -696,7 +703,7 @@ def main(argv: list[str] | None = None) -> int:  # noqa: C901, PLR0915 - één d
                "-p", f"127.0.0.1:{p_emby}:8096", "-v", f"{werk / 'emby-config'}:/config",
                "-v", f"{werk / 'bib' / 'emby'}:{EMBY_ROOT}:ro", "--memory", "1536m", "--cpus", "4", args.emby_image)
         containers.append(naam_emby)
-        docker("run", "-d", "--name", naam_jl, "--user", f"{os.getuid()}:{os.getgid()}", "-p", f"127.0.0.1:{p_jl}:8096",
+        docker("run", "-d", "--name", naam_jl, *doel_gebruiker(), "-p", f"127.0.0.1:{p_jl}:8096",
                "-v", f"{werk / 'jl-config'}:/config", "-v", f"{werk / 'jl-cache'}:/cache",
                "-v", f"{werk / 'bib' / 'jl'}:{JL_ROOT}:ro", "--memory", "1536m", "--cpus", "4", DOEL_IMAGE)
         containers.append(naam_jl)

@@ -4,10 +4,14 @@ Voor wie: de gebruiker (en de bouwer die de overname-assistent later in het behe
 §10.9.1 en §10.9.2; besluit over hergebruik: `docs/adr/ADR-0025-b03-015-eigen-overnametool-niet-jellyplex-watched.md`;
 tool: `tools/emby-overname/` (README daar).
 
-> **Stand (2026-11-09, eerlijk):** de tool en de proefrun werken tegen een **echte Emby 4.10.2.0-container** en stock
-> **Jellyfin 12.4** op de ontwikkelmachine en in CI (Sim; bewijs in `test-evidence/b03-015-*`). Op de echte NAS is nog
-> niets gedaan: JLT-74 staat op **Geblokkeerd — NIET GEVALIDEERD (echte NAS)**. D07 (versie, gebruikers, bibliotheken en
-> mountpaden van uw Emby) is nog niet gemeten; nergens zijn voorbeeldwaarden als echte waarden gebruikt.
+> **Stand (2026-12-10, eerlijk):** de generale repetitie (S-P6-32) liep tegen de eindimage `jelly-leon:p6`
+> (Jelly Leon 12.4.0-jl.2) met een eigen lokale **Emby 4.10.2.0**-testcontainer op vaste digest, vijf testgebruikers en
+> 36 items met kijkgegevens. Proefrun met het mediacorpus 59/59 controles; synthetische proefrun 58/61 (alleen het
+> browserdeel in Chromium mislukte); overname-assistent in het beheer 44/44. Eerste overzetting: 31 items exact, 5 op de
+> afhandellijst, samen alle 36. Naar Emby gingen alleen GET-verzoeken (905 per proefrun, 593 via de assistent). Bewijs:
+> `BOUWVERIFICATIE_B03-015.md` (P6-herhaling 2026-12-10). Op de echte NAS is nog **niets** gedaan: JLT-74 staat op
+> **Geblokkeerd — NIET GEVALIDEERD (echte NAS)**. D07 (versie, gebruikers, bibliotheken en mountpaden van uw Emby) is
+> niet gemeten; een proef met een andere Emby-versie bewijst uw situatie niet.
 
 ## Wat er overgaat — en wat niet
 
@@ -56,8 +60,17 @@ is altijd deze Jelly Leon-installatie zelf; dat adres vult u niet in en het komt
 5. **Akkoord op het plan** — vink elk verschil aan en bevestig. De knop **Akkoord geven** werkt pas als alles is
    aangevinkt. Is er sinds de proefrun iets veranderd, dan meldt het scherm dat het plan is gewijzigd; start dan een
    nieuwe proefrun.
+   *Wat u ziet:* per gebruiker een tabel per soort (gezien, hervatpunten, favorieten, beoordelingen, spoorkeuzes) met de
+   aantallen in Emby, gekoppeld, gelijk, nieuwer in Jelly Leon en op de afhandellijst, en daaronder elk punt van de
+   afhandellijst met de reden. *Wat u terugmeldt:* per gebruiker die aantallen en het aantal punten op de afhandellijst.
+   U geeft op elk verschil akkoord; weigert u een verschil, vink het dan niet aan: zonder volledig akkoord blijft
+   **Overzetten** dicht. De sha256 van het rapport staat niet op het scherm; het opgeslagen akkoord bevat haar en de tool
+   controleert haar bij het overzetten en bij het eindakkoord.
 6. **Overzetten** — deze knop werkt pas na volledig akkoord op de nieuwste proefrun. Werk eerst op de installatie met
    de kopie van de Jelly Leon-datamap. Een afgebroken run hervat zonder iets dubbel te schrijven.
+   *Wat u ziet en terugmeldt:* het vóór/na-rapport met dezelfde tabel per gebruiker, nu na het schrijven (aantallen vóór
+   in Emby en na in Jelly Leon per soort) en het aantal punten op de afhandellijst. Ook hier geeft u op elk verschil
+   akkoord of weigert u het door het niet aan te vinken.
 7. **Vóór/na-rapport en eindakkoord** — open het vóór/na-rapport en geef akkoord op elk verschil. Het scherm toont
    **Overstap toegestaan** pas als de controle van de tool dat bevestigt.
 8. **Laatste delta voorbereiden** — bij de overstap: een nieuwe proefrun met alleen wat sinds de vorige run in Emby
@@ -71,21 +84,39 @@ proefrun is gelukt. U kunt het scherm sluiten terwijl een stap loopt; bij terugk
 
 | # | Stap | Bewijs | Stand |
 |---|---|---|---|
-| 1 | Laatste delta overgezet; niemand kijkt nog op Emby (0 Emby-sessies, zichtbaar via MediaGuard) | vóór/na-rapport van de delta-run; MediaGuard | nog niet (NAS) |
-| 2 | Eindrapport per gebruiker met uw akkoord op elk verschil; rapport (JSON + sha256) bewaard | `akkoord-controle` geeft "overstap toegestaan" | nog niet (NAS) |
+| 1 | Laatste delta overgezet; niemand kijkt nog op Emby (0 Emby-sessies, zichtbaar via MediaGuard) | vóór/na-rapport van de delta-run; MediaGuard | delta: Sim-geslaagd in de proef; NAS: nog niet (NAS) |
+| 2 | Eindrapport per gebruiker met uw akkoord op elk verschil; rapport (JSON + sha256) bewaard | `akkoord-controle` geeft "overstap toegestaan" | Sim-geslaagd in de proef; NAS: nog niet (NAS) |
 | 3 | ZFS-snapshot van de Emby-configuratie/-dataset; naam en tijdstip in het eindrapport | TrueNAS | nog niet (NAS) |
-| 4 | Blijvend JSON-exportarchief van alle Emby-kijkgegevens met sha256, op de NAS en in de back-updekking (B12); herimportproef uit het archief op een lege kopie geslaagd | `export`, `--bron-archief` (in de proef: Sim-geslaagd) | NAS-deel nog niet |
-| 5 | MediaGuard laat Emby netjes los en volgt alleen Jelly Leon (Δ-MG-DUAL); kijkpauze bij een Jelly Leon-sessie aangetoond | media-guard-ultimate | nog niet |
-| 6 | Eerst een proefstop (terug naar Emby in één handeling); data verwijderen pas later en apart; snapshot en archief blijven bewaard | APP-02/A4 | nog niet |
+| 4 | Blijvend JSON-exportarchief van alle Emby-kijkgegevens met sha256, op de NAS en in de back-updekking (B12); herimportproef uit het archief op een lege kopie geslaagd | `export`, `proefrun`/`overzetten` met `--bron-archief` | herimport: Sim-geslaagd in de proef; NAS: nog niet (NAS) |
+| 5 | MediaGuard laat Emby netjes los en volgt alleen Jelly Leon (Δ-MG-DUAL); kijkpauze bij een Jelly Leon-sessie aangetoond. In MediaGuard: **Inrichten → Mediaservers & ondertitels**, op de kaart van Emby **Ontkoppelen… → Server ontkoppelen** (terug met **Weer koppelen**); Jelly Leon toevoegen met **Mediaserver toevoegen → Toevoegen en testen** | media-guard-ultimate | kijkpauze op beide servers: Sim-geslaagd in de proef (MediaGuard-simulator); NAS: nog niet (NAS) |
+| 6 | Eerst een proefstop van minstens 72 uur (terug naar Emby in één handeling); data verwijderen pas later en apart; snapshot en archief blijven bewaard | APP-02/A4 | nog niet (NAS) |
+
+Emby wordt niet verwijderd vóór een geslaagde acceptatie op de NAS (N-P6-11 tot en met N-P6-13) en alleen door uzelf.
+
+## Terugval
+
+Emby blijft tijdens en na de overname ongewijzigd draaien; de overname leest er alleen uit. Zolang Emby niet verwijderd
+is, is terug naar Emby één handeling: Emby weer gebruiken (en in MediaGuard **Weer koppelen**). De ZFS-snapshot van
+punt 3 en het exportarchief van punt 4 blijven bewaard, ook na de proefstop.
 
 ## Wat nog moet gebeuren vóór de echte overname
 
+Afgerond (met bewijs, alleen lokaal):
+
+- De generale repetitie op de eindimage met een lokale Emby 4.10.2.0-testcontainer (S-P6-32, zie de stand bovenaan).
+- Het scherm **Overname uit Emby** zit in de image en is via de beheerroutes Sim-getest met
+  `tools/emby-overname/e2e/assistent.py` (44/44 op de eindimage). U opent het als beheerder via de pluginpagina
+  Jelly Leon of het adres `/web/#/configurationpage?name=JellyLeonOvername`.
+  [Ontwerp van de overname-assistent (ADR-0036)](../adr/ADR-0036-b03-015-overname-assistent-in-het-beheer.md)
+- Na exitcode 9 (doel niet bevestigd) blijven overzetten en delta dicht, ook na een volgende stap, tot een nieuwe
+  proefrun slaagt (gemeten in de repetitie).
+
+Open:
+
 - D07 meten (wizard of TrueNAS-API): Emby-versie en -digest, gebruikers, bibliotheken, mountpaden; daarna de proefrun
   herhalen met precies die Emby-versie op vaste digest.
-- Het scherm **Overname uit Emby** staat in de plugin en de overnametool zit in de image (S-P40-82). De keten via de
-  beheerroutes is Sim-getest met `tools/emby-overname/e2e/assistent.py` (lokaal, synthetische testgegevens, echte
-  Emby-testcontainer achter een loggende proxy die alleen GET doorlaat). [Ontwerp van de overname-assistent (ADR-0036)](../adr/ADR-0036-b03-015-overname-assistent-in-het-beheer.md)
-- Na exitcode 9 (doel niet bevestigd) blijven overzetten en delta dicht, ook na een volgende stap, tot een nieuwe
-  proefrun slaagt.
-- S-P40-30 heeft de tool tegen de Jelly Leon-testimage beproefd.
-  De echte overname en de controlelijst **Emby verwijderen** vallen onder JLT-74.
+- Het browserdeel van de synthetische proef (inloggen en hervatten in Chromium) mislukte op de eindimage; de oorzaak is
+  nog niet vastgesteld.
+- Besluit over aanmelden na de overname: per gebruiker een nieuw wachtwoord of SSO (B13). Wachtwoorden gaan niet over.
+- De echte overname, de laatste delta en de controlelijst **Emby verwijderen** vallen onder JLT-74 (N-P6-11, N-P6-12,
+  N-P6-13) en voert u zelf uit.

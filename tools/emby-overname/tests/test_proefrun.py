@@ -113,3 +113,10 @@ def test_afgebroken_clientantwoord_blijft_geteld_zonder_foutlog(emby, monkeypatc
         assert [(r["methode"], r["status"]) for r in proxy.regels] == [("GET", 200)]
     finally:
         proxy.stop()
+
+
+def test_stock_als_harnasgebruiker_jelly_leon_als_root(monkeypatch):
+    monkeypatch.setattr(proefrun, "DOEL_IMAGE", proefrun.JL_IMAGE)
+    assert proefrun.doel_gebruiker()[0] == "--user"
+    monkeypatch.setattr(proefrun, "DOEL_IMAGE", "jelly-leon:p6")
+    assert proefrun.doel_gebruiker() == []
