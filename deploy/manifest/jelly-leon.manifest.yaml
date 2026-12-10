@@ -19,12 +19,12 @@ description_nl: >-
   Mediaserver voor film, series, anime, muziek en live-tv, gebaseerd op Jellyfin (GPL-2.0). De technische identiteit
   blijft "Jellyfin", zodat bestaande Jellyfin-apps blijven werken; de zichtbare naam is Jelly Leon. Server, web-client
   en de Jelly Leon-plugin zitten in één image.
-version: "12.4.0-jl.2"
+version: "12.4.0-jl.3"
 install:
   method: custom_app
 image:
   repository: ghcr.io/lvos04/jelly-leon
-  tag: "12.4.0-jl.2"
+  tag: "12.4.0-jl.3"
   digest: "sha256:130894e4c99ac54cf1852bc1d9419ad640d90c6706d635671a65e8da0e6b6649"
 custom_app:
   # Geen ports hier (vervallen in contract 1.2 §9): de formulierpoorten komen uit network.ports.
