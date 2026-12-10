@@ -356,10 +356,39 @@ public sealed class BeoordelingTests : IDisposable
         AlsBeheerder();
         Assert.Equal(200, (await Beoordeel(v, "approve")).Status);
         _mt.Stand = "weg";
+        _h.Klok.Nu += MotorStandCache.Ttl; // N1: de stand is tot 30 s oud
         Als(Account("gewoon2"));
         var na = await _h.Roep("subtitles.item", pad: item);
         Assert.Equal("gepubliceerd", Assert.Single(na.Json!["translations"]!.AsArray())!["status"]!.GetValue<string>());
         Assert.Equal("degraded", na.Json!["engine"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Itemroute_HangendeMotor_AntwoordtBinnenEenSecondeEnControleertHooguitEens()
+    {
+        // N1: een hangende motor houdt route 1 en route 12 (gebruiker) niet op; verversen geeft geen extra verkeer naar de motor.
+        var los = new TaskCompletionSource();
+        _mt.VoorStatus = () => los.Task;
+        Als(Account("gewoon"));
+        var item = new Dictionary<string, string> { ["itemId"] = _item.ToString("N") };
+        var klok = System.Diagnostics.Stopwatch.StartNew();
+        for (var i = 0; i < 3; i++)
+        {
+            var antwoord = await _h.Roep("subtitles.item", pad: item);
+            Assert.Equal((200, "onbekend"), (antwoord.Status, antwoord.Json!["engine"]!.GetValue<string>()));
+        }
+
+        Assert.Equal("degraded", (await _h.Roep("subtitles.engine")).Json!["state"]!.GetValue<string>());
+        Assert.True(klok.Elapsed < TimeSpan.FromSeconds(6), "vier verzoeken mogen samen hooguit ±4 × 1 s wachten: " + klok.Elapsed);
+        Assert.Single(_mt.Verzoeken, v => v.Pad == "/readyz");
+
+        // De motor komt terug: dezelfde controle geeft de stand; pas na 30 s een nieuwe controle.
+        los.SetResult();
+        Assert.Equal("klaar", (await _h.Roep("subtitles.item", pad: item)).Json!["engine"]!.GetValue<string>());
+        Assert.Single(_mt.Verzoeken, v => v.Pad == "/readyz");
+        _h.Klok.Nu += MotorStandCache.Ttl;
+        Assert.Equal("klaar", (await _h.Roep("subtitles.item", pad: item)).Json!["engine"]!.GetValue<string>());
+        Assert.Equal(2, _mt.Verzoeken.Count(v => v.Pad == "/readyz"));
     }
 
     [Fact]
@@ -606,6 +635,31 @@ public sealed class BeoordelingTests : IDisposable
         var groot = Encoding.UTF8.GetBytes("{\"changes\":[],\"comment\":\"" + new string('a', Fouten.MaxBodyBytes) + "\"}");
         Assert.Equal(413, (await _h.Roep("subtitles.translation.cues.patch", kop: Kop(Module.VertalingVan(v.Id)!.Etag), pad: pad, ruw: groot)).Status);
         Assert.Equal(413, (await _h.Roep("subtitles.translation.review", kop: Kop(Module.VertalingVan(v.Id)!.Etag), pad: pad, ruw: groot)).Status);
+    }
+
+    [Fact]
+    public async Task Woordenlijst_BibliotheekOfSerie_AlleenAlsHetBereikZichtbaarIs()
+    {
+        // N4: een ondertitelbeheerder zonder beheerrecht leest of vervangt alleen de woordenlijst van een bereik dat hij mag zien.
+        var bibliotheek = Guid.NewGuid();
+        var serie = Guid.NewGuid();
+        var account = Account("beheer");
+        _h.Bibliotheek.Setup(b => b.GetItemById<BaseItem>(bibliotheek, account)).Returns(_film);
+        Als(account, ondertitelbeheer: true);
+        var zichtbaar = new Dictionary<string, string> { ["scope"] = "library", ["scopeId"] = bibliotheek.ToString("N") };
+        foreach (var verborgen in new[] { new Dictionary<string, string> { ["scope"] = "series", ["scopeId"] = serie.ToString("N") }, new() { ["scope"] = "library", ["scopeId"] = serie.ToString("D") } })
+        {
+            Assert.Equal(404, (await _h.Roep("subtitles.glossary", pad: verborgen)).Status);
+            Assert.Equal(404, (await _h.Roep("subtitles.glossary.put", """{"terms":[]}""", Kop("\"g0\""), verborgen)).Status);
+        }
+
+        Assert.Equal(200, (await _h.Roep("subtitles.glossary", pad: zichtbaar)).Status);
+        Assert.Equal(200, (await _h.Roep("subtitles.glossary.put", """{"terms":[{"source":"world","mode":"niet_vertalen"}]}""", Kop("\"g0\""), zichtbaar)).Status);
+        Assert.Equal(0, Module.Woordenlijst("series", serie.ToString("N")).Revisie);
+
+        // De beheerder ziet elk bereik.
+        AlsBeheerder();
+        Assert.Equal(200, (await _h.Roep("subtitles.glossary", pad: new() { ["scope"] = "series", ["scopeId"] = serie.ToString("N") })).Status);
     }
 
     [Fact]

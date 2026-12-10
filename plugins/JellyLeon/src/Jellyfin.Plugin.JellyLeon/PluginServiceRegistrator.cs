@@ -120,6 +120,7 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.TryAddSingleton<Core.ModelApps.IModelAppVervoer, Core.ModelApps.ModelAppVervoer>();
         serviceCollection.AddSingleton<MtVertaalClient>();
         serviceCollection.TryAddSingleton<IMtVertaalClient>(sp => sp.GetRequiredService<MtVertaalClient>());
+        serviceCollection.AddSingleton<MotorStandCache>();
         serviceCollection.AddSingleton<IHealthBron, SubtitlesHealthBron>();
         serviceCollection.AddSingleton<IPublicatieServer, JellyfinPublicatieServer>();
         serviceCollection.AddSingleton<PublicatieDienst>();

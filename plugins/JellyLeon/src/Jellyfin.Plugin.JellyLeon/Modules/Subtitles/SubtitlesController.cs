@@ -22,7 +22,7 @@ public sealed class SubtitlesController(IServiceProvider diensten) : ControllerB
 
     /// <summary>
     /// NL-status en sporen van één item dat de aanvrager mag zien; anders 404 (ook voor een kind). Met de vertalingen (een gebruiker alleen
-    /// de gepubliceerde), de motorstand (<c>onbekend</c> als de controle faalt) en wat de aanvrager mag (aanvragen en bewerken: ondertitelbeheerder).
+    /// de gepubliceerde), de motorstand (N1: hooguit 30 s oud, nooit langer dan 1 s wachten; <c>onbekend</c> als de controle faalt of uitblijft) en wat de aanvrager mag (aanvragen en bewerken: ondertitelbeheerder).
     /// </summary>
     /// <param name="itemId">Het item in de bibliotheek.</param>
     /// <returns>De status per item.</returns>
@@ -40,7 +40,7 @@ public sealed class SubtitlesController(IServiceProvider diensten) : ControllerB
         var module = diensten.GetRequiredService<SubtitlesModule>();
         var beheer = sessie.MagOndertitelBeheer;
         json["translations"] = new JsonArray([.. module.Vertalingen(id).Where(v => v.Revisie > 0 && (beheer || module.VoorGebruiker(v))).Select(v => (JsonNode)v.Samenvatting())]);
-        json["engine"] = await MotorStand().ConfigureAwait(false);
+        json["engine"] = await diensten.GetRequiredService<MotorStandCache>().StandAsync(HttpContext.RequestAborted).ConfigureAwait(false);
         json["permissions"] = new JsonObject { ["can_request"] = beheer, ["can_edit"] = beheer };
         return JlResult.Ok(json);
     }
@@ -95,20 +95,6 @@ public sealed class SubtitlesController(IServiceProvider diensten) : ControllerB
             "release" => Publicatie.GeefVrij(id!),
             _ => Publicatie.Ontdooi(),
         });
-    }
-
-    /// <summary>De motorstand in de woorden van B03 (<c>uit</c>, <c>klaar</c>, <c>degraded</c>); <c>onbekend</c> als de controle zelf faalt.</summary>
-    private async Task<string> MotorStand()
-    {
-        try
-        {
-            var status = await diensten.GetRequiredService<IMtVertaalClient>().StatusAsync(HttpContext.RequestAborted).ConfigureAwait(false);
-            return status.Stand switch { "beschikbaar" => "klaar", "uit" => "uit", _ => "degraded" };
-        }
-        catch (Exception fout) when (fout is not OperationCanceledException)
-        {
-            return "onbekend";
-        }
     }
 
     private int Geheel(string naam, int min, int max, int standaard)

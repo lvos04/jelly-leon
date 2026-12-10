@@ -75,6 +75,10 @@ internal sealed class OndertitelInventaris(
     public bool MagZien(Guid id, Guid gebruiker) =>
         gebruiker != Guid.Empty && gebruikers.GetUserById(gebruiker) is { } account && bibliotheek.GetItemById<Video>(id, account) is not null;
 
+    /// <summary>N4: of de gebruiker de bibliotheek of serie (het bereik van een woordenlijst) mag zien; dezelfde servercontrole als <see cref="MagZien"/>.</summary>
+    public bool MagBereikZien(Guid id, Guid gebruiker) =>
+        gebruiker != Guid.Empty && gebruikers.GetUserById(gebruiker) is { } account && bibliotheek.GetItemById<BaseItem>(id, account) is not null;
+
     /// <summary>GET /media/v1/subtitles/items/{itemId}: alleen een item dat de aanvrager mag zien, anders 404.</summary>
     public JsonObject Item(Guid id, Guid gebruiker, DateTimeOffset nu)
     {

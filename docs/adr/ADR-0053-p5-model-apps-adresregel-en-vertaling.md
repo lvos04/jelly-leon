@@ -83,13 +83,22 @@
     `OndertitelBeheer` (bovendien `EnableSubtitleManagement` of beheerder, anders 403 `subtitle_management_required`).
     Een API-sleutel zonder gebruiker krijgt 403. Een gebruiker ziet alleen gepubliceerde vertalingen van items die hij mag
     zien (anders 404); auteursvelden in revisies alleen voor ondertitelbeheerders. Route 1 geeft `translations`,
-    `engine` en `permissions`; route 12 geeft een gewone gebruiker alleen `state` (`uit`, `klaar`, `degraded`, `onbekend`).
+    `engine` en `permissions`; route 12 geeft een gewone gebruiker alleen `state` (`uit`, `klaar`, `degraded`; een uitgebleven controle telt als
+    `degraded`). Route 1 en route 12 voor een niet-beheerder lezen een gedeelde motorstand van hooguit 30 s oud en wachten
+    nooit langer dan 1 s (route 1 geeft dan `onbekend`); alleen de beheerder krijgt op route 12 een live controle (N1).
+    Een kind krijgt 404 op elke ondertitelroute, ook bij een item dat het mag zien: dit volgt S-P5-106 (Bouw 4) en
+    S-P5-120 (b) in `STAPPEN_P5` en wijkt bewust af van de rollentabel in B03 ("als gebruiker") (N7). De woordenlijst van
+    een bibliotheek of serie is voor een niet-beheerder alleen te lezen en te vervangen als hij dat bereik mag zien
+    (anders 404, N4).
 17. **Feedback (route 9).** `POST …/translations/{id}/feedback` met `goed` of `slecht` en een subset van redenen; één stem
     per gebruiker per vertaling (upsert), alleen voor een gepubliceerde vertaling (anders 409 `not_published`). Bij
-    `FeedbackReviewThreshold` (standaard 2, 1–10) slechte stemmen gaat de status één keer naar `te_beoordelen` met
+    `FeedbackReviewThreshold` (vast 2; niet in te stellen via de settings-route of de pagina, de code begrenst op 1–10) slechte stemmen gaat de status één keer naar `te_beoordelen` met
     `feedback_drempel` en één `review_requested`; het gepubliceerde bestand blijft staan tot de beheerder besluit.
     Goedkeuren wist de feedback van die vertaling; het verwijderen van een gebruiker wist zijn stemmen (privacy).
     De B03-optie `EnableUserFeedback` is niet gebouwd (feedback staat altijd aan zolang de module aan staat).
+    Een machinehervertaling van een gepubliceerde vertaling krijgt een eigen status (bijvoorbeeld `te_beoordelen`); de
+    oude gepubliceerde kopie blijft online en zichtbaar voor gebruikers tot de beheerder besluit (K5: niets gaat offline
+    zonder besluit).
 18. **ETag en gelijktijdigheid (BL1/BL2).** ETag `"r{revisie}-v{versie}"`. Elke schrijver claimt eerst met
     `UPDATE … SET versie = versie + 1 WHERE versie = $oud AND revisie = $oud` in een `BEGIN IMMEDIATE`-transactie: een
     mens met een verouderde ETag krijgt altijd 412 (ook tussen twee schrijvers), en een machinerevisie die tijdens een
@@ -97,8 +106,8 @@
     `from_memory`; cues krijgen `flags` (`lege_cue`, `tps_boven_doel`, `te_veel_regels`, `regel_te_lang`, `onvertaald`).
     Woordenlijstvoorstellen komen uit herhaalde correcties (minstens 2) en worden pas een term na bevestiging.
 14. **Events en connector (S-P5-107).** Gebouwd: `media.subtitle.translated`, `review_requested`, `rejected`, `corrected`,
-    `depublished` en `media.subtitle_engine.changed` (alleen bij een wijziging), met entiteitstype `media` (de Hub
-    aanvaardt geen eigen entiteitstype). `superseded`, `synced` en `store.frozen`
+    `depublished` en `media.subtitle_engine.changed` (alleen bij een wijziging), met de vaste entiteits-ID `media` (de Hub
+    aanvaardt alleen `o_…`, een UUID of een vaste dienstnaam; het entiteitstype volgt de regel van de envelope). `superseded`, `synced` en `store.frozen`
     blijven gepland (ADR-0051). Connector-itemtypen `subtitle_coverage` en `subtitle_translation`: alleen aantallen, codes,
     scores en ondoorzichtige ID's, zonder `item_id` (de Hub-projectie van S-P5-62 weigert sleutels die op itemid eindigen)
     en zonder ondertiteltekst of geheim. De Hub krijgt bij een verkeerd token 401, niet 403.
@@ -117,11 +126,14 @@
 - Namen uit de bibliotheek worden nog niet als plaatshouder doorgegeven; geen verlenging van eindtijden.
 - Vertaalgeheugen en publicatie: zie besluiten 9 tot en met 14.
 - `sync_copy` via de nieuwe jobroute geeft 422; DELETE op een job is niet gebouwd.
-- De motorroute en de taakroutes (`subtitles.jobs`, `subtitles.job`) zijn alleen voor beheerders; gewone gebruikers zien geen taakstand.
+- Route 12 (motorstand) staat open voor gebruikers (alleen `state`); de taakroutes (`subtitles.jobs`, `subtitles.job`) zijn
+  voor ondertitelbeheerders (beheerrecht of `EnableSubtitleManagement`), alleen voor items die zij mogen zien; gewone
+  gebruikers zien geen taakstand.
 - De kwaliteitsmeting (venster-chrF2, M2/M4) en de kalibratierun zijn NIET GEDRAAID: niet getoetst tegen de echte mt-app uit S-P5-103.
 - De gewichtenscan draait als 568: mappen die 568 niet kan lezen, slaat hij over.
 - Niet gebouwd: routes 14 en 15 (selectiejournaal en hold-stand), `EnableUserFeedback`, wezen opruimen, en de paden die
-  `vervangen_door_menselijk`, `opnieuw_controleren` en `wees` zetten. De stand `onbekend` van route 1 is niet apart getest.
+  `vervangen_door_menselijk`, `opnieuw_controleren` en `wees` zetten. De stand `onbekend` van route 1 is getest met een hangende
+  motor (N1, antwoord binnen ±1 s).
 - NIET GEDRAAID: de beheerpagina in echte browsers (Playwright) tegen de lokale image (Modern en Legacy); alleen de Node-DOM-test.
 - NIET GEDRAAID (BL9): de kalibratierun; AutoPublish blijft daardoor uit.
 - NIET GEVALIDEERD (echte NAS): alleen unit-tests en simulatoren.

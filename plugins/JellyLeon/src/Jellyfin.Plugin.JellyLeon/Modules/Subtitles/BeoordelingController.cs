@@ -415,7 +415,7 @@ public sealed class BeoordelingController(IServiceProvider diensten) : Controlle
 
     private static string Etag(int revisie) => "\"g" + revisie.ToString(CultureInfo.InvariantCulture) + "\"";
 
-    private static string Bereik(string scope, string scopeId)
+    private string Bereik(string scope, string scopeId)
     {
         if (scope is not ("series" or "library" or "server"))
         {
@@ -423,7 +423,12 @@ public sealed class BeoordelingController(IServiceProvider diensten) : Controlle
         }
 
         // Een scopeId met padtekens of iets anders dan een GUID (of default bij server) bestaat niet.
-        return SubtitlesModule.Bereik(scope, scopeId) ?? throw Fouten.NietGevonden();
+        var id = SubtitlesModule.Bereik(scope, scopeId) ?? throw Fouten.NietGevonden();
+        // N4: zonder beheerrecht alleen een bibliotheek of serie die de aanvrager mag zien (anders 404, zoals route 1).
+        var sessie = JlContext.Van(HttpContext).Sessie;
+        return scope == "server" || sessie?.IsBeheerder == true
+            || (sessie?.GebruikerId is { } gebruiker && Guid.TryParse(id, out var bereik) && Inventaris.MagBereikZien(bereik, gebruiker)) ? id
+            : throw Fouten.NietGevonden();
     }
 
     private static WoordenlijstTerm? Term(JsonNode? node)

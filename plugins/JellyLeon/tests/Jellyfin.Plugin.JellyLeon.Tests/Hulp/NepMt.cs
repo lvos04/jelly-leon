@@ -58,12 +58,20 @@ internal sealed class NepMt : IModelAppVervoer
     /// <summary>Gets or sets een wachtpunt vóór het antwoord op een vertaalbatch (BL2: een correctie tijdens een lopende vertaling).</summary>
     public Func<Task>? VoorBatch { get; set; }
 
+    /// <summary>Gets or sets een wachtpunt vóór het antwoord op <c>/readyz</c> (N1: een hangende motor nabootsen).</summary>
+    public Func<Task>? VoorStatus { get; set; }
+
     public async Task<ModelAppAntwoord> StuurAsync(ModelAppVerzoek verzoek, CancellationToken annulering)
     {
         Verzoeken.Enqueue(verzoek);
         if (verzoek.Pad == "/translate/v1/batch" && VoorBatch is { } wacht)
         {
             await wacht().ConfigureAwait(false);
+        }
+
+        if (verzoek.Pad == "/readyz" && VoorStatus is { } hang)
+        {
+            await hang().ConfigureAwait(false);
         }
 
         return Stand switch

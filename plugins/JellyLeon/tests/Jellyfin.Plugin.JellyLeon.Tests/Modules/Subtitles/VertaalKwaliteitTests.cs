@@ -32,6 +32,14 @@ public sealed class VertaalKwaliteitTests : IDisposable
 
     public void Dispose() => Directory.Delete(_map, true);
 
+    /// <summary>Schrijft <c>kalibratie.json</c> met een kloppende <c>.sha256</c> ernaast.</summary>
+    private byte[] Schrijf(byte[] json)
+    {
+        File.WriteAllBytes(Path.Combine(_map, "kalibratie.json"), json);
+        File.WriteAllText(Path.Combine(_map, "kalibratie.json.sha256"), Convert.ToHexStringLower(SHA256.HashData(json)));
+        return json;
+    }
+
     [Fact]
     public void AutoPublish_StaatStandaardUit_MetDeStartdrempels()
     {
@@ -118,6 +126,50 @@ public sealed class VertaalKwaliteitTests : IDisposable
         var vreemd = Encoding.UTF8.GetBytes("""{"version":"<b>","auto_publish_allowed":true}""");
         File.WriteAllBytes(Path.Combine(_map, "kalibratie.json"), vreemd);
         File.WriteAllText(Path.Combine(_map, "kalibratie.json.sha256"), Convert.ToHexStringLower(SHA256.HashData(vreemd)));
+        Assert.Equal(Kalibratie.Geen, VertaalKwaliteit.LeesKalibratie(_map));
+    }
+
+    [Fact]
+    public void Kalibratie_JsonNullMetKloppendeSha256_IsGeenKalibratie()
+    {
+        // N2/K1: geen NullReferenceException (eerder 500 op settings), gewoon geen kalibratie.
+        foreach (var tekst in new[] { "null", "[]", "42" })
+        {
+            Schrijf(Encoding.UTF8.GetBytes(tekst));
+            Assert.Equal(Kalibratie.Geen, VertaalKwaliteit.LeesKalibratie(_map));
+        }
+    }
+
+    [Fact]
+    public void Kalibratie_Sha256GroterDan4KiB_IsGeenKalibratie()
+    {
+        // N2/K2: de hash klopt in de eerste 64 tekens, maar het bestand is groter dan 4 KiB.
+        var json = Schrijf(Encoding.UTF8.GetBytes("""{"version":"kal-2026.1","auto_publish_allowed":true}"""));
+        Assert.Equal("kal-2026.1", VertaalKwaliteit.LeesKalibratie(_map).Versie);
+        File.WriteAllText(Path.Combine(_map, "kalibratie.json.sha256"), Convert.ToHexStringLower(SHA256.HashData(json)) + " " + new string('x', 4 * 1024));
+        Assert.Equal(Kalibratie.Geen, VertaalKwaliteit.LeesKalibratie(_map));
+    }
+
+    [Fact]
+    public void Kalibratie_SymlinkOpMapOfSha256_IsGeenKalibratie()
+    {
+        // N2/K2: een geldige kalibratie achter een symlink van de map of van de hash telt niet.
+        var json = Schrijf(Encoding.UTF8.GetBytes("""{"version":"kal-2026.1","auto_publish_allowed":true}"""));
+        var link = _map + "-link";
+        Directory.CreateSymbolicLink(link, _map);
+        try
+        {
+            Assert.Equal(Kalibratie.Geen, VertaalKwaliteit.LeesKalibratie(link));
+        }
+        finally
+        {
+            Directory.Delete(link);
+        }
+
+        var echteHash = Path.Combine(_map, "echt.sha256");
+        File.WriteAllText(echteHash, Convert.ToHexStringLower(SHA256.HashData(json)));
+        File.Delete(Path.Combine(_map, "kalibratie.json.sha256"));
+        File.CreateSymbolicLink(Path.Combine(_map, "kalibratie.json.sha256"), echteHash);
         Assert.Equal(Kalibratie.Geen, VertaalKwaliteit.LeesKalibratie(_map));
     }
 

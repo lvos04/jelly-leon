@@ -150,10 +150,17 @@ public sealed class VertaalController(IServiceProvider diensten) : ControllerBas
     [JlRoute("subtitles.engine")]
     public async Task<IActionResult> Motorstand()
     {
+        // BL8 (B03 route 12): een gebruiker (ook een ondertitelbeheerder zonder beheerrecht) ziet alleen de stand; motor, adres en geheimstand alleen de beheerder.
+        // N1: alleen de beheerder krijgt een live controle; een gebruiker de gedeelde stand van hooguit 30 s oud (onbekend telt als degraded).
+        if (JlContext.Van(HttpContext).Sessie?.IsBeheerder != true)
+        {
+            var kort = await diensten.GetRequiredService<MotorStandCache>().StandAsync(HttpContext.RequestAborted).ConfigureAwait(false);
+            return JlResult.Ok(new JsonObject { ["state"] = kort == "onbekend" ? "degraded" : kort });
+        }
+
         var stand = await Motor.StandAsync(Nu, HttpContext.RequestAborted).ConfigureAwait(false);
         Module.MeldMotor(stand["availability"]!.GetValue<string>(), stand["engine"]!.GetValue<string>());
-        // BL8 (B03 route 12): een gebruiker (ook een ondertitelbeheerder zonder beheerrecht) ziet alleen de stand; motor, adres en geheimstand alleen de beheerder.
-        return JlResult.Ok(JlContext.Van(HttpContext).Sessie?.IsBeheerder == true ? stand : new JsonObject { ["state"] = stand["state"]!.DeepClone() });
+        return JlResult.Ok(stand);
     }
 
     /// <summary>Bewaart het geheim van de vertaalmotor in de geheimenmap (0600, atomisch); alleen schrijven, nooit teruglezen.</summary>

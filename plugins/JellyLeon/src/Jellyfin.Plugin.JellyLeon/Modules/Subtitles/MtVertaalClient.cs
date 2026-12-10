@@ -408,3 +408,47 @@ internal sealed class MtVertaalClient(IModelAppVervoer vervoer, SecretStore gehe
         };
     }
 }
+
+/// <summary>
+/// N1: de motorstand voor gebruikersroutes (route 1, route 12 zonder beheerrecht). Hooguit één live controle per <see cref="Ttl"/>
+/// (er loopt er nooit meer dan één tegelijk) en nooit langer dan <see cref="MaxWacht"/> wachten: een hangende motor houdt geen
+/// itempagina op en paginaverversingen vermenigvuldigen het verkeer naar de motor niet.
+/// </summary>
+internal sealed class MotorStandCache(IMtVertaalClient motor, TimeProvider klok)
+{
+    public static readonly TimeSpan Ttl = TimeSpan.FromSeconds(30);
+
+    public static readonly TimeSpan MaxWacht = TimeSpan.FromSeconds(1);
+
+    private readonly Lock _slot = new();
+    private Task<MtStatus>? _controle;
+    private DateTimeOffset _gestart;
+
+    /// <summary>De stand (<c>uit|klaar|degraded</c>), of <c>onbekend</c> als de controle faalt of niet binnen <see cref="MaxWacht"/> klaar is.</summary>
+    public async Task<string> StandAsync(CancellationToken annulering)
+    {
+        Task<MtStatus> controle;
+        lock (_slot)
+        {
+            var nu = klok.GetUtcNow();
+            if (_controle is null || (_controle.IsCompleted && nu - _gestart >= Ttl))
+            {
+                // Los van het verzoek: de time-outs van de vervoerder begrenzen de controle; een afgebroken pagina breekt hem niet af.
+                _controle = Task.Run(() => motor.StatusAsync(CancellationToken.None), CancellationToken.None);
+                _gestart = nu;
+            }
+
+            controle = _controle;
+        }
+
+        try
+        {
+            var status = await controle.WaitAsync(MaxWacht, annulering).ConfigureAwait(false);
+            return status.Stand switch { "beschikbaar" => "klaar", "uit" => "uit", _ => "degraded" };
+        }
+        catch (Exception fout) when (fout is not OperationCanceledException || !annulering.IsCancellationRequested)
+        {
+            return "onbekend";
+        }
+    }
+}
