@@ -18,21 +18,27 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Jellyfin.Plugin.JellyLeon.Modules.Subtitles;
 
 /// <summary>
-/// Beoordeling en correctie van machinevertalingen (F3.5.2 routes 5 tot en met 8 en 10; S-P5-105, S-P5-106) en de vertaalinstellingen
-/// (F3.7). Lezen: beheerder (ook API-sleutel). Schrijven: alleen een persoonlijke beheerder (de auteur van een revisie is een account).
-/// Corrigeren en beoordelen vragen <c>If-Match</c> met de ETag van de huidige revisie (412 bij een verouderde); een meegestuurde
-/// <c>revision</c> die niet de huidige is geeft 409 <c>revision_conflict</c>. Er gaat nooit stil iets verloren.
+/// Beoordeling, correctie en feedback van machinevertalingen (F3.5.2 routes 5 tot en met 10; S-P5-105 tot en met S-P5-107) en de
+/// vertaalinstellingen (F3.7). Ondertitelbeheerder (Policies.SubtitleManagement) of beheerder: lijst, cues, correctie, beoordeling en
+/// woordenlijst; een gebruiker ziet en beoordeelt alleen gepubliceerde vertalingen van items die hij mag zien; een kind krijgt 404.
+/// Corrigeren en beoordelen vragen <c>If-Match</c> met de ETag (revisie én wijzigingsteller; 412 bij een verouderde, ook als een andere
+/// schrijver tussendoor kwam: de controle zit in de schrijftransactie). Een meegestuurde <c>revision</c> die niet de huidige is geeft
+/// 409 <c>revision_conflict</c>. Er gaat nooit stil iets verloren.
 /// </summary>
 [Route("media/v1/subtitles")]
 public sealed class BeoordelingController(IServiceProvider diensten) : ControllerBase
 {
-    private static readonly string[] _statussen = ["concept", "te_beoordelen", "goedgekeurd", "gepubliceerd", "afgekeurd", "verborgen"];
-    private static readonly string[] _besluiten = ["approve", "publish", "reject", "hide", "restore"];
+    private static readonly string[] _besluiten = ["approve", "reject", "hide", "restore"];
+    private static readonly string[] _redenen = ["fout_vertaald", "loopt_niet_gelijk", "te_snel", "namen", "anders"];
     private static readonly string[] _motoren = ["none", "mt_app", "ollama"];
     private static readonly string[] _modi = ["niet_vertalen", "vaste_vertaling"];
     private static readonly System.Buffers.SearchValues<char> _verbodenInTerm = System.Buffers.SearchValues.Create("<>{}⟦⟧\n\r\t");
 
     private SubtitlesModule Module => diensten.GetRequiredService<SubtitlesModule>();
+
+    private SessieIdentiteit Sessie => JlContext.Van(HttpContext).Sessie!;
+
+    private OndertitelInventaris Inventaris => diensten.GetRequiredService<OndertitelInventaris>();
 
     private DateTimeOffset Nu => diensten.GetRequiredService<TimeProvider>().GetUtcNow();
 
@@ -43,12 +49,20 @@ public sealed class BeoordelingController(IServiceProvider diensten) : Controlle
     public IActionResult Lijst()
     {
         var status = Request.Query.TryGetValue("status", out var s) ? s.ToString() : null;
-        if (status is not null && !_statussen.Contains(status))
+        if (status is not null && !Vertaling.Statussen.Contains(status))
         {
             throw Fouten.Validatie(("status", "enum", "Onbekende status."));
         }
 
-        var (items, volgende) = Module.VertalingLijst(status, Geheel("cursor", 0, 1_000_000, 0), Geheel("limit", 1, 200, 50));
+        Guid? item = null;
+        if (Request.Query.TryGetValue("item_id", out var i))
+        {
+            item = Guid.TryParse(i.ToString(), out var g) && g != Guid.Empty ? g : throw Fouten.Validatie(("item_id", "uuid", "Verwacht een item-ID."));
+        }
+
+        var sessie = Sessie;
+        Func<Vertaling, bool>? zichtbaar = sessie.IsBeheerder ? null : v => Inventaris.MagZien(v.Item, sessie.GebruikerId!.Value);
+        var (items, volgende) = Module.VertalingLijst(status, item, zichtbaar, Geheel("cursor", 0, 1_000_000, 0), Geheel("limit", 1, 200, 50));
         return JlResult.Ok(new JsonObject
         {
             ["items"] = new JsonArray([.. items.Select(v => (JsonNode)v.Json())]),
@@ -56,7 +70,7 @@ public sealed class BeoordelingController(IServiceProvider diensten) : Controlle
         });
     }
 
-    /// <summary>Eén vertaling met kwaliteitscontrole, revisies en publicatiestand (route 5).</summary>
+    /// <summary>Eén vertaling met kwaliteitscontrole, revisies en publicatiestand (route 5); de auteurs alleen voor een ondertitelbeheerder.</summary>
     /// <param name="translationId">De vertaling.</param>
     /// <returns>De vertaling met ETag.</returns>
     [HttpGet("translations/{translationId}")]
@@ -64,7 +78,7 @@ public sealed class BeoordelingController(IServiceProvider diensten) : Controlle
     public IActionResult Detail([FromRoute] string translationId)
     {
         var v = Vind(translationId);
-        return JlResult.Ok(Detail(v), v.Etag);
+        return JlResult.Ok(Detail(v, Sessie.MagOndertitelBeheer), v.Etag);
     }
 
     /// <summary>De cues van een revisie met de brontekst (route 6).</summary>
@@ -87,7 +101,7 @@ public sealed class BeoordelingController(IServiceProvider diensten) : Controlle
         return JlResult.Ok(new JsonObject
         {
             ["revision"] = revisie,
-            ["items"] = Module.CueLijst(doel, Module.BronCues(v), start, limiet),
+            ["items"] = Module.CueLijst(doel, Module.BronCues(v), Module.GeheugenCues(v.Id, revisie), start, limiet),
             ["next_cursor"] = start + limiet < doel.Count ? (start + limiet).ToString(CultureInfo.InvariantCulture) : null,
             ["etag"] = v.Etag,
         }, v.Etag);
@@ -155,16 +169,15 @@ public sealed class BeoordelingController(IServiceProvider diensten) : Controlle
             throw Fouten.Conflict("no_revision");
         }
 
-        var (na, _) = Module.Corrigeer(v, wijzigingen, verschuiving, context.Sessie!.GebruikerId!.Value);
-        if (na.Status == "afgekeurd")
-        {
-            await Depubliceer(na, "afgekeurd").ConfigureAwait(false);
-        }
-
-        return JlResult.Ok(Detail(na), na.Etag);
+        var na = await SchrijfRevisie(v, Module.Corrigeer(v, wijzigingen, verschuiving), context.Sessie!.GebruikerId!.Value).ConfigureAwait(false);
+        return JlResult.Ok(Detail(na, true), na.Etag);
     }
 
-    /// <summary>Beoordeelt de huidige revisie (route 8): goedkeuren, publiceren (na goedkeuring), afkeuren, verbergen of herstellen.</summary>
+    /// <summary>
+    /// Beoordeelt de huidige revisie (route 8): goedkeuren (keurt goed én publiceert in één stap), afkeuren, verbergen of herstellen.
+    /// <c>selection_shift = accept_stock_behaviour</c> vraagt een beheerder en een publicatie in de stand hold; die stand bestaat nog niet
+    /// (onthouden spoorkeuzes, routes 14/15), dus 409 <c>not_on_hold</c>.
+    /// </summary>
     /// <param name="translationId">De vertaling.</param>
     /// <returns>De vertaling met de nieuwe ETag.</returns>
     [HttpPost("translations/{translationId}/review")]
@@ -176,22 +189,92 @@ public sealed class BeoordelingController(IServiceProvider diensten) : Controlle
         var besluit = lezer.Tekst("decision", true, 16);
         var revisie = lezer.Geheel("revision", besluit == "restore", 1, int.MaxValue);
         _ = lezer.Tekst("reason", false, 500);
+        var keuze = lezer.Tekst("selection_shift", false, 32);
         if (besluit is not null && !_besluiten.Contains(besluit))
         {
-            lezer.Fout("decision", "enum", "Verwacht approve, publish, reject, hide of restore.");
+            lezer.Fout("decision", "enum", "Verwacht approve, reject, hide of restore.");
+        }
+
+        if (keuze is not null and not ("refuse" or "accept_stock_behaviour"))
+        {
+            lezer.Fout("selection_shift", "enum", "Verwacht refuse of accept_stock_behaviour.");
         }
 
         lezer.Klaar();
         var v = Vind(translationId);
         Controleer(context, v, besluit == "restore" ? null : revisie);
+        var wie = context.Sessie!.GebruikerId!.Value;
+        if (keuze == "accept_stock_behaviour")
+        {
+            throw context.Sessie.IsBeheerder ? Fouten.Conflict("not_on_hold") : Fouten.Verboden("admin_required");
+        }
+
+        if (besluit == "restore")
+        {
+            var hersteld = await SchrijfRevisie(v, Module.Herstel(v, revisie!.Value), wie).ConfigureAwait(false);
+            return JlResult.Ok(Detail(hersteld, true), hersteld.Etag);
+        }
+
         if (besluit is "reject" or "hide" && !await Depubliceer(v, besluit == "reject" ? "afgekeurd" : "verborgen").ConfigureAwait(false))
         {
             // Het gepubliceerde bestand kon niet veilig weg (incident): de beoordeling blijft ongewijzigd.
             throw Fouten.Conflict("depublish_failed");
         }
 
-        var na = Module.Beoordeel(v, besluit!, revisie, context.Sessie!.GebruikerId!.Value);
-        return JlResult.Ok(Detail(na), na.Etag);
+        var na = Module.Beoordeel(v, besluit!, wie);
+        return JlResult.Ok(Detail(na, true), na.Etag);
+    }
+
+    /// <summary>
+    /// Goed of slecht over een vertaling (route 9): één stem per gebruiker, een nieuwe vervangt de oude. Alleen over een vertaling die de
+    /// gebruiker ziet (gepubliceerd); bij de drempel gaat ze terug naar te_beoordelen.
+    /// </summary>
+    /// <param name="translationId">De vertaling.</param>
+    /// <returns>De stemmen.</returns>
+    [HttpPost("translations/{translationId}/feedback")]
+    [JlRoute("subtitles.translation.feedback")]
+    public IActionResult Feedback([FromRoute] string translationId)
+    {
+        var context = JlContext.Van(HttpContext);
+        var lezer = new BodyLezer(context.Body);
+        var oordeel = lezer.Tekst("rating", true, 8);
+        if (oordeel is not null and not ("goed" or "slecht"))
+        {
+            lezer.Fout("rating", "enum", "Verwacht goed of slecht.");
+        }
+
+        var redenen = new List<string>();
+        if (lezer.Node("reasons", false) is { } lijst)
+        {
+            if (lijst is not JsonArray rij || rij.Count > _redenen.Length)
+            {
+                lezer.Fout("reasons", "type", "Verwacht een lijst met redenen.");
+            }
+            else
+            {
+                foreach (var r in rij)
+                {
+                    if (r is JsonValue w && w.TryGetValue<string>(out var reden) && _redenen.Contains(reden) && !redenen.Contains(reden))
+                    {
+                        redenen.Add(reden);
+                    }
+                    else
+                    {
+                        lezer.Fout("reasons", "enum", "Verwacht fout_vertaald, loopt_niet_gelijk, te_snel, namen of anders (elk hooguit één keer).");
+                    }
+                }
+            }
+        }
+
+        lezer.Klaar();
+        var v = Vind(translationId);
+        if (!Module.VoorGebruiker(v))
+        {
+            throw Fouten.Conflict("not_published");
+        }
+
+        var (goed, slecht) = Module.Feedback(v, context.Sessie!.GebruikerId!.Value, oordeel!, redenen);
+        return JlResult.Ok(new JsonObject { ["votes"] = new JsonObject { ["goed"] = goed, ["slecht"] = slecht } });
     }
 
     /// <summary>De woordenlijst van één bereik (route 10).</summary>
@@ -365,12 +448,12 @@ public sealed class BeoordelingController(IServiceProvider diensten) : Controlle
         return new WoordenlijstTerm(bron, doel, modus, hoofdletters);
     }
 
-    private static JsonObject WoordenlijstJson(string scope, string id, IReadOnlyList<WoordenlijstTerm> termen, int revisie) => new()
+    private JsonObject WoordenlijstJson(string scope, string id, IReadOnlyList<WoordenlijstTerm> termen, int revisie) => new()
     {
         ["scope"] = scope,
         ["scope_id"] = id,
         ["terms"] = new JsonArray([.. termen.Select(t => (JsonNode)t.Json())]),
-        ["suggestions"] = new JsonArray(),
+        ["suggestions"] = Module.Voorstellen(scope, id, termen),
         ["revision"] = revisie,
         ["etag"] = Etag(revisie),
     };
@@ -449,7 +532,7 @@ public sealed class BeoordelingController(IServiceProvider diensten) : Controlle
         return json;
     }
 
-    private JsonObject Detail(Vertaling v)
+    private JsonObject Detail(Vertaling v, bool metAuteur)
     {
         var json = v.Json();
         var opties = diensten.GetRequiredService<IModuleSwitches>().Vertaling ?? new TranslationOptions();
@@ -462,7 +545,7 @@ public sealed class BeoordelingController(IServiceProvider diensten) : Controlle
         }
 
         json["qc"] = qc;
-        json["revisions"] = Module.Revisies(v.Id);
+        json["revisions"] = Module.Revisies(v.Id, metAuteur);
         var kopie = Module.KopieVan(v.Id);
         json["publication"] = new JsonObject { ["status"] = kopie?.Status, ["reason"] = kopie?.Reden, ["published"] = kopie?.Map is not null };
         return json;
@@ -475,14 +558,38 @@ public sealed class BeoordelingController(IServiceProvider diensten) : Controlle
             return true;
         }
 
-        var gelukt = await diensten.GetRequiredService<PublicatieDienst>().DepubliceerVertaling(v.Id, reden, HttpContext.RequestAborted).ConfigureAwait(false);
+        var gelukt = await diensten.GetRequiredService<IVertaalDepublicatie>().DepubliceerVertaling(v.Id, reden, HttpContext.RequestAborted).ConfigureAwait(false);
         Module.MeldDepublicatie("item", gelukt ? 1 : 0, gelukt ? 0 : 1);
         return gelukt;
     }
 
-    private Vertaling Vind(string translationId) =>
-        (Guid.TryParseExact(translationId, "N", out var g) || Guid.TryParseExact(translationId, "D", out g)) && Module.VertalingVan(g.ToString("N")) is { } v
+    /// <summary>
+    /// BL3: een nieuwe revisie die afgekeurd uitkomt mag niet gepubliceerd blijven. Eerst depubliceren; lukt dat niet, dan wordt niets
+    /// geschreven (409 <c>depublish_failed</c>).
+    /// shortcut: wint tussen depubliceren en schrijven een andere schrijver (412), dan blijft de vertaling offline tot de volgende publicatie; dat is
+    /// de veilige kant (nooit iets afgekeurds online). Upgraden met een publicatieslot per vertaling als dat in de praktijk voorkomt.
+    /// </summary>
+    private async Task<Vertaling> SchrijfRevisie(Vertaling v, RevisieVoorstel voorstel, Guid wie)
+    {
+        if (voorstel.Status == "afgekeurd" && !await Depubliceer(v, "afgekeurd").ConfigureAwait(false))
+        {
+            throw Fouten.Conflict("depublish_failed");
+        }
+
+        return Module.SchrijfRevisie(v, voorstel, wie);
+    }
+
+    /// <summary>
+    /// De vertaling als de aanvrager haar mag zien, anders 404: een beheerder alles; anderen alleen van items die ze mogen zien; een gewone
+    /// gebruiker (geen ondertitelbeheerder) alleen een gepubliceerde.
+    /// </summary>
+    private Vertaling Vind(string translationId)
+    {
+        var sessie = Sessie;
+        return (Guid.TryParseExact(translationId, "N", out var g) || Guid.TryParseExact(translationId, "D", out g)) && Module.VertalingVan(g.ToString("N")) is { } v
+            && (sessie.IsBeheerder || (Inventaris.MagZien(v.Item, sessie.GebruikerId!.Value) && (sessie.MagOndertitelBeheer || Module.VoorGebruiker(v))))
             ? v : throw Fouten.NietGevonden();
+    }
 
     private int Geheel(string naam, int min, int max, int standaard)
     {

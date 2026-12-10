@@ -143,6 +143,9 @@ public class TranslationOptions
 
     /// <summary>Gets or sets de afkeurgrens (0,30 tot <see cref="MinQualityScore"/>; startwaarde 0,60).</summary>
     public double RejectBelowScore { get; set; } = 0.60;
+
+    /// <summary>Gets or sets het aantal "slecht"-stemmen waarna een gepubliceerde vertaling terug naar te_beoordelen gaat (1–10; startwaarde 2, F3.5.2).</summary>
+    public int FeedbackReviewThreshold { get; set; } = 2;
 }
 
 /// <summary>Instellingen van de batchplanner (ADR-0018). De pauze bij afspelen is niet uit te zetten.</summary>

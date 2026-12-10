@@ -71,6 +71,10 @@ internal sealed class OndertitelInventaris(
     public static bool IsNl(string taal) =>
         _nl.Contains(taal, StringComparer.OrdinalIgnoreCase) || taal.StartsWith("nl-", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Of de gebruiker het item mag zien (dezelfde controle als route 1; bibliotheek- en ouderlijk toezicht van de server).</summary>
+    public bool MagZien(Guid id, Guid gebruiker) =>
+        gebruiker != Guid.Empty && gebruikers.GetUserById(gebruiker) is { } account && bibliotheek.GetItemById<Video>(id, account) is not null;
+
     /// <summary>GET /media/v1/subtitles/items/{itemId}: alleen een item dat de aanvrager mag zien, anders 404.</summary>
     public JsonObject Item(Guid id, Guid gebruiker, DateTimeOffset nu)
     {

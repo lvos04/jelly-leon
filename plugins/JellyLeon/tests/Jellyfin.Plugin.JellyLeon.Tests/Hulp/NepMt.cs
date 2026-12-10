@@ -55,16 +55,24 @@ internal sealed class NepMt : IModelAppVervoer
 
     public int Batches => Verzoeken.Count(v => v.Pad == "/translate/v1/batch");
 
-    public Task<ModelAppAntwoord> StuurAsync(ModelAppVerzoek verzoek, CancellationToken annulering)
+    /// <summary>Gets or sets een wachtpunt vóór het antwoord op een vertaalbatch (BL2: een correctie tijdens een lopende vertaling).</summary>
+    public Func<Task>? VoorBatch { get; set; }
+
+    public async Task<ModelAppAntwoord> StuurAsync(ModelAppVerzoek verzoek, CancellationToken annulering)
     {
         Verzoeken.Enqueue(verzoek);
-        return Task.FromResult(Stand switch
+        if (verzoek.Pad == "/translate/v1/batch" && VoorBatch is { } wacht)
+        {
+            await wacht().ConfigureAwait(false);
+        }
+
+        return Stand switch
         {
             "weg" => new ModelAppAntwoord(0, [], null, "onbereikbaar"),
             "bezig" => new ModelAppAntwoord(503, [], 30, null),
             "omleiding" => new ModelAppAntwoord(302, [], null, "doorverwijzing"),
             _ => Antwoord(verzoek),
-        });
+        };
     }
 
     private ModelAppAntwoord Antwoord(ModelAppVerzoek verzoek)

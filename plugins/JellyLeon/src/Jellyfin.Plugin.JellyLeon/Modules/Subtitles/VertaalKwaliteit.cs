@@ -55,7 +55,7 @@ internal static partial class VertaalKwaliteit
 
     public const double StandaardAfkeur = 0.60;
 
-    private const int MaxCps = 17;
+    internal const int MaxCps = 17;
 
     [GeneratedRegex(@"(\d{1,2}):(\d{2}):(\d{2})[,.](\d{1,3})", RegexOptions.CultureInvariant)]
     private static partial Regex Tijd();
@@ -156,19 +156,27 @@ internal static partial class VertaalKwaliteit
         {
             var pad = Path.Combine(map, "kalibratie.json");
             var bestand = new FileInfo(pad);
-            if (!bestand.Exists || bestand.Length > 64 * 1024 || bestand.LinkTarget is not null)
+            var hash = new FileInfo(pad + ".sha256");
+            // K2: geen symlink voor de map, het bestand of de hash; de hash hooguit 4 KiB.
+            if (new DirectoryInfo(map).LinkTarget is not null || !bestand.Exists || bestand.Length > 64 * 1024 || bestand.LinkTarget is not null
+                || !hash.Exists || hash.Length > 4 * 1024 || hash.LinkTarget is not null)
             {
                 return Kalibratie.Geen;
             }
 
             var inhoud = File.ReadAllBytes(pad);
-            var verwacht = File.ReadAllText(pad + ".sha256").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+            var verwacht = File.ReadAllText(hash.FullName).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
             if (!string.Equals(verwacht, Convert.ToHexStringLower(SHA256.HashData(inhoud)), StringComparison.Ordinal))
             {
                 return Kalibratie.Geen;
             }
 
-            var o = JsonNode.Parse(inhoud)!.AsObject();
+            // K1: JSON null, een lijst of een getal is geen kalibratie (geen NullReferenceException).
+            if (JsonNode.Parse(inhoud) is not JsonObject o)
+            {
+                return Kalibratie.Geen;
+            }
+
             var versie = o["version"]?.GetValue<string>();
             return versie is null || !Regex.IsMatch(versie, "^[a-z0-9_.-]{1,64}$") ? Kalibratie.Geen
                 : new Kalibratie(versie, o["auto_publish_allowed"]?.GetValue<bool>() == true);

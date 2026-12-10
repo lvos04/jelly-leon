@@ -80,7 +80,7 @@ internal sealed partial class SubtitlesModule : ModuleBasis, ITaakKosten, IBatch
         """;
 
     /// <summary>De schemamigraties van subtitles.db, in volgorde (voor de terugzetproef).</summary>
-    internal static readonly string[] Migraties = [Schema, TekstTaalSchema, SyncSchema, Niveau3Schema, PublicatieSchema, ScenesSchema, VertalingSchema, BeoordelingSchema];
+    internal static readonly string[] Migraties = [Schema, TekstTaalSchema, SyncSchema, Niveau3Schema, PublicatieSchema, ScenesSchema, VertalingSchema, BeoordelingSchema, FeedbackSchema];
 
     private const string KopieKolommen = "id, video, bron, taal, revisie, sha256, status, reden, item, map, naam, gepubliceerd_sha, nl_bij_publicatie, vrijgegeven";
     private readonly JlPaths _paden;
@@ -119,7 +119,7 @@ internal sealed partial class SubtitlesModule : ModuleBasis, ITaakKosten, IBatch
         new(VertaalJob, 1, 1, [new("tekst", 64 * MiB, 0)]), // S-P5-104: SRT-tekst in de plugin; het rekenwerk doet de motor in zijn eigen app
     ];
 
-    // Het register noemt elke module; alleen revisies en audit van de machinevertaling bevatten een account-ID (de beheerder die corrigeerde of beoordeelde).
+    // Het register noemt elke module; alleen revisies, audit en feedback van de machinevertaling bevatten een account-ID.
     public override IReadOnlyList<PersoonsgegevenRegel> Persoonsgegevens { get; } =
     [
         new(ModuleSlug, "items en sporen", "geen: alleen item-ID's, ondertitelsporen, NL-status, de taal uit de tekst, de sync-uitkomst en de eigen ondertitelkopieën", "NL-dekking per item tonen",
@@ -128,6 +128,8 @@ internal sealed partial class SubtitlesModule : ModuleBasis, ITaakKosten, IBatch
             "revisie blijft bewaard, auteur tot accountverwijdering", "auteur pseudonimiseren, de revisie behouden en een lokale beheerexport met diens pseudoniem intrekken"),
         new(ModuleSlug, "vertaling_audit", "account-ID van de beheerder die een vertaling beoordeelde of de woordenlijst wijzigde", "beoordelingen verantwoorden",
             "auditregel blijft bewaard, auteur tot accountverwijdering", "auteur pseudonimiseren, de auditregel behouden en een lokale beheerexport met diens pseudoniem intrekken"),
+        new(ModuleSlug, "vertaling_feedback", "account-ID van de gebruiker die goed of slecht over een vertaling gaf (één stem per gebruiker)", "de feedbackdrempel tellen (route 9)",
+            "tot accountverwijdering", "de stemmen van die gebruiker wissen en een lokale beheerexport met diens pseudoniem intrekken"),
     ];
 
     public override IReadOnlyList<JsonObject> Items(string type, DateTimeOffset nu) => VertaalItems(type, nu);

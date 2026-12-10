@@ -2,8 +2,9 @@
 
 De pagina draait in de browser van de beheerder. Deze tests voeren de echte paginacode uit met een nep-ApiClient en een kleine
 nep-DOM: de motorstand (uit, beschikbaar, onbereikbaar, geweigerd), het geheim dat alleen geschreven wordt (laatste 4 tekens),
-kalibratie en drempels, de vertalingenlijst met goedkeuren, publiceren en afkeuren achter een bevestiging, de woordenlijst, en
-module uit (geen verzoek naar de eigen routes, geen herhaald ophalen). Echte browsers tegen een echte server: NIET GEDRAAID.
+kalibratie en drempels, de vertalingenlijst met goedkeuren-en-publiceren, afkeuren en verbergen achter een bevestiging, de woordenlijst,
+de tabbladen Werk (wachtrij, achterstand, dekking per bibliotheek) en Beheer (module uitzetten, alles depubliceren, waarschuwingen), en
+module uit (geen verzoek naar de eigen routes, geen herhaald ophalen). Echte browsers tegen een echte server (Playwright): NIET GEDRAAID.
 Zonder Node worden ze overgeslagen.
 """
 
@@ -56,7 +57,7 @@ function element(soort) {
 }
 const vast = {};
 for (const id of ['#JellyLeonSubtitlesPage', '#jlsStatus', '#jlsMelding', '#jlsVerversen', '#jlsInhoud']) { vast[id] = element('vast'); }
-const tabs = ['motor', 'vertalingen', 'woordenlijst'].map((n) => { const t = element('button'); t.attrs['data-tab'] = n; return t; });
+const tabs = ['motor', 'vertalingen', 'woordenlijst', 'werk', 'beheer'].map((n) => { const t = element('button'); t.attrs['data-tab'] = n; return t; });
 vast['#JellyLeonSubtitlesPage'].querySelector = (sel) => vast[sel];
 vast['#JellyLeonSubtitlesPage'].querySelectorAll = () => tabs;
 const document = { querySelector: (sel) => vast[sel], createElement: (s) => element(s) };
@@ -112,7 +113,7 @@ def draai(routes: dict, kliks: list | None = None) -> dict:
 
 
 TID = "a" * 32
-MODULES_AAN = {"status": 200, "json": {"items": [{"slug": "subtitles", "naam": "Subtitles", "enabled": True}]}}
+MODULES_AAN = {"status": 200, "etag": "\"m1\"", "json": {"items": [{"slug": "subtitles", "naam": "Subtitles", "enabled": True}]}}
 MODULES_UIT = {"status": 200, "json": {"items": [{"slug": "subtitles", "naam": "Subtitles", "enabled": False}]}}
 GEHEIM = "zeer-geheim-0123456789-abcd"
 
@@ -146,8 +147,19 @@ ROUTES = {
     "PUT media/v1/subtitles/settings": instellingen(),
     "PUT media/v1/subtitles/engine/secret": motor(),
     LIJST: {"status": 200, "json": {"items": [vertaling()], "next_cursor": None}},
-    "GET media/v1/subtitles/translations?status=goedgekeurd&limit=25&cursor=0": {"status": 200, "json": {"items": [vertaling("goedgekeurd")], "next_cursor": None}},
-    REVIEW: {"status": 200, "json": vertaling("goedgekeurd"), "etag": "\"r1\""},
+    "GET media/v1/subtitles/translations?status=gepubliceerd&limit=25&cursor=0": {"status": 200, "json": {"items": [vertaling("gepubliceerd")], "next_cursor": None}},
+    "GET media/v1/subtitles/translations?status=te_beoordelen&limit=100&cursor=0": {"status": 200, "json": {"items": [vertaling()], "next_cursor": None}},
+    REVIEW: {"status": 200, "json": vertaling("gepubliceerd"), "etag": "\"r1\""},
+    "GET media/v1/subtitles/coverage": {"status": 200, "json": {
+        "items": [{"library_id": "d" * 32, "name": "Films", "items_total": 12, "nl_menselijk": 5, "nl_machine": 3, "te_beoordelen": 1, "afgekeurd": 0,
+                   "geen_bron": 2, "beeldondertitel": 0, "wacht_op_mg": 0, "wacht_op_spoorkeuze": 0, "andere_versie": 0, "in_wachtrij": 1}],
+        "backlog": {"items": 1, "estimate_hours": None, "label": "schatting; NAS NIET GEVALIDEERD"}, "media_readonly": "alleen_lezen",
+        "measured_at": "2026-12-10T10:00:00Z", "next_cursor": None}},
+    "GET media/v1/subtitles/publication": {"status": 200, "json": {
+        "remembered_selection_policy": "hold", "refresh_mode": "ValidationOnly", "frozen": True, "incident": "readback_mislukt",
+        "counts": {"gepubliceerd": 3}, "waiting": [{"translation_id": TID, "reason": "x"}], "published_files": 3}},
+    "POST media/v1/subtitles/publication": {"status": 200, "json": {"frozen": False, "counts": {}, "waiting": [], "published_files": 0}},
+    "PUT media/v1/modules/subtitles": MODULES_UIT,
     "GET media/v1/subtitles/glossary/server/default": {"status": 200, "etag": "\"g1\"", "json": {
         "scope": "server", "scope_id": "default", "revision": 1, "terms": [{"source": "Winterfell", "target": "Winterveld", "mode": "vaste_vertaling", "case_sensitive": False}]}},
     "PUT media/v1/subtitles/glossary/server/default": {"status": 200, "etag": "\"g2\"", "json": {"scope": "server", "scope_id": "default", "revision": 2, "terms": []}},
@@ -174,6 +186,16 @@ def test_geheim_is_alleen_schrijven_met_de_laatste_vier_tekens():
     assert GEHEIM not in json.dumps(uit["velden"]) and GEHEIM not in uit["tekst"]
     kort = draai(ROUTES, [{"zet": 0, "waarde": "kort"}, {"tekst": "Geheim opslaan"}])
     assert "PUT media/v1/subtitles/engine/secret" not in sleutels(kort) and "16 tot 512" in kort["na_klik"]["melding"]
+    # K6: een geheim dat de lengtecontrole in de browser weigert, blijft niet in het veld staan.
+    lang = draai(ROUTES, [{"zet": 0, "waarde": "x" * 513}, {"tekst": "Geheim opslaan"}])
+    assert "PUT media/v1/subtitles/engine/secret" not in sleutels(lang) and [v for v in lang["velden"] if v["type"] == "password"][0]["value"] == ""
+    assert [v for v in kort["velden"] if v["type"] == "password"][0]["value"] == ""
+
+
+def test_onbekende_beschikbaarheid_krijgt_een_grijs_label():
+    uit = draai({**ROUTES, "GET media/v1/subtitles/engine": motor("iets_nieuws")})
+    assert any(a.get("data-beschikbaar") == "onbekend" for a in uit["attrs"]) and any(a.get("data-label") == "grijs" for a in uit["attrs"])
+    assert "Onbekend" in uit["tekst"] and "iets_nieuws" not in uit["tekst"]
 
 
 def test_kalibratie_en_drempels_autopublish_alleen_met_kalibratie():
@@ -195,23 +217,48 @@ def test_instellingen_opslaan_stuurt_if_match_en_toont_de_422_code():
     assert "naamsvermelding" in uit["na_klik"]["melding"]
 
 
-def test_goedkeuren_vraagt_eerst_bevestiging():
-    uit = draai(ROUTES, [{"tab": "vertalingen"}, {"tekst": "Goedkeuren"}])
-    assert REVIEW not in sleutels(uit) and "nog niet gepubliceerd" in uit["tekst"]
+def test_goedkeuren_publiceert_en_vraagt_eerst_bevestiging():
+    uit = draai(ROUTES, [{"tab": "vertalingen"}, {"tekst": "Goedkeuren en publiceren"}])
+    assert REVIEW not in sleutels(uit) and "meteen als Nederlandse ondertitel" in uit["tekst"]
     uit = draai(ROUTES, [{"tab": "vertalingen"}, {"tekst": "Goedkeuren"}, {"tekst": "Bevestigen"}])
     post = [v for v in uit["verzoeken"] if v["sleutel"] == REVIEW]
     assert len(post) == 1 and post[0]["body"] == {"decision": "approve", "revision": 1} and post[0]["koppen"]["If-Match"] == "\"r1\""
-    assert "goedgekeurd" in uit["na_klik"]["melding"]
+    assert "gepubliceerd" in uit["na_klik"]["melding"]
     uit = draai(ROUTES, [{"tab": "vertalingen"}, {"tekst": "Afkeuren"}, {"tekst": "Annuleren"}])
     assert REVIEW not in sleutels(uit)
 
 
-def test_publiceren_alleen_bij_goedgekeurd_en_met_bevestiging():
+def test_geen_losse_publiceerknop_wel_verbergen():
     uit = draai(ROUTES, [{"tab": "vertalingen"}])
     assert "Publiceren" not in uit["tekst"] and "wacht op beoordeling" in uit["tekst"] and "0.87" in uit["tekst"]
-    uit = draai(ROUTES, [{"tab": "vertalingen"}, {"zet": 0, "waarde": "goedgekeurd"}, {"tekst": "Publiceren"}, {"tekst": "Bevestigen"}])
+    uit = draai(ROUTES, [{"tab": "vertalingen"}, {"zet": 0, "waarde": "gepubliceerd"}])
+    assert "Goedkeuren" not in uit["tekst"] and "goedgekeurd" not in uit["tekst"]
+    uit = draai(ROUTES, [{"tab": "vertalingen"}, {"zet": 0, "waarde": "gepubliceerd"}, {"tekst": "Verbergen"}, {"tekst": "Bevestigen"}])
     post = [v for v in uit["verzoeken"] if v["sleutel"] == REVIEW]
-    assert len(post) == 1 and post[0]["body"]["decision"] == "publish"
+    assert len(post) == 1 and post[0]["body"]["decision"] == "hide" and "verborgen" in uit["na_klik"]["melding"]
+
+
+def test_werk_toont_wachtrij_achterstand_en_dekking_per_bibliotheek():
+    uit = draai(ROUTES, [{"tab": "werk"}])
+    assert uit["blokken"] == ["wachtrij", "dekking"] and uit["na_klik"]["toestand"] == "klaar"
+    assert "Wacht op beoordeling1" in uit["tekst"] and "Geschatte duur (uren)onbekend" in uit["tekst"] and "NAS NIET GEVALIDEERD" in uit["tekst"]
+    assert "Films125310" in uit["tekst"]
+    assert not [s for s in sleutels(uit) if not s.startswith("GET")]
+
+
+def test_beheer_vraagt_bevestiging_voor_depubliceren_en_module_uit():
+    uit = draai(ROUTES, [{"tab": "beheer"}])
+    assert uit["blokken"] == ["waarschuwingen", "depubliceren", "module"] and "stil na een incident" in uit["tekst"] and "1 publicaties wachten" in uit["tekst"]
+    assert "Onthouden" not in uit["tekst"] and "Wezen" not in uit["tekst"]
+    uit = draai(ROUTES, [{"tab": "beheer"}, {"tekst": "Alles depubliceren"}, {"tekst": "Annuleren"}, {"tekst": "Module uitzetten"}])
+    assert [s for s in sleutels(uit) if not s.startswith("GET")] == []
+    uit = draai(ROUTES, [{"tab": "beheer"}, {"tekst": "Alles depubliceren"}, {"tekst": "Bevestigen"}])
+    post = [v for v in uit["verzoeken"] if v["sleutel"] == "POST media/v1/subtitles/publication"]
+    assert len(post) == 1 and post[0]["body"] == {"action": "depublish_all"} and len(post[0]["koppen"]["Idempotency-Key"]) == 36
+    uit = draai(ROUTES, [{"tab": "beheer"}, {"tekst": "Module uitzetten"}, {"tekst": "Bevestigen"}])
+    put = [v for v in uit["verzoeken"] if v["sleutel"] == "PUT media/v1/modules/subtitles"]
+    assert len(put) == 1 and put[0]["body"] == {"enabled": False} and put[0]["koppen"]["If-Match"] == "\"m1\""
+    assert "staat uit" in uit["na_klik"]["melding"]
 
 
 def test_woordenlijst_bewerken_en_opslaan_met_if_match():
@@ -233,7 +280,7 @@ def test_woordenlijst_ongeldig_id_vraagt_niets():
 
 
 def test_module_uit_doet_geen_verzoek_naar_de_eigen_routes():
-    for tab in ("motor", "vertalingen", "woordenlijst"):
+    for tab in ("motor", "vertalingen", "woordenlijst", "werk", "beheer"):
         uit = draai({**ROUTES, "GET media/v1/modules": MODULES_UIT}, [{"tab": tab}])
         assert uit["na_klik"]["toestand"] == "module-uit" and "staat uit" in uit["na_klik"]["tekst"], tab
         assert set(sleutels(uit)) == {"GET media/v1/modules"}, tab
@@ -247,7 +294,7 @@ def test_geen_rechten_en_netwerkfout():
 
 
 def test_geen_verzoeklus_geen_html_invoegen_en_alleen_eigen_routes():
-    uit = draai(ROUTES, [{"tab": t} for t in ("vertalingen", "woordenlijst", "motor")])
+    uit = draai(ROUTES, [{"tab": t} for t in ("vertalingen", "woordenlijst", "werk", "beheer", "motor")])
     assert sleutels(uit).count("GET media/v1/subtitles/engine") == 2  # alleen bij openen en bij terugkeren naar het tabblad
     assert re.search(r"setInterval|setTimeout|innerHTML|outerHTML|insertAdjacentHTML|\son[a-z]+\s*=", PAGINA.read_text(encoding="utf-8")) is None
-    assert all(re.match(r"^(GET|POST|PUT) media/v1/(modules|subtitles/[a-z0-9/-]+(\?[a-z0-9_=&]+)?)$", s) for s in sleutels(uit))
+    assert all(re.match(r"^(GET|POST|PUT) media/v1/(modules(/subtitles)?|subtitles/[a-z0-9/-]+(\?[a-z0-9_=&]+)?)$", s) for s in sleutels(uit))

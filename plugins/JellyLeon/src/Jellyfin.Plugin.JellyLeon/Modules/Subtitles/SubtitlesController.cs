@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.Linq;
+using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using Jellyfin.Plugin.JellyLeon.Core.Errors;
 using Jellyfin.Plugin.JellyLeon.Core.Http;
@@ -19,19 +20,29 @@ public sealed class SubtitlesController(IServiceProvider diensten) : ControllerB
 
     private DateTimeOffset Nu => diensten.GetRequiredService<TimeProvider>().GetUtcNow();
 
-    /// <summary>NL-status en sporen van één item dat de aanvrager mag zien; anders 404.</summary>
+    /// <summary>
+    /// NL-status en sporen van één item dat de aanvrager mag zien; anders 404 (ook voor een kind). Met de vertalingen (een gebruiker alleen
+    /// de gepubliceerde), de motorstand (<c>onbekend</c> als de controle faalt) en wat de aanvrager mag (aanvragen en bewerken: ondertitelbeheerder).
+    /// </summary>
     /// <param name="itemId">Het item in de bibliotheek.</param>
     /// <returns>De status per item.</returns>
     [HttpGet("items/{itemId}")]
     [JlRoute("subtitles.item")]
-    public IActionResult Item([FromRoute] string itemId)
+    public async Task<IActionResult> Item([FromRoute] string itemId)
     {
-        if (!Guid.TryParse(itemId, out var id) || JlContext.Van(HttpContext).Sessie?.GebruikerId is not Guid gebruiker)
+        var sessie = JlContext.Van(HttpContext).Sessie;
+        if (!Guid.TryParse(itemId, out var id) || sessie?.GebruikerId is not Guid gebruiker)
         {
             throw Fouten.NietGevonden();
         }
 
-        return JlResult.Ok(Inventaris.Item(id, gebruiker, Nu));
+        var json = Inventaris.Item(id, gebruiker, Nu);
+        var module = diensten.GetRequiredService<SubtitlesModule>();
+        var beheer = sessie.MagOndertitelBeheer;
+        json["translations"] = new JsonArray([.. module.Vertalingen(id).Where(v => v.Revisie > 0 && (beheer || module.VoorGebruiker(v))).Select(v => (JsonNode)v.Samenvatting())]);
+        json["engine"] = await MotorStand().ConfigureAwait(false);
+        json["permissions"] = new JsonObject { ["can_request"] = beheer, ["can_edit"] = beheer };
+        return JlResult.Ok(json);
     }
 
     /// <summary>NL-dekking per bibliotheek na een volledige inventaris (beheerder).</summary>
@@ -84,6 +95,20 @@ public sealed class SubtitlesController(IServiceProvider diensten) : ControllerB
             "release" => Publicatie.GeefVrij(id!),
             _ => Publicatie.Ontdooi(),
         });
+    }
+
+    /// <summary>De motorstand in de woorden van B03 (<c>uit</c>, <c>klaar</c>, <c>degraded</c>); <c>onbekend</c> als de controle zelf faalt.</summary>
+    private async Task<string> MotorStand()
+    {
+        try
+        {
+            var status = await diensten.GetRequiredService<IMtVertaalClient>().StatusAsync(HttpContext.RequestAborted).ConfigureAwait(false);
+            return status.Stand switch { "beschikbaar" => "klaar", "uit" => "uit", _ => "degraded" };
+        }
+        catch (Exception fout) when (fout is not OperationCanceledException)
+        {
+            return "onbekend";
+        }
     }
 
     private int Geheel(string naam, int min, int max, int standaard)

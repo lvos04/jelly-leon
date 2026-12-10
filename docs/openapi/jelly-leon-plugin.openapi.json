@@ -11456,7 +11456,7 @@
             "CustomAuthentication": []
           }
         ],
-        "description": "Vereist een persoonlijke Jellyfin-sessie. De groepslijst volgt de SyncPlay-rechten. Diagnose vereist lidmaatschap of beheerrecht.",
+        "description": "Vereist een persoonlijke Jellyfin-sessie; een kind krijgt 404. Alleen items die de gebruiker mag zien.",
         "responses": {
           "200": {
             "description": "Ondertitels: NL-status en sporen met track_key van een zichtbaar item (onzichtbaar = 404)",
@@ -12083,6 +12083,7 @@
             "CustomAuthentication": []
           }
         ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie van een ondertitelbeheerder (Policies.SubtitleManagement) of beheerder (403 subtitle_management_required); een kind krijgt 404. Zonder beheerrecht alleen items die de gebruiker mag zien.",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -12220,6 +12221,7 @@
             "CustomAuthentication": []
           }
         ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie van een ondertitelbeheerder (Policies.SubtitleManagement) of beheerder (403 subtitle_management_required); een kind krijgt 404. Zonder beheerrecht alleen items die de gebruiker mag zien.",
         "responses": {
           "200": {
             "description": "Ondertitels: de stand van één vertaaltaak",
@@ -12287,7 +12289,7 @@
     "/media/v1/subtitles/engine": {
       "get": {
         "operationId": "JlSubtitlesEngine",
-        "summary": "Ondertitels: stand van de vertaalmotor (uit, beschikbaar, onbereikbaar of geweigerd); het geheim komt nooit terug",
+        "summary": "Ondertitels: stand van de vertaalmotor; een gebruiker ziet alleen state, een beheerder ook beschikbaarheid, reden en model; het geheim komt nooit terug",
         "tags": [
           "subtitles"
         ],
@@ -12296,10 +12298,10 @@
             "CustomAuthentication": []
           }
         ],
-        "description": "Vereist een persoonlijke Jellyfin-sessie van een volwassen beheerder.",
+        "description": "Vereist een persoonlijke Jellyfin-sessie; een kind krijgt 404. Alleen items die de gebruiker mag zien.",
         "responses": {
           "200": {
-            "description": "Ondertitels: stand van de vertaalmotor (uit, beschikbaar, onbereikbaar of geweigerd); het geheim komt nooit terug",
+            "description": "Ondertitels: stand van de vertaalmotor; een gebruiker ziet alleen state, een beheerder ook beschikbaarheid, reden en model; het geheim komt nooit terug",
             "content": {
               "application/json": {
                 "schema": {
@@ -12492,7 +12494,7 @@
     "/media/v1/subtitles/translations": {
       "get": {
         "operationId": "JlSubtitlesTranslations",
-        "summary": "Ondertitels: machinevertalingen met beoordeling en score (filter status, cursor)",
+        "summary": "Ondertitels: machinevertalingen met beoordeling en score (filter status en item_id, cursor)",
         "tags": [
           "subtitles"
         ],
@@ -12501,9 +12503,10 @@
             "CustomAuthentication": []
           }
         ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie van een ondertitelbeheerder (Policies.SubtitleManagement) of beheerder (403 subtitle_management_required); een kind krijgt 404. Zonder beheerrecht alleen items die de gebruiker mag zien.",
         "responses": {
           "200": {
-            "description": "Ondertitels: machinevertalingen met beoordeling en score (filter status, cursor)",
+            "description": "Ondertitels: machinevertalingen met beoordeling en score (filter status en item_id, cursor)",
             "content": {
               "application/json": {
                 "schema": {
@@ -12578,7 +12581,7 @@
     "/media/v1/subtitles/translations/{translationId}": {
       "get": {
         "operationId": "JlSubtitlesTranslation",
-        "summary": "Ondertitels: één machinevertaling met kwaliteitscontrole, kalibratie, revisies en publicatiestand (ETag)",
+        "summary": "Ondertitels: één machinevertaling met kwaliteitscontrole, kalibratie, revisies en publicatiestand (ETag); een gebruiker ziet alleen een gepubliceerde vertaling van een zichtbaar item, zonder auteurs",
         "tags": [
           "subtitles"
         ],
@@ -12587,9 +12590,10 @@
             "CustomAuthentication": []
           }
         ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie; een kind krijgt 404. Alleen items die de gebruiker mag zien.",
         "responses": {
           "200": {
-            "description": "Ondertitels: één machinevertaling met kwaliteitscontrole, kalibratie, revisies en publicatiestand (ETag)",
+            "description": "Ondertitels: één machinevertaling met kwaliteitscontrole, kalibratie, revisies en publicatiestand (ETag); een gebruiker ziet alleen een gepubliceerde vertaling van een zichtbaar item, zonder auteurs",
             "content": {
               "application/json": {
                 "schema": {
@@ -12654,7 +12658,7 @@
     "/media/v1/subtitles/translations/{translationId}/cues": {
       "get": {
         "operationId": "JlSubtitlesTranslationCues",
-        "summary": "Ondertitels: de cues van een revisie met de brontekst (ETag)",
+        "summary": "Ondertitels: de cues van een revisie met de brontekst, bevindingen per cue (flags) en from_memory (ETag)",
         "tags": [
           "subtitles"
         ],
@@ -12663,9 +12667,10 @@
             "CustomAuthentication": []
           }
         ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie van een ondertitelbeheerder (Policies.SubtitleManagement) of beheerder (403 subtitle_management_required); een kind krijgt 404. Zonder beheerrecht alleen items die de gebruiker mag zien.",
         "responses": {
           "200": {
-            "description": "Ondertitels: de cues van een revisie met de brontekst (ETag)",
+            "description": "Ondertitels: de cues van een revisie met de brontekst, bevindingen per cue (flags) en from_memory (ETag)",
             "content": {
               "application/json": {
                 "schema": {
@@ -12747,7 +12752,7 @@
             "CustomAuthentication": []
           }
         ],
-        "description": "Vereist een persoonlijke Jellyfin-sessie van een volwassen beheerder.",
+        "description": "Vereist een persoonlijke Jellyfin-sessie van een ondertitelbeheerder (Policies.SubtitleManagement) of beheerder (403 subtitle_management_required); een kind krijgt 404. Zonder beheerrecht alleen items die de gebruiker mag zien.",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -12904,6 +12909,7 @@
             "CustomAuthentication": []
           }
         ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie van een ondertitelbeheerder (Policies.SubtitleManagement) of beheerder (403 subtitle_management_required); een kind krijgt 404. Zonder beheerrecht alleen items die de gebruiker mag zien.",
         "responses": {
           "200": {
             "description": "Ondertitels: de SRT van een revisie uit de eigen opslag (sha256 gecontroleerd)",
@@ -12981,7 +12987,7 @@
     "/media/v1/subtitles/translations/{translationId}/review": {
       "post": {
         "operationId": "JlSubtitlesTranslationReview",
-        "summary": "Ondertitels: goedkeuren, publiceren (alleen na goedkeuring), afkeuren, verbergen of een revisie herstellen (422 quality_blocked)",
+        "summary": "Ondertitels: goedkeuren en publiceren in één stap (422 quality_blocked), afkeuren, verbergen of een revisie herstellen; 412 bij een verouderde ETag, 409 depublish_failed",
         "tags": [
           "subtitles"
         ],
@@ -12990,7 +12996,7 @@
             "CustomAuthentication": []
           }
         ],
-        "description": "Vereist een persoonlijke Jellyfin-sessie van een volwassen beheerder.",
+        "description": "Vereist een persoonlijke Jellyfin-sessie van een ondertitelbeheerder (Policies.SubtitleManagement) of beheerder (403 subtitle_management_required); een kind krijgt 404. Zonder beheerrecht alleen items die de gebruiker mag zien.",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -13023,7 +13029,7 @@
         },
         "responses": {
           "200": {
-            "description": "Ondertitels: goedkeuren, publiceren (alleen na goedkeuring), afkeuren, verbergen of een revisie herstellen (422 quality_blocked)",
+            "description": "Ondertitels: goedkeuren en publiceren in één stap (422 quality_blocked), afkeuren, verbergen of een revisie herstellen; 412 bij een verouderde ETag, 409 depublish_failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -13135,6 +13141,134 @@
         }
       }
     },
+    "/media/v1/subtitles/translations/{translationId}/feedback": {
+      "post": {
+        "operationId": "JlSubtitlesTranslationFeedback",
+        "summary": "Ondertitels: goed of slecht over een gepubliceerde vertaling (één stem per gebruiker; bij de drempel naar te_beoordelen)",
+        "tags": [
+          "subtitles"
+        ],
+        "security": [
+          {
+            "CustomAuthentication": []
+          }
+        ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie; een kind krijgt 404. Alleen items die de gebruiker mag zien.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UUID; dezelfde sleutel met hetzelfde verzoek geeft het oorspronkelijke antwoord met Idempotent-Replay: true"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubtitleFeedbackVerzoek"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ondertitels: goed of slecht over een gepubliceerde vertaling (één stem per gebruiker; bij de drempel naar te_beoordelen)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubtitleFeedback"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key ontbreekt of is geen UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Niet aangemeld, niet gekoppeld (not_linked) of een ongeldig token; zie details.reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Niet toegestaan voor dit account (kinderprofiel, rol kind of geen beheerder).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Niet gevonden, of de module staat uit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Een verzoek met dezelfde Idempotency-Key wordt nog verwerkt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Het verzoek is groter dan 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ongeldige invoer (details.fouten) of een hergebruikte Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Eigen opslag of herhaalcontrole tijdelijk niet beschikbaar; zie Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/media/v1/subtitles/glossary/{scope}/{scopeId}": {
       "get": {
         "operationId": "JlSubtitlesGlossary",
@@ -13147,6 +13281,7 @@
             "CustomAuthentication": []
           }
         ],
+        "description": "Vereist een persoonlijke Jellyfin-sessie van een ondertitelbeheerder (Policies.SubtitleManagement) of beheerder (403 subtitle_management_required); een kind krijgt 404. Zonder beheerrecht alleen items die de gebruiker mag zien.",
         "parameters": [
           {
             "name": "scope",
@@ -13241,7 +13376,7 @@
             "CustomAuthentication": []
           }
         ],
-        "description": "Vereist een persoonlijke Jellyfin-sessie van een volwassen beheerder.",
+        "description": "Vereist een persoonlijke Jellyfin-sessie van een ondertitelbeheerder (Policies.SubtitleManagement) of beheerder (403 subtitle_management_required); een kind krijgt 404. Zonder beheerrecht alleen items die de gebruiker mag zien.",
         "parameters": [
           {
             "name": "scope",
@@ -25717,6 +25852,7 @@
           "translations",
           "engine",
           "mediaguard",
+          "permissions",
           "updated_at"
         ],
         "properties": {
@@ -25755,8 +25891,9 @@
           "translations": {
             "type": "array",
             "items": {
-              "type": "object"
-            }
+              "$ref": "#/components/schemas/SubtitleVertalingSamenvatting"
+            },
+            "description": "Een gebruiker ziet alleen gepubliceerde vertalingen; een ondertitelbeheerder alle met een revisie"
           },
           "engine": {
             "type": "string",
@@ -25766,7 +25903,25 @@
               "bezig",
               "degraded",
               "onbekend"
-            ]
+            ],
+            "description": "onbekend als de motorcontrole zelf faalt"
+          },
+          "permissions": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "can_request",
+              "can_edit"
+            ],
+            "properties": {
+              "can_request": {
+                "type": "boolean"
+              },
+              "can_edit": {
+                "type": "boolean",
+                "description": "Beide waar voor een ondertitelbeheerder of beheerder (niet voor een kind)"
+              }
+            }
           },
           "mediaguard": {
             "type": "object",
@@ -26311,6 +26466,78 @@
           }
         }
       },
+      "SubtitleVertalingSamenvatting": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "B03 F3.5.2 TranslationSummary (route 1)",
+        "required": [
+          "translation_id",
+          "kind",
+          "status",
+          "source_language",
+          "engine",
+          "model",
+          "revision",
+          "quality_score",
+          "published_track_key",
+          "etag",
+          "updated_at"
+        ],
+        "properties": {
+          "translation_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "machine"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "te_beoordelen",
+              "gepubliceerd",
+              "afgekeurd",
+              "verborgen",
+              "vervangen_door_menselijk",
+              "opnieuw_controleren",
+              "wees"
+            ]
+          },
+          "source_language": {
+            "type": "string"
+          },
+          "engine": {
+            "type": "string",
+            "nullable": true
+          },
+          "model": {
+            "type": "string",
+            "nullable": true
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "quality_score": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "published_track_key": {
+            "type": "string",
+            "nullable": true
+          },
+          "etag": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string"
+          }
+        }
+      },
       "SubtitleVertalingKern": {
         "type": "object",
         "additionalProperties": false,
@@ -26371,12 +26598,14 @@
             "enum": [
               "concept",
               "te_beoordelen",
-              "goedgekeurd",
               "gepubliceerd",
               "afgekeurd",
-              "verborgen"
+              "verborgen",
+              "vervangen_door_menselijk",
+              "opnieuw_controleren",
+              "wees"
             ],
-            "description": "De beoordeling (S-P5-105); AutoPublish staat standaard uit (BG-20)"
+            "description": "De beoordeling (B03 F3.5.2; concept = nog geen revisie). AutoPublish staat standaard uit (BG-20)"
           },
           "reason": {
             "type": "string",
@@ -26496,12 +26725,14 @@
             "enum": [
               "concept",
               "te_beoordelen",
-              "goedgekeurd",
               "gepubliceerd",
               "afgekeurd",
-              "verborgen"
+              "verborgen",
+              "vervangen_door_menselijk",
+              "opnieuw_controleren",
+              "wees"
             ],
-            "description": "De beoordeling (S-P5-105); AutoPublish staat standaard uit (BG-20)"
+            "description": "De beoordeling (B03 F3.5.2; concept = nog geen revisie). AutoPublish staat standaard uit (BG-20)"
           },
           "reason": {
             "type": "string",
@@ -26585,7 +26816,6 @@
               "required": [
                 "revision",
                 "kind",
-                "author",
                 "sha256",
                 "quality_score",
                 "created_at"
@@ -26606,7 +26836,7 @@
                 "author": {
                   "type": "string",
                   "nullable": true,
-                  "description": "user:<id> of verwijderde gebruiker; alleen voor beheerders"
+                  "description": "user:<id> of verwijderde gebruiker; alleen voor ondertitelbeheerders en beheerders (ontbreekt anders)"
                 },
                 "sha256": {
                   "type": "string"
@@ -26693,7 +26923,9 @@
                 "source_text",
                 "text",
                 "cps",
-                "lines"
+                "lines",
+                "flags",
+                "from_memory"
               ],
               "properties": {
                 "cue_id": {
@@ -26722,6 +26954,23 @@
                 "lines": {
                   "type": "integer",
                   "minimum": 1
+                },
+                "flags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "lege_cue",
+                      "tps_boven_doel",
+                      "te_veel_regels",
+                      "regel_te_lang",
+                      "onvertaald"
+                    ]
+                  }
+                },
+                "from_memory": {
+                  "type": "boolean",
+                  "description": "De cue komt (ongewijzigd) uit het vertaalgeheugen"
                 }
               }
             }
@@ -26820,13 +27069,12 @@
         "required": [
           "decision"
         ],
-        "description": "F3.5.2 route 8; publish kan alleen na approve",
+        "description": "F3.5.2 route 8; approve keurt goed en publiceert in één stap (422 validation_error met quality_blocked en blockers bij een blokkade of onder de afkeurgrens)",
         "properties": {
           "decision": {
             "type": "string",
             "enum": [
               "approve",
-              "publish",
               "reject",
               "hide",
               "restore"
@@ -26840,6 +27088,14 @@
           "reason": {
             "type": "string",
             "maxLength": 500
+          },
+          "selection_shift": {
+            "type": "string",
+            "enum": [
+              "refuse",
+              "accept_stock_behaviour"
+            ],
+            "description": "accept_stock_behaviour: alleen beheerder (anders 403) en alleen in de stand hold; die bestaat nog niet (409 not_on_hold)"
           }
         }
       },
@@ -26875,9 +27131,37 @@
           "suggestions": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/SubtitleTerm"
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "source",
+                "target",
+                "mode",
+                "count"
+              ],
+              "properties": {
+                "source": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "target": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "mode": {
+                  "type": "string",
+                  "enum": [
+                    "niet_vertalen"
+                  ]
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 2
+                }
+              }
             },
-            "description": "Voorstellen worden pas toegepast na bevestiging (nog leeg)"
+            "description": "Bronwoorden die beheerders minstens twee keer in een correctie terugzetten; pas toegepast na bevestiging via PUT"
           },
           "revision": {
             "type": "integer",
@@ -27084,19 +27368,10 @@
       "SubtitleMotor": {
         "type": "object",
         "additionalProperties": false,
-        "description": "F3.5.2 route 12 (S-P5-102): het geheim komt nooit terug, alleen secret_set en de laatste 4 tekens",
         "required": [
-          "state",
-          "availability",
-          "reason",
-          "engine",
-          "experimental_llm_route",
-          "url_host",
-          "secret_set",
-          "secret_last4",
-          "models",
-          "last_check"
+          "state"
         ],
+        "description": "F3.5.2 route 12 (S-P5-102): het geheim komt nooit terug, alleen secret_set en de laatste 4 tekens. Een gebruiker (ook een ondertitelbeheerder zonder beheerrecht) krijgt alleen state; de beheerder alle velden",
         "properties": {
           "state": {
             "type": "string",
@@ -27172,6 +27447,66 @@
           },
           "last_check": {
             "type": "string"
+          }
+        }
+      },
+      "SubtitleFeedbackVerzoek": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rating"
+        ],
+        "description": "F3.5.2 route 9: één stem per gebruiker; een nieuwe vervangt de oude",
+        "properties": {
+          "rating": {
+            "type": "string",
+            "enum": [
+              "goed",
+              "slecht"
+            ]
+          },
+          "reasons": {
+            "type": "array",
+            "maxItems": 5,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "fout_vertaald",
+                "loopt_niet_gelijk",
+                "te_snel",
+                "namen",
+                "anders"
+              ]
+            }
+          }
+        }
+      },
+      "SubtitleFeedback": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "votes"
+        ],
+        "description": "Bij FeedbackReviewThreshold keer slecht gaat een gepubliceerde vertaling één keer terug naar te_beoordelen",
+        "properties": {
+          "votes": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "goed",
+              "slecht"
+            ],
+            "properties": {
+              "goed": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "slecht": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
           }
         }
       },

@@ -1127,15 +1127,17 @@ internal static partial class OpenApiBouwer
       },
       "SubtitleItemStatus": {
         "type": "object", "additionalProperties": false,
-        "required": ["item_id", "nl_status", "reason_nl", "wait_until", "tracks", "translations", "engine", "mediaguard", "updated_at"],
+        "required": ["item_id", "nl_status", "reason_nl", "wait_until", "tracks", "translations", "engine", "mediaguard", "permissions", "updated_at"],
         "properties": {
           "item_id": {"type": "string", "format": "uuid"},
           "nl_status": {"type": "string", "enum": ["menselijk_aanwezig", "machine_gepubliceerd", "te_beoordelen", "in_wachtrij", "wacht_op_mediaguard", "wacht_op_spoorkeuze", "niet_mogelijk", "uit", "geblokkeerd", "onbekend"]},
           "reason_nl": {"type": "string"},
           "wait_until": {"type": "string", "nullable": true},
           "tracks": {"type": "array", "items": {"$ref": "#/components/schemas/SubtitleSpoor"}},
-          "translations": {"type": "array", "items": {"type": "object"}},
-          "engine": {"type": "string", "enum": ["uit", "klaar", "bezig", "degraded", "onbekend"]},
+          "translations": {"type": "array", "items": {"$ref": "#/components/schemas/SubtitleVertalingSamenvatting"}, "description": "Een gebruiker ziet alleen gepubliceerde vertalingen; een ondertitelbeheerder alle met een revisie"},
+          "engine": {"type": "string", "enum": ["uit", "klaar", "bezig", "degraded", "onbekend"], "description": "onbekend als de motorcontrole zelf faalt"},
+          "permissions": {"type": "object", "additionalProperties": false, "required": ["can_request", "can_edit"], "properties": {
+            "can_request": {"type": "boolean"}, "can_edit": {"type": "boolean", "description": "Beide waar voor een ondertitelbeheerder of beheerder (niet voor een kind)"}}},
           "mediaguard": {"type": "object", "additionalProperties": false, "required": ["state", "subtitle_source", "searched_at"], "properties": {
             "state": {"type": "string", "enum": ["gekoppeld", "niet_gekoppeld", "sleutel_geweigerd", "onbekend"]},
             "subtitle_source": {"type": "string", "enum": ["bazarr", "opensubtitles", "geen", "onbekend"]},
@@ -1250,6 +1252,17 @@ internal static partial class OpenApiBouwer
           "translation": {"$ref": "#/components/schemas/SubtitleVertalingKern"}
         }
       },
+      "SubtitleVertalingSamenvatting": {
+        "type": "object", "additionalProperties": false, "description": "B03 F3.5.2 TranslationSummary (route 1)",
+        "required": ["translation_id", "kind", "status", "source_language", "engine", "model", "revision", "quality_score", "published_track_key", "etag", "updated_at"],
+        "properties": {
+          "translation_id": {"type": "string", "pattern": "^[0-9a-f]{32}$"}, "kind": {"type": "string", "enum": ["machine"]},
+          "status": {"type": "string", "enum": ["te_beoordelen", "gepubliceerd", "afgekeurd", "verborgen", "vervangen_door_menselijk", "opnieuw_controleren", "wees"]},
+          "source_language": {"type": "string"}, "engine": {"type": "string", "nullable": true}, "model": {"type": "string", "nullable": true},
+          "revision": {"type": "integer", "minimum": 1}, "quality_score": {"type": "number", "minimum": 0, "maximum": 1},
+          "published_track_key": {"type": "string", "nullable": true}, "etag": {"type": "string"}, "updated_at": {"type": "string"}
+        }
+      },
       "SubtitleVertalingKern": {
         "type": "object", "additionalProperties": false, "description": "Eén machinevertaling (S-P5-105, S-P5-106)",
         "required": ["translation_id", "item_id", "target_language", "origin", "revision", "sha256", "model_id", "model_revision", "status", "reason", "quality_score", "job_status", "job_error", "too_long_cues", "etag", "updated_at"],
@@ -1257,7 +1270,7 @@ internal static partial class OpenApiBouwer
               "translation_id": {"type": "string", "pattern": "^[0-9a-f]{32}$"}, "item_id": {"type": "string"}, "target_language": {"type": "string"},
               "origin": {"type": "string", "enum": ["machinevertaling"]}, "revision": {"type": "integer", "minimum": 0}, "sha256": {"type": "string", "nullable": true},
               "model_id": {"type": "string", "nullable": true}, "model_revision": {"type": "string", "nullable": true},
-              "status": {"type": "string", "enum": ["concept", "te_beoordelen", "goedgekeurd", "gepubliceerd", "afgekeurd", "verborgen"], "description": "De beoordeling (S-P5-105); AutoPublish staat standaard uit (BG-20)"},
+              "status": {"type": "string", "enum": ["concept", "te_beoordelen", "gepubliceerd", "afgekeurd", "verborgen", "vervangen_door_menselijk", "opnieuw_controleren", "wees"], "description": "De beoordeling (B03 F3.5.2; concept = nog geen revisie). AutoPublish staat standaard uit (BG-20)"},
               "reason": {"type": "string", "nullable": true, "description": "Vaste reden van de beoordeling, bijvoorbeeld score_band, auto_publish_uit, kalibratie_niet_toegestaan of een blokkade"},
               "quality_score": {"type": "number", "nullable": true, "minimum": 0, "maximum": 1},
               "job_status": {"type": "string", "enum": ["ingepland", "klaar", "mislukt"]}, "job_error": {"type": "string", "nullable": true},
@@ -1275,7 +1288,7 @@ internal static partial class OpenApiBouwer
               "translation_id": {"type": "string", "pattern": "^[0-9a-f]{32}$"}, "item_id": {"type": "string"}, "target_language": {"type": "string"},
               "origin": {"type": "string", "enum": ["machinevertaling"]}, "revision": {"type": "integer", "minimum": 0}, "sha256": {"type": "string", "nullable": true},
               "model_id": {"type": "string", "nullable": true}, "model_revision": {"type": "string", "nullable": true},
-              "status": {"type": "string", "enum": ["concept", "te_beoordelen", "goedgekeurd", "gepubliceerd", "afgekeurd", "verborgen"], "description": "De beoordeling (S-P5-105); AutoPublish staat standaard uit (BG-20)"},
+              "status": {"type": "string", "enum": ["concept", "te_beoordelen", "gepubliceerd", "afgekeurd", "verborgen", "vervangen_door_menselijk", "opnieuw_controleren", "wees"], "description": "De beoordeling (B03 F3.5.2; concept = nog geen revisie). AutoPublish staat standaard uit (BG-20)"},
               "reason": {"type": "string", "nullable": true, "description": "Vaste reden van de beoordeling, bijvoorbeeld score_band, auto_publish_uit, kalibratie_niet_toegestaan of een blokkade"},
               "quality_score": {"type": "number", "nullable": true, "minimum": 0, "maximum": 1},
               "job_status": {"type": "string", "enum": ["ingepland", "klaar", "mislukt"]}, "job_error": {"type": "string", "nullable": true},
@@ -1284,9 +1297,9 @@ internal static partial class OpenApiBouwer
             "score": {"type": "number", "minimum": 0, "maximum": 1}, "blockers": {"type": "array", "items": {"type": "string"}},
             "components": {"type": "object", "additionalProperties": {"type": "number"}}, "threshold": {"type": "number"}, "reject_below": {"type": "number"},
             "calibration": {"$ref": "#/components/schemas/SubtitleKalibratie"}}},
-          "revisions": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["revision", "kind", "author", "sha256", "quality_score", "created_at"], "properties": {
+          "revisions": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["revision", "kind", "sha256", "quality_score", "created_at"], "properties": {
             "revision": {"type": "integer", "minimum": 1}, "kind": {"type": "string", "enum": ["machine", "correctie", "herstel"]},
-            "author": {"type": "string", "nullable": true, "description": "user:<id> of verwijderde gebruiker; alleen voor beheerders"},
+            "author": {"type": "string", "nullable": true, "description": "user:<id> of verwijderde gebruiker; alleen voor ondertitelbeheerders en beheerders (ontbreekt anders)"},
             "sha256": {"type": "string"}, "quality_score": {"type": "number", "nullable": true}, "created_at": {"type": "string"}}}},
           "publication": {"type": "object", "additionalProperties": false, "required": ["status", "reason", "published"], "properties": {
             "status": {"type": "string", "nullable": true}, "reason": {"type": "string", "nullable": true}, "published": {"type": "boolean"}}}
@@ -1301,9 +1314,11 @@ internal static partial class OpenApiBouwer
         "type": "object", "additionalProperties": false, "required": ["revision", "items", "next_cursor", "etag"],
         "properties": {
           "revision": {"type": "integer", "minimum": 1},
-          "items": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["cue_id", "start_ms", "end_ms", "source_text", "text", "cps", "lines"], "properties": {
+          "items": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["cue_id", "start_ms", "end_ms", "source_text", "text", "cps", "lines", "flags", "from_memory"], "properties": {
             "cue_id": {"type": "string", "pattern": "^c[0-9]{4,6}$"}, "start_ms": {"type": "integer", "minimum": 0}, "end_ms": {"type": "integer", "minimum": 0},
-            "source_text": {"type": "string", "nullable": true}, "text": {"type": "string"}, "cps": {"type": "number", "nullable": true}, "lines": {"type": "integer", "minimum": 1}}}},
+            "source_text": {"type": "string", "nullable": true}, "text": {"type": "string"}, "cps": {"type": "number", "nullable": true}, "lines": {"type": "integer", "minimum": 1},
+            "flags": {"type": "array", "items": {"type": "string", "enum": ["lege_cue", "tps_boven_doel", "te_veel_regels", "regel_te_lang", "onvertaald"]}},
+            "from_memory": {"type": "boolean", "description": "De cue komt (ongewijzigd) uit het vertaalgeheugen"}}}},
           "next_cursor": {"type": "string", "nullable": true}, "etag": {"type": "string"}
         }
       },
@@ -1322,11 +1337,12 @@ internal static partial class OpenApiBouwer
         }
       },
       "SubtitleBeoordeling": {
-        "type": "object", "additionalProperties": false, "required": ["decision"], "description": "F3.5.2 route 8; publish kan alleen na approve",
+        "type": "object", "additionalProperties": false, "required": ["decision"], "description": "F3.5.2 route 8; approve keurt goed en publiceert in één stap (422 validation_error met quality_blocked en blockers bij een blokkade of onder de afkeurgrens)",
         "properties": {
-          "decision": {"type": "string", "enum": ["approve", "publish", "reject", "hide", "restore"]},
+          "decision": {"type": "string", "enum": ["approve", "reject", "hide", "restore"]},
           "revision": {"type": "integer", "minimum": 1, "description": "Bij restore de te herstellen revisie; anders optioneel de beoordeelde (409 revision_conflict)"},
-          "reason": {"type": "string", "maxLength": 500}
+          "reason": {"type": "string", "maxLength": 500},
+          "selection_shift": {"type": "string", "enum": ["refuse", "accept_stock_behaviour"], "description": "accept_stock_behaviour: alleen beheerder (anders 403) en alleen in de stand hold; die bestaat nog niet (409 not_on_hold)"}
         }
       },
       "SubtitleWoordenlijst": {
@@ -1334,7 +1350,9 @@ internal static partial class OpenApiBouwer
         "properties": {
           "scope": {"type": "string", "enum": ["series", "library", "server"]}, "scope_id": {"type": "string"},
           "terms": {"type": "array", "items": {"$ref": "#/components/schemas/SubtitleTerm"}},
-          "suggestions": {"type": "array", "items": {"$ref": "#/components/schemas/SubtitleTerm"}, "description": "Voorstellen worden pas toegepast na bevestiging (nog leeg)"},
+          "suggestions": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["source", "target", "mode", "count"], "properties": {
+            "source": {"type": "string", "minLength": 1, "maxLength": 100}, "target": {"type": "string", "nullable": true}, "mode": {"type": "string", "enum": ["niet_vertalen"]},
+            "count": {"type": "integer", "minimum": 2}}}, "description": "Bronwoorden die beheerders minstens twee keer in een correctie terugzetten; pas toegepast na bevestiging via PUT"},
           "revision": {"type": "integer", "minimum": 0}, "etag": {"type": "string"}
         }
       },
@@ -1371,8 +1389,8 @@ internal static partial class OpenApiBouwer
         }
       },
       "SubtitleMotor": {
-        "type": "object", "additionalProperties": false, "description": "F3.5.2 route 12 (S-P5-102): het geheim komt nooit terug, alleen secret_set en de laatste 4 tekens",
-        "required": ["state", "availability", "reason", "engine", "experimental_llm_route", "url_host", "secret_set", "secret_last4", "models", "last_check"],
+        "type": "object", "additionalProperties": false,
+        "required": ["state"], "description": "F3.5.2 route 12 (S-P5-102): het geheim komt nooit terug, alleen secret_set en de laatste 4 tekens. Een gebruiker (ook een ondertitelbeheerder zonder beheerrecht) krijgt alleen state; de beheerder alle velden",
         "properties": {
           "state": {"type": "string", "enum": ["uit", "klaar", "degraded"]},
           "availability": {"type": "string", "enum": ["uit", "beschikbaar", "onbereikbaar", "geweigerd"]},
@@ -1382,6 +1400,18 @@ internal static partial class OpenApiBouwer
             "id": {"type": "string"}, "pair": {"type": "string"}, "revision": {"type": "string", "nullable": true}, "artifact_sha256": {"type": "string", "nullable": true}}}},
           "last_check": {"type": "string"}
         }
+      },
+      "SubtitleFeedbackVerzoek": {
+        "type": "object", "additionalProperties": false, "required": ["rating"], "description": "F3.5.2 route 9: één stem per gebruiker; een nieuwe vervangt de oude",
+        "properties": {
+          "rating": {"type": "string", "enum": ["goed", "slecht"]},
+          "reasons": {"type": "array", "maxItems": 5, "uniqueItems": true, "items": {"type": "string", "enum": ["fout_vertaald", "loopt_niet_gelijk", "te_snel", "namen", "anders"]}}
+        }
+      },
+      "SubtitleFeedback": {
+        "type": "object", "additionalProperties": false, "required": ["votes"], "description": "Bij FeedbackReviewThreshold keer slecht gaat een gepubliceerde vertaling één keer terug naar te_beoordelen",
+        "properties": {"votes": {"type": "object", "additionalProperties": false, "required": ["goed", "slecht"], "properties": {
+          "goed": {"type": "integer", "minimum": 0}, "slecht": {"type": "integer", "minimum": 0}}}}
       },
       "SubtitleMotorGeheim": {
         "type": "object", "additionalProperties": false, "required": ["secret"],
@@ -2603,6 +2633,16 @@ internal static partial class OpenApiBouwer
         if (route.Auth == JlAuth.PersoonlijkeBeheerder)
         {
             operatie["description"] = "Vereist een persoonlijke Jellyfin-sessie van een volwassen beheerder.";
+        }
+
+        if (route.Auth == JlAuth.OndertitelGebruiker)
+        {
+            operatie["description"] = "Vereist een persoonlijke Jellyfin-sessie; een kind krijgt 404. Alleen items die de gebruiker mag zien.";
+        }
+
+        if (route.Auth == JlAuth.OndertitelBeheer)
+        {
+            operatie["description"] = "Vereist een persoonlijke Jellyfin-sessie van een ondertitelbeheerder (Policies.SubtitleManagement) of beheerder (403 subtitle_management_required); een kind krijgt 404. Zonder beheerrecht alleen items die de gebruiker mag zien.";
         }
 
         if (route.Vrijstelling is not null)

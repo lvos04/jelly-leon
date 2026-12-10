@@ -124,6 +124,7 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<IPublicatieServer, JellyfinPublicatieServer>();
         serviceCollection.AddSingleton<PublicatieDienst>();
         serviceCollection.AddHostedService<OpslagDienst<PublicatieDienst>>();
+        serviceCollection.AddSingleton<IVertaalDepublicatie>(sp => sp.GetRequiredService<PublicatieDienst>());
         // B03-008 (S-G4-49, ADR-0052): scèneindex van de ondertiteltekst; bouw alleen als de planner licht werk toelaat.
         serviceCollection.AddSingleton<SceneZoeker>();
         serviceCollection.AddHostedService<OpslagDienst<SceneZoeker>>();

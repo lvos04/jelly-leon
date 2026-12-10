@@ -5,17 +5,27 @@ using System.Linq;
 using System.Runtime.Versioning;
 using System.Text;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
+using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Plugin.JellyLeon.Configuration;
+using Jellyfin.Plugin.JellyLeon.Core.Errors;
 using Jellyfin.Plugin.JellyLeon.Core.Http;
 using Jellyfin.Plugin.JellyLeon.Core.Media;
 using Jellyfin.Plugin.JellyLeon.Core.ModelApps;
 using Jellyfin.Plugin.JellyLeon.Core.Outbox;
 using Jellyfin.Plugin.JellyLeon.Core.Planner;
+using Jellyfin.Plugin.JellyLeon.Core.Privacy;
+using Jellyfin.Plugin.JellyLeon.Core.Storage;
 using Jellyfin.Plugin.JellyLeon.Modules.Subtitles;
 using Jellyfin.Plugin.JellyLeon.Tests.Hulp;
 using Jellyfin.Plugin.JellyLeon.Tests.Modules.Quality;
+using MediaBrowser.Controller.Entities;
+using MediaBrowser.Controller.Entities.Movies;
+using MediaBrowser.Model.Entities;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using Xunit;
 
 namespace Jellyfin.Plugin.JellyLeon.Tests.Modules.Subtitles;
@@ -37,6 +47,8 @@ public sealed class BeoordelingTests : IDisposable
     private readonly string _ondertitel;
     private readonly Guid _item = Guid.Parse("7a7a7a7a-1111-4222-8333-444444444447");
     private readonly Guid _beheerder = Guid.Parse("11111111-2222-4333-8444-555555555555");
+    private readonly Movie _film;
+    private bool _depubliceerFaalt;
 
     public BeoordelingTests()
     {
@@ -44,6 +56,8 @@ public sealed class BeoordelingTests : IDisposable
         {
             d.AddSingleton<IModelAppVervoer>(_mt);
             d.AddSingleton<IKwaliteitBron>(_bron);
+            // BL3: een depublicatie die (op verzoek van de test) mislukt; anders de echte publicatiedienst.
+            d.AddSingleton<IVertaalDepublicatie>(sp => new SchakelDepublicatie(sp.GetRequiredService<PublicatieDienst>(), () => _depubliceerFaalt));
         });
         _media = Path.Combine(_h.Map, "media");
         Directory.CreateDirectory(_media);
@@ -56,6 +70,9 @@ public sealed class BeoordelingTests : IDisposable
         _h.Schakelaars.Zet("subtitles", true);
         _h.Schakelaars.Vertaling = new TranslationOptions { TranslationEnabled = true, AttributionAccepted = true, Engine = "mt_app", EngineUrl = "http://10.0.0.5:8080/", EngineModelSha256 = NepMt.ArtefactSha };
         _h.Dienst<MtVertaalClient>().ZetGeheim(NepMt.Geheim);
+        _film = new Movie { Id = _item, Name = "Film", Path = Path.Combine(_media, "Film.mkv") };
+        _h.Bronnen.Setup(b => b.GetMediaStreams(It.IsAny<MediaBrowser.Controller.Persistence.MediaStreamQuery>())).Returns([]);
+        _h.Bibliotheek.Setup(b => b.GetCollectionFolders(It.IsAny<BaseItem>())).Returns([]);
     }
 
     public void Dispose() => _h.Dispose();
@@ -84,6 +101,26 @@ public sealed class BeoordelingTests : IDisposable
 
     private List<string> MediaInhoud() => [.. Directory.EnumerateFileSystemEntries(_media, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal)];
 
+    /// <summary>Een account dat het item wel of niet mag zien (bibliotheekrecht van de server, nagebootst).</summary>
+    private User Account(string naam, bool zietItem = true, Guid? id = null)
+    {
+        var account = new User(naam, "lokaal", "lokaal") { Id = id ?? Guid.NewGuid() };
+        _h.Gebruikers.Setup(g => g.GetUserById(account.Id)).Returns(account);
+        _h.Bibliotheek.Setup(b => b.GetItemById<Video>(_item, account)).Returns(zietItem ? _film : null);
+        return account;
+    }
+
+    private void Als(User account, bool ondertitelbeheer = false, bool kind = false) =>
+        _h.Sessies.Wie = new SessieIdentiteit(account.Id, false, kind, IsOndertitelBeheerder: ondertitelbeheer);
+
+    private void AlsBeheerder() => _h.Sessies.Wie = new SessieIdentiteit(_beheerder, true, false);
+
+    private Task<Antwoord> Feedback(Vertaling v, string body, string? sleutel = null) =>
+        _h.Roep("subtitles.translation.feedback", body, ["Idempotency-Key: " + (sleutel ?? Guid.NewGuid().ToString())], new() { ["translationId"] = v.Id });
+
+    private Task<JsonObject> Draai(int nummer) =>
+        Module.VoerZelfUitAsync(new BatchTaak(nummer, SubtitlesModule.ModuleSlug, SubtitlesModule.VertaalJob, 1, _ondertitel, "F3"), TestContext.Current.CancellationToken)!;
+
     [Fact]
     public async Task NaVertaling_TeBeoordelen_NietsGepubliceerd_PubliceerAlleenNaGoedkeuring()
     {
@@ -100,17 +137,13 @@ public sealed class BeoordelingTests : IDisposable
         Assert.Equal(v.Etag, detail.Kop["ETag"]);
         Assert.Equal("AutoPublish mag aan: nee, kalibratie geen", detail.Json!["qc"]!["calibration"]!["text"]!.GetValue<string>());
 
-        var teVroeg = await Beoordeel(v, "publish");
-        Assert.Equal((409, "not_approved"), (teVroeg.Status, teVroeg.Reden));
-
-        var goed = await Beoordeel(v, "approve");
-        Assert.Equal(200, goed.Status);
-        Assert.Equal("goedgekeurd", goed.Json!["status"]!.GetValue<string>());
-        v = Module.VertalingVan(v.Id)!;
+        // BK3: de vervallen tussenstap publish bestaat niet meer; approve keurt goed én publiceert in één stap (B03 F3.5.2 route 8).
+        Assert.Equal(422, (await Beoordeel(v, "publish")).Status);
         Assert.Null(Module.KopieVan(v.Id));
 
-        var gepubliceerd = await Beoordeel(v, "publish");
+        var gepubliceerd = await Beoordeel(v, "approve");
         Assert.Equal(200, gepubliceerd.Status);
+        Assert.Equal("gepubliceerd", gepubliceerd.Json!["status"]!.GetValue<string>());
         Assert.Empty(SchemaControle.Afwijkingen(OpenApiBouwer.Bouw(), "SubtitleVertaling", gepubliceerd.Json!));
         Assert.Equal("gepubliceerd", Module.VertalingVan(v.Id)!.Status);
         Assert.Equal("te_publiceren", Module.KopieVan(v.Id)!.Status);
@@ -120,6 +153,12 @@ public sealed class BeoordelingTests : IDisposable
         Assert.Empty(SchemaControle.Afwijkingen(OpenApiBouwer.Bouw(), "SubtitleVertalingen", lijst.Json!));
         Assert.Single(lijst.Json!["items"]!.AsArray());
         Assert.Equal(422, (await _h.Roep("subtitles.translations", query: "status=klaar")).Status);
+        Assert.Equal(422, (await _h.Roep("subtitles.translations", query: "status=goedgekeurd")).Status);
+
+        // BK2: filter op item.
+        Assert.Single((await _h.Roep("subtitles.translations", query: "item_id=" + _item.ToString("D"))).Json!["items"]!.AsArray());
+        Assert.Empty((await _h.Roep("subtitles.translations", query: "item_id=" + Guid.NewGuid().ToString("D"))).Json!["items"]!.AsArray());
+        Assert.Equal(422, (await _h.Roep("subtitles.translations", query: "item_id=geen")).Status);
     }
 
     [Fact]
@@ -137,7 +176,15 @@ public sealed class BeoordelingTests : IDisposable
         Module.PlanVertaling(item, ander, "nl", Path.Combine(_media, "Ander.mkv"));
         await Module.VoerZelfUitAsync(new BatchTaak(2, SubtitlesModule.ModuleSlug, SubtitlesModule.VertaalJob, 1, ander, "F3"), TestContext.Current.CancellationToken)!;
         Assert.Equal(batches, _mt.Batches);
-        Assert.Contains("Hallo wereld.", Encoding.UTF8.GetString(Module.VertaalInhoud(Assert.Single(Module.Vertalingen(item)))!), StringComparison.Ordinal);
+        var tweede = Assert.Single(Module.Vertalingen(item));
+        Assert.Contains("Hallo wereld.", Encoding.UTF8.GetString(Module.VertaalInhoud(tweede)!), StringComparison.Ordinal);
+
+        // BK4 route 6: de cue komt uit het geheugen (from_memory); in de eerste vertaling niet.
+        var cues = await _h.Roep("subtitles.translation.cues", pad: new() { ["translationId"] = tweede.Id });
+        Assert.Empty(SchemaControle.Afwijkingen(OpenApiBouwer.Bouw(), "SubtitleCues", cues.Json!));
+        Assert.True(cues.Json!["items"]![0]!["from_memory"]!.GetValue<bool>());
+        var eerste = await _h.Roep("subtitles.translation.cues", pad: new() { ["translationId"] = v.Id });
+        Assert.All(eerste.Json!["items"]!.AsArray(), c => Assert.False(c!["from_memory"]!.GetValue<bool>()));
     }
 
     [Fact]
@@ -159,8 +206,9 @@ public sealed class BeoordelingTests : IDisposable
 
         var goed = await Corrigeer(v, Body);
         Assert.Equal(200, goed.Status);
-        Assert.Equal("\"r2\"", goed.Kop["ETag"]);
         var na = Module.VertalingVan(v.Id)!;
+        Assert.Equal(na.Etag, goed.Kop["ETag"]);
+        Assert.StartsWith("\"r2-v", na.Etag, StringComparison.Ordinal);
         Assert.Equal(2, na.Revisie);
         var tekst = Encoding.UTF8.GetString(Module.VertaalInhoud(na)!);
         Assert.Contains("Hallo ‹script›x‹/script› wereld.", tekst, StringComparison.Ordinal);
@@ -217,23 +265,347 @@ public sealed class BeoordelingTests : IDisposable
     }
 
     [Fact]
-    public async Task NietBeheerder_KrijgtNergensToegang()
+    public async Task Rollen_GebruikerOndertitelbeheerderEnKind()
     {
+        // BK4, BL7, BL8 (S-P5-107 (e)): een gebruiker ziet alleen gepubliceerd en de motorstand; een ondertitelbeheerder beoordeelt en
+        // corrigeert (alleen items die hij mag zien); een kind krijgt overal 404.
         var v = await Vertaal();
-        _h.Sessies.Wie = new Jellyfin.Plugin.JellyLeon.Core.Http.SessieIdentiteit(Guid.NewGuid(), false, false, true, "gewoon");
         var pad = new Dictionary<string, string> { ["translationId"] = v.Id };
         var glossary = new Dictionary<string, string> { ["scope"] = "server", ["scopeId"] = "default" };
-        Assert.Equal(403, (await _h.Roep("subtitles.translations")).Status);
-        Assert.Equal(403, (await _h.Roep("subtitles.translation", pad: pad)).Status);
-        Assert.Equal(403, (await _h.Roep("subtitles.translation.cues", pad: pad)).Status);
-        Assert.Equal(403, (await _h.Roep("subtitles.translation.srt", pad: pad)).Status);
-        Assert.Equal(403, (await _h.Roep("subtitles.translation.review", """{"decision":"approve"}""", Kop(v.Etag), pad)).Status);
-        Assert.Equal(403, (await _h.Roep("subtitles.translation.cues.patch", """{"changes":[]}""", Kop(v.Etag), pad)).Status);
-        Assert.Equal(403, (await _h.Roep("subtitles.glossary", pad: glossary)).Status);
-        Assert.Equal(403, (await _h.Roep("subtitles.glossary.put", """{"terms":[]}""", Kop("\"g0\""), glossary)).Status);
+        var item = new Dictionary<string, string> { ["itemId"] = _item.ToString("N") };
+
+        Als(Account("gewoon"));
+        foreach (var (route, body, kop) in new (string, string?, string[]?)[]
+        {
+            ("subtitles.translations", null, null), ("subtitles.translation.cues", null, null), ("subtitles.translation.srt", null, null),
+            ("subtitles.translation.review", """{"decision":"approve"}""", Kop(v.Etag)), ("subtitles.translation.cues.patch", """{"changes":[]}""", Kop(v.Etag)),
+            ("subtitles.glossary", null, null), ("subtitles.glossary.put", """{"terms":[]}""", Kop("\"g0\"")), ("subtitles.jobs", """{"mode":"translate"}""", Kop(null)),
+        })
+        {
+            var antwoord = await _h.Roep(route, body, kop, route.StartsWith("subtitles.glossary", StringComparison.Ordinal) ? glossary : route == "subtitles.jobs" ? item : pad);
+            Assert.Equal((route, 403, "subtitle_management_required"), (route, antwoord.Status, antwoord.Reden));
+        }
+
         Assert.Equal(403, (await _h.Roep("subtitles.settings.get")).Status);
         Assert.Equal(403, (await _h.Roep("subtitles.settings.put", "{}", Kop("\"s0\""))).Status);
-        Assert.Equal("te_beoordelen", Module.VertalingVan(v.Id)!.Status);
+        Assert.Equal(404, (await Detail(v)).Status); // te beoordelen: voor een gebruiker niet zichtbaar
+        var motor = await _h.Roep("subtitles.engine");
+        Assert.Equal(200, motor.Status);
+        Assert.Equal(["state"], motor.Json!.AsObject().Select(p => p.Key));
+
+        // Een ondertitelbeheerder zonder beheerrecht: lijst, cues en correctie, alleen voor zichtbare items; auteurs zichtbaar.
+        Als(Account("beheer"), ondertitelbeheer: true);
+        Assert.Single((await _h.Roep("subtitles.translations")).Json!["items"]!.AsArray());
+        var cues = await _h.Roep("subtitles.translation.cues", pad: pad);
+        Assert.Equal(200, cues.Status);
+        Assert.All(cues.Json!["items"]!.AsArray(), c => Assert.NotNull(c!["flags"]));
+        var correctie = await Corrigeer(v, """{"changes":[{"cue_id":"c0001","text":"Dit is een hele lange regel die echt veel te lang is voor een ondertitel."}]}""");
+        Assert.Equal(200, correctie.Status);
+        Assert.StartsWith("user:", correctie.Json!["revisions"]![0]!["author"]!.GetValue<string>(), StringComparison.Ordinal);
+        var vlaggen = (await _h.Roep("subtitles.translation.cues", pad: pad)).Json!["items"]![0]!["flags"]!.AsArray().Select(f => f!.GetValue<string>());
+        Assert.Contains("regel_te_lang", vlaggen);
+        Assert.Equal(["state"], (await _h.Roep("subtitles.engine")).Json!.AsObject().Select(p => p.Key));
+
+        Als(Account("blind", zietItem: false), ondertitelbeheer: true);
+        Assert.Empty((await _h.Roep("subtitles.translations")).Json!["items"]!.AsArray());
+        Assert.Equal(404, (await Detail(v)).Status);
+        Assert.Equal(404, (await _h.Roep("subtitles.translation.cues", pad: pad)).Status);
+        Assert.Equal(404, (await _h.Roep("subtitles.jobs", """{"mode":"translate"}""", Kop(null), item)).Status);
+
+        // Gepubliceerd: de gebruiker ziet de vertaling, zonder auteurs.
+        AlsBeheerder();
+        Assert.Equal(200, (await Beoordeel(Module.VertalingVan(v.Id)!, "approve")).Status);
+        Als(Account("gewoon2"));
+        var detail = await Detail(v);
+        Assert.Equal(200, detail.Status);
+        Assert.Empty(SchemaControle.Afwijkingen(OpenApiBouwer.Bouw(), "SubtitleVertaling", detail.Json!));
+        Assert.All(detail.Json!["revisions"]!.AsArray(), r => Assert.False(r!.AsObject().ContainsKey("author")));
+
+        // BL7: een kind krijgt 404 op elke ondertitelroute, ook als het item zichtbaar is.
+        Als(Account("kind"), ondertitelbeheer: true, kind: true);
+        Assert.Equal(404, (await _h.Roep("subtitles.item", pad: item)).Status);
+        Assert.Equal(404, (await _h.Roep("subtitles.engine")).Status);
+        Assert.Equal(404, (await Detail(v)).Status);
+        Assert.Equal(404, (await Feedback(v, """{"rating":"slecht"}""")).Status);
+        Assert.Equal(404, (await _h.Roep("subtitles.translations")).Status);
+        Assert.Equal(404, (await _h.Roep("subtitles.translation.cues", pad: pad)).Status);
+        Assert.Equal(404, (await _h.Roep("subtitles.jobs", """{"mode":"translate"}""", Kop(null), item)).Status);
+        Assert.Equal("gepubliceerd", Module.VertalingVan(v.Id)!.Status);
+    }
+
+    [Fact]
+    public async Task Itemroute_ToontVertalingenMotorEnRechten()
+    {
+        // BK2: route 1 met echte translations, engine en permissions.
+        Account("beheerder", id: _beheerder);
+        var v = await Vertaal();
+        var item = new Dictionary<string, string> { ["itemId"] = _item.ToString("N") };
+        var beheer = await _h.Roep("subtitles.item", pad: item);
+        Assert.Equal(200, beheer.Status);
+        Assert.Empty(SchemaControle.Afwijkingen(OpenApiBouwer.Bouw(), "SubtitleItemStatus", beheer.Json!));
+        var samenvatting = Assert.Single(beheer.Json!["translations"]!.AsArray())!;
+        Assert.Equal((v.Id, "te_beoordelen", 1), (samenvatting["translation_id"]!.GetValue<string>(), samenvatting["status"]!.GetValue<string>(), samenvatting["revision"]!.GetValue<int>()));
+        Assert.Equal("klaar", beheer.Json!["engine"]!.GetValue<string>());
+        Assert.True(beheer.Json!["permissions"]!["can_request"]!.GetValue<bool>() && beheer.Json!["permissions"]!["can_edit"]!.GetValue<bool>());
+
+        Als(Account("gewoon"));
+        var gebruiker = await _h.Roep("subtitles.item", pad: item);
+        Assert.Empty(gebruiker.Json!["translations"]!.AsArray());
+        Assert.False(gebruiker.Json!["permissions"]!["can_request"]!.GetValue<bool>() || gebruiker.Json!["permissions"]!["can_edit"]!.GetValue<bool>());
+
+        AlsBeheerder();
+        Assert.Equal(200, (await Beoordeel(v, "approve")).Status);
+        _mt.Stand = "weg";
+        Als(Account("gewoon2"));
+        var na = await _h.Roep("subtitles.item", pad: item);
+        Assert.Equal("gepubliceerd", Assert.Single(na.Json!["translations"]!.AsArray())!["status"]!.GetValue<string>());
+        Assert.Equal("degraded", na.Json!["engine"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Feedback_DrempelZetEenKeerTerugNaarTeBeoordelen()
+    {
+        // BK1 (S-P5-107 (g)): één stem per gebruiker; bij FeedbackReviewThreshold (2) keer slecht één keer te_beoordelen en één event.
+        var v = await Vertaal();
+        Assert.Equal(200, (await Beoordeel(v, "approve")).Status);
+        v = Module.VertalingVan(v.Id)!;
+        var (een, twee, drie) = (Account("een"), Account("twee"), Account("drie"));
+        int Drempelmeldingen() => Events("media.subtitle.review_requested").Count(e => (string?)e["payload"]!["reason_code"] == "feedback_drempel");
+
+        Als(een);
+        Assert.Equal(422, (await Feedback(v, """{"rating":"matig"}""")).Status);
+        Assert.Equal(422, (await Feedback(v, """{"rating":"slecht","reasons":["saai"]}""")).Status);
+        var eerste = await Feedback(v, """{"rating":"slecht","reasons":["namen","te_snel"]}""");
+        Assert.Equal(200, eerste.Status);
+        Assert.Empty(SchemaControle.Afwijkingen(OpenApiBouwer.Bouw(), "SubtitleFeedback", eerste.Json!));
+        Assert.Equal((0, 1), (eerste.Json!["votes"]!["goed"]!.GetValue<int>(), eerste.Json!["votes"]!["slecht"]!.GetValue<int>()));
+        Assert.Equal(1, (await Feedback(v, """{"rating":"slecht"}""")).Json!["votes"]!["slecht"]!.GetValue<int>()); // vervangt, telt niet dubbel
+        Assert.Equal("gepubliceerd", Module.VertalingVan(v.Id)!.Status);
+
+        Als(twee);
+        Assert.Equal(2, (await Feedback(v, """{"rating":"slecht","reasons":["fout_vertaald"]}""")).Json!["votes"]!["slecht"]!.GetValue<int>());
+        var terug = Module.VertalingVan(v.Id)!;
+        Assert.Equal(("te_beoordelen", "feedback_drempel"), (terug.Status, terug.Beslis));
+        Assert.NotEqual(v.Etag, terug.Etag);
+        Assert.Equal(1, Drempelmeldingen());
+
+        Als(drie);
+        Assert.Equal(200, (await Detail(v)).Status); // nog online tot de beheerder besluit: zichtbaar en te beoordelen
+        Assert.Equal(3, (await Feedback(v, """{"rating":"slecht"}""")).Json!["votes"]!["slecht"]!.GetValue<int>());
+        Als(een);
+        var omgezet = await Feedback(v, """{"rating":"goed"}""");
+        Assert.Equal((1, 2), (omgezet.Json!["votes"]!["goed"]!.GetValue<int>(), omgezet.Json!["votes"]!["slecht"]!.GetValue<int>()));
+        Assert.Equal(1, Drempelmeldingen()); // één keer, niet per stem
+
+        // Idempotentie en grootte op de nieuwe route.
+        var sleutel = Guid.NewGuid().ToString();
+        Assert.Equal(200, (await Feedback(v, """{"rating":"goed"}""", sleutel)).Status);
+        var hergebruik = await Feedback(v, """{"rating":"slecht"}""", sleutel);
+        Assert.Equal((422, "idempotency_key_reused"), (hergebruik.Status, hergebruik.Code));
+        var groot = await _h.Roep("subtitles.translation.feedback", kop: ["Idempotency-Key: " + Guid.NewGuid()], pad: new() { ["translationId"] = v.Id },
+            ruw: Encoding.UTF8.GetBytes("{\"rating\":\"goed\",\"x\":\"" + new string('a', Fouten.MaxBodyBytes) + "\"}"));
+        Assert.Equal(413, groot.Status);
+
+        // Bij verwijderen van het account verdwijnt de stem (privacyregister).
+        Assert.True(Module.TelGebruiker(een.Id) >= 1);
+        Assert.True(Module.VerwijderGebruiker(een.Id) >= 1);
+        Assert.Equal(0, Module.TelGebruiker(een.Id)); // telt ook vertaling_feedback
+    }
+
+    [Fact]
+    public async Task VerouderdeEtag_GeeftAltijd412_OokTussenTweeSchrijvers()
+    {
+        // BL1: de ETag telt ook beoordelingen; de controle zit in de schrijftransactie.
+        var v = await Vertaal();
+        var oud = v.Etag;
+        Assert.Equal(200, (await Beoordeel(v, "reject")).Status);
+        Assert.Equal(412, (await Beoordeel(v, "approve", oud)).Status);
+        Assert.Equal("afgekeurd", Module.VertalingVan(v.Id)!.Status);
+        Assert.Null(Module.KopieVan(v.Id));
+
+        var nu = Module.VertalingVan(v.Id)!;
+        Assert.Equal(200, (await Corrigeer(nu, """{"changes":[{"cue_id":"c0001","text":"Een."}]}""")).Status);
+        Assert.Equal(412, (await Corrigeer(nu, """{"changes":[{"cue_id":"c0001","text":"Twee."}]}""")).Status);
+
+        // Twee schrijvers die allebei de controle in de controller passeren: de tweede faalt in de transactie (412), niets verloren.
+        nu = Module.VertalingVan(v.Id)!;
+        var a = Module.Corrigeer(nu, [new CueWijziging(0, "Drie.", null, null)], 0);
+        var b = Module.Corrigeer(nu, [new CueWijziging(0, "Vier.", null, null)], 0);
+        Module.SchrijfRevisie(nu, a, _beheerder);
+        Assert.Equal(412, Assert.Throws<JlException>(() => Module.SchrijfRevisie(nu, b, _beheerder)).Status);
+        Assert.Equal(412, Assert.Throws<JlException>(() => Module.Beoordeel(nu, "hide", _beheerder)).Status);
+        Assert.Contains("Drie.", Encoding.UTF8.GetString(Module.VertaalInhoud(Module.VertalingVan(v.Id)!)!), StringComparison.Ordinal);
+
+        // En tegelijk via HTTP: precies één wint.
+        nu = Module.VertalingVan(v.Id)!;
+        var beide = await Task.WhenAll(Corrigeer(nu, """{"changes":[{"cue_id":"c0001","text":"Vijf."}]}"""), Corrigeer(nu, """{"changes":[{"cue_id":"c0001","text":"Zes."}]}"""));
+        Assert.Equal([200, 412], beide.Select(x => x.Status).Order());
+    }
+
+    [Fact]
+    public async Task CorrectieTijdensVertaling_MachineOverschrijftNiets()
+    {
+        // BL2: een menselijke correctie terwijl de machinevertaling loopt; de machine slaat niets op (unchanged).
+        var v = await Vertaal();
+        await File.WriteAllTextAsync(_ondertitel, Srt.Replace("Hello world.", "Hello.", StringComparison.Ordinal), TestContext.Current.CancellationToken);
+        var bereikt = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var poort = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _mt.VoorBatch = async () =>
+        {
+            bereikt.TrySetResult();
+            await poort.Task;
+        };
+        var loopt = Draai(5);
+        await bereikt.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        _mt.VoorBatch = null;
+        Assert.Equal(200, (await Corrigeer(v, """{"changes":[{"cue_id":"c0001","text":"Hoi wereld."}]}""")).Status);
+        poort.SetResult();
+        var uitkomst = await loopt;
+
+        Assert.True(uitkomst["klaar"]!["unchanged"]!.GetValue<bool>());
+        var na = Module.VertalingVan(v.Id)!;
+        Assert.Equal((2, "klaar"), (na.Revisie, na.Taak));
+        Assert.Contains("Hoi wereld.", Encoding.UTF8.GetString(Module.VertaalInhoud(na)!), StringComparison.Ordinal);
+        Assert.Null(Module.RevisieInhoud(v.Id, 3));
+        Assert.Single(Events("media.subtitle.translated"));
+    }
+
+    [Fact]
+    public async Task VijfentwintigMachinerevisies_DeMenselijkeBlijft()
+    {
+        // BL6: 25 machinerevisies, een correctie, dan 25 nieuwe machineruns: de menselijke revisie blijft de huidige, alle bestanden blijven.
+        var v = await Vertaal();
+        for (var i = 2; i <= 25; i++)
+        {
+            await File.WriteAllTextAsync(_ondertitel, Srt.Replace("Hello world.", "Hello world " + i + ".", StringComparison.Ordinal), TestContext.Current.CancellationToken);
+            await Draai(i);
+        }
+
+        var machine = Module.VertalingVan(v.Id)!;
+        Assert.Equal(25, machine.Revisie);
+        Assert.Equal(200, (await Corrigeer(machine, """{"changes":[{"cue_id":"c0001","text":"Menselijk."}]}""")).Status);
+        var mens = Module.VertalingVan(v.Id)!;
+        for (var i = 26; i <= 50; i++)
+        {
+            await File.WriteAllTextAsync(_ondertitel, Srt.Replace("Hello world.", "Hello world " + i + ".", StringComparison.Ordinal), TestContext.Current.CancellationToken);
+            Assert.True((await Draai(i))["klaar"]!["unchanged"]!.GetValue<bool>());
+        }
+
+        var na = Module.VertalingVan(v.Id)!;
+        Assert.Equal((26, mens.Sha256), (na.Revisie, na.Sha256));
+        Assert.Contains("Menselijk.", Encoding.UTF8.GetString(Module.VertaalInhoud(na)!), StringComparison.Ordinal);
+        Assert.All(Enumerable.Range(1, 26), r => Assert.NotNull(Module.RevisieInhoud(v.Id, r)));
+    }
+
+    [Fact]
+    public async Task MisluktDepubliceren_SchrijftNiets_EnMisluktePublicatieLaatGeenGepubliceerdAchter()
+    {
+        // BL3: afkeuren, verbergen en een correctie die afgekeurd uitkomt depubliceren eerst; lukt dat niet, dan 409 en niets veranderd.
+        var v = await Vertaal();
+        Assert.Equal(200, (await Beoordeel(v, "approve")).Status);
+        v = Module.VertalingVan(v.Id)!;
+        _depubliceerFaalt = true;
+        Assert.Equal((409, "depublish_failed"), Uit(await Beoordeel(v, "reject")));
+        Assert.Equal((409, "depublish_failed"), Uit(await Beoordeel(v, "hide")));
+        Assert.Equal((409, "depublish_failed"), Uit(await Corrigeer(v, """{"changes":[{"cue_id":"c0001","text":""}]}""")));
+        var ongewijzigd = Module.VertalingVan(v.Id)!;
+        Assert.Equal(("gepubliceerd", 1, v.Etag), (ongewijzigd.Status, ongewijzigd.Revisie, ongewijzigd.Etag));
+        Assert.Contains(Events("media.subtitle.depublished"), e => (int?)e["payload"]!["failed"] == 1);
+
+        _depubliceerFaalt = false;
+        Assert.Equal(200, (await Corrigeer(v, """{"changes":[{"cue_id":"c0001","text":""}]}""")).Status);
+        Assert.Equal("afgekeurd", Module.VertalingVan(v.Id)!.Status);
+
+        // K4: lukt het klaarzetten van de hoofdkopie niet, dan blijft de vertaling niet als gepubliceerd achter.
+        var w = await VertaalAnder();
+        Directory.CreateDirectory(Module.HoofdkopiePad(w.Id, 1)); // een map op de plek van het bestand: schrijven mislukt
+        Assert.NotEqual(200, (await Beoordeel(w, "approve")).Status);
+        var nog = Module.VertalingVan(w.Id)!;
+        Assert.Equal(("te_beoordelen", w.Etag), (nog.Status, nog.Etag));
+        Assert.Null(Module.KopieVan(w.Id));
+
+        static (int, string?) Uit(Antwoord a) => (a.Status, a.Reden);
+    }
+
+    [Fact]
+    public async Task Events_HebbenEenEntiteitDieDeHubAanvaardt()
+    {
+        // BL4: elke uitgaande entity-ID is o_…, een UUID of een vaste dienstnaam; nooit "engine" of "item".
+        var v = await Vertaal();
+        Assert.Equal(200, (await Beoordeel(v, "approve")).Status);
+        Assert.Equal(200, (await Beoordeel(Module.VertalingVan(v.Id)!, "reject")).Status);
+        Assert.Equal(200, (await Corrigeer(Module.VertalingVan(v.Id)!, """{"changes":[{"cue_id":"c0001","text":"Hoi."}]}""")).Status);
+        Module.MeldMotor("onbereikbaar", "mt_app");
+        var alle = _h.Dienst<Outbox>().Lees(0, 500).Events.Where(e => ((string?)e["event_type"])!.StartsWith("media.subtitle", StringComparison.Ordinal)).ToList();
+        Assert.Contains(alle, e => (string?)e["event_type"] == "media.subtitle.depublished");
+        Assert.Contains(alle, e => (string?)e["event_type"] == "media.subtitle_engine.changed");
+        var geldig = new Regex("^(o_[0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|core|worker|quality|devices|media|jelly-leon)$", RegexOptions.None, TimeSpan.FromSeconds(1));
+        Assert.All(alle, e => Assert.Matches(geldig, e["entity"]!["id"]!.GetValue<string>()));
+    }
+
+    [Fact]
+    public async Task Woordenlijstvoorstel_UitHerhaaldeCorrectie_PasNaBevestiging()
+    {
+        // BL6 / S-P5-106: twee keer dezelfde naam terug naar de bron = een voorstel; de pijplijn gebruikt het pas na PUT.
+        var v = await Vertaal();
+        // Het bereik is het kleinste bekende: hier de bibliotheek van het item (geen serie).
+        var server = new Dictionary<string, string> { ["scope"] = "library", ["scopeId"] = v.Bibliotheek!.Value.ToString("N") };
+        Assert.Equal(200, (await Corrigeer(v, """{"changes":[{"cue_id":"c0001","text":"Hallo world."}]}""")).Status);
+        Assert.Empty((await _h.Roep("subtitles.glossary", pad: server)).Json!["suggestions"]!.AsArray()); // één keer is geen patroon
+        Assert.Equal(200, (await Beoordeel(Module.VertalingVan(v.Id)!, "restore", revisie: 1)).Status);
+        Assert.Equal(200, (await Corrigeer(Module.VertalingVan(v.Id)!, """{"changes":[{"cue_id":"c0001","text":"Hallo world."}]}""")).Status);
+
+        var lijst = await _h.Roep("subtitles.glossary", pad: server);
+        Assert.Empty(SchemaControle.Afwijkingen(OpenApiBouwer.Bouw(), "SubtitleWoordenlijst", lijst.Json!));
+        var voorstel = Assert.Single(lijst.Json!["suggestions"]!.AsArray())!;
+        Assert.Equal(("world", "niet_vertalen", 2), (voorstel["source"]!.GetValue<string>(), voorstel["mode"]!.GetValue<string>(), voorstel["count"]!.GetValue<int>()));
+        Assert.Empty(lijst.Json!["terms"]!.AsArray()); // niet vanzelf toegepast
+        Assert.Equal("world", SubtitlesModule.NieuwDeel("Hallo wereld.", "Hallo world."));
+        Assert.Null(SubtitlesModule.NieuwDeel("Hallo wereld.", "Hallo wereld."));
+
+        // Bevestigd via PUT: dan is het een term en geen voorstel meer.
+        var gezet = await _h.Roep("subtitles.glossary.put", """{"terms":[{"source":"world","mode":"niet_vertalen"}]}""", Kop(lijst.Kop["ETag"]), server);
+        Assert.Equal(200, gezet.Status);
+        Assert.Empty(gezet.Json!["suggestions"]!.AsArray());
+    }
+
+    [Fact]
+    public async Task VerwijderdeGebruiker_StaatNergensMeerInDeBestanden()
+    {
+        // BL6: na verwijderen staat het account-ID in geen enkel bestand meer (revisie, audit, feedback; ook niet in vrije pagina's of WAL).
+        var (beheer, stemmer) = (Account("beheer"), Account("stemmer"));
+        var v = await Vertaal();
+        Als(beheer, ondertitelbeheer: true);
+        Assert.Equal(200, (await Corrigeer(v, """{"changes":[{"cue_id":"c0001","text":"Hoi wereld."}]}""")).Status);
+        Assert.Equal(200, (await Beoordeel(Module.VertalingVan(v.Id)!, "approve")).Status);
+        Als(stemmer);
+        Assert.Equal(200, (await Feedback(v, """{"rating":"slecht","reasons":["namen"]}""")).Status);
+        AlsBeheerder();
+        Assert.NotEmpty(RuweVindplaatsen(beheer.Id));
+        Assert.NotEmpty(RuweVindplaatsen(stemmer.Id));
+
+        var privacy = _h.Dienst<PrivacyService>();
+        privacy.VerwijderGebruiker(beheer.Id);
+        privacy.VerwijderGebruiker(stemmer.Id);
+
+        Assert.Empty(RuweVindplaatsen(beheer.Id));
+        Assert.Empty(RuweVindplaatsen(stemmer.Id));
+        Assert.Equal("verwijderde gebruiker", (await Detail(v)).Json!["revisions"]![0]!["author"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task NieuweRoutes_SleutelHergebruikEnTeGroteBody()
+    {
+        // BL6: idempotency_key_reused (422) en een body boven 1 MiB (413) op de beoordelings- en correctieroutes.
+        var v = await Vertaal();
+        var pad = new Dictionary<string, string> { ["translationId"] = v.Id };
+        var sleutel = "Idempotency-Key: " + Guid.NewGuid();
+        Assert.Equal(200, (await _h.Roep("subtitles.translation.review", """{"decision":"hide"}""", [sleutel, "If-Match: " + v.Etag], pad)).Status);
+        var hergebruik = await _h.Roep("subtitles.translation.review", """{"decision":"reject"}""", [sleutel, "If-Match: " + v.Etag], pad);
+        Assert.Equal((422, "idempotency_key_reused"), (hergebruik.Status, hergebruik.Code));
+        var groot = Encoding.UTF8.GetBytes("{\"changes\":[],\"comment\":\"" + new string('a', Fouten.MaxBodyBytes) + "\"}");
+        Assert.Equal(413, (await _h.Roep("subtitles.translation.cues.patch", kop: Kop(Module.VertalingVan(v.Id)!.Etag), pad: pad, ruw: groot)).Status);
+        Assert.Equal(413, (await _h.Roep("subtitles.translation.review", kop: Kop(Module.VertalingVan(v.Id)!.Etag), pad: pad, ruw: groot)).Status);
     }
 
     [Fact]
@@ -358,5 +730,48 @@ public sealed class BeoordelingTests : IDisposable
         Assert.Equal(0, Module.TelGebruiker(_beheerder));
         var detail = await Detail(v);
         Assert.Equal("verwijderde gebruiker", detail.Json!["revisions"]![0]!["author"]!.GetValue<string>());
+    }
+
+    /// <summary>Een tweede item met een eigen bron, vertaald en te beoordelen.</summary>
+    private async Task<Vertaling> VertaalAnder()
+    {
+        var ander = Path.Combine(_media, "Tweede.en.srt");
+        await File.WriteAllTextAsync(ander, "1\n00:00:01,000 --> 00:00:02,000\nHello world.\n", TestContext.Current.CancellationToken);
+        var item = Guid.NewGuid();
+        Module.PlanVertaling(item, ander, "nl", Path.Combine(_media, "Tweede.mkv"));
+        await Module.VoerZelfUitAsync(new BatchTaak(99, SubtitlesModule.ModuleSlug, SubtitlesModule.VertaalJob, 1, ander, "F3"), TestContext.Current.CancellationToken)!;
+        return Assert.Single(Module.Vertalingen(item));
+    }
+
+    private List<string> RuweVindplaatsen(Guid gebruiker)
+    {
+        var vormen = new[] { gebruiker.ToString("N"), gebruiker.ToString("D") };
+        var naalden = vormen.Concat(vormen.Select(s => s.ToUpperInvariant())).Append(_h.Dienst<PrivacyService>().Pseudoniem(gebruiker))
+            .Select(Encoding.ASCII.GetBytes).Append(gebruiker.ToByteArray()).Append(gebruiker.ToByteArray(bigEndian: true)).ToList();
+        var paden = _h.Dienst<JlPaths>();
+        var gevonden = new List<string>();
+        foreach (var bestand in new[] { paden.DataRoot, paden.CacheRoot }.Where(Directory.Exists).SelectMany(m => Directory.GetFiles(m, "*", SearchOption.AllDirectories)))
+        {
+            byte[] inhoud;
+            using (var stroom = new FileStream(bestand, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            {
+                inhoud = new byte[stroom.Length];
+                stroom.ReadExactly(inhoud);
+            }
+
+            if (naalden.Any(n => inhoud.AsSpan().IndexOf(n) >= 0))
+            {
+                gevonden.Add(Path.GetFileName(bestand));
+            }
+        }
+
+        return gevonden;
+    }
+
+    /// <summary>De echte depublicatie, of (als de test dat vraagt) een mislukte zonder iets aan te raken.</summary>
+    private sealed class SchakelDepublicatie(PublicatieDienst echt, Func<bool> faalt) : IVertaalDepublicatie
+    {
+        public Task<bool> DepubliceerVertaling(string id, string reden, CancellationToken stop) =>
+            faalt() ? Task.FromResult(false) : echt.DepubliceerVertaling(id, reden, stop);
     }
 }

@@ -56,11 +56,16 @@
     modulemap; ontbreekt een van beide of klopt de sha256 niet, dan is er geen kalibratie. `PUT settings` weigert
     AutoPublish zonder kalibratie die het toestaat (422 `calibration_not_passed`) en vertalen aan zonder akkoord met de
     naamsvermelding (422 `attribution_required`). De kalibratierun zelf draait niet in de plugin.
-11. **Statussen.** Taakstand (`taak`: ingepland, klaar, mislukt) en beoordeling (`status`) zijn gescheiden. Beoordeling:
-    `concept` (nog geen revisie), `te_beoordelen` (= "wacht op beoordeling" uit de opdracht), `goedgekeurd`,
-    `gepubliceerd`, `afgekeurd`, `verborgen`. Goedkeuren en publiceren zijn twee stappen (B03 laat goedkeuren direct
-    publiceren); publiceren zonder goedkeuring geeft 409 `not_approved`. Goedkeuren met een blokkade geeft 422
-    `validation_error` met code `quality_blocked` en per blokkade een regel: contract 1.3 §5 kent geen eigen foutcode.
+11. **Statussen (B03 F3.5.2, ronde 2).** Taakstand (`taak`: ingepland, klaar, mislukt) en beoordeling (`status`) zijn
+    gescheiden. Beoordeling volgt B03: `concept` (nog geen revisie), `te_beoordelen`, `gepubliceerd`, `afgekeurd`,
+    `verborgen`, `vervangen_door_menselijk`, `opnieuw_controleren`, `wees`. De laatste drie staan in de enum maar worden nog
+    door geen pad gezet. Een oude stand `goedgekeurd` wordt bij de migratie `te_beoordelen`. Goedkeuren is goedkeuren én
+    publiceren in één transactie (status, hoofdkopie, verwijderen van de feedback, audit); de besluiten zijn `approve`,
+    `reject`, `hide` en `restore` (+ `selection_shift`). `accept_stock_behaviour` geeft voor een beheerder 409
+    `not_on_hold` (de hold-stand bestaat pas met routes 14/15) en anders 403. Goedkeuren met een blokkade geeft 422
+    `validation_error` met code `quality_blocked` en per blokkade een regel: contract 1.3 §5 kent geen eigen foutcode
+    (afwijking van B03, bewust). Redencodes (`beslis`, K3): `auto_publish_uit`, `kalibratie_niet_toegestaan`,
+    `video_onbekend`, `score_band`, `onder_afkeurgrens`, de blokkadecodes, `beheerder` en `feedback_drempel`.
 12. **Revisies (S-P5-106).** Elke correctie of elk herstel is een nieuwe onveranderlijke revisie met nieuwe
     kwaliteitscontrole. `If-Match` is verplicht (428/412) en `revision` in de body geeft bij verschil 409
     `revision_conflict`: nooit stil verlies. Een menselijke revisie wordt nooit door een machinerevisie vervangen.
@@ -69,16 +74,40 @@
     `vaste_vertaling` en `niet_vertalen` toe als plaatshouders. Audit (`vertaling_audit`) bevat alleen ID, actie, revisie
     en account; bij het verwijderen van een gebruiker wordt het account in revisies en audit gepseudonimiseerd.
 13. **Publicatie.** Alleen via de hoofdkopie en `PublicatieDienst` (B03-047) in de interne metadatamap, met markering
-    `.Machinevertaling.`; afkeuren of verbergen depubliceert eerst (lukt dat niet: 409 `depublish_failed`, niets gewijzigd).
+    `.Machinevertaling.`. Afkeuren, verbergen en een correctie die tot `afgekeurd` leidt depubliceren eerst (lukt dat niet:
+    409 `depublish_failed`, niets gewijzigd). De hoofdkopie wordt binnen dezelfde transactie als de status geschreven:
+    mislukt het schrijven, dan rolt alles terug en blijft er geen `gepubliceerd` achter (K4). Shortcut: tussen depubliceren en
+    de schrijftransactie zit geen slot; een gelijktijdige schrijver krijgt 412 en het bestand blijft weg (veilige kant).
     Nooit een schrijfactie op `/media`.
+16. **Rollen (B03 F3.5.2).** Route-auth `OndertitelGebruiker` (sessie van een gebruiker, geen kind: kind krijgt 404) en
+    `OndertitelBeheer` (bovendien `EnableSubtitleManagement` of beheerder, anders 403 `subtitle_management_required`).
+    Een API-sleutel zonder gebruiker krijgt 403. Een gebruiker ziet alleen gepubliceerde vertalingen van items die hij mag
+    zien (anders 404); auteursvelden in revisies alleen voor ondertitelbeheerders. Route 1 geeft `translations`,
+    `engine` en `permissions`; route 12 geeft een gewone gebruiker alleen `state` (`uit`, `klaar`, `degraded`, `onbekend`).
+17. **Feedback (route 9).** `POST …/translations/{id}/feedback` met `goed` of `slecht` en een subset van redenen; één stem
+    per gebruiker per vertaling (upsert), alleen voor een gepubliceerde vertaling (anders 409 `not_published`). Bij
+    `FeedbackReviewThreshold` (standaard 2, 1–10) slechte stemmen gaat de status één keer naar `te_beoordelen` met
+    `feedback_drempel` en één `review_requested`; het gepubliceerde bestand blijft staan tot de beheerder besluit.
+    Goedkeuren wist de feedback van die vertaling; het verwijderen van een gebruiker wist zijn stemmen (privacy).
+    De B03-optie `EnableUserFeedback` is niet gebouwd (feedback staat altijd aan zolang de module aan staat).
+18. **ETag en gelijktijdigheid (BL1/BL2).** ETag `"r{revisie}-v{versie}"`. Elke schrijver claimt eerst met
+    `UPDATE … SET versie = versie + 1 WHERE versie = $oud AND revisie = $oud` in een `BEGIN IMMEDIATE`-transactie: een
+    mens met een verouderde ETag krijgt altijd 412 (ook tussen twee schrijvers), en een machinerevisie die tijdens een
+    menselijke correctie klaar is, schrijft niets (`gewijzigd_tijdens_vertaling`). Vertaalgeheugen-cues krijgen
+    `from_memory`; cues krijgen `flags` (`lege_cue`, `tps_boven_doel`, `te_veel_regels`, `regel_te_lang`, `onvertaald`).
+    Woordenlijstvoorstellen komen uit herhaalde correcties (minstens 2) en worden pas een term na bevestiging.
 14. **Events en connector (S-P5-107).** Gebouwd: `media.subtitle.translated`, `review_requested`, `rejected`, `corrected`,
-    `depublished` en `media.subtitle_engine.changed` (alleen bij een wijziging). `superseded`, `synced` en `store.frozen`
+    `depublished` en `media.subtitle_engine.changed` (alleen bij een wijziging), met entiteitstype `media` (de Hub
+    aanvaardt geen eigen entiteitstype). `superseded`, `synced` en `store.frozen`
     blijven gepland (ADR-0051). Connector-itemtypen `subtitle_coverage` en `subtitle_translation`: alleen aantallen, codes,
     scores en ondoorzichtige ID's, zonder `item_id` (de Hub-projectie van S-P5-62 weigert sleutels die op itemid eindigen)
     en zonder ondertiteltekst of geheim. De Hub krijgt bij een verkeerd token 401, niet 403.
 15. **Beheerpagina Ondertitels (S-P5-111).** `subtitlesPage.html` (niet in het hoofdmenu): motorstand, geheim alleen
-    schrijven (laatste vier tekens), kalibratietekst en drempels, vertalingen met goedkeuren, publiceren en afkeuren achter
-    een bevestiging op de pagina, woordenlijst. Geen `innerHTML`, geen inline handlers, geen herhaald ophalen; module uit
+    schrijven (laatste vier tekens; ook een door de browser geweigerd geheim wordt gewist), onbekende beschikbaarheid als
+    grijs label `Onbekend`, kalibratietekst en drempels, vertalingen met goedkeuren-en-publiceren, afkeuren en verbergen
+    achter een bevestiging op de pagina, woordenlijst, tabblad Werk (wachtrij, achterstand, dekking per bibliotheek via
+    `coverage` en `publication`) en tabblad Beheer (module uitzetten, alles depubliceren, waarschuwingen). Onthouden
+    spoorkeuzes wachten op routes 14/15; wezen opruimen heeft geen route en staat er niet op. Geen `innerHTML`, geen inline handlers, geen herhaald ophalen; module uit
     geeft een nette melding zonder verzoek naar de eigen routes. Correctie van cues (PATCH) zit niet op deze pagina maar in
     de webfork (S-P5-121).
 
@@ -91,7 +120,8 @@
 - De motorroute en de taakroutes (`subtitles.jobs`, `subtitles.job`) zijn alleen voor beheerders; gewone gebruikers zien geen taakstand.
 - De kwaliteitsmeting (venster-chrF2, M2/M4) en de kalibratierun zijn NIET GEDRAAID: niet getoetst tegen de echte mt-app uit S-P5-103.
 - De gewichtenscan draait als 568: mappen die 568 niet kan lezen, slaat hij over.
-- Niet gebouwd: route 9 (feedback), routes 14 en 15 (selectiejournaal), woordenlijstvoorstellen (lege lijst);
-  route 12 blijft alleen voor beheerders.
-- NIET GEDRAAID: de beheerpagina in echte browsers tegen de lokale image (Modern en Legacy).
+- Niet gebouwd: routes 14 en 15 (selectiejournaal en hold-stand), `EnableUserFeedback`, wezen opruimen, en de paden die
+  `vervangen_door_menselijk`, `opnieuw_controleren` en `wees` zetten. De stand `onbekend` van route 1 is niet apart getest.
+- NIET GEDRAAID: de beheerpagina in echte browsers (Playwright) tegen de lokale image (Modern en Legacy); alleen de Node-DOM-test.
+- NIET GEDRAAID (BL9): de kalibratierun; AutoPublish blijft daardoor uit.
 - NIET GEVALIDEERD (echte NAS): alleen unit-tests en simulatoren.

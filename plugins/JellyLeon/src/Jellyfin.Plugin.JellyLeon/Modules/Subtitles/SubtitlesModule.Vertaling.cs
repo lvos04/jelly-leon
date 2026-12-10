@@ -14,21 +14,40 @@ using Jellyfin.Plugin.JellyLeon.Core.Storage;
 namespace Jellyfin.Plugin.JellyLeon.Modules.Subtitles;
 
 /// <summary>
-/// De stand van één machinevertaling (B03-045, S-P5-105): de huidige revisie, de beoordeling (<see cref="Status"/>: <c>concept</c>,
-/// <c>te_beoordelen</c>, <c>goedgekeurd</c>, <c>gepubliceerd</c>, <c>afgekeurd</c> of <c>verborgen</c>) en de stand van de laatste taak
-/// (<see cref="Taak"/>: <c>ingepland</c>, <c>klaar</c> of <c>mislukt</c>, met <see cref="Reden"/>).
+/// De stand van één machinevertaling (B03-045, S-P5-105): de huidige revisie, de beoordeling (<see cref="Status"/>, de statussen van B03 F3.5.2
+/// plus <c>concept</c> zolang er nog geen revisie is) en de stand van de laatste taak (<see cref="Taak"/>: <c>ingepland</c>, <c>klaar</c> of
+/// <c>mislukt</c>, met <see cref="Reden"/>). <see cref="Versie"/> telt elke wijziging van revisie of beoordeling (BL1: deel van de ETag).
 /// </summary>
 internal sealed record Vertaling(string Id, Guid Item, string Ondertitel, string DoelTaal, string Herkomst, int Revisie, string? Sha256, string? ModelId,
     string? ModelRevisie, string Status, string? Reden, int TeLang, string Taak, double? Score, string? Qc, string? Beslis, string? Video, Guid? Bibliotheek,
-    Guid? Serie, long Gewijzigd)
+    Guid? Serie, long Gewijzigd, long Versie = 0)
 {
-    /// <summary>Gets de ETag van de huidige revisie (If-Match bij corrigeren en beoordelen).</summary>
-    public string Etag => "\"r" + Revisie.ToString(CultureInfo.InvariantCulture) + "\"";
+    /// <summary>De statussen van B03 F3.5.2 (TranslationSummary) plus <c>concept</c> (nog geen revisie).</summary>
+    public static readonly string[] Statussen = ["concept", "te_beoordelen", "gepubliceerd", "afgekeurd", "verborgen", "vervangen_door_menselijk", "opnieuw_controleren", "wees"];
+
+    /// <summary>Gets de ETag (If-Match bij corrigeren en beoordelen): revisie én wijzigingsteller, zodat ook een beoordeling de ETag verandert.</summary>
+    public string Etag => string.Create(CultureInfo.InvariantCulture, $"\"r{Revisie}-v{Versie}\"");
 
     internal static Vertaling Uit(object?[] r) => new((string)r[0]!, Guid.ParseExact((string)r[1]!, "N"), (string)r[2]!, (string)r[3]!, (string)r[4]!,
         (int)(long)r[5]!, r[6] as string, r[7] as string, r[8] as string, (string)r[9]!, r[10] as string, (int)(long)r[11]!, (string)r[12]!, r[13] as double?,
         r[14] as string, r[15] as string, r[16] as string, r[17] is string b ? Guid.ParseExact(b, "N") : null, r[18] is string se ? Guid.ParseExact(se, "N") : null,
-        (long)r[19]!);
+        (long)r[19]!, (long)r[20]!);
+
+    /// <summary>De samenvatting voor route 1 (B03 F3.5.2 <c>TranslationSummary</c>).</summary>
+    public JsonObject Samenvatting() => new()
+    {
+        ["translation_id"] = Id,
+        ["kind"] = "machine",
+        ["status"] = Status,
+        ["source_language"] = "en",
+        ["engine"] = ModelId is null ? null : "mt_app",
+        ["model"] = ModelId,
+        ["revision"] = Revisie,
+        ["quality_score"] = Score ?? 0,
+        ["published_track_key"] = null,
+        ["etag"] = Etag,
+        ["updated_at"] = Core.Outbox.Outbox.Iso(DateTimeOffset.FromUnixTimeSeconds(Gewijzigd)),
+    };
 
     public JsonObject Json() => new()
     {
@@ -100,8 +119,21 @@ internal sealed partial class SubtitlesModule
             gemaakt INTEGER NOT NULL);
         """;
 
+    // JL-P5-B ronde 2: additief. versie = wijzigingsteller (ETag, BL1); geheugen = cue-indexen uit het vertaalgeheugen (route 6); feedback per
+    // gebruiker (route 9); woordenlijstvoorstellen (S-P5-106 Bouw 5). De ene UPDATE zet de vervallen tussenstatus goedgekeurd terug naar
+    // te_beoordelen: goedkeuren publiceert voortaan in één stap (B03 F3.5.2 route 8), dus zo'n vertaling vraagt opnieuw een goedkeuring.
+    private const string FeedbackSchema = """
+        ALTER TABLE vertaling ADD COLUMN versie INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE vertaling_revisie ADD COLUMN geheugen TEXT;
+        CREATE TABLE vertaling_feedback(id TEXT NOT NULL, gebruiker TEXT NOT NULL, oordeel TEXT NOT NULL, redenen TEXT NOT NULL, gemaakt INTEGER NOT NULL,
+            PRIMARY KEY(id, gebruiker));
+        CREATE TABLE woordenlijst_voorstel(scope TEXT NOT NULL, scope_id TEXT NOT NULL, bron TEXT NOT NULL, aantal INTEGER NOT NULL,
+            PRIMARY KEY(scope, scope_id, bron));
+        UPDATE vertaling SET status = 'te_beoordelen' WHERE status = 'goedgekeurd';
+        """;
+
     private const string VertalingKolommen = "id, item, ondertitel, doel_taal, herkomst, revisie, sha256, model_id, model_revisie, status, reden, te_lang, "
-        + "taak, score, qc, beslis, video, bibliotheek, serie, gewijzigd";
+        + "taak, score, qc, beslis, video, bibliotheek, serie, gewijzigd, versie";
 
     private readonly IMtVertaalClient? _vertaler;
     private readonly TimeProvider _klok = TimeProvider.System;
@@ -238,11 +270,13 @@ internal sealed partial class SubtitlesModule
         var plan = VertaalPijplijn.Plan(cues, null, Termen(vertaling));
         var vertaald = new Dictionary<string, string>(StringComparer.Ordinal);
         var open = new List<MtSegment>();
+        var geheugen = new SortedSet<int>();
         foreach (var segment in plan.Segmenten)
         {
             if (UitGeheugen(VertaalPijplijn.GeheugenSleutel(segment.Tekst, vertaling.DoelTaal)) is { } bekend)
             {
                 vertaald[segment.Id] = bekend;
+                geheugen.UnionWith(segment.Plaatsen.Select(p => p.Cue));
             }
             else
             {
@@ -270,10 +304,18 @@ internal sealed partial class SubtitlesModule
         }
 
         var inhoud = Encoding.UTF8.GetBytes(uitvoer.Srt);
-        var revisie = NieuweRevisie(vertaling, inhoud, "machine", null, cues, sleutel, null, v =>
+        // BL2: NieuweRevisie controleert in de schrijftransactie dat revisie en beoordeling sinds het begin van deze taak niet veranderd zijn
+        // (een menselijke correctie, herstel of beoordeling tijdens de vertaling). Zo ja: niets opslaan, de menselijke stand blijft.
+        if (NieuweRevisie(vertaling, inhoud, "machine", null, cues, sleutel, null, geheugen, v =>
             JlDatabase.Voer(v, "UPDATE vertaling SET bron_sha256 = $b, herkomst = $herkomst, model_id = $m, model_revisie = $mr, sleutel = $s, taak = 'klaar', "
                 + "reden = NULL, te_lang = $l WHERE id = $i",
-                ("$i", id), ("$b", bronSha), ("$herkomst", Herkomst), ("$m", status.ModelId), ("$mr", status.Revisie), ("$s", sleutel), ("$l", uitvoer.TeLang)));
+                ("$i", id), ("$b", bronSha), ("$herkomst", Herkomst), ("$m", status.ModelId), ("$mr", status.Revisie), ("$s", sleutel), ("$l", uitvoer.TeLang))) is not { } revisie)
+        {
+            ZetTaak(id, "klaar", "gewijzigd_tijdens_vertaling");
+            var nu = VertalingVan(id)!;
+            return new JsonObject { ["klaar"] = new JsonObject { ["translation_id"] = id, ["revision"] = nu.Revisie, ["unchanged"] = true } };
+        }
+
         return new JsonObject { ["klaar"] = new JsonObject { ["translation_id"] = id, ["revision"] = revisie, ["cues"] = uitvoer.Cues, ["too_long_cues"] = uitvoer.TeLang } };
     }
 

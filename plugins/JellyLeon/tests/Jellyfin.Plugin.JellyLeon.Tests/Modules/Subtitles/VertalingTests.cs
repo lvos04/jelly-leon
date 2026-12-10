@@ -340,19 +340,26 @@ public sealed class VertalingTests : IDisposable
     [Fact]
     public void Migratie_IsAlleenToevoegend()
     {
-        Assert.Contains("CREATE TABLE vertaling(", SubtitlesModule.Migraties[^2], StringComparison.Ordinal);
-        foreach (var migratie in SubtitlesModule.Migraties[^2..])
+        Assert.Contains("CREATE TABLE vertaling(", SubtitlesModule.Migraties[^3], StringComparison.Ordinal);
+        foreach (var migratie in SubtitlesModule.Migraties[^3..])
         {
             Assert.DoesNotContain("DROP", migratie, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("DELETE", migratie, StringComparison.OrdinalIgnoreCase);
         }
 
         // S-P5-105/106: alleen kolommen en tabellen erbij; de ene UPDATE zet de oude taakstatus over naar de nieuwe kolom.
-        var opdrachten = SubtitlesModule.Migraties[^1].Split(';').Select(o => o.Trim()).Where(o => o.Length > 0).ToList();
+        var opdrachten = SubtitlesModule.Migraties[^2].Split(';').Select(o => o.Trim()).Where(o => o.Length > 0).ToList();
         Assert.All(opdrachten, o => Assert.True(
             o.StartsWith("ALTER TABLE ", StringComparison.Ordinal) && o.Contains(" ADD COLUMN ", StringComparison.Ordinal)
             || o.StartsWith("CREATE TABLE ", StringComparison.Ordinal) || o.StartsWith("UPDATE vertaling SET taak", StringComparison.Ordinal), o));
         Assert.Single(opdrachten, o => o.StartsWith("UPDATE", StringComparison.Ordinal));
+
+        // JL-P5-B ronde 2: idem; de ene UPDATE zet alleen de vervallen tussenstatus goedgekeurd terug naar te_beoordelen.
+        var ronde2 = SubtitlesModule.Migraties[^1].Split(';').Select(o => o.Trim()).Where(o => o.Length > 0).ToList();
+        Assert.All(ronde2, o => Assert.True(
+            o.StartsWith("ALTER TABLE ", StringComparison.Ordinal) && o.Contains(" ADD COLUMN ", StringComparison.Ordinal)
+            || o.StartsWith("CREATE TABLE ", StringComparison.Ordinal) || o == "UPDATE vertaling SET status = 'te_beoordelen' WHERE status = 'goedgekeurd'", o));
+        Assert.Single(ronde2, o => o.StartsWith("UPDATE", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -375,11 +382,13 @@ public sealed class VertalingTests : IDisposable
     [Fact]
     public async Task Motorroutes_Geven403ZonderPersoonlijkeBeheerderssessie_GeheimBlijftOngewijzigd()
     {
-        // B5 (audit N5): stand en geheim van de motor alleen voor een persoonlijke beheerderssessie; geen gewone gebruiker, geen
-        // API-sleutel van de server (SessieBeheerder): 403. De Hub: 401 (zoals bij de overnameroutes).
+        // B5 (audit N5): het geheim van de motor alleen voor een persoonlijke beheerderssessie; geen gewone gebruiker, geen
+        // API-sleutel van de server (SessieBeheerder): 403. De stand (route 12) mag een gebruiker lezen, maar alleen state (BL8); een
+        // API-sleutel niet. De Hub: 401 (zoals bij de overnameroutes).
         var routes = RouteTable.Alle.Where(r => r.Id is "subtitles.engine" or "subtitles.engine.secret").ToList();
         Assert.Equal(2, routes.Count);
-        Assert.All(routes, r => Assert.Equal(JlAuth.PersoonlijkeBeheerder, r.Auth));
+        Assert.Equal(JlAuth.OndertitelGebruiker, routes.Single(r => r.Id == "subtitles.engine").Auth);
+        Assert.Equal(JlAuth.PersoonlijkeBeheerder, routes.Single(r => r.Id == "subtitles.engine.secret").Auth);
         var body = "{\"secret\":\"" + NepMt.Geheim + "\"}";
         foreach (var route in routes)
         {
@@ -387,6 +396,14 @@ public sealed class VertalingTests : IDisposable
             {
                 _h.Sessies.Wie = sessie;
                 var antwoord = await _h.Roep(route.Id, route.Methode == "PUT" ? body : null, ["Idempotency-Key: " + Guid.NewGuid()]);
+                if (route.Id == "subtitles.engine" && sessie.GebruikerId is not null)
+                {
+                    Assert.Equal(200, antwoord.Status);
+                    Assert.Equal(["state"], antwoord.Json!.AsObject().Select(p => p.Key));
+                    Assert.Empty(SchemaControle.Afwijkingen(OpenApiBouwer.Bouw(), "SubtitleMotor", antwoord.Json));
+                    continue;
+                }
+
                 Assert.Equal((route.Id, 403), (route.Id, antwoord.Status));
             }
 

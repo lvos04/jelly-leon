@@ -32,6 +32,17 @@ internal static class SelectionGuard
         onthouden.Any(i => i is { } index && index >= externInMediamap && index < sporen);
 }
 
+/// <summary>Depubliceren van één machinevertaling (BL3: los te vervangen, zodat een mislukte depublicatie testbaar is).</summary>
+internal interface IVertaalDepublicatie
+{
+    /// <summary>Haalt het gepubliceerde bestand weg; onwaar = niet verwijderd (incident).</summary>
+    /// <param name="id">De vertaling.</param>
+    /// <param name="reden">afgekeurd of verborgen.</param>
+    /// <param name="stop">Annulering.</param>
+    /// <returns>Of het bestand weg is.</returns>
+    Task<bool> DepubliceerVertaling(string id, string reden, CancellationToken stop);
+}
+
 /// <summary>
 /// Publicatie van gesynchroniseerde kopieën (B03-047, F3.4.2–F3.4.6) als extern spoor in de interne metadatamap van het item,
 /// met de naam <c>&lt;videonaam&gt;.Gesynchroniseerd.&lt;taal&gt;.srt</c>. Nooit in een mediamap (<c>storage_blocked</c>), nooit
@@ -39,7 +50,7 @@ internal static class SelectionGuard
 /// Gebruikersgegevens worden alleen gelezen.
 /// </summary>
 internal sealed class PublicatieDienst(IServiceProvider diensten, SubtitlesModule module, IModuleSwitches schakelaars, IMediaMappen media, TimeProvider klok,
-    ILogger<PublicatieDienst> log) : BackgroundService
+    ILogger<PublicatieDienst> log) : BackgroundService, IVertaalDepublicatie
 {
     public const string Markering = ".Gesynchroniseerd.";
     private const string Bevroren = "bevroren";

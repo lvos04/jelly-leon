@@ -56,7 +56,7 @@ public sealed class VertaalController(IServiceProvider diensten) : ControllerBas
         }
 
         lezer.Klaar();
-        if (!Guid.TryParse(itemId, out var id))
+        if (!Guid.TryParse(itemId, out var id) || !MagZien(id))
         {
             throw Fouten.NietGevonden();
         }
@@ -124,7 +124,7 @@ public sealed class VertaalController(IServiceProvider diensten) : ControllerBas
     [JlRoute("subtitles.job")]
     public IActionResult TaakStand([FromRoute] string jobId)
     {
-        if (!Guid.TryParse(jobId, out var id) || Module.VertalingVan(id.ToString("N")) is not { } v)
+        if (!Guid.TryParse(jobId, out var id) || Module.VertalingVan(id.ToString("N")) is not { } v || !MagZien(v.Item))
         {
             throw Fouten.NietGevonden();
         }
@@ -144,7 +144,7 @@ public sealed class VertaalController(IServiceProvider diensten) : ControllerBas
         });
     }
 
-    /// <summary>De stand van de vertaalmotor (route 12, beheerder). Het geheim zelf komt nooit terug.</summary>
+    /// <summary>De stand van de vertaalmotor (route 12): een gebruiker alleen <c>state</c>, de beheerder alles. Het geheim zelf komt nooit terug.</summary>
     /// <returns>De motorstand.</returns>
     [HttpGet("engine")]
     [JlRoute("subtitles.engine")]
@@ -152,7 +152,8 @@ public sealed class VertaalController(IServiceProvider diensten) : ControllerBas
     {
         var stand = await Motor.StandAsync(Nu, HttpContext.RequestAborted).ConfigureAwait(false);
         Module.MeldMotor(stand["availability"]!.GetValue<string>(), stand["engine"]!.GetValue<string>());
-        return JlResult.Ok(stand);
+        // BL8 (B03 route 12): een gebruiker (ook een ondertitelbeheerder zonder beheerrecht) ziet alleen de stand; motor, adres en geheimstand alleen de beheerder.
+        return JlResult.Ok(JlContext.Van(HttpContext).Sessie?.IsBeheerder == true ? stand : new JsonObject { ["state"] = stand["state"]!.DeepClone() });
     }
 
     /// <summary>Bewaart het geheim van de vertaalmotor in de geheimenmap (0600, atomisch); alleen schrijven, nooit teruglezen.</summary>
@@ -167,4 +168,8 @@ public sealed class VertaalController(IServiceProvider diensten) : ControllerBas
         Motor.ZetGeheim(waarde!);
         return JlResult.Ok(await Motor.StandAsync(Nu, HttpContext.RequestAborted).ConfigureAwait(false));
     }
+
+    /// <summary>Een ondertitelbeheerder zonder beheerrecht werkt alleen met items die hij mag zien (anders 404, zoals route 1).</summary>
+    private bool MagZien(Guid item) => JlContext.Van(HttpContext).Sessie is { } sessie
+        && (sessie.IsBeheerder || (sessie.GebruikerId is { } g && diensten.GetRequiredService<OndertitelInventaris>().MagZien(item, g)));
 }

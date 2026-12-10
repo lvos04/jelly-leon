@@ -10,14 +10,16 @@
         <div class="content-primary">
             <h2 class="sectionTitle">Ondertitels</h2>
             <p class="fieldDescription">
-                Beheer van de Nederlandse machinevertaling van ondertitels. Een vertaling wordt nooit vanzelf gepubliceerd: u keurt haar eerst
-                goed en publiceert daarna. Gepubliceerde vertalingen staan in de eigen metadatamap van Jelly Leon, nooit naast uw mediabestanden.
+                Beheer van de Nederlandse machinevertaling van ondertitels. Een vertaling wordt nooit vanzelf gepubliceerd (AutoPublish staat uit
+                zolang er geen kalibratie is die het toestaat): goedkeuren publiceert haar in één stap. Gepubliceerde vertalingen staan in de eigen metadatamap van Jelly Leon, nooit naast uw mediabestanden.
                 De pagina toont geen bestandspaden, titels of ondertiteltekst en het geheim van de vertaalmotor komt nooit terug.
             </p>
             <div id="jlsTabs" role="tablist" style="display:flex;flex-wrap:wrap;gap:.5em;margin:1em 0">
                 <button type="button" role="tab" class="raised" data-tab="motor" aria-selected="true">Vertaalmotor</button>
                 <button type="button" role="tab" class="raised" data-tab="vertalingen" aria-selected="false">Vertalingen</button>
                 <button type="button" role="tab" class="raised" data-tab="woordenlijst" aria-selected="false">Woordenlijst</button>
+                <button type="button" role="tab" class="raised" data-tab="werk" aria-selected="false">Werk</button>
+                <button type="button" role="tab" class="raised" data-tab="beheer" aria-selected="false">Beheer</button>
             </div>
             <div id="jlsStatus" role="status" aria-live="polite" data-toestand="laden" style="padding:1em;margin:1em 0;border-radius:.3em;background:rgba(128,128,128,.15)">Gegevens worden opgehaald…</div>
             <p id="jlsMelding" role="alert" style="min-height:1.5em"></p>
@@ -33,6 +35,7 @@
             var filter = 'te_beoordelen';
             var cursors = [0];
             var bereik = { scope: 'server', id: 'default' };
+            var modulesEtag = null;
 
             function uuid() {
                 var b = new Uint8Array(16);
@@ -59,7 +62,7 @@
             function foutTekst(f) {
                 if (f.status === 401 || f.status === 403) { return 'U hebt beheerdersrechten nodig voor deze pagina.'; }
                 if (f.status === 404) { return 'Dit onderdeel bestaat niet meer of de module staat uit.'; }
-                if (f.status === 409) { return 'Dit kan nu niet: de vertaling is eerst goed te keuren, of ze is intussen gewijzigd.'; }
+                if (f.status === 409) { return 'Dit kan nu niet: de vertaling heeft niet de juiste status, of het weghalen van de publicatie mislukte.'; }
                 if (f.status === 412) { return 'De gegevens zijn intussen gewijzigd. Ze zijn opnieuw opgehaald; probeer het nog eens.'; }
                 if (f.status === 422) { return 'De invoer is niet geldig' + codes(f) + '.'; }
                 if (f.status === 0) { return 'De server is niet bereikbaar.'; }
@@ -208,15 +211,26 @@
             }
 
             var BESCHIKBAAR = { uit: 'uit', beschikbaar: 'beschikbaar', onbereikbaar: 'onbereikbaar', geweigerd: 'geweigerd' };
-            var STATUS = { concept: 'concept', te_beoordelen: 'wacht op beoordeling', goedgekeurd: 'goedgekeurd', gepubliceerd: 'gepubliceerd', afgekeurd: 'afgekeurd', verborgen: 'verborgen' };
+            var STATUS = {
+                te_beoordelen: 'wacht op beoordeling', gepubliceerd: 'gepubliceerd', afgekeurd: 'afgekeurd', verborgen: 'verborgen', concept: 'concept',
+                vervangen_door_menselijk: 'vervangen door menselijke ondertitel', opnieuw_controleren: 'opnieuw controleren', wees: 'wees (video weg)'
+            };
             var REDEN = {
                 auto_publish_uit: 'AutoPublish staat uit', kalibratie_niet_toegestaan: 'geen kalibratie die het toestaat', score_band: 'score onder de publicatiedrempel',
                 onder_afkeurgrens: 'score onder de afkeurgrens', structuurfout: 'structuurfout', lege_cues: 'lege regels', onvertaald: 'deels onvertaald',
-                herkomst: 'onbekende herkomst', bron_onleesbaar: 'bron onleesbaar', video_onbekend: 'video onbekend', beheerder: 'door beheerder', auto_publish: 'automatisch gepubliceerd'
+                herkomst: 'onbekende herkomst', bron_onleesbaar: 'bron onleesbaar', video_onbekend: 'video onbekend', beheerder: 'door beheerder', auto_publish: 'automatisch gepubliceerd',
+                feedback_drempel: 'kijkers meldden fouten', gewijzigd_tijdens_vertaling: 'gewijzigd tijdens vertalen'
             };
             var MODUS = { vaste_vertaling: 'vaste vertaling', niet_vertalen: 'niet vertalen' };
 
             function veilig(tabelNaam, sleutel) { return sleutel === null || sleutel === undefined ? '—' : Object.prototype.hasOwnProperty.call(tabelNaam, sleutel) ? tabelNaam[sleutel] : String(sleutel); }
+
+            function label(tekst, kleur) {
+                var b = el('span', tekst);
+                b.setAttribute('data-label', kleur);
+                b.style.cssText = 'display:inline-block;padding:.1em .6em;border-radius:1em;background:' + (kleur === 'grijs' ? 'rgba(128,128,128,.35)' : 'rgba(200,120,0,.35)');
+                return b;
+            }
 
             // ---------------------------------------------------------------- vertaalmotor, geheim en instellingen
             function motor(nummer) {
@@ -227,10 +241,12 @@
                     var etag = r[1].etag;
                     var vak = inhoud();
 
-                    var d = doos('motor', 'Vertaalmotor: ' + veilig(BESCHIKBAAR, m.availability));
-                    d.setAttribute('data-beschikbaar', m.availability);
+                    var bekend = Object.prototype.hasOwnProperty.call(BESCHIKBAAR, m.availability);
+                    var d = doos('motor', 'Vertaalmotor: ' + (bekend ? BESCHIKBAAR[m.availability] : 'onbekend'));
+                    d.setAttribute('data-beschikbaar', bekend ? m.availability : 'onbekend');
+                    if (!bekend) { d.appendChild(label('Onbekend', 'grijs')); }
                     d.appendChild(tabel(['Onderdeel', 'Waarde'], [
-                        ['Stand', veilig(BESCHIKBAAR, m.availability)],
+                        ['Stand', bekend ? BESCHIKBAAR[m.availability] : 'onbekend'],
                         ['Reden', m.reason || '—'],
                         ['Motor', m.engine],
                         ['Adres', m.url_host || 'niet ingesteld'],
@@ -248,7 +264,8 @@
                     var bewaar = knop('Geheim opslaan', 'raised button-submit');
                     bewaar.addEventListener('click', function () {
                         var waarde = geheim.value;
-                        if (waarde.length < 16 || waarde.length > 512) { meld('Vul een geheim van 16 tot 512 tekens in.'); return; }
+                        // K6: ook een geweigerd geheim blijft niet in het veld staan.
+                        if (waarde.length < 16 || waarde.length > 512) { geheim.value = ''; meld('Vul een geheim van 16 tot 512 tekens in.'); return; }
                         bewaar.disabled = true;
                         meld('');
                         vraag('PUT', 'media/v1/subtitles/engine/secret', { secret: waarde }).then(function () {
@@ -314,7 +331,7 @@
                     });
                     k.appendChild(opslaan);
                     vak.appendChild(k);
-                    toestand('klaar', 'Vertaalmotor: ' + veilig(BESCHIKBAAR, m.availability) + '.');
+                    toestand('klaar', 'Vertaalmotor: ' + (bekend ? BESCHIKBAAR[m.availability] : 'onbekend') + '.');
                 });
             }
 
@@ -326,7 +343,7 @@
                     meld('');
                     bevestig(houder, vraagTekst, function () {
                         vraag('POST', 'media/v1/subtitles/translations/' + v.translation_id + '/review', { decision: besluit, revision: v.revision }, { 'If-Match': v.etag }).then(function () {
-                            meld('De vertaling is ' + veilig(STATUS, { approve: 'goedgekeurd', publish: 'gepubliceerd', reject: 'afgekeurd' }[besluit]) + '.');
+                            meld('De vertaling is ' + veilig(STATUS, { approve: 'gepubliceerd', reject: 'afgekeurd', hide: 'verborgen' }[besluit]) + '.');
                             laad();
                         }, function (f) {
                             if (f.status === 403) { toonFout(f); return; }
@@ -359,14 +376,15 @@
                         k.appendChild(el('h3', 'Vertaling ' + v.translation_id.slice(0, 8) + ' · revisie ' + v.revision));
                         k.appendChild(el('p', 'Status: ' + veilig(STATUS, v.status) + ' (' + veilig(REDEN, v.reason) + ') · score: '
                             + (v.quality_score === null ? 'onbekend' : v.quality_score.toFixed(2)) + ' · bijgewerkt ' + datum(v.updated_at)));
-                        if (v.revision > 0 && (v.status === 'te_beoordelen' || v.status === 'concept')) {
-                            k.appendChild(actie(v, k, 'approve', 'Goedkeuren', 'Deze vertaling goedkeuren? Ze wordt daarmee nog niet gepubliceerd.'));
-                        }
-                        if (v.status === 'goedgekeurd') {
-                            k.appendChild(actie(v, k, 'publish', 'Publiceren', 'Deze vertaling publiceren? Ze verschijnt dan als Nederlandse ondertitel (machinevertaling).'));
+                        if (v.revision > 0 && v.status !== 'gepubliceerd') {
+                            k.appendChild(actie(v, k, 'approve', 'Goedkeuren en publiceren',
+                                'Deze vertaling goedkeuren en publiceren? Ze verschijnt dan meteen als Nederlandse ondertitel (machinevertaling).'));
                         }
                         if (v.status !== 'afgekeurd' && v.revision > 0) {
                             k.appendChild(actie(v, k, 'reject', 'Afkeuren', 'Deze vertaling afkeuren? Een gepubliceerde vertaling wordt eerst weggehaald.'));
+                        }
+                        if (v.status !== 'verborgen' && v.revision > 0) {
+                            k.appendChild(actie(v, k, 'hide', 'Verbergen', 'Deze vertaling verbergen? Een gepubliceerde vertaling wordt eerst weggehaald.'));
                         }
                         vak.appendChild(k);
                     });
@@ -470,8 +488,98 @@
                 });
             }
 
+            // ---------------------------------------------------------------- werk (wachtrij, achterstand, dekking per bibliotheek)
+            function getal(x) { return x === null || x === undefined ? 'onbekend' : String(x); }
+
+            function werk(nummer) {
+                return Promise.all([
+                    vraag('GET', 'media/v1/subtitles/coverage'),
+                    vraag('GET', 'media/v1/subtitles/publication'),
+                    vraag('GET', 'media/v1/subtitles/translations', null, null, { status: 'te_beoordelen', limit: 100, cursor: 0 })
+                ]).then(function (r) {
+                    if (nummer !== lopend) { return; }
+                    var c = r[0].data;
+                    var p = r[1].data;
+                    var t = r[2].data;
+                    var vak = inhoud();
+                    var w = doos('wachtrij', 'Wachtrij en achterstand');
+                    var te = t.items.length + (t.next_cursor !== null && t.next_cursor !== undefined ? '+' : '');
+                    w.appendChild(tabel(['Onderdeel', 'Aantal'], [
+                        ['Wacht op beoordeling', te],
+                        ['In de vertaalwachtrij', getal(c.backlog && c.backlog.items)],
+                        ['Geschatte duur (uren)', getal(c.backlog && c.backlog.estimate_hours)],
+                        ['Publicaties die op u wachten', getal(p.waiting && p.waiting.length)],
+                        ['Gepubliceerde bestanden', getal(p.published_files)]
+                    ]));
+                    if (c.backlog && c.backlog.label) { w.appendChild(el('p', 'Let op: ' + c.backlog.label + '.')); }
+                    vak.appendChild(w);
+                    var d = doos('dekking', 'Dekking per bibliotheek (gemeten ' + datum(c.measured_at) + ')');
+                    d.appendChild(tabel(['Bibliotheek', 'Items', 'NL menselijk', 'NL machine', 'Te beoordelen', 'Afgekeurd', 'In wachtrij', 'Geen bron'],
+                        (c.items || []).map(function (b) {
+                            return [b.name, b.items_total, b.nl_menselijk, b.nl_machine, b.te_beoordelen, b.afgekeurd, b.in_wachtrij, b.geen_bron];
+                        })));
+                    vak.appendChild(d);
+                    toestand('klaar', (c.items || []).length + ' bibliotheken.');
+                });
+            }
+
+            // ---------------------------------------------------------------- beheer (module uitzetten, alles depubliceren, waarschuwingen)
+            function beheer(nummer) {
+                return vraag('GET', 'media/v1/subtitles/publication').then(function (r) {
+                    if (nummer !== lopend) { return; }
+                    var p = r.data;
+                    var vak = inhoud();
+                    var waarschuwingen = [];
+                    if (p.frozen) { waarschuwingen.push('De publicatie staat stil na een incident' + (p.incident ? ' (' + p.incident + ')' : '') + '.'); }
+                    if (p.waiting && p.waiting.length) { waarschuwingen.push(p.waiting.length + ' publicaties wachten op uw besluit.'); }
+                    var o = doos('waarschuwingen', 'Waarschuwingen');
+                    o.appendChild(el('p', waarschuwingen.length ? waarschuwingen.join(' ') : 'Geen waarschuwingen.'));
+                    vak.appendChild(o);
+
+                    var a = doos('depubliceren', 'Alles depubliceren');
+                    a.appendChild(el('p', 'Haalt elk gepubliceerd ondertitelbestand weg (' + getal(p.published_files) + ' nu). De vertalingen zelf blijven bewaard.'));
+                    var alles = knop('Alles depubliceren', 'raised button-submit');
+                    alles.addEventListener('click', function () {
+                        meld('');
+                        bevestig(a, 'Alle gepubliceerde ondertitels weghalen?', function () {
+                            vraag('POST', 'media/v1/subtitles/publication', { action: 'depublish_all' }).then(function () {
+                                meld('Alle publicaties zijn weggehaald.');
+                                laad();
+                            }, function (f) {
+                                if (f.status === 403) { toonFout(f); return; }
+                                meld(foutTekst(f));
+                                laad();
+                            });
+                        });
+                    });
+                    a.appendChild(alles);
+                    vak.appendChild(a);
+
+                    var m = doos('module', 'Module uitzetten');
+                    m.appendChild(el('p', 'Zet de module Subtitles uit. Vertalen en publiceren stoppen; aanzetten kan weer op de pagina Jelly Leon.'));
+                    var uit = knop('Module uitzetten', 'raised button-submit');
+                    uit.addEventListener('click', function () {
+                        meld('');
+                        bevestig(m, 'De module Subtitles uitzetten?', function () {
+                            vraag('PUT', 'media/v1/modules/subtitles', { enabled: false }, { 'If-Match': modulesEtag || '' }).then(function () {
+                                meld('De module Subtitles staat uit.');
+                                laad();
+                            }, function (f) {
+                                if (f.status === 403) { toonFout(f); return; }
+                                meld(foutTekst(f));
+                                laad();
+                            });
+                        });
+                    });
+                    m.appendChild(uit);
+                    vak.appendChild(m);
+                    // Onthouden spoorkeuzes (B03 routes 14/15) en wezen opruimen hebben nog geen route: die blokken ontbreken bewust.
+                    toestand('klaar', waarschuwingen.length ? waarschuwingen.length + ' waarschuwingen.' : 'Geen waarschuwingen.');
+                });
+            }
+
             // ---------------------------------------------------------------- laden (geen herhaald ophalen: alleen bij openen, wisselen of verversen)
-            var BLADEN = { motor: motor, vertalingen: vertalingen, woordenlijst: woordenlijst };
+            var BLADEN = { motor: motor, vertalingen: vertalingen, woordenlijst: woordenlijst, werk: werk, beheer: beheer };
 
             function laad() {
                 var nummer = ++lopend;
@@ -479,6 +587,7 @@
                 inhoud();
                 // Eerst de modulestand: een uitgeschakelde module krijgt geen verzoek naar zijn eigen routes (die geven 404).
                 vraag('GET', 'media/v1/modules').then(function (m) {
+                    modulesEtag = m.etag;
                     var eigen = (m.data.items || []).filter(function (x) { return x.slug === 'subtitles'; })[0];
                     if (!(eigen && eigen.enabled)) { throw mislukt(404); }
                     if (nummer !== lopend) { return null; }
