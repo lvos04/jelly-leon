@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Alleen testpijplijn (JLT-21 M2/M4/M7, S-P5-104 bouwpunt 8 en S-P5-105): compileert de echte VertaalPijplijn.cs en
+    VertaalKwaliteit.cs van de plugin ongewijzigd in een kleine console, zodat de meting tegen de echte mt-app exact de
+    plugincode gebruikt. Wordt nooit geleverd (geen deel van de plugin-solution of de image). Bouwen en draaien: zie
+    b03h/jlt21.py (dotnet-SDK-container, zonder netwerk, -c Release).
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>Jellyfin.Plugin.JellyLeon.Modules.Subtitles</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../../../plugins/JellyLeon/src/Jellyfin.Plugin.JellyLeon/Modules/Subtitles/VertaalPijplijn.cs" Link="VertaalPijplijn.cs" />
+    <Compile Include="../../../plugins/JellyLeon/src/Jellyfin.Plugin.JellyLeon/Modules/Subtitles/VertaalKwaliteit.cs" Link="VertaalKwaliteit.cs" />
+  </ItemGroup>
+
+</Project>

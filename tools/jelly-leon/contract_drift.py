@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Drifttest van de gekopieerde platformcontracten (contract 1.3 kop en §10, C1.3-ALG-01 / C1.3-JL-01).
+"""Drifttest van de gekopieerde platformcontracten (contract 1.4 kop en §10, C1.4-ALG-01; C1.3-ALG-01 / C1.3-JL-01).
 
-`docs/platform-v2/PLATFORM_CONTRACTEN.md` en `docs/platform-v2/CONTRACT_1.3_CONFORMITEIT.md` zijn byte-gelijke kopieën
+`docs/platform-v2/PLATFORM_CONTRACTEN.md`, `docs/platform-v2/CONTRACT_1.4_CONFORMITEIT.md` en
+`docs/platform-v2/CONTRACT_1.3_CONFORMITEIT.md` (de 1.3-punten blijven van kracht onder 1.4) zijn byte-gelijke kopieën
 uit `leon/ai-server-manager` (bron van waarheid) op een vastgezette bron-commit. Deze repo wijzigt ze nooit zelf; een
 nieuwe contractversie overnemen is een stap van de orkestratie (nieuwe bron-commit + sha256 hieronder).
 
@@ -41,13 +42,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from jl_common import DEFAULT_REPO_ROOT  # noqa: E402
 
 BRON_REPO = "leon/ai-server-manager"
-#: Commit van ai-server-manager waaruit de kopieën komen (contracts 1.3 incl. de review-correcties RV1–RV13,
-#: ADR-0027/ADR-0028 daar, en de aanvullingen C-12 en M1/M3, ADR-0031 en ADR-0032; dezelfde bron-commit als in de andere repos).
-BRON_COMMIT = "d392f5277490ba391c346b4b72e7f7a6d9546bc0"
+#: Commit van ai-server-manager waaruit de kopieën komen (contracts 1.4 met het blok `model_app` en Δ-CONTRACT-MT,
+#: S-P5-02; Gate P5 G-35). Daarvoor contracts 1.3 op d392f5277.
+BRON_COMMIT = "59e30bf8adae4b8fb97fca3d98ae234c9efb7a0d"
 BRON_BRANCH = "ccr-c133d7a0-kuz1cv"
 #: Pad (gelijk in bron en kopie) → sha256 van de bron op BRON_COMMIT.
 KOPIEEN: dict[str, str] = {
-    "docs/platform-v2/PLATFORM_CONTRACTEN.md": "5dbb601184f58d9f3af0cd76b1b23f516454768ec17ca70b26cfc00ee6631102",
+    "docs/platform-v2/PLATFORM_CONTRACTEN.md": "bdf7c0db1427988625d4f89861c96d92918142ce022102139a6945adb8f96c38",
+    "docs/platform-v2/CONTRACT_1.4_CONFORMITEIT.md": "416fc2f6312eaa34c5e5d06d9ea2a0ff22ac92cb47759d4d5a35c3f20377bd22",
     "docs/platform-v2/CONTRACT_1.3_CONFORMITEIT.md": "b5ebba073a8fe8beb715d58e6760feae38e33ad445956d107e64840133dd7924",
 }
 #: Historiekopieën: pad → (eigen bron-commit, sha256). Nooit bijwerken; alleen bewaken dat ze niet lokaal wijzigen.
@@ -58,7 +60,7 @@ HISTORIE: dict[str, tuple[str, str]] = {
     ),
 }
 #: Kop die in de contractkopie moet staan (de versie die deze repo volgt).
-VERSIEKOP = b"Versie: `contracts 1.3`"
+VERSIEKOP = b"Versie: `contracts 1.4`"
 
 Reader = Callable[[str], bytes | None]
 
@@ -75,7 +77,7 @@ def check_pins(
     for rel, expected in (KOPIEEN if pins is None else pins).items():
         path = repo / rel
         if not path.is_file():
-            errors.append(f"{rel} ontbreekt (kopie uit {BRON_REPO} verplicht, contract 1.3 C1.3-ALG-01)")
+            errors.append(f"{rel} ontbreekt (kopie uit {BRON_REPO} verplicht, contract 1.4 C1.4-ALG-01)")
             continue
         data = path.read_bytes()
         found = sha256(data)
@@ -202,7 +204,7 @@ def http_reader(ref: str, attempts: int = 4) -> Reader:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Drifttest van de platformcontract-kopieën (contract 1.3).")
+    parser = argparse.ArgumentParser(description="Drifttest van de platformcontract-kopieën (contract 1.4).")
     parser.add_argument("--repo", type=Path, default=DEFAULT_REPO_ROOT)
     bron = parser.add_mutually_exclusive_group()
     bron.add_argument("--bron-map", type=Path, help="lokale checkout van ai-server-manager (vergelijk met git show)")

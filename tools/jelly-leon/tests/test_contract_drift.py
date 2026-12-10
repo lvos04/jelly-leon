@@ -1,4 +1,4 @@
-"""Drifttest van de platformcontract-kopieën (contract 1.3, C1.3-ALG-01/C1.3-JL-01): byte-gelijk aan ai-server-manager op
+"""Drifttest van de platformcontract-kopieën (contract 1.4, C1.4-ALG-01; C1.3-ALG-01/C1.3-JL-01): byte-gelijk aan ai-server-manager op
 de bron-commit; de 1.2-conformiteitslijst blijft als ongewijzigde historie staan."""
 
 from __future__ import annotations
@@ -22,16 +22,19 @@ def test_copies_in_this_repo_match_the_pinned_source_hashes():
     assert contract_drift.main(["--repo", str(REPO)]) == 0
 
 
-def test_contract_copy_is_version_1_3_on_the_shared_source_commit():
+def test_contract_copy_is_version_1_4_on_the_shared_source_commit():
     text = (REPO / "docs/platform-v2/PLATFORM_CONTRACTEN.md").read_text(encoding="utf-8")
-    assert text.splitlines()[2].startswith("Versie: `contracts 1.3`")
+    assert text.splitlines()[2].startswith("Versie: `contracts 1.4`")
+    assert "model_app" in text  # Δ-CONTRACT-MT (S-P5-02), Gate P5 G-35
+    assert "C1.4-ALG-01" in (REPO / "docs/platform-v2/CONTRACT_1.4_CONFORMITEIT.md").read_text(encoding="utf-8")
     conformity = (REPO / "docs/platform-v2/CONTRACT_1.3_CONFORMITEIT.md").read_text(encoding="utf-8")
     assert "## 9. jelly-leon (server-fork)" in conformity
     assert "C1.3-JL-01" in conformity and "C1.3-JL-09" in conformity
     # Zelfde bron-commit als de andere repos (orkestratie C1.3-ALG-01), volledige SHA.
-    assert contract_drift.BRON_COMMIT == "d392f5277490ba391c346b4b72e7f7a6d9546bc0"
+    assert contract_drift.BRON_COMMIT == "59e30bf8adae4b8fb97fca3d98ae234c9efb7a0d"
     assert set(contract_drift.KOPIEEN) == {
         "docs/platform-v2/PLATFORM_CONTRACTEN.md",
+        "docs/platform-v2/CONTRACT_1.4_CONFORMITEIT.md",
         "docs/platform-v2/CONTRACT_1.3_CONFORMITEIT.md",
     }
 
@@ -74,14 +77,14 @@ def test_whitespace_only_change_is_still_drift(tmp_path):
 
 
 def test_old_version_header_is_reported(tmp_path):
-    """Een kopie die (byte-gelijk) een andere versie is, valt op de versiekop: deze repo volgt 1.3."""
+    """Een kopie die (byte-gelijk) een andere versie is, valt op de versiekop: deze repo volgt 1.4."""
     repo = _copy_repo(tmp_path)
     path = repo / "docs/platform-v2/PLATFORM_CONTRACTEN.md"
-    data = path.read_bytes().replace(b"Versie: `contracts 1.3`", b"Versie: `contracts 1.2`", 1)
+    data = path.read_bytes().replace(b"Versie: `contracts 1.4`", b"Versie: `contracts 1.3`", 1)
     path.write_bytes(data)
     pins = {**contract_drift.KOPIEEN, "docs/platform-v2/PLATFORM_CONTRACTEN.md": contract_drift.sha256(data)}
     errors = contract_drift.check_pins(repo, pins)
-    assert errors == ["docs/platform-v2/PLATFORM_CONTRACTEN.md: versiekop Versie: `contracts 1.3` ontbreekt"]
+    assert errors == ["docs/platform-v2/PLATFORM_CONTRACTEN.md: versiekop Versie: `contracts 1.4` ontbreekt"]
 
 
 def test_local_edit_of_the_history_copy_is_drift(tmp_path):
@@ -125,7 +128,7 @@ def test_compare_with_source_fails_when_copy_differs_from_pinned_commit(tmp_path
     repo = _copy_repo(tmp_path)
     source = {rel: (REPO / rel).read_bytes() + b"x" for rel in contract_drift.KOPIEEN}
     errors, _ = contract_drift.compare_with_source(repo, source.get, None)
-    assert len(errors) == 2 and all("niet byte-gelijk" in e for e in errors)
+    assert len(errors) == len(contract_drift.KOPIEEN) == 3 and all("niet byte-gelijk" in e for e in errors)
 
 
 def test_git_reader_reads_the_file_at_a_commit(tmp_path):
@@ -158,7 +161,7 @@ def test_online_contractcontrole_op_forgejo(tmp_path: Path, monkeypatch: pytest.
 
     docs = REPO / "docs/platform-v2"
     pin = contract_drift.BRON_COMMIT
-    pins = dict.fromkeys(["PLATFORM_CONTRACTEN.md", "CONTRACT_1.3_CONFORMITEIT.md"], pin)
+    pins = dict.fromkeys([Path(rel).name for rel in contract_drift.KOPIEEN], pin)
     for rel, (historisch, _) in contract_drift.HISTORIE.items():
         pins[Path(rel).name] = historisch
     tak = "ccr-c133d7a0-kuz1cv"

@@ -51,8 +51,8 @@ VALIDATION_TEST = {"Sim-geslaagd", "Sim-mislukt"}
 FIELDS = {"id", "status", "validatie", "bewijs", "blokkade", "opmerking", "repo", "bijgewerkt"}
 # JLT-NN = testrijen van de B03-testmatrix (B03 2.0 §10.17: bewijs voor een JLT-rij mag met het eigen ID).
 EXCEL_ID = r"B\d{2}-\d{3}|I\d{2}-\d{2}-\d{2}|A\d{2}-\d{2}-\d{2}|APP-\d{2}|EX\d{2}|JLT-\d{2}|D\d{2}"
-#: Contractpunten en reviews (contract 1.3 §11).
-CONTRACT_ID = r"C1\.3-(?:ALG|JL)-\d{2}|C1\.2-[A-Z0-9]+"
+#: Contractpunten en reviews (contract 1.3 §11; 1.4 voegt C1.4-ALG-01 toe, CONTRACT_1.4_CONFORMITEIT.md).
+CONTRACT_ID = r"C1\.4-ALG-\d{2}|C1\.3-(?:ALG|JL)-\d{2}|C1\.2-[A-Z0-9]+"
 REVIEW_ID = r"REVIEW-jelly-leon-[a-z0-9][a-z0-9.-]*"
 ID_RE = re.compile(rf"{EXCEL_ID}|{CONTRACT_ID}|{REVIEW_ID}")
 NIET_GEVALIDEERD = re.compile(r"NIET GEVALIDEERD \([^)]*\)")

@@ -360,6 +360,16 @@
     "bijgewerkt": "2026-11-27"
   },
   {
+    "id": "C1.4-ALG-01",
+    "status": "Bezig",
+    "validatie": "Unit-getest",
+    "bewijs": "docs/platform-v2/PLATFORM_CONTRACTEN.md (contracts 1.4, sha256 bdf7c0db…) en CONTRACT_1.4_CONFORMITEIT.md (sha256 416fc2f6…) byte-gelijk uit lvos04/ai-server-manager@59e30bf (Gate P5 G-35); CONTRACT_1.3_CONFORMITEIT.md op dezelfde commit ongewijzigd (b5ebba07…). tools/jelly-leon/contract_drift.py pint 59e30bf en de drie sha256; offline, --bron-map ../ai-server-manager en --online: 3 bestanden byte-gelijk, geen waarschuwing, exitcode 0; tools/jelly-leon/tests/test_contract_drift.py bijgewerkt (versiekop 1.4).",
+    "blokkade": "",
+    "opmerking": "Afnemerstap van jelly-leon volgens de skill contractkopie-pins; de andere afnemers volgen in hun eigen repo.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-10"
+  },
+  {
     "id": "C1.3-ALG-01",
     "status": "Bezig",
     "validatie": "Unit-getest",
@@ -1625,7 +1635,7 @@
     "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS)",
     "bewijs": "commit JL P5 chunk A (S-P5-100, S-P5-102, S-P5-104), ADR-0053; Modules/Subtitles/VertaalPijplijn.cs (zinssamenvoeging ≤ 3 cues/250 tekens, plaatshouders voor tags, ASS-positie, ♪ en namen, SDH en dialoogstreepjes apart, regelafbreking 2 x 42 of gemarkeerd, injectie als platte tekst); taaktype subtitle.translate (standaard uit) via de planner, batches ≤ 512 segmenten en ≤ 900 KiB, idempotent op bronhash + model + pijplijnversie; uitvoer met herkomst machinevertaling in de eigen opslag van de plugin (nooit /media); VertaalPijplijnTests, VertalingTests, PlannerTests.",
     "blokkade": "NIET GEVALIDEERD (echte NAS): alleen unit-tests en simulatoren (mock-motor NepMt, nep-HTTP-server NepModelApp op loopback); geen echte mt-app, geen echte NAS.",
-    "opmerking": "NIET GEDRAAID: de kwaliteitsmeting (venster-chrF2 op de bevroren testset) en de kalibratie: niet getoetst tegen de echte mt-app uit S-P5-103. Namen uit de bibliotheek worden nog niet doorgegeven; geen verlenging van eindtijden; vertaalgeheugen en woordenlijst sinds chunk B (S-P5-106); publicatie alleen na beoordeling (S-P5-105, BG-20).",
+    "opmerking": "Gemeten tegen de echte mt-app (Gate P5, 2026-12-10, JLT-21): venster-chrF2 60,63 op Pioneer One S01E01 (grens 58,1); maar MtVertaalClient.Lees zou 10 van 552 segmenten weigeren (te kort, verhouding < 0,5), dus de taak zou mislukken; zie docs/platform-v2/test-evidence/jlt-21-kalibratie.{json,md}. Namen uit de bibliotheek worden nog niet doorgegeven; geen verlenging van eindtijden; vertaalgeheugen en woordenlijst sinds chunk B (S-P5-106); publicatie alleen na beoordeling (S-P5-105, BG-20).",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-12-10"
   },
@@ -1633,9 +1643,9 @@
     "id": "B03-046",
     "status": "Bezig",
     "validatie": "Unit-getest; Sim-getest; NIET GEVALIDEERD (echte NAS)",
-    "bewijs": "commit JL P5 chunk B (S-P5-105, S-P5-106, S-P5-107, S-P5-111), ADR-0053; Modules/Subtitles/VertaalKwaliteit.cs: deterministische score 0,25 structuur + 0,25 taal + 0,20 trouw + 0,15 leesbaarheid + 0,15 sync (F3.3.10) met harde blokkades vóór de score (structuurfout, lege_cues, onvertaald, herkomst); besluit afgekeurd (< RejectBelowScore, standaard 0,60) | te_beoordelen | publiceren (alleen met AutoPublish en een kalibratie die het toestaat); kalibratie alleen geldig met kloppende kalibratie.json.sha256; AutoPublish standaard uit (BG-20) en PUT settings weigert aanzetten zonder kalibratie die het toestaat (422 calibration_not_passed). VertaalKwaliteitTests (determinisme, gewichten, elke blokkade, banden, kalibratie ontbreekt/sha256 fout/ongeldige versie), VertalingTests, BeoordelingTests.",
-    "blokkade": "NIET GEVALIDEERD (echte NAS): alleen unit-tests en simulatoren (mock-motor NepMt, nep-HTTP-server NepModelApp op loopback); niet getoetst tegen de echte mt-app uit S-P5-103, geen echte NAS.",
-    "opmerking": "NIET GEDRAAID: de kalibratierun (testset, varianten per fouttype, Wilson-grenzen, Spearman) en de generatoren; de plugin leest alleen het kalibratiebestand. shortcut: de taalscore is een proxy (aandeel onvertaalde cues), geen taalherkenning per venster. Terugvertaling doet niet mee (geen omgekeerd model). Statussen: concept, te_beoordelen (= wacht op beoordeling), goedgekeurd, gepubliceerd, afgekeurd, verborgen. AutoPublish aanzetten vraagt besluit B-F3-3.",
+    "bewijs": "commit JL P5 chunk B (S-P5-105, S-P5-106, S-P5-107, S-P5-111), ADR-0053; Modules/Subtitles/VertaalKwaliteit.cs: deterministische score 0,25 structuur + 0,25 taal + 0,20 trouw + 0,15 leesbaarheid + 0,15 sync (F3.3.10) met harde blokkades vóór de score (structuurfout, lege_cues, onvertaald, herkomst); besluit afgekeurd (< RejectBelowScore, standaard 0,60) | te_beoordelen | publiceren (alleen met AutoPublish en een kalibratie die het toestaat); kalibratie alleen geldig met kloppende kalibratie.json.sha256; AutoPublish standaard uit (BG-20) en PUT settings weigert aanzetten zonder kalibratie die het toestaat (422 calibration_not_passed). VertaalKwaliteitTests (determinisme, gewichten, elke blokkade, banden, kalibratie ontbreekt/sha256 fout/ongeldige versie), VertalingTests, BeoordelingTests. Kalibratierun (Gate P5 G-21/G-47, 2026-12-10) met de echte mt-image en de plugincode, generatoren uit b03h/corpus/r_f3_ondertitels.py (20 per fouttype per split, eigen seed), sha256-manifest van beide sets vóór het scoren: docs/platform-v2/test-evidence/jlt-21-kalibratie.{json,md}.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): kalibratie alleen lokaal met de motor in een container; geen echte NAS. Ondergrens niet gehaald: op de testsplit komen 90 van 140 slechte varianten boven de drempel (Wilson-bovengrens 71,7 %) en Spearman is 0,3335.",
+    "opmerking": "Gemeten (testsplit Pioneer One S01E01, drempels 0,80/0,60 niet afgestemd): goed 43/44 boven de drempel (Wilson-ondergrens 88,2 %); niet gevangen: verkeerde taal, geschud, gehallucineerd en inhoudelijk verkeerd (elk 0/20), afgekapt 10/20; onvertaald en verschoven 20/20. Kalibratiesplit: slecht 63/140 boven de drempel, goed 5/6 (smoke-gate), Spearman −0,2887. Uitkomst: AutoPublish mag aan: nee; alles naar te_beoordelen. shortcut: de taalscore is een proxy (aandeel onvertaalde cues), geen taalherkenning per venster. Terugvertaling doet niet mee (geen omgekeerd model). Statussen: concept, te_beoordelen (= wacht op beoordeling), goedgekeurd, gepubliceerd, afgekeurd, verborgen. AutoPublish blijft uit; aanzetten vraagt besluit B-F3-3.",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-12-10"
   },
@@ -1682,10 +1692,10 @@
   {
     "id": "JLT-21",
     "status": "Bezig",
-    "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
-    "bewijs": "commit JL P5 chunk A (S-P5-100, S-P5-102, S-P5-104), ADR-0053; VertaalPijplijnTests: deel (b) leesregels en opmaak (≤ 2 regels van 42 tekens of gemarkeerd, cursief, ♪, dialoogstreepjes, positie, geen cueverlies, tijdcodes letterlijk). Deel M7 (chunk B): VertaalKwaliteitTests (score deterministisch, banden, kalibratie sha256 en weigering van AutoPublish zonder kalibratie die het toestaat).",
-    "blokkade": "NIET GEVALIDEERD (echte NAS): alleen unit-tests met een deterministische mock-vertaling.",
-    "opmerking": "Deels uitgevoerd: alleen (b) met unit-tests. NIET GEDRAAID: (a) kwaliteit op de testset, tekens per seconde en de kalibratie: niet getoetst tegen de echte mt-app uit S-P5-103.",
+    "validatie": "Unit-getest; Sim-mislukt; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "commit JL P5 chunk A (S-P5-100, S-P5-102, S-P5-104), ADR-0053; VertaalPijplijnTests: deel (b) leesregels en opmaak (≤ 2 regels van 42 tekens of gemarkeerd, cursief, ♪, dialoogstreepjes, positie, geen cueverlies, tijdcodes letterlijk). Deel M7 (chunk B): VertaalKwaliteitTests (score deterministisch, banden, kalibratie sha256 en weigering van AutoPublish zonder kalibratie die het toestaat). Gate P5 herstel G-21/G-47 (2026-12-10): M2, M4 en M7 gedraaid tegen de echte mt-image (lokaal gebouwd uit zoeken-en-persoonlijke-ai@dbd3f32, artefact-sha256 617ef0b8…, container op 127.0.0.1 met wegwerpsleutel, achter stack.lock) met de echte VertaalPijplijn.cs en VertaalKwaliteit.cs (meetconsole tools/b03-harnas/vertaalmeting, meetscript tools/b03-harnas/b03h/jlt21.py); ruwe uitkomsten en rapport in docs/platform-v2/test-evidence/jlt-21-kalibratie.{json,md}. M2 Pioneer One S01E01 (556 cueparen): nulmeting in de image venster-chrF2 58,57 (vastgelegd 58,6), pijplijn venster-chrF2 60,63 (grens 58,1), cue 57,13, document 72,51. M4: 556/556 niet leeg, 18 cues boven 2 x 42 en alle 18 als te_lang geteld, boven 17 tps 44,60 % tegen bron 44,24 %, cursief 61/61, namen Thom 5/5, Celia 4/4, Sintel 1/1 (ToS en Sintel). M7 testsplit: slecht boven de drempel 90/140 (Wilson-95 % 56,1–71,7 %), goed 43/44 (ondergrens 88,2 %), Spearman 0,3335 (n = 184); vangst per fouttype: onvertaald 20/20, verschoven 20/20, afgekapt 10/20, verkeerde taal 0/20, geschud 0/20, gehallucineerd 0/20, inhoudelijk verkeerd 0/20.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): alleen lokaal op de ontwikkelmachine met de motor in een container; andere series, genres en de NAS niet gemeten. Ondergrens niet gehaald: M7 (0 slechte varianten boven de drempel, Spearman ≥ 0,5, elk fouttype gevangen).",
+    "opmerking": "M2 haalt de ondergrens, maar de antwoordcontrole van MtVertaalClient.Lees (lengteverhouding 0,5–2,0, in de meting nagebouwd) weigert 10 van 552 Pioneer-segmenten: de plugin zou deze aflevering nu als vertaling_ongeldig afwijzen. M7: ondergrens niet gehaald; kalibratie zegt 'AutoPublish mag aan: nee', alles naar te_beoordelen; AutoPublish blijft uit (BG-20, besluit B-F3-3). Drempels niet verlaagd of afgestemd. Kalibratiesplit klein (goed n = 6: smoke-gate). COMET en terugvertaling niet gemeten.",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-12-10"
   },

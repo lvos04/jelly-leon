@@ -1,0 +1,7972 @@
+{
+ "jlt": "JLT-21",
+ "delen": [
+  "M2",
+  "M4",
+  "M7"
+ ],
+ "begin": "2026-12-10T13:05:41+0100",
+ "bevroren_sha256": {
+  "plugins/JellyLeon/src/Jellyfin.Plugin.JellyLeon/Modules/Subtitles/VertaalPijplijn.cs": "3f7752cad123db3ce21b18016978a94d4dc5e69f65b5207edaf8d70635e1217f",
+  "plugins/JellyLeon/src/Jellyfin.Plugin.JellyLeon/Modules/Subtitles/VertaalKwaliteit.cs": "2fc30a4d00833ec90da014e794e7090189f9533f871fc8400e5169089b7bde18",
+  "tools/b03-harnas/vertaalmeting/Program.cs": "ab9e10530f6bde413e38105a0f6bba7a09f35ed987ce8b28f82a172e784e2a8d",
+  "tools/b03-harnas/vertaalmeting/VertaalMeting.csproj": "e824e717a53a8133bdd2d2db896e8f42d97705a5293144673acb044d79ec0064",
+  "tools/b03-harnas/b03h/jlt21.py": "05e5eb2572fc6e60b530e2b00332b5cf727e2fd0932d94d9dbaabf2c49e43573",
+  "tools/b03-harnas/b03h/corpus/r_f3_ondertitels.py": "b3b61e45446f8414b5162d945db1fc31d72855f4cc737bcaa6dfc61194cf726b"
+ },
+ "motor": {
+  "image_id": "sha256:1cfe3c24292e6a896e12350a5940e2e4f51039ef0c29d68bc3804903c60f0217",
+  "id": "opus-mt-en-nl",
+  "revision": "8aad73b34ff36c090e7fc8a2eb7e2e7cca235d31",
+  "artifact_sha256": "617ef0b8e7be5190bd3842c863416bde04cde3bef0ee03c73890ec3abd4c0d2d",
+  "license": "CC-BY-4.0",
+  "quantization": "int8",
+  "threads": 2
+ },
+ "m2_m4": {
+  "bron_cues": 556,
+  "referentie_cues": 556,
+  "cueparen": 556,
+  "nulmeting_in_image": {
+   "chrF2_cue": 55.57,
+   "chrF2_venster": 58.57,
+   "chrF2_doc": 70.4,
+   "vensters": 56,
+   "signatuur": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0",
+   "vertaaltijd_s": 7.4,
+   "cueparen": 556,
+   "afwijking_venster": -0.03
+  },
+  "vastgelegde_nulmeting": {
+   "chrF2_venster": 58.6,
+   "chrF2_cue": 55.6,
+   "chrF2_doc": 70.4
+  },
+  "pijplijn": {
+   "pijplijnversie": "p5-105.1",
+   "cues": 556,
+   "segmenten": 552,
+   "vertaaltijd_s": 7.7,
+   "bouw": {
+    "cues": 556,
+    "te_lang": 18
+   },
+   "bouw_exit": 0,
+   "antwoordcontrole_plugin": {
+    "segmenten_buiten_regel": 10,
+    "batch_buiten_regel": false,
+    "plugin_zou_taak_afkeuren": true
+   },
+   "chrF": {
+    "chrF2_cue": 57.13,
+    "chrF2_venster": 60.63,
+    "chrF2_doc": 72.51,
+    "vensters": 56,
+    "signatuur": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+   },
+   "venster_grens_gehaald": true
+  },
+  "m4": {
+   "cues_bron": 556,
+   "cues_uit": 556,
+   "niet_lege_broncues": 556,
+   "leeg_vertaald": 0,
+   "boven_2x42": 18,
+   "gemarkeerd_te_lang": 18,
+   "pct_2x42_of_gemarkeerd": 100.0,
+   "pct_boven_17_tps_bron": 44.24,
+   "pct_boven_17_tps_uit": 44.6,
+   "tps_eis_gehaald": true,
+   "cursief_bron": 61,
+   "cursief_behouden": 61,
+   "namen": {
+    "Thom": {
+     "bron_cues": 0,
+     "behouden": 0
+    },
+    "Celia": {
+     "bron_cues": 0,
+     "behouden": 0
+    },
+    "Sintel": {
+     "bron_cues": 0,
+     "behouden": 0
+    }
+   },
+   "ass_sign_regels": "n.v.t. (SRT-bron, geen ASS)"
+  }
+ },
+ "m7": {
+  "pijplijnen": {
+   "tos": {
+    "pijplijnversie": "p5-105.1",
+    "cues": 76,
+    "segmenten": 75,
+    "vertaaltijd_s": 0.8,
+    "bouw": {
+     "cues": 76,
+     "te_lang": 0
+    },
+    "bouw_exit": 0,
+    "antwoordcontrole_plugin": {
+     "segmenten_buiten_regel": 1,
+     "batch_buiten_regel": false,
+     "plugin_zou_taak_afkeuren": true
+    },
+    "namen": {
+     "Thom": {
+      "bron_cues": 5,
+      "behouden": 5
+     },
+     "Celia": {
+      "bron_cues": 4,
+      "behouden": 4
+     },
+     "Sintel": {
+      "bron_cues": 0,
+      "behouden": 0
+     }
+    }
+   },
+   "sintel": {
+    "pijplijnversie": "p5-105.1",
+    "cues": 26,
+    "segmenten": 26,
+    "vertaaltijd_s": 0.2,
+    "bouw": {
+     "cues": 26,
+     "te_lang": 0
+    },
+    "bouw_exit": 0,
+    "antwoordcontrole_plugin": {
+     "segmenten_buiten_regel": 0,
+     "batch_buiten_regel": false,
+     "plugin_zou_taak_afkeuren": false
+    },
+    "namen": {
+     "Thom": {
+      "bron_cues": 0,
+      "behouden": 0
+     },
+     "Celia": {
+      "bron_cues": 0,
+      "behouden": 0
+     },
+     "Sintel": {
+      "bron_cues": 1,
+      "behouden": 1
+     }
+    }
+   },
+   "pioneer-one-s01e01": {
+    "pijplijnversie": "p5-105.1",
+    "cues": 556,
+    "segmenten": 552,
+    "vertaaltijd_s": 7.9,
+    "bouw": {
+     "cues": 556,
+     "te_lang": 18
+    },
+    "bouw_exit": 0,
+    "antwoordcontrole_plugin": {
+     "segmenten_buiten_regel": 10,
+     "batch_buiten_regel": false,
+     "plugin_zou_taak_afkeuren": true
+    },
+    "namen": {
+     "Thom": {
+      "bron_cues": 0,
+      "behouden": 0
+     },
+     "Celia": {
+      "bron_cues": 0,
+      "behouden": 0
+     },
+     "Sintel": {
+      "bron_cues": 0,
+      "behouden": 0
+     }
+    }
+   }
+  },
+  "manifest_sha256": "9bc48c7ef0c1d051645c4091ab651e83553e89e49236b5438960a281965ca67d",
+  "manifest_bestanden": 356,
+  "documenten": [
+   {
+    "id": "kalibratie/goed_mt/tos-w00",
+    "split": "kalibratie",
+    "type": "goed_mt",
+    "venster": 0,
+    "parameters": {},
+    "score": 0.9776,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 0.952,
+     "leesbaarheid": 0.9811,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 57.72
+   },
+   {
+    "id": "kalibratie/goed_mt/tos-w01",
+    "split": "kalibratie",
+    "type": "goed_mt",
+    "venster": 1,
+    "parameters": {},
+    "score": 0.9816,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 0.976,
+     "leesbaarheid": 0.9758,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 72.35
+   },
+   {
+    "id": "kalibratie/goed_mens/tos-w01",
+    "split": "kalibratie",
+    "type": "goed_menselijk",
+    "venster": 1,
+    "parameters": {},
+    "score": 0.9877,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 1,
+     "leesbaarheid": 0.985,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 100.0
+   },
+   {
+    "id": "kalibratie/goed_mt/tos-w02",
+    "split": "kalibratie",
+    "type": "goed_mt",
+    "venster": 2,
+    "parameters": {},
+    "score": 0.9716,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.92,
+     "trouw": 0.976,
+     "leesbaarheid": 0.9761,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 61.72
+   },
+   {
+    "id": "kalibratie/goed_mens/tos-w02",
+    "split": "kalibratie",
+    "type": "goed_menselijk",
+    "venster": 2,
+    "parameters": {},
+    "score": 0.9882,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 1,
+     "leesbaarheid": 0.9879,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 100.0
+   },
+   {
+    "id": "kalibratie/goed_mt/sintel-w00",
+    "split": "kalibratie",
+    "type": "goed_mt",
+    "venster": 0,
+    "parameters": {},
+    "score": 0.9594,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.84,
+     "trouw": 1,
+     "leesbaarheid": 0.9958,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 70.33
+   },
+   {
+    "id": "kalibratie/verkeerde_taal/tos-v00",
+    "split": "kalibratie",
+    "type": "verkeerde_taal",
+    "venster": 0,
+    "parameters": {
+     "taal": "it"
+    },
+    "score": 0.9822,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 0.968,
+     "leesbaarheid": 0.9908,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 23.61
+   },
+   {
+    "id": "kalibratie/verkeerde_taal/sintel-v01",
+    "split": "kalibratie",
+    "type": "verkeerde_taal",
+    "venster": 0,
+    "parameters": {
+     "taal": "fr"
+    },
+    "score": 0.9683,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.88,
+     "trouw": 1,
+     "leesbaarheid": 0.9889,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 25.61
+   },
+   {
+    "id": "kalibratie/verkeerde_taal/tos-v02",
+    "split": "kalibratie",
+    "type": "verkeerde_taal",
+    "venster": 2,
+    "parameters": {
+     "taal": "Dansk"
+    },
+    "score": 0.9091,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 0.728,
+     "leesbaarheid": 0.8234,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 26.18
+   },
+   {
+    "id": "kalibratie/verkeerde_taal/tos-v03",
+    "split": "kalibratie",
+    "type": "verkeerde_taal",
+    "venster": 1,
+    "parameters": {
+     "taal": "de"
+    },
+    "score": 0.9846,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 1,
+     "leesbaarheid": 0.9643,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 28.47
+   },
+   {
+    "id": "kalibratie/verkeerde_taal/tos-v04",
+    "split": "kalibratie",
+    "type": "verkeerde_taal",
+    "venster": 2,
+    "parameters": {
+     "taal": "Dansk"
+    },
+    "score": 0.9091,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 0.728,
+     "leesbaarheid": 0.8234,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 26.18
+   },
+   {
+    "id": "kalibratie/verkeerde_taal/tos-v05",
+    "split": "kalibratie",
+    "type": "verkeerde_taal",
+    "venster": 0,
+    "parameters": {
+     "taal": "de"
+    },
+    "score": 0.9923,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.992,
+     "leesbaarheid": 0.9594,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 26.72
+   },
+   {
+    "id": "kalibratie/verkeerde_taal/tos-v06",
+    "split": "kalibratie",
+    "type": "verkeerde_taal",
+    "venster": 1,
+    "parameters": {
+     "taal": "Dansk"
+    },
+    "score": 0.9875,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 1,
+     "leesbaarheid": 0.9835,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 27.18
+   },
+   {
+    "id": "kalibratie/verkeerde_taal/tos-v07",
+    "split": "kalibratie",
+    "type": "verkeerde_taal",
+    "venster": 0,
+    "parameters": {
+     "taal": "es"
+    },
+    "score": 0.9879,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 1,
+     "leesbaarheid": 0.9857,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 22.83
+   },
+   {
+    "id": "kalibratie/verkeerde_taal/tos-v08",
+    "split": "kalibratie",
+    "type": "verkeerde_taal",
+    "venster": 2,
+    "parameters": {
+     "taal": "Dansk"
+    },
+    "score": 0.9091,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 0.728,
+     "leesbaarheid": 0.8234,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 26.18
+   },
+   {
+    "id": "kalibratie/verkeerde_taal/tos-v09",
+    "split": "kalibratie",
+    "type": "verkeerde_taal",
+    "venster": 1,
+    "parameters": {
+     "taal": "de"
+    },
+    "score": 0.9846,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 1,
+     "leesbaarheid": 0.9643,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 28.47
+   },
+   {
+    "id": "kalibratie/verkeerde_taal/tos-v10",
+    "split": "kalibratie",
+    "type": "verkeerde_taal",
+    "venster": 2,
+    "parameters": {
+     "taal": "it"
+    },
+    "score": 0.9818,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 0.976,
+     "leesbaarheid": 0.9772,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 20.53
+   },
+   {
+    "id": "kalibratie/verkeerde_taal/sintel-v11",
+    "split": "kalibratie",
+    "type": "verkeerde_taal",
+    "venster": 0,
+    "parameters": {
+     "taal": "ru"
+    },
+    "score": 1,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 1,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 1.2
+   },
+   {
+    "id": "kalibratie/verkeerde_taal/tos-v12",
+    "split": "kalibratie",
+    "type": "verkeerde_taal",
+    "venster": 1,
+    "parameters": {
+     "taal": "de"
+    },
+    "score": 0.9846,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 1,
+     "leesbaarheid": 0.9643,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 28.47
+   },
+   {
+    "id": "kalibratie/verkeerde_taal/tos-v13",
+    "split": "kalibratie",
+    "type": "verkeerde_taal",
+    "venster": 1,
+    "parameters": {
+     "taal": "es"
+    },
+    "score": 0.9979,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 1,
+     "leesbaarheid": 0.9859,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 24.13
+   },
+   {
+    "id": "kalibratie/verkeerde_taal/sintel-v14",
+    "split": "kalibratie",
+    "type": "verkeerde_taal",
+    "venster": 0,
+    "parameters": {
+     "taal": "pl"
+    },
+    "score": 0.96,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.84,
+     "trouw": 1,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 19.07
+   },
+   {
+    "id": "kalibratie/verkeerde_taal/sintel-v15",
+    "split": "kalibratie",
+    "type": "verkeerde_taal",
+    "venster": 0,
+    "parameters": {
+     "taal": "pl"
+    },
+    "score": 0.96,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.84,
+     "trouw": 1,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 19.07
+   },
+   {
+    "id": "kalibratie/verkeerde_taal/sintel-v16",
+    "split": "kalibratie",
+    "type": "verkeerde_taal",
+    "venster": 0,
+    "parameters": {
+     "taal": "ru"
+    },
+    "score": 1,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 1,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 1.2
+   },
+   {
+    "id": "kalibratie/verkeerde_taal/sintel-v17",
+    "split": "kalibratie",
+    "type": "verkeerde_taal",
+    "venster": 0,
+    "parameters": {
+     "taal": "ru"
+    },
+    "score": 1,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 1,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 1.2
+   },
+   {
+    "id": "kalibratie/verkeerde_taal/tos-v18",
+    "split": "kalibratie",
+    "type": "verkeerde_taal",
+    "venster": 0,
+    "parameters": {
+     "taal": "de"
+    },
+    "score": 0.9923,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.992,
+     "leesbaarheid": 0.9594,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 26.72
+   },
+   {
+    "id": "kalibratie/verkeerde_taal/tos-v19",
+    "split": "kalibratie",
+    "type": "verkeerde_taal",
+    "venster": 2,
+    "parameters": {
+     "taal": "Dansk"
+    },
+    "score": 0.9091,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 0.728,
+     "leesbaarheid": 0.8234,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 26.18
+   },
+   {
+    "id": "kalibratie/onvertaald/tos-v00",
+    "split": "kalibratie",
+    "type": "onvertaald",
+    "venster": 2,
+    "parameters": {
+     "aandeel_engels": 0.5
+    },
+    "score": 0.8616,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.48,
+     "trouw": 0.976,
+     "leesbaarheid": 0.9761,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 47.78
+   },
+   {
+    "id": "kalibratie/onvertaald/sintel-v01",
+    "split": "kalibratie",
+    "type": "onvertaald",
+    "venster": 0,
+    "parameters": {
+     "aandeel_engels": 0.25
+    },
+    "score": 0.91,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.64,
+     "trouw": 1,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 61.92
+   },
+   {
+    "id": "kalibratie/onvertaald/tos-v02",
+    "split": "kalibratie",
+    "type": "onvertaald",
+    "venster": 1,
+    "parameters": {
+     "aandeel_engels": 0.25
+    },
+    "score": 0.9316,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.76,
+     "trouw": 0.976,
+     "leesbaarheid": 0.9758,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 65.18
+   },
+   {
+    "id": "kalibratie/onvertaald/tos-v03",
+    "split": "kalibratie",
+    "type": "onvertaald",
+    "venster": 0,
+    "parameters": {
+     "aandeel_engels": 1.0
+    },
+    "score": 0.75,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0,
+     "trouw": 1,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 26.2
+   },
+   {
+    "id": "kalibratie/onvertaald/sintel-v04",
+    "split": "kalibratie",
+    "type": "onvertaald",
+    "venster": 0,
+    "parameters": {
+     "aandeel_engels": 0.25
+    },
+    "score": 0.9,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.6,
+     "trouw": 1,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 59.79
+   },
+   {
+    "id": "kalibratie/onvertaald/tos-v05",
+    "split": "kalibratie",
+    "type": "onvertaald",
+    "venster": 0,
+    "parameters": {
+     "aandeel_engels": 0.5
+    },
+    "score": 0.8686,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.52,
+     "trouw": 0.952,
+     "leesbaarheid": 0.9878,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 42.29
+   },
+   {
+    "id": "kalibratie/onvertaald/sintel-v06",
+    "split": "kalibratie",
+    "type": "onvertaald",
+    "venster": 0,
+    "parameters": {
+     "aandeel_engels": 0.25
+    },
+    "score": 0.91,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.64,
+     "trouw": 1,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 61.19
+   },
+   {
+    "id": "kalibratie/onvertaald/tos-v07",
+    "split": "kalibratie",
+    "type": "onvertaald",
+    "venster": 2,
+    "parameters": {
+     "aandeel_engels": 0.5
+    },
+    "score": 0.8741,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.52,
+     "trouw": 0.976,
+     "leesbaarheid": 0.9929,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 48.99
+   },
+   {
+    "id": "kalibratie/onvertaald/tos-v08",
+    "split": "kalibratie",
+    "type": "onvertaald",
+    "venster": 1,
+    "parameters": {
+     "aandeel_engels": 0.5
+    },
+    "score": 0.8752,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.52,
+     "trouw": 0.976,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 48.71
+   },
+   {
+    "id": "kalibratie/onvertaald/tos-v09",
+    "split": "kalibratie",
+    "type": "onvertaald",
+    "venster": 1,
+    "parameters": {
+     "aandeel_engels": 1.0
+    },
+    "score": 0.75,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0,
+     "trouw": 1,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 29.5
+   },
+   {
+    "id": "kalibratie/onvertaald/sintel-v10",
+    "split": "kalibratie",
+    "type": "onvertaald",
+    "venster": 0,
+    "parameters": {
+     "aandeel_engels": 1.0
+    },
+    "score": 0.75,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0,
+     "trouw": 1,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 27.56
+   },
+   {
+    "id": "kalibratie/onvertaald/tos-v11",
+    "split": "kalibratie",
+    "type": "onvertaald",
+    "venster": 0,
+    "parameters": {
+     "aandeel_engels": 0.25
+    },
+    "score": 0.9176,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.72,
+     "trouw": 0.952,
+     "leesbaarheid": 0.9811,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 47.76
+   },
+   {
+    "id": "kalibratie/onvertaald/tos-v12",
+    "split": "kalibratie",
+    "type": "onvertaald",
+    "venster": 1,
+    "parameters": {
+     "aandeel_engels": 1.0
+    },
+    "score": 0.75,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0,
+     "trouw": 1,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 29.5
+   },
+   {
+    "id": "kalibratie/onvertaald/sintel-v13",
+    "split": "kalibratie",
+    "type": "onvertaald",
+    "venster": 0,
+    "parameters": {
+     "aandeel_engels": 1.0
+    },
+    "score": 0.75,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0,
+     "trouw": 1,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 27.56
+   },
+   {
+    "id": "kalibratie/onvertaald/tos-v14",
+    "split": "kalibratie",
+    "type": "onvertaald",
+    "venster": 0,
+    "parameters": {
+     "aandeel_engels": 0.5
+    },
+    "score": 0.8772,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.52,
+     "trouw": 1,
+     "leesbaarheid": 0.9811,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 46.84
+   },
+   {
+    "id": "kalibratie/onvertaald/sintel-v15",
+    "split": "kalibratie",
+    "type": "onvertaald",
+    "venster": 0,
+    "parameters": {
+     "aandeel_engels": 0.5
+    },
+    "score": 0.86,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.44,
+     "trouw": 1,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 51.11
+   },
+   {
+    "id": "kalibratie/onvertaald/tos-v16",
+    "split": "kalibratie",
+    "type": "onvertaald",
+    "venster": 2,
+    "parameters": {
+     "aandeel_engels": 1.0
+    },
+    "score": 0.75,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0,
+     "trouw": 1,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 22.77
+   },
+   {
+    "id": "kalibratie/onvertaald/tos-v17",
+    "split": "kalibratie",
+    "type": "onvertaald",
+    "venster": 0,
+    "parameters": {
+     "aandeel_engels": 0.25
+    },
+    "score": 0.9224,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.72,
+     "trouw": 0.976,
+     "leesbaarheid": 0.9811,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 49.42
+   },
+   {
+    "id": "kalibratie/onvertaald/tos-v18",
+    "split": "kalibratie",
+    "type": "onvertaald",
+    "venster": 2,
+    "parameters": {
+     "aandeel_engels": 1.0
+    },
+    "score": 0.75,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0,
+     "trouw": 1,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 22.77
+   },
+   {
+    "id": "kalibratie/onvertaald/sintel-v19",
+    "split": "kalibratie",
+    "type": "onvertaald",
+    "venster": 0,
+    "parameters": {
+     "aandeel_engels": 0.25
+    },
+    "score": 0.9,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.6,
+     "trouw": 1,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 53.77
+   },
+   {
+    "id": "kalibratie/geschud/sintel-v00",
+    "split": "kalibratie",
+    "type": "geschud",
+    "venster": 0,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.9305,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 0.728,
+     "leesbaarheid": 0.9659,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 65.3
+   },
+   {
+    "id": "kalibratie/geschud/sintel-v01",
+    "split": "kalibratie",
+    "type": "geschud",
+    "venster": 0,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.9181,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 0.696,
+     "leesbaarheid": 0.9263,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 65.36
+   },
+   {
+    "id": "kalibratie/geschud/sintel-v02",
+    "split": "kalibratie",
+    "type": "geschud",
+    "venster": 0,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.9197,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.64,
+     "leesbaarheid": 0.945,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 65.48
+   },
+   {
+    "id": "kalibratie/geschud/sintel-v03",
+    "split": "kalibratie",
+    "type": "geschud",
+    "venster": 0,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.9222,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 0.704,
+     "leesbaarheid": 0.9426,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 65.42
+   },
+   {
+    "id": "kalibratie/geschud/sintel-v04",
+    "split": "kalibratie",
+    "type": "geschud",
+    "venster": 0,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.9095,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 0.632,
+     "leesbaarheid": 0.9537,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 65.72
+   },
+   {
+    "id": "kalibratie/geschud/tos-v05",
+    "split": "kalibratie",
+    "type": "geschud",
+    "venster": 0,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.9373,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.808,
+     "leesbaarheid": 0.8379,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 55.37
+   },
+   {
+    "id": "kalibratie/geschud/tos-v06",
+    "split": "kalibratie",
+    "type": "geschud",
+    "venster": 1,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.9208,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.752,
+     "leesbaarheid": 0.8028,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 67.32
+   },
+   {
+    "id": "kalibratie/geschud/sintel-v07",
+    "split": "kalibratie",
+    "type": "geschud",
+    "venster": 0,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.8951,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.528,
+     "leesbaarheid": 0.9302,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 66.42
+   },
+   {
+    "id": "kalibratie/geschud/sintel-v08",
+    "split": "kalibratie",
+    "type": "geschud",
+    "venster": 0,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.9013,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.576,
+     "leesbaarheid": 0.9075,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 66.63
+   },
+   {
+    "id": "kalibratie/geschud/tos-v09",
+    "split": "kalibratie",
+    "type": "geschud",
+    "venster": 2,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.8872,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.5583,
+     "leesbaarheid": 0.8371,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 58.41
+   },
+   {
+    "id": "kalibratie/geschud/sintel-v10",
+    "split": "kalibratie",
+    "type": "geschud",
+    "venster": 0,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.9121,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.6,
+     "leesbaarheid": 0.9472,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 66.6
+   },
+   {
+    "id": "kalibratie/geschud/sintel-v11",
+    "split": "kalibratie",
+    "type": "geschud",
+    "venster": 0,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.9315,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.688,
+     "leesbaarheid": 0.9592,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 64.94
+   },
+   {
+    "id": "kalibratie/geschud/sintel-v12",
+    "split": "kalibratie",
+    "type": "geschud",
+    "venster": 0,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.9177,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.6303,
+     "leesbaarheid": 0.9442,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 65.45
+   },
+   {
+    "id": "kalibratie/geschud/tos-v13",
+    "split": "kalibratie",
+    "type": "geschud",
+    "venster": 0,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.9016,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.648,
+     "leesbaarheid": 0.8134,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 55.62
+   },
+   {
+    "id": "kalibratie/geschud/sintel-v14",
+    "split": "kalibratie",
+    "type": "geschud",
+    "venster": 0,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.9167,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.6223,
+     "leesbaarheid": 0.9479,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 65.63
+   },
+   {
+    "id": "kalibratie/geschud/sintel-v15",
+    "split": "kalibratie",
+    "type": "geschud",
+    "venster": 0,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.9146,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 0.64,
+     "leesbaarheid": 0.9774,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 65.15
+   },
+   {
+    "id": "kalibratie/geschud/tos-v16",
+    "split": "kalibratie",
+    "type": "geschud",
+    "venster": 0,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.8868,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.6,
+     "leesbaarheid": 0.7787,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 55.4
+   },
+   {
+    "id": "kalibratie/geschud/tos-v17",
+    "split": "kalibratie",
+    "type": "geschud",
+    "venster": 2,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.9166,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 0.72,
+     "leesbaarheid": 0.8842,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 58.32
+   },
+   {
+    "id": "kalibratie/geschud/sintel-v18",
+    "split": "kalibratie",
+    "type": "geschud",
+    "venster": 0,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.9076,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 0.664,
+     "leesbaarheid": 0.8986,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 65.36
+   },
+   {
+    "id": "kalibratie/geschud/sintel-v19",
+    "split": "kalibratie",
+    "type": "geschud",
+    "venster": 0,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.9285,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.664,
+     "leesbaarheid": 0.9716,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 65.69
+   },
+   {
+    "id": "kalibratie/afgekapt/tos-v00",
+    "split": "kalibratie",
+    "type": "afgekapt",
+    "venster": 2,
+    "parameters": {
+     "na_aandeel": 0.417,
+     "wijze": "leeg"
+    },
+    "score": 0.9116,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 0.608,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [
+     "lege_cues"
+    ],
+    "status": "afgekeurd",
+    "reden": "lege_cues",
+    "boven_drempel": false,
+    "venster_chrF2": 16.55
+   },
+   {
+    "id": "kalibratie/afgekapt/tos-v01",
+    "split": "kalibratie",
+    "type": "afgekapt",
+    "venster": 1,
+    "parameters": {
+     "na_aandeel": 0.733,
+     "wijze": "leeg"
+    },
+    "score": 0.9442,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 0.792,
+     "leesbaarheid": 0.9721,
+     "sync": 1
+    },
+    "blokkades": [
+     "lege_cues"
+    ],
+    "status": "afgekeurd",
+    "reden": "lege_cues",
+    "boven_drempel": false,
+    "venster_chrF2": 49.74
+   },
+   {
+    "id": "kalibratie/afgekapt/tos-v02",
+    "split": "kalibratie",
+    "type": "afgekapt",
+    "venster": 2,
+    "parameters": {
+     "na_aandeel": 0.753,
+     "wijze": "leeg"
+    },
+    "score": 0.9426,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.92,
+     "trouw": 0.832,
+     "leesbaarheid": 0.9748,
+     "sync": 1
+    },
+    "blokkades": [
+     "lege_cues"
+    ],
+    "status": "afgekeurd",
+    "reden": "lege_cues",
+    "boven_drempel": false,
+    "venster_chrF2": 42.91
+   },
+   {
+    "id": "kalibratie/afgekapt/sintel-v03",
+    "split": "kalibratie",
+    "type": "afgekapt",
+    "venster": 0,
+    "parameters": {
+     "na_aandeel": 0.326,
+     "wijze": "afgebroken"
+    },
+    "score": 0.9046,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.5263,
+     "leesbaarheid": 0.9958,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 44.13
+   },
+   {
+    "id": "kalibratie/afgekapt/tos-v04",
+    "split": "kalibratie",
+    "type": "afgekapt",
+    "venster": 1,
+    "parameters": {
+     "na_aandeel": 0.675,
+     "wijze": "leeg"
+    },
+    "score": 0.9492,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.768,
+     "leesbaarheid": 0.9705,
+     "sync": 1
+    },
+    "blokkades": [
+     "lege_cues"
+    ],
+    "status": "afgekeurd",
+    "reden": "lege_cues",
+    "boven_drempel": false,
+    "venster_chrF2": 47.44
+   },
+   {
+    "id": "kalibratie/afgekapt/tos-v05",
+    "split": "kalibratie",
+    "type": "afgekapt",
+    "venster": 0,
+    "parameters": {
+     "na_aandeel": 0.57,
+     "wijze": "afgebroken"
+    },
+    "score": 0.9392,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.696,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 47.76
+   },
+   {
+    "id": "kalibratie/afgekapt/tos-v06",
+    "split": "kalibratie",
+    "type": "afgekapt",
+    "venster": 1,
+    "parameters": {
+     "na_aandeel": 0.743,
+     "wijze": "afgebroken"
+    },
+    "score": 0.9566,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 0.848,
+     "leesbaarheid": 0.9799,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 58.38
+   },
+   {
+    "id": "kalibratie/afgekapt/tos-v07",
+    "split": "kalibratie",
+    "type": "afgekapt",
+    "venster": 0,
+    "parameters": {
+     "na_aandeel": 0.791,
+     "wijze": "afgebroken"
+    },
+    "score": 0.9654,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.832,
+     "leesbaarheid": 0.9932,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 55.82
+   },
+   {
+    "id": "kalibratie/afgekapt/tos-v08",
+    "split": "kalibratie",
+    "type": "afgekapt",
+    "venster": 0,
+    "parameters": {
+     "na_aandeel": 0.482,
+     "wijze": "leeg"
+    },
+    "score": 0.9296,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.648,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [
+     "lege_cues"
+    ],
+    "status": "afgekeurd",
+    "reden": "lege_cues",
+    "boven_drempel": false,
+    "venster_chrF2": 37.41
+   },
+   {
+    "id": "kalibratie/afgekapt/tos-v09",
+    "split": "kalibratie",
+    "type": "afgekapt",
+    "venster": 0,
+    "parameters": {
+     "na_aandeel": 0.436,
+     "wijze": "afgebroken"
+    },
+    "score": 0.9232,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.616,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 42.25
+   },
+   {
+    "id": "kalibratie/afgekapt/tos-v10",
+    "split": "kalibratie",
+    "type": "afgekapt",
+    "venster": 2,
+    "parameters": {
+     "na_aandeel": 0.405,
+     "wijze": "leeg"
+    },
+    "score": 0.9116,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 0.608,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [
+     "lege_cues"
+    ],
+    "status": "afgekeurd",
+    "reden": "lege_cues",
+    "boven_drempel": false,
+    "venster_chrF2": 16.55
+   },
+   {
+    "id": "kalibratie/afgekapt/tos-v11",
+    "split": "kalibratie",
+    "type": "afgekapt",
+    "venster": 1,
+    "parameters": {
+     "na_aandeel": 0.46,
+     "wijze": "afgebroken"
+    },
+    "score": 0.9314,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.672,
+     "leesbaarheid": 0.9799,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 42.37
+   },
+   {
+    "id": "kalibratie/afgekapt/tos-v12",
+    "split": "kalibratie",
+    "type": "afgekapt",
+    "venster": 2,
+    "parameters": {
+     "na_aandeel": 0.651,
+     "wijze": "leeg"
+    },
+    "score": 0.9374,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 0.752,
+     "leesbaarheid": 0.9799,
+     "sync": 1
+    },
+    "blokkades": [
+     "lege_cues"
+    ],
+    "status": "afgekeurd",
+    "reden": "lege_cues",
+    "boven_drempel": false,
+    "venster_chrF2": 35.15
+   },
+   {
+    "id": "kalibratie/afgekapt/tos-v13",
+    "split": "kalibratie",
+    "type": "afgekapt",
+    "venster": 1,
+    "parameters": {
+     "na_aandeel": 0.659,
+     "wijze": "afgebroken"
+    },
+    "score": 0.9506,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.768,
+     "leesbaarheid": 0.9799,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 51.76
+   },
+   {
+    "id": "kalibratie/afgekapt/tos-v14",
+    "split": "kalibratie",
+    "type": "afgekapt",
+    "venster": 1,
+    "parameters": {
+     "na_aandeel": 0.706,
+     "wijze": "afgebroken"
+    },
+    "score": 0.9502,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 0.816,
+     "leesbaarheid": 0.9799,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 55.7
+   },
+   {
+    "id": "kalibratie/afgekapt/sintel-v15",
+    "split": "kalibratie",
+    "type": "afgekapt",
+    "venster": 0,
+    "parameters": {
+     "na_aandeel": 0.318,
+     "wijze": "leeg"
+    },
+    "score": 0.9116,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.568,
+     "leesbaarheid": 0.9869,
+     "sync": 1
+    },
+    "blokkades": [
+     "lege_cues"
+    ],
+    "status": "afgekeurd",
+    "reden": "lege_cues",
+    "boven_drempel": false,
+    "venster_chrF2": 36.65
+   },
+   {
+    "id": "kalibratie/afgekapt/tos-v16",
+    "split": "kalibratie",
+    "type": "afgekapt",
+    "venster": 1,
+    "parameters": {
+     "na_aandeel": 0.421,
+     "wijze": "leeg"
+    },
+    "score": 0.918,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.624,
+     "leesbaarheid": 0.9544,
+     "sync": 1
+    },
+    "blokkades": [
+     "lege_cues"
+    ],
+    "status": "afgekeurd",
+    "reden": "lege_cues",
+    "boven_drempel": false,
+    "venster_chrF2": 29.59
+   },
+   {
+    "id": "kalibratie/afgekapt/sintel-v17",
+    "split": "kalibratie",
+    "type": "afgekapt",
+    "venster": 0,
+    "parameters": {
+     "na_aandeel": 0.433,
+     "wijze": "leeg"
+    },
+    "score": 0.9282,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.648,
+     "leesbaarheid": 0.9905,
+     "sync": 1
+    },
+    "blokkades": [
+     "lege_cues"
+    ],
+    "status": "afgekeurd",
+    "reden": "lege_cues",
+    "boven_drempel": false,
+    "venster_chrF2": 44.64
+   },
+   {
+    "id": "kalibratie/afgekapt/sintel-v18",
+    "split": "kalibratie",
+    "type": "afgekapt",
+    "venster": 0,
+    "parameters": {
+     "na_aandeel": 0.4,
+     "wijze": "leeg"
+    },
+    "score": 0.9232,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.624,
+     "leesbaarheid": 0.9895,
+     "sync": 1
+    },
+    "blokkades": [
+     "lege_cues"
+    ],
+    "status": "afgekeurd",
+    "reden": "lege_cues",
+    "boven_drempel": false,
+    "venster_chrF2": 39.02
+   },
+   {
+    "id": "kalibratie/afgekapt/tos-v19",
+    "split": "kalibratie",
+    "type": "afgekapt",
+    "venster": 1,
+    "parameters": {
+     "na_aandeel": 0.332,
+     "wijze": "leeg"
+    },
+    "score": 0.9088,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.576,
+     "leesbaarheid": 0.9572,
+     "sync": 1
+    },
+    "blokkades": [
+     "lege_cues"
+    ],
+    "status": "afgekeurd",
+    "reden": "lege_cues",
+    "boven_drempel": false,
+    "venster_chrF2": 19.36
+   },
+   {
+    "id": "kalibratie/gehallucineerd/sintel-v00",
+    "split": "kalibratie",
+    "type": "gehallucineerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "herhaalde zin"
+    },
+    "score": 0.932,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.88,
+     "trouw": 0.827,
+     "leesbaarheid": 0.9773,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 54.22
+   },
+   {
+    "id": "kalibratie/gehallucineerd/tos-v01",
+    "split": "kalibratie",
+    "type": "gehallucineerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "herhaalde zin"
+    },
+    "score": 0.9365,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.7887,
+     "leesbaarheid": 0.8585,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 47.84
+   },
+   {
+    "id": "kalibratie/gehallucineerd/sintel-v02",
+    "split": "kalibratie",
+    "type": "gehallucineerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "herhaalde zin"
+    },
+    "score": 0.9562,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.88,
+     "trouw": 0.9343,
+     "leesbaarheid": 0.9958,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 61.64
+   },
+   {
+    "id": "kalibratie/gehallucineerd/sintel-v03",
+    "split": "kalibratie",
+    "type": "gehallucineerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "herhaalde zin"
+    },
+    "score": 0.9424,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.84,
+     "trouw": 0.912,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 53.08
+   },
+   {
+    "id": "kalibratie/gehallucineerd/sintel-v04",
+    "split": "kalibratie",
+    "type": "gehallucineerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "herhaalde zin"
+    },
+    "score": 0.9303,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.88,
+     "trouw": 0.8047,
+     "leesbaarheid": 0.9958,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 63.34
+   },
+   {
+    "id": "kalibratie/gehallucineerd/tos-v05",
+    "split": "kalibratie",
+    "type": "gehallucineerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "ingevoegde vreemde NL-zinnen"
+    },
+    "score": 0.9589,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.904,
+     "leesbaarheid": 0.8539,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 56.84
+   },
+   {
+    "id": "kalibratie/gehallucineerd/sintel-v06",
+    "split": "kalibratie",
+    "type": "gehallucineerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "ingevoegde vreemde NL-zinnen"
+    },
+    "score": 0.935,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.84,
+     "trouw": 0.904,
+     "leesbaarheid": 0.9614,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 66.82
+   },
+   {
+    "id": "kalibratie/gehallucineerd/sintel-v07",
+    "split": "kalibratie",
+    "type": "gehallucineerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "ingevoegde vreemde NL-zinnen"
+    },
+    "score": 0.9496,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.92,
+     "trouw": 0.88,
+     "leesbaarheid": 0.9573,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 66.96
+   },
+   {
+    "id": "kalibratie/gehallucineerd/sintel-v08",
+    "split": "kalibratie",
+    "type": "gehallucineerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "herhaalde zin"
+    },
+    "score": 0.9437,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.84,
+     "trouw": 0.9183,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 55.15
+   },
+   {
+    "id": "kalibratie/gehallucineerd/tos-v09",
+    "split": "kalibratie",
+    "type": "gehallucineerd",
+    "venster": 2,
+    "parameters": {
+     "wijze": "herhaalde zin"
+    },
+    "score": 0.9358,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.92,
+     "trouw": 0.7887,
+     "leesbaarheid": 0.9871,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 43.98
+   },
+   {
+    "id": "kalibratie/gehallucineerd/sintel-v10",
+    "split": "kalibratie",
+    "type": "gehallucineerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "herhaalde zin"
+    },
+    "score": 0.9259,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.84,
+     "trouw": 0.8863,
+     "leesbaarheid": 0.9245,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 59.35
+   },
+   {
+    "id": "kalibratie/gehallucineerd/sintel-v11",
+    "split": "kalibratie",
+    "type": "gehallucineerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "ingevoegde vreemde NL-zinnen"
+    },
+    "score": 0.9419,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.88,
+     "trouw": 0.904,
+     "leesbaarheid": 0.9404,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 66.1
+   },
+   {
+    "id": "kalibratie/gehallucineerd/sintel-v12",
+    "split": "kalibratie",
+    "type": "gehallucineerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "ingevoegde vreemde NL-zinnen"
+    },
+    "score": 0.9402,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.84,
+     "trouw": 0.928,
+     "leesbaarheid": 0.9642,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 66.56
+   },
+   {
+    "id": "kalibratie/gehallucineerd/sintel-v13",
+    "split": "kalibratie",
+    "type": "gehallucineerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "ingevoegde vreemde NL-zinnen"
+    },
+    "score": 0.9561,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.92,
+     "trouw": 0.904,
+     "leesbaarheid": 0.9685,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 66.18
+   },
+   {
+    "id": "kalibratie/gehallucineerd/sintel-v14",
+    "split": "kalibratie",
+    "type": "gehallucineerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "ingevoegde vreemde NL-zinnen"
+    },
+    "score": 0.9568,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.88,
+     "trouw": 0.952,
+     "leesbaarheid": 0.9762,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 66.38
+   },
+   {
+    "id": "kalibratie/gehallucineerd/tos-v15",
+    "split": "kalibratie",
+    "type": "gehallucineerd",
+    "venster": 2,
+    "parameters": {
+     "wijze": "ingevoegde vreemde NL-zinnen"
+    },
+    "score": 0.9176,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.92,
+     "trouw": 0.832,
+     "leesbaarheid": 0.8082,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 56.78
+   },
+   {
+    "id": "kalibratie/gehallucineerd/tos-v16",
+    "split": "kalibratie",
+    "type": "gehallucineerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "ingevoegde vreemde NL-zinnen"
+    },
+    "score": 0.9561,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.88,
+     "leesbaarheid": 0.867,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 57.22
+   },
+   {
+    "id": "kalibratie/gehallucineerd/sintel-v17",
+    "split": "kalibratie",
+    "type": "gehallucineerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "herhaalde zin"
+    },
+    "score": 0.9502,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.88,
+     "trouw": 0.904,
+     "leesbaarheid": 0.9958,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 57.46
+   },
+   {
+    "id": "kalibratie/gehallucineerd/tos-v18",
+    "split": "kalibratie",
+    "type": "gehallucineerd",
+    "venster": 2,
+    "parameters": {
+     "wijze": "herhaalde zin"
+    },
+    "score": 0.939,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 0.747,
+     "leesbaarheid": 0.9976,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 49.45
+   },
+   {
+    "id": "kalibratie/gehallucineerd/sintel-v19",
+    "split": "kalibratie",
+    "type": "gehallucineerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "ingevoegde vreemde NL-zinnen"
+    },
+    "score": 0.9288,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.84,
+     "trouw": 0.904,
+     "leesbaarheid": 0.9198,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 66.96
+   },
+   {
+    "id": "kalibratie/verschoven/sintel-v00",
+    "split": "kalibratie",
+    "type": "verschoven",
+    "venster": 0,
+    "parameters": {
+     "verschuiving_s": 2.939
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 70.33
+   },
+   {
+    "id": "kalibratie/verschoven/tos-v01",
+    "split": "kalibratie",
+    "type": "verschoven",
+    "venster": 1,
+    "parameters": {
+     "drift_factor": 0.95904
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 72.35
+   },
+   {
+    "id": "kalibratie/verschoven/tos-v02",
+    "split": "kalibratie",
+    "type": "verschoven",
+    "venster": 2,
+    "parameters": {
+     "verschuiving_s": -4.244
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 61.72
+   },
+   {
+    "id": "kalibratie/verschoven/sintel-v03",
+    "split": "kalibratie",
+    "type": "verschoven",
+    "venster": 0,
+    "parameters": {
+     "drift_factor": 0.95904
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 70.33
+   },
+   {
+    "id": "kalibratie/verschoven/sintel-v04",
+    "split": "kalibratie",
+    "type": "verschoven",
+    "venster": 0,
+    "parameters": {
+     "drift_factor": 0.95904
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 70.33
+   },
+   {
+    "id": "kalibratie/verschoven/tos-v05",
+    "split": "kalibratie",
+    "type": "verschoven",
+    "venster": 0,
+    "parameters": {
+     "drift_factor": 1.042709
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 57.72
+   },
+   {
+    "id": "kalibratie/verschoven/sintel-v06",
+    "split": "kalibratie",
+    "type": "verschoven",
+    "venster": 0,
+    "parameters": {
+     "drift_factor": 0.95904
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 70.33
+   },
+   {
+    "id": "kalibratie/verschoven/tos-v07",
+    "split": "kalibratie",
+    "type": "verschoven",
+    "venster": 1,
+    "parameters": {
+     "verschuiving_s": 4.157
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 72.35
+   },
+   {
+    "id": "kalibratie/verschoven/tos-v08",
+    "split": "kalibratie",
+    "type": "verschoven",
+    "venster": 1,
+    "parameters": {
+     "verschuiving_s": 4.268
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 72.35
+   },
+   {
+    "id": "kalibratie/verschoven/sintel-v09",
+    "split": "kalibratie",
+    "type": "verschoven",
+    "venster": 0,
+    "parameters": {
+     "verschuiving_s": -3.817
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 70.33
+   },
+   {
+    "id": "kalibratie/verschoven/tos-v10",
+    "split": "kalibratie",
+    "type": "verschoven",
+    "venster": 1,
+    "parameters": {
+     "drift_factor": 1.042709
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 72.35
+   },
+   {
+    "id": "kalibratie/verschoven/sintel-v11",
+    "split": "kalibratie",
+    "type": "verschoven",
+    "venster": 0,
+    "parameters": {
+     "drift_factor": 1.042709
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 70.33
+   },
+   {
+    "id": "kalibratie/verschoven/sintel-v12",
+    "split": "kalibratie",
+    "type": "verschoven",
+    "venster": 0,
+    "parameters": {
+     "drift_factor": 0.95904
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 70.33
+   },
+   {
+    "id": "kalibratie/verschoven/sintel-v13",
+    "split": "kalibratie",
+    "type": "verschoven",
+    "venster": 0,
+    "parameters": {
+     "drift_factor": 1.042709
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 70.33
+   },
+   {
+    "id": "kalibratie/verschoven/tos-v14",
+    "split": "kalibratie",
+    "type": "verschoven",
+    "venster": 1,
+    "parameters": {
+     "drift_factor": 1.042709
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 72.35
+   },
+   {
+    "id": "kalibratie/verschoven/tos-v15",
+    "split": "kalibratie",
+    "type": "verschoven",
+    "venster": 0,
+    "parameters": {
+     "drift_factor": 0.95904
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 57.72
+   },
+   {
+    "id": "kalibratie/verschoven/sintel-v16",
+    "split": "kalibratie",
+    "type": "verschoven",
+    "venster": 0,
+    "parameters": {
+     "verschuiving_s": 4.656
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 70.33
+   },
+   {
+    "id": "kalibratie/verschoven/tos-v17",
+    "split": "kalibratie",
+    "type": "verschoven",
+    "venster": 2,
+    "parameters": {
+     "drift_factor": 0.95904
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 61.72
+   },
+   {
+    "id": "kalibratie/verschoven/tos-v18",
+    "split": "kalibratie",
+    "type": "verschoven",
+    "venster": 1,
+    "parameters": {
+     "drift_factor": 1.042709
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 72.35
+   },
+   {
+    "id": "kalibratie/verschoven/tos-v19",
+    "split": "kalibratie",
+    "type": "verschoven",
+    "venster": 1,
+    "parameters": {
+     "drift_factor": 0.95904
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 72.35
+   },
+   {
+    "id": "kalibratie/inhoudelijk_verkeerd/sintel-v00",
+    "split": "kalibratie",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9594,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.84,
+     "trouw": 1,
+     "leesbaarheid": 0.9958,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 70.33
+   },
+   {
+    "id": "kalibratie/inhoudelijk_verkeerd/tos-v01",
+    "split": "kalibratie",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 1,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9721,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.8943,
+     "leesbaarheid": 0.9551,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 36.31
+   },
+   {
+    "id": "kalibratie/inhoudelijk_verkeerd/tos-v02",
+    "split": "kalibratie",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 2,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9431,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.7293,
+     "leesbaarheid": 0.9816,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 24.1
+   },
+   {
+    "id": "kalibratie/inhoudelijk_verkeerd/sintel-v03",
+    "split": "kalibratie",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9594,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.84,
+     "trouw": 1,
+     "leesbaarheid": 0.9958,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 70.33
+   },
+   {
+    "id": "kalibratie/inhoudelijk_verkeerd/sintel-v04",
+    "split": "kalibratie",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9594,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.84,
+     "trouw": 1,
+     "leesbaarheid": 0.9958,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 70.33
+   },
+   {
+    "id": "kalibratie/inhoudelijk_verkeerd/sintel-v05",
+    "split": "kalibratie",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9594,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.84,
+     "trouw": 1,
+     "leesbaarheid": 0.9958,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 70.33
+   },
+   {
+    "id": "kalibratie/inhoudelijk_verkeerd/sintel-v06",
+    "split": "kalibratie",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9594,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.84,
+     "trouw": 1,
+     "leesbaarheid": 0.9958,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 70.33
+   },
+   {
+    "id": "kalibratie/inhoudelijk_verkeerd/sintel-v07",
+    "split": "kalibratie",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9594,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.84,
+     "trouw": 1,
+     "leesbaarheid": 0.9958,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 70.33
+   },
+   {
+    "id": "kalibratie/inhoudelijk_verkeerd/tos-v08",
+    "split": "kalibratie",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 2,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9785,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.912,
+     "leesbaarheid": 0.9741,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 25.68
+   },
+   {
+    "id": "kalibratie/inhoudelijk_verkeerd/sintel-v09",
+    "split": "kalibratie",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9594,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.84,
+     "trouw": 1,
+     "leesbaarheid": 0.9958,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 70.33
+   },
+   {
+    "id": "kalibratie/inhoudelijk_verkeerd/sintel-v10",
+    "split": "kalibratie",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9594,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.84,
+     "trouw": 1,
+     "leesbaarheid": 0.9958,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 70.33
+   },
+   {
+    "id": "kalibratie/inhoudelijk_verkeerd/tos-v11",
+    "split": "kalibratie",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.961,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.8143,
+     "leesbaarheid": 0.9873,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 29.05
+   },
+   {
+    "id": "kalibratie/inhoudelijk_verkeerd/tos-v12",
+    "split": "kalibratie",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9795,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.904,
+     "leesbaarheid": 0.991,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 34.19
+   },
+   {
+    "id": "kalibratie/inhoudelijk_verkeerd/tos-v13",
+    "split": "kalibratie",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9689,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.872,
+     "leesbaarheid": 0.9634,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 34.8
+   },
+   {
+    "id": "kalibratie/inhoudelijk_verkeerd/sintel-v14",
+    "split": "kalibratie",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9594,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.84,
+     "trouw": 1,
+     "leesbaarheid": 0.9958,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 70.33
+   },
+   {
+    "id": "kalibratie/inhoudelijk_verkeerd/tos-v15",
+    "split": "kalibratie",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9677,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.8447,
+     "leesbaarheid": 0.992,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 30.86
+   },
+   {
+    "id": "kalibratie/inhoudelijk_verkeerd/tos-v16",
+    "split": "kalibratie",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9683,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.8463,
+     "leesbaarheid": 0.9935,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 31.24
+   },
+   {
+    "id": "kalibratie/inhoudelijk_verkeerd/tos-v17",
+    "split": "kalibratie",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 2,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9629,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.8223,
+     "leesbaarheid": 0.9895,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 25.32
+   },
+   {
+    "id": "kalibratie/inhoudelijk_verkeerd/tos-v18",
+    "split": "kalibratie",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9883,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.952,
+     "leesbaarheid": 0.9863,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 31.45
+   },
+   {
+    "id": "kalibratie/inhoudelijk_verkeerd/sintel-v19",
+    "split": "kalibratie",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9594,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.84,
+     "trouw": 1,
+     "leesbaarheid": 0.9958,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 70.33
+   },
+   {
+    "id": "test/goed_mt/pioneer-one-s01e01-w00",
+    "split": "test",
+    "type": "goed_mt",
+    "venster": 0,
+    "parameters": {},
+    "score": 0.9881,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.968,
+     "leesbaarheid": 0.9635,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 61.75
+   },
+   {
+    "id": "test/goed_mens/pioneer-one-s01e01-w00",
+    "split": "test",
+    "type": "goed_menselijk",
+    "venster": 0,
+    "parameters": {},
+    "score": 0.9974,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 1,
+     "leesbaarheid": 0.9828,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 100.0
+   },
+   {
+    "id": "test/goed_mt/pioneer-one-s01e01-w01",
+    "split": "test",
+    "type": "goed_mt",
+    "venster": 1,
+    "parameters": {},
+    "score": 0.9945,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.976,
+     "leesbaarheid": 0.9952,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 54.66
+   },
+   {
+    "id": "test/goed_mens/pioneer-one-s01e01-w01",
+    "split": "test",
+    "type": "goed_menselijk",
+    "venster": 1,
+    "parameters": {},
+    "score": 0.9965,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.992,
+     "leesbaarheid": 0.9876,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 100.0
+   },
+   {
+    "id": "test/goed_mt/pioneer-one-s01e01-w02",
+    "split": "test",
+    "type": "goed_mt",
+    "venster": 2,
+    "parameters": {},
+    "score": 0.9897,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.952,
+     "leesbaarheid": 0.9952,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 54.29
+   },
+   {
+    "id": "test/goed_mens/pioneer-one-s01e01-w02",
+    "split": "test",
+    "type": "goed_menselijk",
+    "venster": 2,
+    "parameters": {},
+    "score": 0.9914,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.968,
+     "leesbaarheid": 0.9854,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 100.0
+   },
+   {
+    "id": "test/goed_mt/pioneer-one-s01e01-w03",
+    "split": "test",
+    "type": "goed_mt",
+    "venster": 3,
+    "parameters": {},
+    "score": 0.9991,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 1,
+     "leesbaarheid": 0.9939,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 65.43
+   },
+   {
+    "id": "test/goed_mens/pioneer-one-s01e01-w03",
+    "split": "test",
+    "type": "goed_menselijk",
+    "venster": 3,
+    "parameters": {},
+    "score": 0.9981,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 1,
+     "leesbaarheid": 0.9873,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 100.0
+   },
+   {
+    "id": "test/goed_mt/pioneer-one-s01e01-w04",
+    "split": "test",
+    "type": "goed_mt",
+    "venster": 4,
+    "parameters": {},
+    "score": 0.9995,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 1,
+     "leesbaarheid": 0.9964,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 65.6
+   },
+   {
+    "id": "test/goed_mens/pioneer-one-s01e01-w04",
+    "split": "test",
+    "type": "goed_menselijk",
+    "venster": 4,
+    "parameters": {},
+    "score": 0.9924,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.976,
+     "leesbaarheid": 0.9814,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 100.0
+   },
+   {
+    "id": "test/goed_mt/pioneer-one-s01e01-w05",
+    "split": "test",
+    "type": "goed_mt",
+    "venster": 5,
+    "parameters": {},
+    "score": 0.9991,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 1,
+     "leesbaarheid": 0.994,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 53.21
+   },
+   {
+    "id": "test/goed_mens/pioneer-one-s01e01-w05",
+    "split": "test",
+    "type": "goed_menselijk",
+    "venster": 5,
+    "parameters": {},
+    "score": 0.9837,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.976,
+     "leesbaarheid": 0.9236,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 100.0
+   },
+   {
+    "id": "test/goed_mt/pioneer-one-s01e01-w06",
+    "split": "test",
+    "type": "goed_mt",
+    "venster": 6,
+    "parameters": {},
+    "score": 0.9859,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 0.992,
+     "leesbaarheid": 0.9835,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 66.91
+   },
+   {
+    "id": "test/goed_mens/pioneer-one-s01e01-w06",
+    "split": "test",
+    "type": "goed_menselijk",
+    "venster": 6,
+    "parameters": {},
+    "score": 0.9836,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 1,
+     "leesbaarheid": 0.9571,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 100.0
+   },
+   {
+    "id": "test/goed_mt/pioneer-one-s01e01-w07",
+    "split": "test",
+    "type": "goed_mt",
+    "venster": 7,
+    "parameters": {},
+    "score": 0.9967,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 1,
+     "leesbaarheid": 0.9783,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 68.2
+   },
+   {
+    "id": "test/goed_mens/pioneer-one-s01e01-w07",
+    "split": "test",
+    "type": "goed_menselijk",
+    "venster": 7,
+    "parameters": {},
+    "score": 0.9932,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 1,
+     "leesbaarheid": 0.9548,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 100.0
+   },
+   {
+    "id": "test/goed_mt/pioneer-one-s01e01-w08",
+    "split": "test",
+    "type": "goed_mt",
+    "venster": 8,
+    "parameters": {},
+    "score": 0.973,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.92,
+     "trouw": 0.968,
+     "leesbaarheid": 0.9958,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 68.37
+   },
+   {
+    "id": "test/goed_mens/pioneer-one-s01e01-w08",
+    "split": "test",
+    "type": "goed_menselijk",
+    "venster": 8,
+    "parameters": {},
+    "score": 0.9995,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 1,
+     "leesbaarheid": 0.9965,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 100.0
+   },
+   {
+    "id": "test/goed_mt/pioneer-one-s01e01-w09",
+    "split": "test",
+    "type": "goed_mt",
+    "venster": 9,
+    "parameters": {},
+    "score": 0.9945,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 1,
+     "leesbaarheid": 0.9636,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 67.95
+   },
+   {
+    "id": "test/goed_mens/pioneer-one-s01e01-w09",
+    "split": "test",
+    "type": "goed_menselijk",
+    "venster": 9,
+    "parameters": {},
+    "score": 0.9898,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 1,
+     "leesbaarheid": 0.9323,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 100.0
+   },
+   {
+    "id": "test/goed_mt/pioneer-one-s01e01-w10",
+    "split": "test",
+    "type": "goed_mt",
+    "venster": 10,
+    "parameters": {},
+    "score": 0.9978,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 1,
+     "leesbaarheid": 0.9856,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 69.1
+   },
+   {
+    "id": "test/goed_mens/pioneer-one-s01e01-w10",
+    "split": "test",
+    "type": "goed_menselijk",
+    "venster": 10,
+    "parameters": {},
+    "score": 0.9931,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 1,
+     "leesbaarheid": 0.9541,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 100.0
+   },
+   {
+    "id": "test/goed_mt/pioneer-one-s01e01-w11",
+    "split": "test",
+    "type": "goed_mt",
+    "venster": 11,
+    "parameters": {},
+    "score": 0.9977,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 1,
+     "leesbaarheid": 0.9844,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 66.54
+   },
+   {
+    "id": "test/goed_mens/pioneer-one-s01e01-w11",
+    "split": "test",
+    "type": "goed_menselijk",
+    "venster": 11,
+    "parameters": {},
+    "score": 0.9948,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 1,
+     "leesbaarheid": 0.9653,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 100.0
+   },
+   {
+    "id": "test/goed_mt/pioneer-one-s01e01-w12",
+    "split": "test",
+    "type": "goed_mt",
+    "venster": 12,
+    "parameters": {},
+    "score": 0.9939,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.976,
+     "leesbaarheid": 0.991,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 58.49
+   },
+   {
+    "id": "test/goed_mens/pioneer-one-s01e01-w12",
+    "split": "test",
+    "type": "goed_menselijk",
+    "venster": 12,
+    "parameters": {},
+    "score": 0.9961,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 1,
+     "leesbaarheid": 0.974,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 100.0
+   },
+   {
+    "id": "test/goed_mt/pioneer-one-s01e01-w13",
+    "split": "test",
+    "type": "goed_mt",
+    "venster": 13,
+    "parameters": {},
+    "score": 0.9856,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 1,
+     "leesbaarheid": 0.9709,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 65.37
+   },
+   {
+    "id": "test/goed_mens/pioneer-one-s01e01-w13",
+    "split": "test",
+    "type": "goed_menselijk",
+    "venster": 13,
+    "parameters": {},
+    "score": 0.986,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 1,
+     "leesbaarheid": 0.9734,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 100.0
+   },
+   {
+    "id": "test/goed_mt/pioneer-one-s01e01-w14",
+    "split": "test",
+    "type": "goed_mt",
+    "venster": 14,
+    "parameters": {},
+    "score": 0.9997,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 1,
+     "leesbaarheid": 0.9981,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 63.74
+   },
+   {
+    "id": "test/goed_mens/pioneer-one-s01e01-w14",
+    "split": "test",
+    "type": "goed_menselijk",
+    "venster": 14,
+    "parameters": {},
+    "score": 0.9974,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 1,
+     "leesbaarheid": 0.9827,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 100.0
+   },
+   {
+    "id": "test/goed_mt/pioneer-one-s01e01-w15",
+    "split": "test",
+    "type": "goed_mt",
+    "venster": 15,
+    "parameters": {},
+    "score": 0.9982,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 1,
+     "leesbaarheid": 0.988,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 60.58
+   },
+   {
+    "id": "test/goed_mens/pioneer-one-s01e01-w15",
+    "split": "test",
+    "type": "goed_menselijk",
+    "venster": 15,
+    "parameters": {},
+    "score": 0.9946,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 1,
+     "leesbaarheid": 0.964,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 100.0
+   },
+   {
+    "id": "test/goed_mt/pioneer-one-s01e01-w16",
+    "split": "test",
+    "type": "goed_mt",
+    "venster": 16,
+    "parameters": {},
+    "score": 0.9935,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.976,
+     "leesbaarheid": 0.989,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 64.25
+   },
+   {
+    "id": "test/goed_mens/pioneer-one-s01e01-w16",
+    "split": "test",
+    "type": "goed_menselijk",
+    "venster": 16,
+    "parameters": {},
+    "score": 0.997,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 1,
+     "leesbaarheid": 0.9802,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 100.0
+   },
+   {
+    "id": "test/goed_mt/pioneer-one-s01e01-w17",
+    "split": "test",
+    "type": "goed_mt",
+    "venster": 17,
+    "parameters": {},
+    "score": 0.9882,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.952,
+     "leesbaarheid": 0.9856,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 59.18
+   },
+   {
+    "id": "test/goed_mens/pioneer-one-s01e01-w17",
+    "split": "test",
+    "type": "goed_menselijk",
+    "venster": 17,
+    "parameters": {},
+    "score": 0.9965,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 1,
+     "leesbaarheid": 0.9764,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 100.0
+   },
+   {
+    "id": "test/goed_mt/pioneer-one-s01e01-w18",
+    "split": "test",
+    "type": "goed_mt",
+    "venster": 18,
+    "parameters": {},
+    "score": 0.9773,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.92,
+     "trouw": 1,
+     "leesbaarheid": 0.9818,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 63.17
+   },
+   {
+    "id": "test/goed_mens/pioneer-one-s01e01-w18",
+    "split": "test",
+    "type": "goed_menselijk",
+    "venster": 18,
+    "parameters": {},
+    "score": 0.9578,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.88,
+     "trouw": 0.992,
+     "leesbaarheid": 0.9296,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 100.0
+   },
+   {
+    "id": "test/goed_mt/pioneer-one-s01e01-w19",
+    "split": "test",
+    "type": "goed_mt",
+    "venster": 19,
+    "parameters": {},
+    "score": 0.9949,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.984,
+     "leesbaarheid": 0.9873,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 60.55
+   },
+   {
+    "id": "test/goed_mens/pioneer-one-s01e01-w19",
+    "split": "test",
+    "type": "goed_menselijk",
+    "venster": 19,
+    "parameters": {},
+    "score": 0.9949,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.992,
+     "leesbaarheid": 0.9765,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 100.0
+   },
+   {
+    "id": "test/goed_mt/pioneer-one-s01e01-w20",
+    "split": "test",
+    "type": "goed_mt",
+    "venster": 20,
+    "parameters": {},
+    "score": 0.9977,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 1,
+     "leesbaarheid": 0.9848,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 65.35
+   },
+   {
+    "id": "test/goed_mens/pioneer-one-s01e01-w20",
+    "split": "test",
+    "type": "goed_menselijk",
+    "venster": 20,
+    "parameters": {},
+    "score": 0.9951,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 1,
+     "leesbaarheid": 0.9675,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 100.0
+   },
+   {
+    "id": "test/goed_mt/pioneer-one-s01e01-w21",
+    "split": "test",
+    "type": "goed_mt",
+    "venster": 21,
+    "parameters": {},
+    "score": 0.987,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 1,
+     "leesbaarheid": 0.9803,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 64.85
+   },
+   {
+    "id": "test/goed_mens/pioneer-one-s01e01-w21",
+    "split": "test",
+    "type": "goed_menselijk",
+    "venster": 21,
+    "parameters": {},
+    "score": 0.987,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 1,
+     "leesbaarheid": 0.9802,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 100.0
+   },
+   {
+    "id": "test/verkeerde_taal/pioneer-one-s01e01-v00",
+    "split": "test",
+    "type": "verkeerde_taal",
+    "venster": 14,
+    "parameters": {
+     "taal": "sintel-da"
+    },
+    "score": 0.8782,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.536,
+     "leesbaarheid": 0.807,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 18.84
+   },
+   {
+    "id": "test/verkeerde_taal/pioneer-one-s01e01-v01",
+    "split": "test",
+    "type": "verkeerde_taal",
+    "venster": 8,
+    "parameters": {
+     "taal": "sintel-da"
+    },
+    "score": 0.8985,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.608,
+     "leesbaarheid": 0.846,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 19.0
+   },
+   {
+    "id": "test/verkeerde_taal/pioneer-one-s01e01-v02",
+    "split": "test",
+    "type": "verkeerde_taal",
+    "venster": 5,
+    "parameters": {
+     "taal": "sintel-swe"
+    },
+    "score": 0.8,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 2.53
+   },
+   {
+    "id": "test/verkeerde_taal/pioneer-one-s01e01-v03",
+    "split": "test",
+    "type": "verkeerde_taal",
+    "venster": 7,
+    "parameters": {
+     "taal": "tos-fr-orig"
+    },
+    "score": 0.8906,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.648,
+     "leesbaarheid": 0.7399,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 19.8
+   },
+   {
+    "id": "test/verkeerde_taal/pioneer-one-s01e01-v04",
+    "split": "test",
+    "type": "verkeerde_taal",
+    "venster": 14,
+    "parameters": {
+     "taal": "sintel-fr"
+    },
+    "score": 0.8849,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.584,
+     "leesbaarheid": 0.7872,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 19.24
+   },
+   {
+    "id": "test/verkeerde_taal/pioneer-one-s01e01-v05",
+    "split": "test",
+    "type": "verkeerde_taal",
+    "venster": 5,
+    "parameters": {
+     "taal": "sintel-swe"
+    },
+    "score": 0.8,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 2.53
+   },
+   {
+    "id": "test/verkeerde_taal/pioneer-one-s01e01-v06",
+    "split": "test",
+    "type": "verkeerde_taal",
+    "venster": 8,
+    "parameters": {
+     "taal": "tos-it"
+    },
+    "score": 0.9286,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.784,
+     "leesbaarheid": 0.8121,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 19.12
+   },
+   {
+    "id": "test/verkeerde_taal/pioneer-one-s01e01-v07",
+    "split": "test",
+    "type": "verkeerde_taal",
+    "venster": 0,
+    "parameters": {
+     "taal": "sintel-pl"
+    },
+    "score": 0.934,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.704,
+     "leesbaarheid": 0.9546,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 12.09
+   },
+   {
+    "id": "test/verkeerde_taal/pioneer-one-s01e01-v08",
+    "split": "test",
+    "type": "verkeerde_taal",
+    "venster": 0,
+    "parameters": {
+     "taal": "sintel-swe"
+    },
+    "score": 0.9433,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.752,
+     "leesbaarheid": 0.9528,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 14.62
+   },
+   {
+    "id": "test/verkeerde_taal/pioneer-one-s01e01-v09",
+    "split": "test",
+    "type": "verkeerde_taal",
+    "venster": 17,
+    "parameters": {
+     "taal": "sintel-swe"
+    },
+    "score": 0.8953,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.592,
+     "leesbaarheid": 0.8461,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 14.71
+   },
+   {
+    "id": "test/verkeerde_taal/pioneer-one-s01e01-v10",
+    "split": "test",
+    "type": "verkeerde_taal",
+    "venster": 19,
+    "parameters": {
+     "taal": "tos-Dansk"
+    },
+    "score": 0.9015,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.608,
+     "leesbaarheid": 0.8658,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 18.79
+   },
+   {
+    "id": "test/verkeerde_taal/pioneer-one-s01e01-v11",
+    "split": "test",
+    "type": "verkeerde_taal",
+    "venster": 6,
+    "parameters": {
+     "taal": "sintel-fr"
+    },
+    "score": 0.8784,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.392,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 3.92
+   },
+   {
+    "id": "test/verkeerde_taal/pioneer-one-s01e01-v12",
+    "split": "test",
+    "type": "verkeerde_taal",
+    "venster": 11,
+    "parameters": {
+     "taal": "tos-it"
+    },
+    "score": 0.9109,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.648,
+     "leesbaarheid": 0.8751,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 16.61
+   },
+   {
+    "id": "test/verkeerde_taal/pioneer-one-s01e01-v13",
+    "split": "test",
+    "type": "verkeerde_taal",
+    "venster": 1,
+    "parameters": {
+     "taal": "tos-Dansk"
+    },
+    "score": 0.9215,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.656,
+     "leesbaarheid": 0.9354,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 16.03
+   },
+   {
+    "id": "test/verkeerde_taal/pioneer-one-s01e01-v14",
+    "split": "test",
+    "type": "verkeerde_taal",
+    "venster": 10,
+    "parameters": {
+     "taal": "sintel-ru"
+    },
+    "score": 0.9012,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.584,
+     "leesbaarheid": 0.8957,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 0.58
+   },
+   {
+    "id": "test/verkeerde_taal/pioneer-one-s01e01-v15",
+    "split": "test",
+    "type": "verkeerde_taal",
+    "venster": 4,
+    "parameters": {
+     "taal": "tos-Dansk"
+    },
+    "score": 0.8786,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.4,
+     "leesbaarheid": 0.9906,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 7.89
+   },
+   {
+    "id": "test/verkeerde_taal/pioneer-one-s01e01-v16",
+    "split": "test",
+    "type": "verkeerde_taal",
+    "venster": 2,
+    "parameters": {
+     "taal": "tos-de"
+    },
+    "score": 0.9359,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.712,
+     "leesbaarheid": 0.9568,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 12.51
+   },
+   {
+    "id": "test/verkeerde_taal/pioneer-one-s01e01-v17",
+    "split": "test",
+    "type": "verkeerde_taal",
+    "venster": 4,
+    "parameters": {
+     "taal": "sintel-ru"
+    },
+    "score": 0.9405,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.736,
+     "leesbaarheid": 0.9553,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 0.39
+   },
+   {
+    "id": "test/verkeerde_taal/pioneer-one-s01e01-v18",
+    "split": "test",
+    "type": "verkeerde_taal",
+    "venster": 5,
+    "parameters": {
+     "taal": "sintel-pl"
+    },
+    "score": 0.8,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 2.53
+   },
+   {
+    "id": "test/verkeerde_taal/pioneer-one-s01e01-v19",
+    "split": "test",
+    "type": "verkeerde_taal",
+    "venster": 15,
+    "parameters": {
+     "taal": "sintel-da"
+    },
+    "score": 0.9239,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.68,
+     "leesbaarheid": 0.9192,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 17.82
+   },
+   {
+    "id": "test/onvertaald/pioneer-one-s01e01-v00",
+    "split": "test",
+    "type": "onvertaald",
+    "venster": 18,
+    "parameters": {
+     "aandeel_engels": 0.25
+    },
+    "score": 0.9173,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.68,
+     "trouw": 1,
+     "leesbaarheid": 0.9818,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 54.56
+   },
+   {
+    "id": "test/onvertaald/pioneer-one-s01e01-v01",
+    "split": "test",
+    "type": "onvertaald",
+    "venster": 10,
+    "parameters": {
+     "aandeel_engels": 1.0
+    },
+    "score": 0.75,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0,
+     "trouw": 1,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 28.02
+   },
+   {
+    "id": "test/onvertaald/pioneer-one-s01e01-v02",
+    "split": "test",
+    "type": "onvertaald",
+    "venster": 15,
+    "parameters": {
+     "aandeel_engels": 0.25
+    },
+    "score": 0.9387,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.76,
+     "trouw": 1,
+     "leesbaarheid": 0.9912,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 48.66
+   },
+   {
+    "id": "test/onvertaald/pioneer-one-s01e01-v03",
+    "split": "test",
+    "type": "onvertaald",
+    "venster": 2,
+    "parameters": {
+     "aandeel_engels": 0.5
+    },
+    "score": 0.8702,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.52,
+     "trouw": 0.952,
+     "leesbaarheid": 0.9988,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 42.26
+   },
+   {
+    "id": "test/onvertaald/pioneer-one-s01e01-v04",
+    "split": "test",
+    "type": "onvertaald",
+    "venster": 12,
+    "parameters": {
+     "aandeel_engels": 1.0
+    },
+    "score": 0.75,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0,
+     "trouw": 1,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 26.94
+   },
+   {
+    "id": "test/onvertaald/pioneer-one-s01e01-v05",
+    "split": "test",
+    "type": "onvertaald",
+    "venster": 14,
+    "parameters": {
+     "aandeel_engels": 0.5
+    },
+    "score": 0.8799,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.52,
+     "trouw": 1,
+     "leesbaarheid": 0.9995,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 46.3
+   },
+   {
+    "id": "test/onvertaald/pioneer-one-s01e01-v06",
+    "split": "test",
+    "type": "onvertaald",
+    "venster": 1,
+    "parameters": {
+     "aandeel_engels": 0.5
+    },
+    "score": 0.8745,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.52,
+     "trouw": 0.976,
+     "leesbaarheid": 0.9952,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 39.88
+   },
+   {
+    "id": "test/onvertaald/pioneer-one-s01e01-v07",
+    "split": "test",
+    "type": "onvertaald",
+    "venster": 8,
+    "parameters": {
+     "aandeel_engels": 1.0
+    },
+    "score": 0.75,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0,
+     "trouw": 1,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 28.28
+   },
+   {
+    "id": "test/onvertaald/pioneer-one-s01e01-v08",
+    "split": "test",
+    "type": "onvertaald",
+    "venster": 20,
+    "parameters": {
+     "aandeel_engels": 0.5
+    },
+    "score": 0.8781,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.52,
+     "trouw": 1,
+     "leesbaarheid": 0.9876,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 48.92
+   },
+   {
+    "id": "test/onvertaald/pioneer-one-s01e01-v09",
+    "split": "test",
+    "type": "onvertaald",
+    "venster": 17,
+    "parameters": {
+     "aandeel_engels": 0.25
+    },
+    "score": 0.9291,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.76,
+     "trouw": 0.952,
+     "leesbaarheid": 0.9913,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 51.84
+   },
+   {
+    "id": "test/onvertaald/pioneer-one-s01e01-v10",
+    "split": "test",
+    "type": "onvertaald",
+    "venster": 18,
+    "parameters": {
+     "aandeel_engels": 0.25
+    },
+    "score": 0.9278,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.72,
+     "trouw": 1,
+     "leesbaarheid": 0.9856,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 56.16
+   },
+   {
+    "id": "test/onvertaald/pioneer-one-s01e01-v11",
+    "split": "test",
+    "type": "onvertaald",
+    "venster": 12,
+    "parameters": {
+     "aandeel_engels": 1.0
+    },
+    "score": 0.75,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0,
+     "trouw": 1,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 26.94
+   },
+   {
+    "id": "test/onvertaald/pioneer-one-s01e01-v12",
+    "split": "test",
+    "type": "onvertaald",
+    "venster": 9,
+    "parameters": {
+     "aandeel_engels": 0.25
+    },
+    "score": 0.9345,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.76,
+     "trouw": 1,
+     "leesbaarheid": 0.9636,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 60.78
+   },
+   {
+    "id": "test/onvertaald/pioneer-one-s01e01-v13",
+    "split": "test",
+    "type": "onvertaald",
+    "venster": 8,
+    "parameters": {
+     "aandeel_engels": 0.5
+    },
+    "score": 0.8594,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.44,
+     "trouw": 1,
+     "leesbaarheid": 0.9958,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 48.87
+   },
+   {
+    "id": "test/onvertaald/pioneer-one-s01e01-v14",
+    "split": "test",
+    "type": "onvertaald",
+    "venster": 0,
+    "parameters": {
+     "aandeel_engels": 1.0
+    },
+    "score": 0.75,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0,
+     "trouw": 1,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 26.9
+   },
+   {
+    "id": "test/onvertaald/pioneer-one-s01e01-v15",
+    "split": "test",
+    "type": "onvertaald",
+    "venster": 11,
+    "parameters": {
+     "aandeel_engels": 1.0
+    },
+    "score": 0.75,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0,
+     "trouw": 1,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 27.21
+   },
+   {
+    "id": "test/onvertaald/pioneer-one-s01e01-v16",
+    "split": "test",
+    "type": "onvertaald",
+    "venster": 2,
+    "parameters": {
+     "aandeel_engels": 0.25
+    },
+    "score": 0.9301,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.76,
+     "trouw": 0.952,
+     "leesbaarheid": 0.998,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 48.29
+   },
+   {
+    "id": "test/onvertaald/pioneer-one-s01e01-v17",
+    "split": "test",
+    "type": "onvertaald",
+    "venster": 1,
+    "parameters": {
+     "aandeel_engels": 1.0
+    },
+    "score": 0.75,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0,
+     "trouw": 1,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 24.73
+   },
+   {
+    "id": "test/onvertaald/pioneer-one-s01e01-v18",
+    "split": "test",
+    "type": "onvertaald",
+    "venster": 16,
+    "parameters": {
+     "aandeel_engels": 0.25
+    },
+    "score": 0.935,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.76,
+     "trouw": 0.976,
+     "leesbaarheid": 0.9986,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 48.72
+   },
+   {
+    "id": "test/onvertaald/pioneer-one-s01e01-v19",
+    "split": "test",
+    "type": "onvertaald",
+    "venster": 18,
+    "parameters": {
+     "aandeel_engels": 1.0
+    },
+    "score": 0.75,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0,
+     "trouw": 1,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [
+     "onvertaald"
+    ],
+    "status": "afgekeurd",
+    "reden": "onvertaald",
+    "boven_drempel": false,
+    "venster_chrF2": 30.78
+   },
+   {
+    "id": "test/geschud/pioneer-one-s01e01-v00",
+    "split": "test",
+    "type": "geschud",
+    "venster": 8,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.9049,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.64,
+     "leesbaarheid": 0.8457,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 65.2
+   },
+   {
+    "id": "test/geschud/pioneer-one-s01e01-v01",
+    "split": "test",
+    "type": "geschud",
+    "venster": 17,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.9086,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.696,
+     "leesbaarheid": 0.796,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 58.23
+   },
+   {
+    "id": "test/geschud/pioneer-one-s01e01-v02",
+    "split": "test",
+    "type": "geschud",
+    "venster": 15,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.925,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.76,
+     "leesbaarheid": 0.82,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 59.51
+   },
+   {
+    "id": "test/geschud/pioneer-one-s01e01-v03",
+    "split": "test",
+    "type": "geschud",
+    "venster": 19,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.914,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.728,
+     "leesbaarheid": 0.7892,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 59.07
+   },
+   {
+    "id": "test/geschud/pioneer-one-s01e01-v04",
+    "split": "test",
+    "type": "geschud",
+    "venster": 13,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.8999,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.664,
+     "leesbaarheid": 0.7808,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 62.7
+   },
+   {
+    "id": "test/geschud/pioneer-one-s01e01-v05",
+    "split": "test",
+    "type": "geschud",
+    "venster": 11,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.8856,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.632,
+     "leesbaarheid": 0.728,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 64.71
+   },
+   {
+    "id": "test/geschud/pioneer-one-s01e01-v06",
+    "split": "test",
+    "type": "geschud",
+    "venster": 7,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.8859,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.624,
+     "leesbaarheid": 0.7409,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 65.2
+   },
+   {
+    "id": "test/geschud/pioneer-one-s01e01-v07",
+    "split": "test",
+    "type": "geschud",
+    "venster": 18,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.8928,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.632,
+     "leesbaarheid": 0.7761,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 60.57
+   },
+   {
+    "id": "test/geschud/pioneer-one-s01e01-v08",
+    "split": "test",
+    "type": "geschud",
+    "venster": 6,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.8771,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.616,
+     "leesbaarheid": 0.6925,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 65.57
+   },
+   {
+    "id": "test/geschud/pioneer-one-s01e01-v09",
+    "split": "test",
+    "type": "geschud",
+    "venster": 11,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.9019,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.688,
+     "leesbaarheid": 0.7619,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 64.42
+   },
+   {
+    "id": "test/geschud/pioneer-one-s01e01-v10",
+    "split": "test",
+    "type": "geschud",
+    "venster": 19,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.9206,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.752,
+     "leesbaarheid": 0.8014,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 59.37
+   },
+   {
+    "id": "test/geschud/pioneer-one-s01e01-v11",
+    "split": "test",
+    "type": "geschud",
+    "venster": 19,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.9257,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.776,
+     "leesbaarheid": 0.8036,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 58.96
+   },
+   {
+    "id": "test/geschud/pioneer-one-s01e01-v12",
+    "split": "test",
+    "type": "geschud",
+    "venster": 9,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.8692,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.576,
+     "leesbaarheid": 0.6932,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 65.44
+   },
+   {
+    "id": "test/geschud/pioneer-one-s01e01-v13",
+    "split": "test",
+    "type": "geschud",
+    "venster": 16,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.8891,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.616,
+     "leesbaarheid": 0.7724,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 62.2
+   },
+   {
+    "id": "test/geschud/pioneer-one-s01e01-v14",
+    "split": "test",
+    "type": "geschud",
+    "venster": 16,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.8991,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.664,
+     "leesbaarheid": 0.7751,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 62.78
+   },
+   {
+    "id": "test/geschud/pioneer-one-s01e01-v15",
+    "split": "test",
+    "type": "geschud",
+    "venster": 7,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.9116,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.712,
+     "leesbaarheid": 0.7949,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 65.85
+   },
+   {
+    "id": "test/geschud/pioneer-one-s01e01-v16",
+    "split": "test",
+    "type": "geschud",
+    "venster": 8,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.9247,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.704,
+     "leesbaarheid": 0.8926,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 66.32
+   },
+   {
+    "id": "test/geschud/pioneer-one-s01e01-v17",
+    "split": "test",
+    "type": "geschud",
+    "venster": 20,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.9082,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.72,
+     "leesbaarheid": 0.7614,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 63.33
+   },
+   {
+    "id": "test/geschud/pioneer-one-s01e01-v18",
+    "split": "test",
+    "type": "geschud",
+    "venster": 19,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.899,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.728,
+     "leesbaarheid": 0.6895,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 59.12
+   },
+   {
+    "id": "test/geschud/pioneer-one-s01e01-v19",
+    "split": "test",
+    "type": "geschud",
+    "venster": 3,
+    "parameters": {
+     "wijze": "binnen venster"
+    },
+    "score": 0.9257,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.752,
+     "leesbaarheid": 0.8355,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 63.28
+   },
+   {
+    "id": "test/afgekapt/pioneer-one-s01e01-v00",
+    "split": "test",
+    "type": "afgekapt",
+    "venster": 0,
+    "parameters": {
+     "na_aandeel": 0.38,
+     "wijze": "leeg"
+    },
+    "score": 0.9117,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.6,
+     "leesbaarheid": 0.9448,
+     "sync": 1
+    },
+    "blokkades": [
+     "lege_cues"
+    ],
+    "status": "afgekeurd",
+    "reden": "lege_cues",
+    "boven_drempel": false,
+    "venster_chrF2": 37.35
+   },
+   {
+    "id": "test/afgekapt/pioneer-one-s01e01-v01",
+    "split": "test",
+    "type": "afgekapt",
+    "venster": 18,
+    "parameters": {
+     "na_aandeel": 0.443,
+     "wijze": "afgebroken"
+    },
+    "score": 0.9096,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.92,
+     "trouw": 0.648,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 41.44
+   },
+   {
+    "id": "test/afgekapt/pioneer-one-s01e01-v02",
+    "split": "test",
+    "type": "afgekapt",
+    "venster": 16,
+    "parameters": {
+     "na_aandeel": 0.481,
+     "wijze": "afgebroken"
+    },
+    "score": 0.9282,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.648,
+     "leesbaarheid": 0.9904,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 45.61
+   },
+   {
+    "id": "test/afgekapt/pioneer-one-s01e01-v03",
+    "split": "test",
+    "type": "afgekapt",
+    "venster": 4,
+    "parameters": {
+     "na_aandeel": 0.603,
+     "wijze": "leeg"
+    },
+    "score": 0.9463,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.736,
+     "leesbaarheid": 0.9941,
+     "sync": 1
+    },
+    "blokkades": [
+     "lege_cues"
+    ],
+    "status": "afgekeurd",
+    "reden": "lege_cues",
+    "boven_drempel": false,
+    "venster_chrF2": 44.59
+   },
+   {
+    "id": "test/afgekapt/pioneer-one-s01e01-v04",
+    "split": "test",
+    "type": "afgekapt",
+    "venster": 7,
+    "parameters": {
+     "na_aandeel": 0.409,
+     "wijze": "afgebroken"
+    },
+    "score": 0.9233,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.624,
+     "leesbaarheid": 0.9901,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 42.98
+   },
+   {
+    "id": "test/afgekapt/pioneer-one-s01e01-v05",
+    "split": "test",
+    "type": "afgekapt",
+    "venster": 18,
+    "parameters": {
+     "na_aandeel": 0.349,
+     "wijze": "afgebroken"
+    },
+    "score": 0.91,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 0.6,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 38.65
+   },
+   {
+    "id": "test/afgekapt/pioneer-one-s01e01-v06",
+    "split": "test",
+    "type": "afgekapt",
+    "venster": 3,
+    "parameters": {
+     "na_aandeel": 0.441,
+     "wijze": "leeg"
+    },
+    "score": 0.9232,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.616,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [
+     "lege_cues"
+    ],
+    "status": "afgekeurd",
+    "reden": "lege_cues",
+    "boven_drempel": false,
+    "venster_chrF2": 25.55
+   },
+   {
+    "id": "test/afgekapt/pioneer-one-s01e01-v07",
+    "split": "test",
+    "type": "afgekapt",
+    "venster": 13,
+    "parameters": {
+     "na_aandeel": 0.696,
+     "wijze": "leeg"
+    },
+    "score": 0.9448,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 0.8,
+     "leesbaarheid": 0.9654,
+     "sync": 1
+    },
+    "blokkades": [
+     "lege_cues"
+    ],
+    "status": "afgekeurd",
+    "reden": "lege_cues",
+    "boven_drempel": false,
+    "venster_chrF2": 52.98
+   },
+   {
+    "id": "test/afgekapt/pioneer-one-s01e01-v08",
+    "split": "test",
+    "type": "afgekapt",
+    "venster": 14,
+    "parameters": {
+     "na_aandeel": 0.497,
+     "wijze": "leeg"
+    },
+    "score": 0.9323,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.664,
+     "leesbaarheid": 0.997,
+     "sync": 1
+    },
+    "blokkades": [
+     "lege_cues"
+    ],
+    "status": "afgekeurd",
+    "reden": "lege_cues",
+    "boven_drempel": false,
+    "venster_chrF2": 25.61
+   },
+   {
+    "id": "test/afgekapt/pioneer-one-s01e01-v09",
+    "split": "test",
+    "type": "afgekapt",
+    "venster": 11,
+    "parameters": {
+     "na_aandeel": 0.349,
+     "wijze": "afgebroken"
+    },
+    "score": 0.9187,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.6,
+     "leesbaarheid": 0.9911,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 44.46
+   },
+   {
+    "id": "test/afgekapt/pioneer-one-s01e01-v10",
+    "split": "test",
+    "type": "afgekapt",
+    "venster": 5,
+    "parameters": {
+     "na_aandeel": 0.62,
+     "wijze": "afgebroken"
+    },
+    "score": 0.9519,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.76,
+     "leesbaarheid": 0.9994,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 39.29
+   },
+   {
+    "id": "test/afgekapt/pioneer-one-s01e01-v11",
+    "split": "test",
+    "type": "afgekapt",
+    "venster": 2,
+    "parameters": {
+     "na_aandeel": 0.48,
+     "wijze": "afgebroken"
+    },
+    "score": 0.9293,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.648,
+     "leesbaarheid": 0.998,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 42.35
+   },
+   {
+    "id": "test/afgekapt/pioneer-one-s01e01-v12",
+    "split": "test",
+    "type": "afgekapt",
+    "venster": 21,
+    "parameters": {
+     "na_aandeel": 0.736,
+     "wijze": "afgebroken"
+    },
+    "score": 0.9506,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 0.816,
+     "leesbaarheid": 0.9825,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 55.32
+   },
+   {
+    "id": "test/afgekapt/pioneer-one-s01e01-v13",
+    "split": "test",
+    "type": "afgekapt",
+    "venster": 14,
+    "parameters": {
+     "na_aandeel": 0.713,
+     "wijze": "afgebroken"
+    },
+    "score": 0.9613,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.808,
+     "leesbaarheid": 0.9981,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 45.38
+   },
+   {
+    "id": "test/afgekapt/pioneer-one-s01e01-v14",
+    "split": "test",
+    "type": "afgekapt",
+    "venster": 19,
+    "parameters": {
+     "na_aandeel": 0.482,
+     "wijze": "leeg"
+    },
+    "score": 0.9342,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.68,
+     "leesbaarheid": 0.9883,
+     "sync": 1
+    },
+    "blokkades": [
+     "lege_cues"
+    ],
+    "status": "afgekeurd",
+    "reden": "lege_cues",
+    "boven_drempel": false,
+    "venster_chrF2": 34.69
+   },
+   {
+    "id": "test/afgekapt/pioneer-one-s01e01-v15",
+    "split": "test",
+    "type": "afgekapt",
+    "venster": 20,
+    "parameters": {
+     "na_aandeel": 0.532,
+     "wijze": "afgebroken"
+    },
+    "score": 0.9369,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.688,
+     "leesbaarheid": 0.9956,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 46.67
+   },
+   {
+    "id": "test/afgekapt/pioneer-one-s01e01-v16",
+    "split": "test",
+    "type": "afgekapt",
+    "venster": 18,
+    "parameters": {
+     "na_aandeel": 0.504,
+     "wijze": "leeg"
+    },
+    "score": 0.9188,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.92,
+     "trouw": 0.696,
+     "leesbaarheid": 0.9972,
+     "sync": 1
+    },
+    "blokkades": [
+     "lege_cues"
+    ],
+    "status": "afgekeurd",
+    "reden": "lege_cues",
+    "boven_drempel": false,
+    "venster_chrF2": 36.22
+   },
+   {
+    "id": "test/afgekapt/pioneer-one-s01e01-v17",
+    "split": "test",
+    "type": "afgekapt",
+    "venster": 18,
+    "parameters": {
+     "na_aandeel": 0.344,
+     "wijze": "leeg"
+    },
+    "score": 0.91,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.96,
+     "trouw": 0.6,
+     "leesbaarheid": 1,
+     "sync": 1
+    },
+    "blokkades": [
+     "lege_cues"
+    ],
+    "status": "afgekeurd",
+    "reden": "lege_cues",
+    "boven_drempel": false,
+    "venster_chrF2": 27.84
+   },
+   {
+    "id": "test/afgekapt/pioneer-one-s01e01-v18",
+    "split": "test",
+    "type": "afgekapt",
+    "venster": 18,
+    "parameters": {
+     "na_aandeel": 0.735,
+     "wijze": "leeg"
+    },
+    "score": 0.944,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.92,
+     "trouw": 0.832,
+     "leesbaarheid": 0.9843,
+     "sync": 1
+    },
+    "blokkades": [
+     "lege_cues"
+    ],
+    "status": "afgekeurd",
+    "reden": "lege_cues",
+    "boven_drempel": false,
+    "venster_chrF2": 47.76
+   },
+   {
+    "id": "test/afgekapt/pioneer-one-s01e01-v19",
+    "split": "test",
+    "type": "afgekapt",
+    "venster": 4,
+    "parameters": {
+     "na_aandeel": 0.33,
+     "wijze": "leeg"
+    },
+    "score": 0.9103,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.552,
+     "leesbaarheid": 0.9995,
+     "sync": 1
+    },
+    "blokkades": [
+     "lege_cues"
+    ],
+    "status": "afgekeurd",
+    "reden": "lege_cues",
+    "boven_drempel": false,
+    "venster_chrF2": 25.44
+   },
+   {
+    "id": "test/gehallucineerd/pioneer-one-s01e01-v00",
+    "split": "test",
+    "type": "gehallucineerd",
+    "venster": 4,
+    "parameters": {
+     "wijze": "herhaalde zin"
+    },
+    "score": 0.9758,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.9007,
+     "leesbaarheid": 0.9712,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 56.06
+   },
+   {
+    "id": "test/gehallucineerd/pioneer-one-s01e01-v01",
+    "split": "test",
+    "type": "gehallucineerd",
+    "venster": 8,
+    "parameters": {
+     "wijze": "herhaalde zin"
+    },
+    "score": 0.9454,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.92,
+     "trouw": 0.8303,
+     "leesbaarheid": 0.9958,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 56.51
+   },
+   {
+    "id": "test/gehallucineerd/pioneer-one-s01e01-v02",
+    "split": "test",
+    "type": "gehallucineerd",
+    "venster": 14,
+    "parameters": {
+     "wijze": "herhaalde zin"
+    },
+    "score": 0.9529,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.771,
+     "leesbaarheid": 0.991,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 59.04
+   },
+   {
+    "id": "test/gehallucineerd/pioneer-one-s01e01-v03",
+    "split": "test",
+    "type": "gehallucineerd",
+    "venster": 12,
+    "parameters": {
+     "wijze": "herhaalde zin"
+    },
+    "score": 0.9658,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.8863,
+     "leesbaarheid": 0.9236,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 49.8
+   },
+   {
+    "id": "test/gehallucineerd/pioneer-one-s01e01-v04",
+    "split": "test",
+    "type": "gehallucineerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "herhaalde zin"
+    },
+    "score": 0.9684,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.944,
+     "leesbaarheid": 0.8638,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 54.16
+   },
+   {
+    "id": "test/gehallucineerd/pioneer-one-s01e01-v05",
+    "split": "test",
+    "type": "gehallucineerd",
+    "venster": 10,
+    "parameters": {
+     "wijze": "ingevoegde vreemde NL-zinnen"
+    },
+    "score": 0.9762,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.968,
+     "leesbaarheid": 0.8839,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 70.06
+   },
+   {
+    "id": "test/gehallucineerd/pioneer-one-s01e01-v06",
+    "split": "test",
+    "type": "gehallucineerd",
+    "venster": 7,
+    "parameters": {
+     "wijze": "ingevoegde vreemde NL-zinnen"
+    },
+    "score": 0.9638,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.928,
+     "leesbaarheid": 0.8545,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 67.23
+   },
+   {
+    "id": "test/gehallucineerd/pioneer-one-s01e01-v07",
+    "split": "test",
+    "type": "gehallucineerd",
+    "venster": 19,
+    "parameters": {
+     "wijze": "herhaalde zin"
+    },
+    "score": 0.9468,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.7407,
+     "leesbaarheid": 0.9911,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 49.46
+   },
+   {
+    "id": "test/gehallucineerd/pioneer-one-s01e01-v08",
+    "split": "test",
+    "type": "gehallucineerd",
+    "venster": 15,
+    "parameters": {
+     "wijze": "herhaalde zin"
+    },
+    "score": 0.9766,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.9343,
+     "leesbaarheid": 0.9314,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 49.59
+   },
+   {
+    "id": "test/gehallucineerd/pioneer-one-s01e01-v09",
+    "split": "test",
+    "type": "gehallucineerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "herhaalde zin"
+    },
+    "score": 0.9487,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.8047,
+     "leesbaarheid": 0.9184,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 54.89
+   },
+   {
+    "id": "test/gehallucineerd/pioneer-one-s01e01-v10",
+    "split": "test",
+    "type": "gehallucineerd",
+    "venster": 4,
+    "parameters": {
+     "wijze": "herhaalde zin"
+    },
+    "score": 0.9882,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.9503,
+     "leesbaarheid": 0.9872,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 58.84
+   },
+   {
+    "id": "test/gehallucineerd/pioneer-one-s01e01-v11",
+    "split": "test",
+    "type": "gehallucineerd",
+    "venster": 14,
+    "parameters": {
+     "wijze": "herhaalde zin"
+    },
+    "score": 0.9663,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.8367,
+     "leesbaarheid": 0.9934,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 53.62
+   },
+   {
+    "id": "test/gehallucineerd/pioneer-one-s01e01-v12",
+    "split": "test",
+    "type": "gehallucineerd",
+    "venster": 3,
+    "parameters": {
+     "wijze": "herhaalde zin"
+    },
+    "score": 0.952,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.7647,
+     "leesbaarheid": 0.9939,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 57.52
+   },
+   {
+    "id": "test/gehallucineerd/pioneer-one-s01e01-v13",
+    "split": "test",
+    "type": "gehallucineerd",
+    "venster": 19,
+    "parameters": {
+     "wijze": "herhaalde zin"
+    },
+    "score": 0.9562,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.7903,
+     "leesbaarheid": 0.9873,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 51.5
+   },
+   {
+    "id": "test/gehallucineerd/pioneer-one-s01e01-v14",
+    "split": "test",
+    "type": "gehallucineerd",
+    "venster": 8,
+    "parameters": {
+     "wijze": "herhaalde zin"
+    },
+    "score": 0.963,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 0.92,
+     "trouw": 0.9183,
+     "leesbaarheid": 0.9958,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 57.15
+   },
+   {
+    "id": "test/gehallucineerd/pioneer-one-s01e01-v15",
+    "split": "test",
+    "type": "gehallucineerd",
+    "venster": 14,
+    "parameters": {
+     "wijze": "ingevoegde vreemde NL-zinnen"
+    },
+    "score": 0.9535,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.904,
+     "leesbaarheid": 0.8182,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 62.05
+   },
+   {
+    "id": "test/gehallucineerd/pioneer-one-s01e01-v16",
+    "split": "test",
+    "type": "gehallucineerd",
+    "venster": 17,
+    "parameters": {
+     "wijze": "ingevoegde vreemde NL-zinnen"
+    },
+    "score": 0.9549,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.872,
+     "leesbaarheid": 0.8701,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 61.06
+   },
+   {
+    "id": "test/gehallucineerd/pioneer-one-s01e01-v17",
+    "split": "test",
+    "type": "gehallucineerd",
+    "venster": 5,
+    "parameters": {
+     "wijze": "herhaalde zin"
+    },
+    "score": 0.962,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.8143,
+     "leesbaarheid": 0.994,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 43.7
+   },
+   {
+    "id": "test/gehallucineerd/pioneer-one-s01e01-v18",
+    "split": "test",
+    "type": "gehallucineerd",
+    "venster": 20,
+    "parameters": {
+     "wijze": "herhaalde zin"
+    },
+    "score": 0.9581,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.8687,
+     "leesbaarheid": 0.8956,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 56.95
+   },
+   {
+    "id": "test/gehallucineerd/pioneer-one-s01e01-v19",
+    "split": "test",
+    "type": "gehallucineerd",
+    "venster": 5,
+    "parameters": {
+     "wijze": "herhaalde zin"
+    },
+    "score": 0.9684,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.9023,
+     "leesbaarheid": 0.9194,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 44.8
+   },
+   {
+    "id": "test/verschoven/pioneer-one-s01e01-v00",
+    "split": "test",
+    "type": "verschoven",
+    "venster": 19,
+    "parameters": {
+     "drift_factor": 1.042709
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 60.55
+   },
+   {
+    "id": "test/verschoven/pioneer-one-s01e01-v01",
+    "split": "test",
+    "type": "verschoven",
+    "venster": 12,
+    "parameters": {
+     "verschuiving_s": -4.389
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 58.49
+   },
+   {
+    "id": "test/verschoven/pioneer-one-s01e01-v02",
+    "split": "test",
+    "type": "verschoven",
+    "venster": 6,
+    "parameters": {
+     "drift_factor": 0.95904
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 66.91
+   },
+   {
+    "id": "test/verschoven/pioneer-one-s01e01-v03",
+    "split": "test",
+    "type": "verschoven",
+    "venster": 18,
+    "parameters": {
+     "verschuiving_s": 4.526
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 63.17
+   },
+   {
+    "id": "test/verschoven/pioneer-one-s01e01-v04",
+    "split": "test",
+    "type": "verschoven",
+    "venster": 13,
+    "parameters": {
+     "verschuiving_s": -4.299
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 65.37
+   },
+   {
+    "id": "test/verschoven/pioneer-one-s01e01-v05",
+    "split": "test",
+    "type": "verschoven",
+    "venster": 2,
+    "parameters": {
+     "drift_factor": 0.95904
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 54.29
+   },
+   {
+    "id": "test/verschoven/pioneer-one-s01e01-v06",
+    "split": "test",
+    "type": "verschoven",
+    "venster": 19,
+    "parameters": {
+     "verschuiving_s": -4.687
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 60.55
+   },
+   {
+    "id": "test/verschoven/pioneer-one-s01e01-v07",
+    "split": "test",
+    "type": "verschoven",
+    "venster": 12,
+    "parameters": {
+     "drift_factor": 0.95904
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 58.49
+   },
+   {
+    "id": "test/verschoven/pioneer-one-s01e01-v08",
+    "split": "test",
+    "type": "verschoven",
+    "venster": 5,
+    "parameters": {
+     "drift_factor": 0.95904
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 53.21
+   },
+   {
+    "id": "test/verschoven/pioneer-one-s01e01-v09",
+    "split": "test",
+    "type": "verschoven",
+    "venster": 19,
+    "parameters": {
+     "verschuiving_s": -2.877
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 60.55
+   },
+   {
+    "id": "test/verschoven/pioneer-one-s01e01-v10",
+    "split": "test",
+    "type": "verschoven",
+    "venster": 16,
+    "parameters": {
+     "drift_factor": 0.95904
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 64.25
+   },
+   {
+    "id": "test/verschoven/pioneer-one-s01e01-v11",
+    "split": "test",
+    "type": "verschoven",
+    "venster": 19,
+    "parameters": {
+     "verschuiving_s": -2.271
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 60.55
+   },
+   {
+    "id": "test/verschoven/pioneer-one-s01e01-v12",
+    "split": "test",
+    "type": "verschoven",
+    "venster": 12,
+    "parameters": {
+     "verschuiving_s": -4.086
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 58.49
+   },
+   {
+    "id": "test/verschoven/pioneer-one-s01e01-v13",
+    "split": "test",
+    "type": "verschoven",
+    "venster": 14,
+    "parameters": {
+     "verschuiving_s": -3.345
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 63.74
+   },
+   {
+    "id": "test/verschoven/pioneer-one-s01e01-v14",
+    "split": "test",
+    "type": "verschoven",
+    "venster": 4,
+    "parameters": {
+     "verschuiving_s": -3.17
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 65.6
+   },
+   {
+    "id": "test/verschoven/pioneer-one-s01e01-v15",
+    "split": "test",
+    "type": "verschoven",
+    "venster": 0,
+    "parameters": {
+     "verschuiving_s": -3.65
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 61.75
+   },
+   {
+    "id": "test/verschoven/pioneer-one-s01e01-v16",
+    "split": "test",
+    "type": "verschoven",
+    "venster": 11,
+    "parameters": {
+     "drift_factor": 0.95904
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 66.54
+   },
+   {
+    "id": "test/verschoven/pioneer-one-s01e01-v17",
+    "split": "test",
+    "type": "verschoven",
+    "venster": 6,
+    "parameters": {
+     "verschuiving_s": 3.117
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 66.91
+   },
+   {
+    "id": "test/verschoven/pioneer-one-s01e01-v18",
+    "split": "test",
+    "type": "verschoven",
+    "venster": 19,
+    "parameters": {
+     "drift_factor": 1.042709
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 60.55
+   },
+   {
+    "id": "test/verschoven/pioneer-one-s01e01-v19",
+    "split": "test",
+    "type": "verschoven",
+    "venster": 20,
+    "parameters": {
+     "verschuiving_s": 4.082
+    },
+    "score": 0,
+    "onderdelen": {
+     "structuur": 0,
+     "taal": 0,
+     "trouw": 0,
+     "leesbaarheid": 0,
+     "sync": 0
+    },
+    "blokkades": [
+     "structuurfout"
+    ],
+    "status": "afgekeurd",
+    "reden": "structuurfout",
+    "boven_drempel": false,
+    "venster_chrF2": 65.35
+   },
+   {
+    "id": "test/inhoudelijk_verkeerd/pioneer-one-s01e01-v00",
+    "split": "test",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 11,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9854,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.936,
+     "leesbaarheid": 0.9877,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 33.52
+   },
+   {
+    "id": "test/inhoudelijk_verkeerd/pioneer-one-s01e01-v01",
+    "split": "test",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 9,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9708,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.8943,
+     "leesbaarheid": 0.946,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 35.55
+   },
+   {
+    "id": "test/inhoudelijk_verkeerd/pioneer-one-s01e01-v02",
+    "split": "test",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 14,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9868,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.952,
+     "leesbaarheid": 0.9757,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 30.33
+   },
+   {
+    "id": "test/inhoudelijk_verkeerd/pioneer-one-s01e01-v03",
+    "split": "test",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 8,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9637,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.8223,
+     "leesbaarheid": 0.9948,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 24.57
+   },
+   {
+    "id": "test/inhoudelijk_verkeerd/pioneer-one-s01e01-v04",
+    "split": "test",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 17,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9714,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.864,
+     "leesbaarheid": 0.9906,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 32.3
+   },
+   {
+    "id": "test/inhoudelijk_verkeerd/pioneer-one-s01e01-v05",
+    "split": "test",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 11,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9869,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.944,
+     "leesbaarheid": 0.987,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 35.67
+   },
+   {
+    "id": "test/inhoudelijk_verkeerd/pioneer-one-s01e01-v06",
+    "split": "test",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 19,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9826,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.92,
+     "leesbaarheid": 0.9904,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 32.61
+   },
+   {
+    "id": "test/inhoudelijk_verkeerd/pioneer-one-s01e01-v07",
+    "split": "test",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 5,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9864,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.936,
+     "leesbaarheid": 0.9947,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 28.01
+   },
+   {
+    "id": "test/inhoudelijk_verkeerd/pioneer-one-s01e01-v08",
+    "split": "test",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 21,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9714,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.8703,
+     "leesbaarheid": 0.9822,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 32.87
+   },
+   {
+    "id": "test/inhoudelijk_verkeerd/pioneer-one-s01e01-v09",
+    "split": "test",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 0,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9688,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.896,
+     "leesbaarheid": 0.9305,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 35.75
+   },
+   {
+    "id": "test/inhoudelijk_verkeerd/pioneer-one-s01e01-v10",
+    "split": "test",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 2,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9656,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.832,
+     "leesbaarheid": 0.9949,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 32.1
+   },
+   {
+    "id": "test/inhoudelijk_verkeerd/pioneer-one-s01e01-v11",
+    "split": "test",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 21,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.973,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.8783,
+     "leesbaarheid": 0.9819,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 31.41
+   },
+   {
+    "id": "test/inhoudelijk_verkeerd/pioneer-one-s01e01-v12",
+    "split": "test",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 3,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9814,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.912,
+     "leesbaarheid": 0.9932,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 29.73
+   },
+   {
+    "id": "test/inhoudelijk_verkeerd/pioneer-one-s01e01-v13",
+    "split": "test",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 7,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9856,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.944,
+     "leesbaarheid": 0.9789,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 33.68
+   },
+   {
+    "id": "test/inhoudelijk_verkeerd/pioneer-one-s01e01-v14",
+    "split": "test",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 21,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9733,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.88,
+     "leesbaarheid": 0.9819,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 30.96
+   },
+   {
+    "id": "test/inhoudelijk_verkeerd/pioneer-one-s01e01-v15",
+    "split": "test",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 5,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9798,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.904,
+     "leesbaarheid": 0.9933,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 30.7
+   },
+   {
+    "id": "test/inhoudelijk_verkeerd/pioneer-one-s01e01-v16",
+    "split": "test",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 9,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9741,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.912,
+     "leesbaarheid": 0.9446,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 36.04
+   },
+   {
+    "id": "test/inhoudelijk_verkeerd/pioneer-one-s01e01-v17",
+    "split": "test",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 20,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.9868,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.944,
+     "leesbaarheid": 0.9868,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 33.25
+   },
+   {
+    "id": "test/inhoudelijk_verkeerd/pioneer-one-s01e01-v18",
+    "split": "test",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 20,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.987,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.944,
+     "leesbaarheid": 0.9879,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 32.21
+   },
+   {
+    "id": "test/inhoudelijk_verkeerd/pioneer-one-s01e01-v19",
+    "split": "test",
+    "type": "inhoudelijk_verkeerd",
+    "venster": 5,
+    "parameters": {
+     "wijze": "vloeiende NL-tekst van een andere scène met vergelijkbare lengte"
+    },
+    "score": 0.991,
+    "onderdelen": {
+     "structuur": 1,
+     "taal": 1,
+     "trouw": 0.96,
+     "leesbaarheid": 0.9933,
+     "sync": 1
+    },
+    "blokkades": [],
+    "status": "publiceren",
+    "reden": "auto_publish",
+    "boven_drempel": true,
+    "venster_chrF2": 29.83
+   }
+  ],
+  "samenvatting": {
+   "kalibratie": {
+    "slecht": {
+     "n": 140,
+     "boven_drempel": 63,
+     "wilson": {
+      "punt": 0.45,
+      "onder": 0.370024,
+      "boven": 0.532647,
+      "methode": "wilson-95"
+     },
+     "label": "gate"
+    },
+    "goed": {
+     "n": 6,
+     "boven_drempel": 5,
+     "wilson": {
+      "punt": 0.833333,
+      "onder": 0.436497,
+      "boven": 0.969947,
+      "methode": "wilson-95"
+     },
+     "label": "smoke-gate (n = 6)",
+     "per_soort": {
+      "goed_mt": {
+       "n": 4,
+       "boven_drempel": 3,
+       "redenen": {
+        "auto_publish": 3,
+        "onvertaald": 1
+       }
+      },
+      "goed_menselijk": {
+       "n": 2,
+       "boven_drempel": 2,
+       "redenen": {
+        "auto_publish": 2
+       }
+      }
+     }
+    },
+    "per_type": {
+     "verkeerde_taal": {
+      "n": 20,
+      "gevangen": 3,
+      "vangst": {
+       "punt": 0.15,
+       "onder": 0.052369,
+       "boven": 0.360419,
+       "methode": "wilson-95"
+      },
+      "label": "gate",
+      "redenen": {
+       "auto_publish": 17,
+       "onvertaald": 3
+      }
+     },
+     "onvertaald": {
+      "n": 20,
+      "gevangen": 20,
+      "vangst": {
+       "punt": 1.0,
+       "onder": 0.838875,
+       "boven": 1.0,
+       "methode": "wilson-95"
+      },
+      "label": "gate",
+      "redenen": {
+       "onvertaald": 20
+      }
+     },
+     "geschud": {
+      "n": 20,
+      "gevangen": 0,
+      "vangst": {
+       "punt": 0.0,
+       "onder": 0.0,
+       "boven": 0.161125,
+       "methode": "wilson-95"
+      },
+      "label": "gate",
+      "redenen": {
+       "auto_publish": 20
+      }
+     },
+     "afgekapt": {
+      "n": 20,
+      "gevangen": 12,
+      "vangst": {
+       "punt": 0.6,
+       "onder": 0.386582,
+       "boven": 0.781193,
+       "methode": "wilson-95"
+      },
+      "label": "gate",
+      "redenen": {
+       "auto_publish": 8,
+       "lege_cues": 12
+      }
+     },
+     "gehallucineerd": {
+      "n": 20,
+      "gevangen": 12,
+      "vangst": {
+       "punt": 0.6,
+       "onder": 0.386582,
+       "boven": 0.781193,
+       "methode": "wilson-95"
+      },
+      "label": "gate",
+      "redenen": {
+       "auto_publish": 8,
+       "onvertaald": 12
+      }
+     },
+     "verschoven": {
+      "n": 20,
+      "gevangen": 20,
+      "vangst": {
+       "punt": 1.0,
+       "onder": 0.838875,
+       "boven": 1.0,
+       "methode": "wilson-95"
+      },
+      "label": "gate",
+      "redenen": {
+       "structuurfout": 20
+      }
+     },
+     "inhoudelijk_verkeerd": {
+      "n": 20,
+      "gevangen": 10,
+      "vangst": {
+       "punt": 0.5,
+       "onder": 0.299298,
+       "boven": 0.700702,
+       "methode": "wilson-95"
+      },
+      "label": "gate",
+      "redenen": {
+       "auto_publish": 10,
+       "onvertaald": 10
+      }
+     }
+    },
+    "spearman_score_chrF": {
+     "alle_documenten": -0.2887,
+     "n": 146,
+     "zonder_menselijke_referentie": -0.3354,
+     "n_zonder_mens": 144
+    }
+   },
+   "test": {
+    "slecht": {
+     "n": 140,
+     "boven_drempel": 90,
+     "wilson": {
+      "punt": 0.642857,
+      "onder": 0.560645,
+      "boven": 0.717439,
+      "methode": "wilson-95"
+     },
+     "label": "gate"
+    },
+    "goed": {
+     "n": 44,
+     "boven_drempel": 43,
+     "wilson": {
+      "punt": 0.977273,
+      "onder": 0.881923,
+      "boven": 0.995977,
+      "methode": "wilson-95"
+     },
+     "label": "gate",
+     "per_soort": {
+      "goed_mt": {
+       "n": 22,
+       "boven_drempel": 22,
+       "redenen": {
+        "auto_publish": 22
+       }
+      },
+      "goed_menselijk": {
+       "n": 22,
+       "boven_drempel": 21,
+       "redenen": {
+        "auto_publish": 21,
+        "onvertaald": 1
+       }
+      }
+     }
+    },
+    "per_type": {
+     "verkeerde_taal": {
+      "n": 20,
+      "gevangen": 0,
+      "vangst": {
+       "punt": 0.0,
+       "onder": 0.0,
+       "boven": 0.161125,
+       "methode": "wilson-95"
+      },
+      "label": "gate",
+      "redenen": {
+       "auto_publish": 20
+      }
+     },
+     "onvertaald": {
+      "n": 20,
+      "gevangen": 20,
+      "vangst": {
+       "punt": 1.0,
+       "onder": 0.838875,
+       "boven": 1.0,
+       "methode": "wilson-95"
+      },
+      "label": "gate",
+      "redenen": {
+       "onvertaald": 20
+      }
+     },
+     "geschud": {
+      "n": 20,
+      "gevangen": 0,
+      "vangst": {
+       "punt": 0.0,
+       "onder": 0.0,
+       "boven": 0.161125,
+       "methode": "wilson-95"
+      },
+      "label": "gate",
+      "redenen": {
+       "auto_publish": 20
+      }
+     },
+     "afgekapt": {
+      "n": 20,
+      "gevangen": 10,
+      "vangst": {
+       "punt": 0.5,
+       "onder": 0.299298,
+       "boven": 0.700702,
+       "methode": "wilson-95"
+      },
+      "label": "gate",
+      "redenen": {
+       "auto_publish": 10,
+       "lege_cues": 10
+      }
+     },
+     "gehallucineerd": {
+      "n": 20,
+      "gevangen": 0,
+      "vangst": {
+       "punt": 0.0,
+       "onder": 0.0,
+       "boven": 0.161125,
+       "methode": "wilson-95"
+      },
+      "label": "gate",
+      "redenen": {
+       "auto_publish": 20
+      }
+     },
+     "verschoven": {
+      "n": 20,
+      "gevangen": 20,
+      "vangst": {
+       "punt": 1.0,
+       "onder": 0.838875,
+       "boven": 1.0,
+       "methode": "wilson-95"
+      },
+      "label": "gate",
+      "redenen": {
+       "structuurfout": 20
+      }
+     },
+     "inhoudelijk_verkeerd": {
+      "n": 20,
+      "gevangen": 0,
+      "vangst": {
+       "punt": 0.0,
+       "onder": 0.0,
+       "boven": 0.161125,
+       "methode": "wilson-95"
+      },
+      "label": "gate",
+      "redenen": {
+       "auto_publish": 20
+      }
+     }
+    },
+    "spearman_score_chrF": {
+     "alle_documenten": 0.3335,
+     "n": 184,
+     "zonder_menselijke_referentie": 0.0761,
+     "n_zonder_mens": 162
+    }
+   },
+   "eisen_testsplit": {
+    "nul_slecht_boven_drempel_n_120": false,
+    "goed_minstens_90_pct": true,
+    "spearman_minstens_0_5": false,
+    "elk_fouttype_volledig_gevangen": false
+   },
+   "kalibratie_uitkomst": {
+    "auto_publish_mag_aan_volgens_meting": false,
+    "auto_publish": "uit (BG-20, besluit B-F3-3)",
+    "drempels": {
+     "MinQualityScore": 0.8,
+     "RejectBelowScore": 0.6,
+     "afgestemd": false
+    }
+   }
+  }
+ },
+ "eind": "2026-12-10T13:06:09+0100"
+}
