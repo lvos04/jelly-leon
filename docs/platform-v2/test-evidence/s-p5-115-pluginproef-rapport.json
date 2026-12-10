@@ -1,0 +1,4428 @@
+{
+ "schema": "jelly-leon/pluginproef/1",
+ "image": "jelly-leon:poort",
+ "stock_image": "docker.io/jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771",
+ "openapi_sha256": "d8a9e57726b91c1c5a473d51fbd806f4c430883b56a76219f4ea4ed4efaca84c",
+ "proefbestanden_sha256": {
+  "plugin_proef.py": "359a6e5fe14f8cdb8a81a6a02027254b4e5896c859f3f7bc7676e6f7540fee79",
+  "proef_lib.py": "2648ae43bbe1880e5d496016f73cc95678097aea549e67596b293431ac07b9a1",
+  "upgrade_proef.py": "b27081f45fcfcd38e1e5ecc4ca4ed9ad204a33ee98bf79771bc659c2bb202355",
+  "hub_sim.py": "f913b007b39b0751978b6d72e9e3ec04e2744cc9fb7ebd7657409d50dc91d91e",
+  "make_test_media.py": "ebec74b388816d2b110c4194afdcd248fb3230d9545485d0d0fc99aa844ac3d8"
+ },
+ "plugin": "meegeleverd in de image",
+ "server": {
+  "versie": "12.4.0",
+  "product": "Jellyfin Server"
+ },
+ "tijd": "2026-12-10T04:23:54Z",
+ "geslaagd": true,
+ "per_test": {
+  "B03-002": {
+   "geslaagd": 9,
+   "totaal": 9
+  },
+  "JLT-64": {
+   "geslaagd": 125,
+   "totaal": 125
+  },
+  "JLT-65": {
+   "geslaagd": 46,
+   "totaal": 46
+  },
+  "JLT-68": {
+   "geslaagd": 495,
+   "totaal": 495
+  }
+ },
+ "tests": [
+  {
+   "jlt": "JLT-65",
+   "test": "Kijkgegevens en voorkeuren van de blijvende kijker (a1 voor)",
+   "geslaagd": true,
+   "detail": "{'hervatpunt': 15000000, 'gezien': False, 'favoriet': True, 'beoordeling': 8, 'vind-ik-leuk': True, 'audio': 2, 'ondertitel': 4, 'zijbalk': True, 'weergave': 'lijst'}"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "Kijkgegevens en voorkeuren van de blijvende kijker (a1 na)",
+   "geslaagd": true,
+   "detail": "{'hervatpunt': 15000000, 'gezien': False, 'favoriet': True, 'beoordeling': 8, 'vind-ik-leuk': True, 'audio': 2, 'ondertitel': 4, 'zijbalk': True, 'weergave': 'lijst'}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "stock zonder plugin kent de pluginroutes niet",
+   "geslaagd": true,
+   "detail": "GET /connector/v1/discover → HTTP 404"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "Kijkgegevens en voorkeuren van de blijvende kijker (a2 voor)",
+   "geslaagd": true,
+   "detail": "{'hervatpunt': 15000000, 'gezien': False, 'favoriet': True, 'beoordeling': 8, 'vind-ik-leuk': True, 'audio': 2, 'ondertitel': 4, 'zijbalk': True, 'weergave': 'lijst'}"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "Kijkgegevens en voorkeuren van de blijvende kijker (a2 na)",
+   "geslaagd": true,
+   "detail": "{'hervatpunt': 15000000, 'gezien': False, 'favoriet': True, 'beoordeling': 8, 'vind-ik-leuk': True, 'audio': 2, 'ondertitel': 4, 'zijbalk': True, 'weergave': 'lijst'}"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "plugin geladen",
+   "geslaagd": true,
+   "detail": "[('Jelly Leon', 'Active')]"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "Alle geregistreerde modules uit één plugin-DLL",
+   "geslaagd": true,
+   "detail": "DLL's ['Jellyfin.Plugin.JellyLeon.dll'], SHA-256 270cffc19dcbbf2912019d58eee458f77fe6e1abda33c1247fbacfdb39a41137, modules ['devices', 'livetv', 'metadata', 'quality', 'recommendations', 'segments', 'subtitles', 'watch']"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "endpointlijst van de server leesbaar",
+   "geslaagd": true,
+   "detail": "/api-docs/openapi.json → HTTP 200 (een dubbele route laat deze lijst falen)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "routetabel gelijk aan het OpenAPI-bestand",
+   "geslaagd": true,
+   "detail": "184 routes op de server, 184 in het bestand; alleen server: []; alleen bestand: []"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "OpenAPI: alleen nieuwe paden onder /media/v1 en /connector/v1",
+   "geslaagd": true,
+   "detail": "294 upstream-paden; verdwenen: []; erbij buiten de prefixen: []; gewijzigd: []"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "OpenAPI: upstream-schema's ongewijzigd",
+   "geslaagd": true,
+   "detail": "357 upstream-schema's; gewijzigd of verdwenen: []"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "elke route precies één keer (401 van de plugin zonder aanmelding)",
+   "geslaagd": true,
+   "detail": "183 routes gevraagd; afwijkend: []"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "GET /media/v1/version",
+   "geslaagd": true,
+   "detail": "HTTP 200"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "Hub zonder pin → 401 unauthorized/not_linked",
+   "geslaagd": true,
+   "detail": "HTTP 401 (verwacht 401 unauthorized/not_linked)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "hub-link begint als not_linked",
+   "geslaagd": true,
+   "detail": "HTTP 200"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "modules staan uit (begin)",
+   "geslaagd": true,
+   "detail": "{'devices': False, 'livetv': False, 'metadata': False, 'quality': False, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': False}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "Watch Together uit (begin)",
+   "geslaagd": true,
+   "detail": "HTTP 404 (verwacht 404 not_found)"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "module segments uit → GET /media/v1/segments/status is weg (begin)",
+   "geslaagd": true,
+   "detail": "HTTP 404 (verwacht 404 not_found)"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "module devices uit → GET /media/v1/devices/status is weg (begin)",
+   "geslaagd": true,
+   "detail": "HTTP 404 (verwacht 404 not_found)"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "module devices uit → GET /media/v1/devices/settings is weg (begin)",
+   "geslaagd": true,
+   "detail": "HTTP 404 (verwacht 404 not_found)"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "module quality uit → GET /media/v1/quality/status is weg (begin)",
+   "geslaagd": true,
+   "detail": "HTTP 404 (verwacht 404 not_found)"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "module quality uit → GET /media/v1/quality/settings is weg (begin)",
+   "geslaagd": true,
+   "detail": "HTTP 404 (verwacht 404 not_found)"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "module recommendations uit → GET /media/v1/recommendations/status is weg (begin)",
+   "geslaagd": true,
+   "detail": "HTTP 404 (verwacht 404 not_found)"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "module recommendations uit → GET /media/v1/recommendations/settings is weg (begin)",
+   "geslaagd": true,
+   "detail": "HTTP 404 (verwacht 404 not_found)"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "WT-1a module uit",
+   "geslaagd": true,
+   "detail": "22 SyncPlay-operaties plus GET /GetUtcTime en hun schema's"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "WT-1c module uit",
+   "geslaagd": true,
+   "detail": "beide niet-lege antwoorden na ID- en tijdnormalisatie"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "Kijkgegevens en voorkeuren van de blijvende kijker (plugin voor)",
+   "geslaagd": true,
+   "detail": "{'hervatpunt': 15000000, 'gezien': False, 'favoriet': True, 'beoordeling': 8, 'vind-ik-leuk': True, 'audio': 2, 'ondertitel': 4, 'zijbalk': True, 'weergave': 'lijst'}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "Jellyfin-antwoorden gelijk aan stock (plugin geladen, modules uit)",
+   "geslaagd": true,
+   "detail": "10 routes {'items': 200, 'users-items': 200, 'item': 200, 'userdata': 200, 'playbackinfo': 200, 'mediasegments': 200, 'syncplay': 200, 'similar': 200, 'virtualfolders': 200, 'users': 200}; 5 ruisvelden gemaskeerd; afwijkend: []"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "verify rekent dezelfde vingerafdruk als de Hub-simulator",
+   "geslaagd": true,
+   "detail": "HTTP 200, vingerafdruk vergeleken"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "verify bewaart geen pin",
+   "geslaagd": true,
+   "detail": ""
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "pinnen met een verkeerde vingerafdruk geweigerd",
+   "geslaagd": true,
+   "detail": "HTTP 422 (verwacht 422 validation_error)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "weigering noemt vingerafdruk_klopt_niet",
+   "geslaagd": true,
+   "detail": ""
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "een gewone kijker mag niet pinnen",
+   "geslaagd": true,
+   "detail": "HTTP 403 (verwacht 403 forbidden/admin_required)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "pinnen zonder Idempotency-Key",
+   "geslaagd": true,
+   "detail": "HTTP 400 (verwacht 400 idempotency_key_required)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "pinnen na overtikken van de vingerafdruk",
+   "geslaagd": true,
+   "detail": "HTTP 200, koppelstatus linked"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "zelfde Idempotency-Key en body → zelfde antwoord",
+   "geslaagd": true,
+   "detail": "HTTP 200"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "Hub met pin, rol admin → discover",
+   "geslaagd": true,
+   "detail": "HTTP 200, 0 schema-afwijkingen"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "Hub dienst-JWT (hub_service) → discover",
+   "geslaagd": true,
+   "detail": "HTTP 200, 0 schema-afwijkingen"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "Hub: rol kind → 403",
+   "geslaagd": true,
+   "detail": "HTTP 403 (verwacht 403 forbidden/role_kind)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "Hub: rol kind naast viewer → 403",
+   "geslaagd": true,
+   "detail": "HTTP 403 (verwacht 403 forbidden/role_kind)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "Hub: verlopen token",
+   "geslaagd": true,
+   "detail": "HTTP 401 (verwacht 401 unauthorized/token_expired)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "Hub: onbekende kid",
+   "geslaagd": true,
+   "detail": "HTTP 401 (verwacht 401 unauthorized/unknown_key)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "Hub: bekende kid, andere sleutel",
+   "geslaagd": true,
+   "detail": "HTTP 401 (verwacht 401 unauthorized/invalid_token)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "Hub: gebroken handtekening",
+   "geslaagd": true,
+   "detail": "HTTP 401 (verwacht 401 unauthorized/invalid_token)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "Hub: alg none",
+   "geslaagd": true,
+   "detail": "HTTP 401 (verwacht 401 unauthorized/invalid_token)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "Hub: verkeerde audience",
+   "geslaagd": true,
+   "detail": "HTTP 401 (verwacht 401 unauthorized/invalid_token)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "Hub: audience als lijst",
+   "geslaagd": true,
+   "detail": "HTTP 401 (verwacht 401 unauthorized/invalid_token)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "Hub: iat buiten de klokspeling",
+   "geslaagd": true,
+   "detail": "HTTP 401 (verwacht 401 unauthorized/invalid_token)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "Hub: ongeldige tekst in de kop",
+   "geslaagd": true,
+   "detail": "HTTP 401 (verwacht 401 unauthorized/invalid_token)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "Hub: verkeerde issuer",
+   "geslaagd": true,
+   "detail": "HTTP 401 (verwacht 401 unauthorized/invalid_token)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "Hub: levensduur langer dan 120 s",
+   "geslaagd": true,
+   "detail": "HTTP 401 (verwacht 401 unauthorized/invalid_token)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "Hub: policy-sleutel als JWT-sleutel",
+   "geslaagd": true,
+   "detail": "HTTP 401 (verwacht 401 unauthorized/unknown_key)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "Hub: servicetoken svc_…",
+   "geslaagd": true,
+   "detail": "HTTP 401 (verwacht 401 unauthorized/service_token_not_accepted)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "Hub: zonder jti",
+   "geslaagd": true,
+   "detail": "HTTP 401 (verwacht 401 unauthorized/jti_missing)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "Hub: dienst-JWT met andere service_id",
+   "geslaagd": true,
+   "detail": "HTTP 401 (verwacht 401 unauthorized/token_use_invalid)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "Hub: gebruikers-JWT zonder rollen",
+   "geslaagd": true,
+   "detail": "HTTP 401 (verwacht 401 unauthorized/token_use_invalid)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "Hub: onbekende token_use",
+   "geslaagd": true,
+   "detail": "HTTP 401 (verwacht 401 unauthorized/token_use_invalid)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "Hub: zonder Authorization",
+   "geslaagd": true,
+   "detail": "HTTP 401 (verwacht 401 unauthorized/invalid_token)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "Hub: rol kind op GET /connector/v1/discover → 403",
+   "geslaagd": true,
+   "detail": "HTTP 403 (verwacht 403 forbidden/role_kind)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "Hub: rol kind op GET /connector/v1/events → 403",
+   "geslaagd": true,
+   "detail": "HTTP 403 (verwacht 403 forbidden/role_kind)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "Hub: rol kind op GET /connector/v1/evidence/{id} → 403",
+   "geslaagd": true,
+   "detail": "HTTP 403 (verwacht 403 forbidden/role_kind)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "Hub: rol kind op GET /connector/v1/health → 403",
+   "geslaagd": true,
+   "detail": "HTTP 403 (verwacht 403 forbidden/role_kind)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "Hub: rol kind op GET /connector/v1/items → 403",
+   "geslaagd": true,
+   "detail": "HTTP 403 (verwacht 403 forbidden/role_kind)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "Hub: rol kind op POST /connector/v1/apply → 403",
+   "geslaagd": true,
+   "detail": "HTTP 403 (verwacht 403 forbidden/role_kind)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "Hub: rol kind op POST /connector/v1/propose → 403",
+   "geslaagd": true,
+   "detail": "HTTP 403 (verwacht 403 forbidden/role_kind)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "Hub: rol kind op POST /connector/v1/rollback → 403",
+   "geslaagd": true,
+   "detail": "HTTP 403 (verwacht 403 forbidden/role_kind)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "POST /connector/v1/propose bestaat nog niet → 501",
+   "geslaagd": true,
+   "detail": "HTTP 501 (verwacht 501 capability_unavailable)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "POST /connector/v1/apply bestaat nog niet → 501",
+   "geslaagd": true,
+   "detail": "HTTP 501 (verwacht 501 capability_unavailable)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "POST /connector/v1/rollback bestaat nog niet → 501",
+   "geslaagd": true,
+   "detail": "HTTP 501 (verwacht 501 capability_unavailable)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "tweede mutatie met dezelfde jti → 401 token_replayed",
+   "geslaagd": true,
+   "detail": "HTTP 401 (verwacht 401 unauthorized/token_replayed)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "vrijgestelde route met dezelfde sleutel geeft 501",
+   "geslaagd": true,
+   "detail": "HTTP 501 (verwacht 501 capability_unavailable)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "vrijgestelde route met dezelfde sleutel geeft 401",
+   "geslaagd": true,
+   "detail": "HTTP 401 (verwacht 401 unauthorized/token_replayed)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "GET /connector/v1/evidence/{id} met onbekend id → 404 zonder inhoud",
+   "geslaagd": true,
+   "detail": "HTTP 404 (verwacht 404 not_found)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "connector: body groter dan 1 MiB → 413",
+   "geslaagd": true,
+   "detail": "HTTP 413 (verwacht 413 payload_too_large)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "items van een onbekend type → 422",
+   "geslaagd": true,
+   "detail": "HTTP 422 (verwacht 422 validation_error)"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar devices naar True",
+   "geslaagd": true,
+   "detail": "{'devices': True, 'livetv': False, 'metadata': False, 'quality': False, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': False}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "alleen module devices actief",
+   "geslaagd": true,
+   "detail": "{'devices': 200, 'livetv': 404, 'metadata': 404, 'quality': 404, 'recommendations': 404, 'segments': 404, 'subtitles': 404, 'watch': 404}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "Jellyfin-antwoorden gelijk aan stock (devices aan)",
+   "geslaagd": true,
+   "detail": "10 routes {'items': 200, 'users-items': 200, 'item': 200, 'userdata': 200, 'playbackinfo': 200, 'mediasegments': 200, 'syncplay': 200, 'similar': 200, 'virtualfolders': 200, 'users': 200}; 5 ruisvelden gemaskeerd; afwijkend: []"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar devices naar False",
+   "geslaagd": true,
+   "detail": "{'devices': False, 'livetv': False, 'metadata': False, 'quality': False, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': False}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "Jellyfin-antwoorden gelijk aan stock (devices weer uit)",
+   "geslaagd": true,
+   "detail": "10 routes {'items': 200, 'users-items': 200, 'item': 200, 'userdata': 200, 'playbackinfo': 200, 'mediasegments': 200, 'syncplay': 200, 'similar': 200, 'virtualfolders': 200, 'users': 200}; 5 ruisvelden gemaskeerd; afwijkend: []"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar livetv naar True",
+   "geslaagd": true,
+   "detail": "{'devices': False, 'livetv': True, 'metadata': False, 'quality': False, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': False}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "alleen module livetv actief",
+   "geslaagd": true,
+   "detail": "{'devices': 404, 'livetv': 200, 'metadata': 404, 'quality': 404, 'recommendations': 404, 'segments': 404, 'subtitles': 404, 'watch': 404}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "Jellyfin-antwoorden gelijk aan stock (livetv aan)",
+   "geslaagd": true,
+   "detail": "10 routes {'items': 200, 'users-items': 200, 'item': 200, 'userdata': 200, 'playbackinfo': 200, 'mediasegments': 200, 'syncplay': 200, 'similar': 200, 'virtualfolders': 200, 'users': 200}; 5 ruisvelden gemaskeerd; afwijkend: []"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar livetv naar False",
+   "geslaagd": true,
+   "detail": "{'devices': False, 'livetv': False, 'metadata': False, 'quality': False, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': False}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "Jellyfin-antwoorden gelijk aan stock (livetv weer uit)",
+   "geslaagd": true,
+   "detail": "10 routes {'items': 200, 'users-items': 200, 'item': 200, 'userdata': 200, 'playbackinfo': 200, 'mediasegments': 200, 'syncplay': 200, 'similar': 200, 'virtualfolders': 200, 'users': 200}; 5 ruisvelden gemaskeerd; afwijkend: []"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar metadata naar True",
+   "geslaagd": true,
+   "detail": "{'devices': False, 'livetv': False, 'metadata': True, 'quality': False, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': False}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "alleen module metadata actief",
+   "geslaagd": true,
+   "detail": "{'devices': 404, 'livetv': 404, 'metadata': 200, 'quality': 404, 'recommendations': 404, 'segments': 404, 'subtitles': 404, 'watch': 404}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "Jellyfin-antwoorden gelijk aan stock (metadata aan)",
+   "geslaagd": true,
+   "detail": "10 routes {'items': 200, 'users-items': 200, 'item': 200, 'userdata': 200, 'playbackinfo': 200, 'mediasegments': 200, 'syncplay': 200, 'similar': 200, 'virtualfolders': 200, 'users': 200}; 5 ruisvelden gemaskeerd; afwijkend: []"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar metadata naar False",
+   "geslaagd": true,
+   "detail": "{'devices': False, 'livetv': False, 'metadata': False, 'quality': False, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': False}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "Jellyfin-antwoorden gelijk aan stock (metadata weer uit)",
+   "geslaagd": true,
+   "detail": "10 routes {'items': 200, 'users-items': 200, 'item': 200, 'userdata': 200, 'playbackinfo': 200, 'mediasegments': 200, 'syncplay': 200, 'similar': 200, 'virtualfolders': 200, 'users': 200}; 5 ruisvelden gemaskeerd; afwijkend: []"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar quality naar True",
+   "geslaagd": true,
+   "detail": "{'devices': False, 'livetv': False, 'metadata': False, 'quality': True, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': False}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "alleen module quality actief",
+   "geslaagd": true,
+   "detail": "{'devices': 404, 'livetv': 404, 'metadata': 404, 'quality': 200, 'recommendations': 404, 'segments': 404, 'subtitles': 404, 'watch': 404}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "Jellyfin-antwoorden gelijk aan stock (quality aan)",
+   "geslaagd": true,
+   "detail": "10 routes {'items': 200, 'users-items': 200, 'item': 200, 'userdata': 200, 'playbackinfo': 200, 'mediasegments': 200, 'syncplay': 200, 'similar': 200, 'virtualfolders': 200, 'users': 200}; 5 ruisvelden gemaskeerd; afwijkend: []"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar quality naar False",
+   "geslaagd": true,
+   "detail": "{'devices': False, 'livetv': False, 'metadata': False, 'quality': False, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': False}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "Jellyfin-antwoorden gelijk aan stock (quality weer uit)",
+   "geslaagd": true,
+   "detail": "10 routes {'items': 200, 'users-items': 200, 'item': 200, 'userdata': 200, 'playbackinfo': 200, 'mediasegments': 200, 'syncplay': 200, 'similar': 200, 'virtualfolders': 200, 'users': 200}; 5 ruisvelden gemaskeerd; afwijkend: []"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar recommendations naar True",
+   "geslaagd": true,
+   "detail": "{'devices': False, 'livetv': False, 'metadata': False, 'quality': False, 'recommendations': True, 'segments': False, 'subtitles': False, 'watch': False}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "alleen module recommendations actief",
+   "geslaagd": true,
+   "detail": "{'devices': 404, 'livetv': 404, 'metadata': 404, 'quality': 404, 'recommendations': 200, 'segments': 404, 'subtitles': 404, 'watch': 404}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "Jellyfin-antwoorden gelijk aan stock (recommendations aan)",
+   "geslaagd": true,
+   "detail": "10 routes {'items': 200, 'users-items': 200, 'item': 200, 'userdata': 200, 'playbackinfo': 200, 'mediasegments': 200, 'syncplay': 200, 'similar': 200, 'virtualfolders': 200, 'users': 200}; 5 ruisvelden gemaskeerd; afwijkend: []"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar recommendations naar False",
+   "geslaagd": true,
+   "detail": "{'devices': False, 'livetv': False, 'metadata': False, 'quality': False, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': False}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "Jellyfin-antwoorden gelijk aan stock (recommendations weer uit)",
+   "geslaagd": true,
+   "detail": "10 routes {'items': 200, 'users-items': 200, 'item': 200, 'userdata': 200, 'playbackinfo': 200, 'mediasegments': 200, 'syncplay': 200, 'similar': 200, 'virtualfolders': 200, 'users': 200}; 5 ruisvelden gemaskeerd; afwijkend: []"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar segments naar True",
+   "geslaagd": true,
+   "detail": "{'devices': False, 'livetv': False, 'metadata': False, 'quality': False, 'recommendations': False, 'segments': True, 'subtitles': False, 'watch': False}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "alleen module segments actief",
+   "geslaagd": true,
+   "detail": "{'devices': 404, 'livetv': 404, 'metadata': 404, 'quality': 404, 'recommendations': 404, 'segments': 200, 'subtitles': 404, 'watch': 404}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "Jellyfin-antwoorden gelijk aan stock (segments aan)",
+   "geslaagd": true,
+   "detail": "10 routes {'items': 200, 'users-items': 200, 'item': 200, 'userdata': 200, 'playbackinfo': 200, 'mediasegments': 200, 'syncplay': 200, 'similar': 200, 'virtualfolders': 200, 'users': 200}; 5 ruisvelden gemaskeerd; afwijkend: []"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar segments naar False",
+   "geslaagd": true,
+   "detail": "{'devices': False, 'livetv': False, 'metadata': False, 'quality': False, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': False}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "Jellyfin-antwoorden gelijk aan stock (segments weer uit)",
+   "geslaagd": true,
+   "detail": "10 routes {'items': 200, 'users-items': 200, 'item': 200, 'userdata': 200, 'playbackinfo': 200, 'mediasegments': 200, 'syncplay': 200, 'similar': 200, 'virtualfolders': 200, 'users': 200}; 5 ruisvelden gemaskeerd; afwijkend: []"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar subtitles naar True",
+   "geslaagd": true,
+   "detail": "{'devices': False, 'livetv': False, 'metadata': False, 'quality': False, 'recommendations': False, 'segments': False, 'subtitles': True, 'watch': False}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "alleen module subtitles actief",
+   "geslaagd": true,
+   "detail": "{'devices': 404, 'livetv': 404, 'metadata': 404, 'quality': 404, 'recommendations': 404, 'segments': 404, 'subtitles': 200, 'watch': 404}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "Jellyfin-antwoorden gelijk aan stock (subtitles aan)",
+   "geslaagd": true,
+   "detail": "10 routes {'items': 200, 'users-items': 200, 'item': 200, 'userdata': 200, 'playbackinfo': 200, 'mediasegments': 200, 'syncplay': 200, 'similar': 200, 'virtualfolders': 200, 'users': 200}; 5 ruisvelden gemaskeerd; afwijkend: []"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar subtitles naar False",
+   "geslaagd": true,
+   "detail": "{'devices': False, 'livetv': False, 'metadata': False, 'quality': False, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': False}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "Jellyfin-antwoorden gelijk aan stock (subtitles weer uit)",
+   "geslaagd": true,
+   "detail": "10 routes {'items': 200, 'users-items': 200, 'item': 200, 'userdata': 200, 'playbackinfo': 200, 'mediasegments': 200, 'syncplay': 200, 'similar': 200, 'virtualfolders': 200, 'users': 200}; 5 ruisvelden gemaskeerd; afwijkend: []"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar watch naar True",
+   "geslaagd": true,
+   "detail": "{'devices': False, 'livetv': False, 'metadata': False, 'quality': False, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': True}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "alleen module watch actief",
+   "geslaagd": true,
+   "detail": "{'devices': 404, 'livetv': 404, 'metadata': 404, 'quality': 404, 'recommendations': 404, 'segments': 404, 'subtitles': 404, 'watch': 200}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "Jellyfin-antwoorden gelijk aan stock (watch aan)",
+   "geslaagd": true,
+   "detail": "10 routes {'items': 200, 'users-items': 200, 'item': 200, 'userdata': 200, 'playbackinfo': 200, 'mediasegments': 200, 'syncplay': 200, 'similar': 200, 'virtualfolders': 200, 'users': 200}; 5 ruisvelden gemaskeerd; afwijkend: []"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar watch naar False",
+   "geslaagd": true,
+   "detail": "{'devices': False, 'livetv': False, 'metadata': False, 'quality': False, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': False}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "Jellyfin-antwoorden gelijk aan stock (watch weer uit)",
+   "geslaagd": true,
+   "detail": "10 routes {'items': 200, 'users-items': 200, 'item': 200, 'userdata': 200, 'playbackinfo': 200, 'mediasegments': 200, 'syncplay': 200, 'similar': 200, 'virtualfolders': 200, 'users': 200}; 5 ruisvelden gemaskeerd; afwijkend: []"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar devices naar True",
+   "geslaagd": true,
+   "detail": "{'devices': True, 'livetv': False, 'metadata': False, 'quality': False, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': False}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar livetv naar True",
+   "geslaagd": true,
+   "detail": "{'devices': True, 'livetv': True, 'metadata': False, 'quality': False, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': False}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar metadata naar True",
+   "geslaagd": true,
+   "detail": "{'devices': True, 'livetv': True, 'metadata': True, 'quality': False, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': False}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar quality naar True",
+   "geslaagd": true,
+   "detail": "{'devices': True, 'livetv': True, 'metadata': True, 'quality': True, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': False}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar recommendations naar True",
+   "geslaagd": true,
+   "detail": "{'devices': True, 'livetv': True, 'metadata': True, 'quality': True, 'recommendations': True, 'segments': False, 'subtitles': False, 'watch': False}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar segments naar True",
+   "geslaagd": true,
+   "detail": "{'devices': True, 'livetv': True, 'metadata': True, 'quality': True, 'recommendations': True, 'segments': True, 'subtitles': False, 'watch': False}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar subtitles naar True",
+   "geslaagd": true,
+   "detail": "{'devices': True, 'livetv': True, 'metadata': True, 'quality': True, 'recommendations': True, 'segments': True, 'subtitles': True, 'watch': False}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar watch naar True",
+   "geslaagd": true,
+   "detail": "{'devices': True, 'livetv': True, 'metadata': True, 'quality': True, 'recommendations': True, 'segments': True, 'subtitles': True, 'watch': True}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "alleen alle modules actief",
+   "geslaagd": true,
+   "detail": "{'devices': 200, 'livetv': 200, 'metadata': 200, 'quality': 200, 'recommendations': 200, 'segments': 200, 'subtitles': 200, 'watch': 200}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "Jellyfin-antwoorden gelijk aan stock (alle aan)",
+   "geslaagd": true,
+   "detail": "10 routes {'items': 200, 'users-items': 200, 'item': 200, 'userdata': 200, 'playbackinfo': 200, 'mediasegments': 200, 'syncplay': 200, 'similar': 200, 'virtualfolders': 200, 'users': 200}; 5 ruisvelden gemaskeerd; afwijkend: []"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar devices naar False",
+   "geslaagd": true,
+   "detail": "{'devices': False, 'livetv': True, 'metadata': True, 'quality': True, 'recommendations': True, 'segments': True, 'subtitles': True, 'watch': True}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar livetv naar False",
+   "geslaagd": true,
+   "detail": "{'devices': False, 'livetv': False, 'metadata': True, 'quality': True, 'recommendations': True, 'segments': True, 'subtitles': True, 'watch': True}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar metadata naar False",
+   "geslaagd": true,
+   "detail": "{'devices': False, 'livetv': False, 'metadata': False, 'quality': True, 'recommendations': True, 'segments': True, 'subtitles': True, 'watch': True}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar quality naar False",
+   "geslaagd": true,
+   "detail": "{'devices': False, 'livetv': False, 'metadata': False, 'quality': False, 'recommendations': True, 'segments': True, 'subtitles': True, 'watch': True}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar recommendations naar False",
+   "geslaagd": true,
+   "detail": "{'devices': False, 'livetv': False, 'metadata': False, 'quality': False, 'recommendations': False, 'segments': True, 'subtitles': True, 'watch': True}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar segments naar False",
+   "geslaagd": true,
+   "detail": "{'devices': False, 'livetv': False, 'metadata': False, 'quality': False, 'recommendations': False, 'segments': False, 'subtitles': True, 'watch': True}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar subtitles naar False",
+   "geslaagd": true,
+   "detail": "{'devices': False, 'livetv': False, 'metadata': False, 'quality': False, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': True}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar watch naar False",
+   "geslaagd": true,
+   "detail": "{'devices': False, 'livetv': False, 'metadata': False, 'quality': False, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': False}"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "module devices aanzetten zonder If-Match → 428",
+   "geslaagd": true,
+   "detail": "HTTP 428 (verwacht 428 precondition_required)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "module devices aanzetten met een oude If-Match → 412",
+   "geslaagd": true,
+   "detail": "HTTP 412 (verwacht 412 precondition_failed)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "module devices aangezet",
+   "geslaagd": true,
+   "detail": "HTTP 200 {'devices': True, 'livetv': False, 'metadata': False, 'quality': False, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': False}"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "module quality aanzetten zonder If-Match → 428",
+   "geslaagd": true,
+   "detail": "HTTP 428 (verwacht 428 precondition_required)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "module quality aanzetten met een oude If-Match → 412",
+   "geslaagd": true,
+   "detail": "HTTP 412 (verwacht 412 precondition_failed)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "module quality aangezet",
+   "geslaagd": true,
+   "detail": "HTTP 200 {'devices': True, 'livetv': False, 'metadata': False, 'quality': True, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': False}"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "onbekende module → 404",
+   "geslaagd": true,
+   "detail": "HTTP 404 (verwacht 404 not_found)"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar watch naar True",
+   "geslaagd": true,
+   "detail": "{'devices': True, 'livetv': False, 'metadata': False, 'quality': True, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': True}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "Watch Together omhult de actieve serverdienst",
+   "geslaagd": true,
+   "detail": ""
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "WT-1a module aan, open groep",
+   "geslaagd": true,
+   "detail": "22 SyncPlay-operaties plus GET /GetUtcTime en hun schema's"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "WT-1 diagnose afgeschermd voor niet-lid",
+   "geslaagd": true,
+   "detail": "lid 200, niet-lid 404, onbekende groep 404"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "WT-1c module aan, open groep",
+   "geslaagd": true,
+   "detail": "beide niet-lege antwoorden na ID- en tijdnormalisatie"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar recommendations naar True",
+   "geslaagd": true,
+   "detail": "{'devices': True, 'livetv': False, 'metadata': False, 'quality': True, 'recommendations': True, 'segments': False, 'subtitles': False, 'watch': True}"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "devices: instellingen leesbaar met ETag",
+   "geslaagd": true,
+   "detail": "HTTP 200, ETag \"devices-0\""
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "devices: alleen de geslaagde wijziging is doorgevoerd",
+   "geslaagd": true,
+   "detail": "{'bewaar_dagen': 14}"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "devices: status volgt het schema",
+   "geslaagd": true,
+   "detail": "HTTP 200, 0 schema-afwijkingen"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "quality: instellingen leesbaar met ETag",
+   "geslaagd": true,
+   "detail": "HTTP 200, ETag \"quality-0\""
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "quality: alleen de geslaagde wijziging is doorgevoerd",
+   "geslaagd": true,
+   "detail": "{'bewaar_dagen': 60}"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "quality: status volgt het schema",
+   "geslaagd": true,
+   "detail": "HTTP 200, 0 schema-afwijkingen"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "recommendations: instellingen leesbaar met ETag",
+   "geslaagd": true,
+   "detail": "HTTP 200, ETag \"recommendations-0\""
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "recommendations: alleen de geslaagde wijziging is doorgevoerd",
+   "geslaagd": true,
+   "detail": "{'bewaar_dagen': 45}"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "recommendations: status volgt het schema",
+   "geslaagd": true,
+   "detail": "HTTP 200, 0 schema-afwijkingen"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar recommendations naar False",
+   "geslaagd": true,
+   "detail": "{'devices': True, 'livetv': False, 'metadata': False, 'quality': True, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': True}"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "foutcatalogus: geen JSON-object",
+   "geslaagd": true,
+   "detail": "{'devices': (422, 'validation_error'), 'quality': (422, 'validation_error'), 'recommendations': (422, 'validation_error')} (verwacht (422, 'validation_error'))"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "foutcatalogus: geslaagd",
+   "geslaagd": true,
+   "detail": "{'devices': (200, ''), 'quality': (200, ''), 'recommendations': (200, '')} (verwacht (200, ''))"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "foutcatalogus: gewone kijker",
+   "geslaagd": true,
+   "detail": "{'devices': (403, 'forbidden'), 'quality': (403, 'forbidden'), 'recommendations': (403, 'forbidden')} (verwacht (403, 'forbidden'))"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "foutcatalogus: groter dan 1 MiB",
+   "geslaagd": true,
+   "detail": "{'devices': (413, 'payload_too_large'), 'quality': (413, 'payload_too_large'), 'recommendations': (413, 'payload_too_large')} (verwacht (413, 'payload_too_large'))"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "foutcatalogus: herhaling zelfde sleutel en body",
+   "geslaagd": true,
+   "detail": "{'devices': (200, ''), 'quality': (200, ''), 'recommendations': (200, '')} (verwacht (200, ''))"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "foutcatalogus: module uit → GET status",
+   "geslaagd": true,
+   "detail": "{'devices': (404, 'not_found'), 'quality': (404, 'not_found'), 'recommendations': (404, 'not_found')} (verwacht (404, 'not_found'))"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "foutcatalogus: onbekend veld",
+   "geslaagd": true,
+   "detail": "{'devices': (422, 'validation_error'), 'quality': (422, 'validation_error'), 'recommendations': (422, 'validation_error')} (verwacht (422, 'validation_error'))"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "foutcatalogus: ongeldige Idempotency-Key",
+   "geslaagd": true,
+   "detail": "{'devices': (400, 'idempotency_key_invalid'), 'quality': (400, 'idempotency_key_invalid'), 'recommendations': (400, 'idempotency_key_invalid')} (verwacht (400, 'idempotency_key_invalid'))"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "foutcatalogus: ongeldige body",
+   "geslaagd": true,
+   "detail": "{'devices': (422, 'validation_error'), 'quality': (422, 'validation_error'), 'recommendations': (422, 'validation_error')} (verwacht (422, 'validation_error'))"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "foutcatalogus: oude If-Match",
+   "geslaagd": true,
+   "detail": "{'devices': (412, 'precondition_failed'), 'quality': (412, 'precondition_failed'), 'recommendations': (412, 'precondition_failed')} (verwacht (412, 'precondition_failed'))"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "foutcatalogus: zelfde sleutel, andere body",
+   "geslaagd": true,
+   "detail": "{'devices': (422, 'idempotency_key_reused'), 'quality': (422, 'idempotency_key_reused'), 'recommendations': (422, 'idempotency_key_reused')} (verwacht (422, 'idempotency_key_reused'))"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "foutcatalogus: zonder Idempotency-Key",
+   "geslaagd": true,
+   "detail": "{'devices': (400, 'idempotency_key_required'), 'quality': (400, 'idempotency_key_required'), 'recommendations': (400, 'idempotency_key_required')} (verwacht (400, 'idempotency_key_required'))"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "foutcatalogus: zonder If-Match",
+   "geslaagd": true,
+   "detail": "{'devices': (428, 'precondition_required'), 'quality': (428, 'precondition_required'), 'recommendations': (428, 'precondition_required')} (verwacht (428, 'precondition_required'))"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "foutcatalogus: zonder aanmelding",
+   "geslaagd": true,
+   "detail": "{'devices': (401, 'unauthorized'), 'quality': (401, 'unauthorized'), 'recommendations': (401, 'unauthorized')} (verwacht (401, 'unauthorized'))"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "modulelijst voor de lichaamsgrens",
+   "geslaagd": true,
+   "detail": "HTTP 200"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar livetv naar True",
+   "geslaagd": true,
+   "detail": "{'devices': True, 'livetv': True, 'metadata': False, 'quality': True, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': True}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar metadata naar True",
+   "geslaagd": true,
+   "detail": "{'devices': True, 'livetv': True, 'metadata': True, 'quality': True, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': True}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar recommendations naar True",
+   "geslaagd": true,
+   "detail": "{'devices': True, 'livetv': True, 'metadata': True, 'quality': True, 'recommendations': True, 'segments': False, 'subtitles': False, 'watch': True}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar segments naar True",
+   "geslaagd": true,
+   "detail": "{'devices': True, 'livetv': True, 'metadata': True, 'quality': True, 'recommendations': True, 'segments': True, 'subtitles': False, 'watch': True}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar subtitles naar True",
+   "geslaagd": true,
+   "detail": "{'devices': True, 'livetv': True, 'metadata': True, 'quality': True, 'recommendations': True, 'segments': True, 'subtitles': True, 'watch': True}"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op DELETE /media/v1/hub-link (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op DELETE /media/v1/hub-link (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op DELETE /media/v1/quality/suppressions/{suppressionId} (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op DELETE /media/v1/quality/suppressions/{suppressionId} (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op DELETE /media/v1/recommendations/feedback/{id} (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op DELETE /media/v1/recommendations/feedback/{id} (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op DELETE /media/v1/watch/groups/{groupId}/followers/{sessionId} (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op DELETE /media/v1/watch/groups/{groupId}/followers/{sessionId} (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op DELETE /media/v1/watch/groups/{groupId}/invites/{inviteId} (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op DELETE /media/v1/watch/groups/{groupId}/invites/{inviteId} (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /connector/v1/discover (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /connector/v1/discover (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /connector/v1/events (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /connector/v1/events (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /connector/v1/evidence/{id} (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /connector/v1/evidence/{id} (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /connector/v1/health (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /connector/v1/health (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /connector/v1/items (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /connector/v1/items (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/devices (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/devices (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/devices/export (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/devices/export (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/devices/mediaguard-dv (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/devices/mediaguard-dv (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/devices/self (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/devices/self (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/devices/self/advice (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/devices/self/advice (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/devices/settings (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/devices/settings (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/devices/status (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/devices/status (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/devices/{deviceId} (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/devices/{deviceId} (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/hub-link (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/hub-link (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/livetv/recordings (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/livetv/recordings (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/livetv/settings (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/livetv/settings (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/livetv/status (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/livetv/status (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/metadata/conflicts (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/metadata/conflicts (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/metadata/items/{itemId} (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/metadata/items/{itemId} (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/metadata/sections/{section} (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/metadata/sections/{section} (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/modules (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/modules (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/modules/{slug}/export (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/modules/{slug}/export (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/overname (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/overname (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/overname/runs/{id} (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/overname/runs/{id} (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/planner (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/planner (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/playback/sessions/{playSessionId}/explain (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/playback/sessions/{playSessionId}/explain (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/playback/stats (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/playback/stats (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/privacy/kid-profiles/{id} (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/privacy/kid-profiles/{id} (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/privacy/register (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/privacy/register (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/quality/config (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/quality/config (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/quality/detectors (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/quality/detectors (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/quality/evidence/{evidenceId} (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/quality/evidence/{evidenceId} (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/quality/export (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/quality/export (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/quality/findings (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/quality/findings (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/quality/findings/{findingId} (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/quality/findings/{findingId} (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/quality/items/{itemId} (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/quality/items/{itemId} (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/quality/repair-requests (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/quality/repair-requests (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/quality/settings (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/quality/settings (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/quality/status (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/quality/status (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/quality/suppressions (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/quality/suppressions (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/recommendations/export (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/recommendations/export (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/recommendations/exports (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/recommendations/exports (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/recommendations/feedback (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/recommendations/feedback (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/recommendations/home (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/recommendations/home (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/recommendations/items/{id}/similar (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/recommendations/items/{id}/similar (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/recommendations/items/{id}/why (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/recommendations/items/{id}/why (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/recommendations/onboarding/candidates (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/recommendations/onboarding/candidates (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/recommendations/settings (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/recommendations/settings (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/recommendations/settings/me (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/recommendations/settings/me (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/recommendations/status (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/recommendations/status (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/scenes (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/scenes (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/search (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/search (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/segments/export (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/segments/export (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/segments/families (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/segments/families (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/segments/jobs/{jobId} (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/segments/jobs/{jobId} (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/segments/orphans (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/segments/orphans (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/segments/preferences/me (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/segments/preferences/me (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/segments/quality (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/segments/quality (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/segments/review (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/segments/review (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/segments/settings (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/segments/settings (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/segments/status (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/segments/status (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/segments/{itemId} (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/segments/{itemId} (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/segments/{itemId}/history (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/segments/{itemId}/history (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/subtitles/coverage (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/subtitles/coverage (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/subtitles/engine (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/subtitles/engine (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/subtitles/glossary/{scope}/{scopeId} (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/subtitles/glossary/{scope}/{scopeId} (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/subtitles/items/{itemId} (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/subtitles/items/{itemId} (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/subtitles/jobs/{jobId} (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/subtitles/jobs/{jobId} (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/subtitles/publication (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/subtitles/publication (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/subtitles/settings (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/subtitles/settings (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/subtitles/translations (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/subtitles/translations (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/subtitles/translations/{translationId} (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/subtitles/translations/{translationId} (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/subtitles/translations/{translationId}/cues (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/subtitles/translations/{translationId}/cues (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/subtitles/translations/{translationId}/srt (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/subtitles/translations/{translationId}/srt (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/transcode/capabilities (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/transcode/capabilities (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/transcode/setup/plan/{jobId} (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/transcode/setup/plan/{jobId} (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/watch/admin/overview (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/watch/admin/overview (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/watch/admin/rights-check (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/watch/admin/rights-check (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/watch/admin/settings (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/watch/admin/settings (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/watch/capabilities (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/watch/capabilities (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/watch/groups (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/watch/groups (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/watch/groups/{groupId}/admission (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/watch/groups/{groupId}/admission (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/watch/groups/{id}/diagnostics (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/watch/groups/{id}/diagnostics (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/watch/invites (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/watch/invites (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/watch/sessions/followable (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op GET /media/v1/watch/sessions/followable (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PATCH /media/v1/subtitles/translations/{translationId}/cues (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PATCH /media/v1/subtitles/translations/{translationId}/cues (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /connector/v1/apply (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /connector/v1/apply (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /connector/v1/propose (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /connector/v1/propose (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /connector/v1/rollback (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /connector/v1/rollback (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/devices/data/purge (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/devices/data/purge (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/devices/data/remove-all (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/devices/data/remove-all (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/devices/self/reset (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/devices/self/reset (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/devices/self/rules/{ruleId}/decision (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/devices/self/rules/{ruleId}/decision (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/devices/{deviceId}/rules/{ruleId}/decision (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/devices/{deviceId}/rules/{ruleId}/decision (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/hub-link/verify (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/hub-link/verify (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/livetv/overlap-check (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/livetv/overlap-check (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/livetv/recordings (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/livetv/recordings (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/livetv/recordings/{recordingId}/cancel (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/livetv/recordings/{recordingId}/cancel (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/livetv/retention/run (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/livetv/retention/run (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/mediaguard/request (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/mediaguard/request (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/metadata/conflicts/{conflictId}/resolve (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/metadata/conflicts/{conflictId}/resolve (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/metadata/items/{itemId}/corrections (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/metadata/items/{itemId}/corrections (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/modules/{slug}/import/apply (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/modules/{slug}/import/apply (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/modules/{slug}/import/preview (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/modules/{slug}/import/preview (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/overname/delta (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/overname/delta (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/overname/inventaris (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/overname/inventaris (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/overname/overzetten (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/overname/overzetten (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/overname/proefrun (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/overname/proefrun (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/overname/runs/{id}/akkoord (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/overname/runs/{id}/akkoord (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/planner/nu (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/planner/nu (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/playback/outcomes (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/playback/outcomes (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/privacy/kid-profiles/confirm (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/privacy/kid-profiles/confirm (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/quality/data/purge (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/quality/data/purge (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/quality/detectors/{detector}/reset (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/quality/detectors/{detector}/reset (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/quality/findings/{findingId}/feedback (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/quality/findings/{findingId}/feedback (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/quality/findings/{findingId}/thumbnails (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/quality/findings/{findingId}/thumbnails (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/quality/items/{itemId}/report (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/quality/items/{itemId}/report (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/quality/items/{itemId}/scan (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/quality/items/{itemId}/scan (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/quality/suppressions (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/quality/suppressions (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/recommendations/admin/backup (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/recommendations/admin/backup (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/recommendations/admin/copies/purge (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/recommendations/admin/copies/purge (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/recommendations/admin/orphans/cleanup (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/recommendations/admin/orphans/cleanup (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/recommendations/admin/orphans/confirm (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/recommendations/admin/orphans/confirm (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/recommendations/admin/provider-order (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/recommendations/admin/provider-order (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/recommendations/admin/provider-order/restore (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/recommendations/admin/provider-order/restore (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/recommendations/admin/uninstall-prepare (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/recommendations/admin/uninstall-prepare (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/recommendations/data/purge (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/recommendations/data/purge (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/recommendations/evaluate (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/recommendations/evaluate (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/recommendations/export (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/recommendations/export (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/recommendations/feedback (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/recommendations/feedback (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/recommendations/me/forget (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/recommendations/me/forget (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/recommendations/rebuild (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/recommendations/rebuild (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/segments/analyze (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/segments/analyze (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/segments/import/apply (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/segments/import/apply (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/segments/import/preview (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/segments/import/preview (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/segments/orphans/cleanup (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/segments/orphans/cleanup (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/segments/orphans/unfreeze (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/segments/orphans/unfreeze (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/segments/{itemId}/corrections (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/segments/{itemId}/corrections (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/segments/{itemId}/corrections/{correctionId}/undo (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/segments/{itemId}/corrections/{correctionId}/undo (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/segments/{itemId}/reports (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/segments/{itemId}/reports (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/subtitles/items/{itemId}/jobs (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/subtitles/items/{itemId}/jobs (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/subtitles/publication (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/subtitles/publication (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/subtitles/translations/{translationId}/feedback (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/subtitles/translations/{translationId}/feedback (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/subtitles/translations/{translationId}/review (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/subtitles/translations/{translationId}/review (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/transcode/setup/apply (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/transcode/setup/apply (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/transcode/setup/plan (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/transcode/setup/plan (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/transcode/setup/revert (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/transcode/setup/revert (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/watch/admin/purge (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/watch/admin/purge (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/watch/groups/{groupId}/followers (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/watch/groups/{groupId}/followers (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/watch/groups/{groupId}/invites (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/watch/groups/{groupId}/invites (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/watch/groups/{groupId}/participants/{participantId}/remove (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/watch/groups/{groupId}/participants/{participantId}/remove (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/watch/invites/{inviteId}/decline (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/watch/invites/{inviteId}/decline (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/watch/telemetry (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op POST /media/v1/watch/telemetry (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/devices/self/correction (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/devices/self/correction (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/devices/self/probe (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/devices/self/probe (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/devices/settings (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/devices/settings (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/devices/{deviceId}/correction (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/devices/{deviceId}/correction (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/hub-link (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/hub-link (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/livetv/settings (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/livetv/settings (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/modules/{slug} (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/modules/{slug} (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/overname/instellingen (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/overname/instellingen (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/overname/sleutels (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/overname/sleutels (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/quality/config (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/quality/config (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/quality/settings (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/quality/settings (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/recommendations/admin/users/{id}/settings (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/recommendations/admin/users/{id}/settings (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/recommendations/onboarding/me (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/recommendations/onboarding/me (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/recommendations/settings (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/recommendations/settings (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/recommendations/settings/me (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/recommendations/settings/me (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/segments/families/{familyId} (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/segments/families/{familyId} (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/segments/preferences/me (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/segments/preferences/me (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/segments/publication (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/segments/publication (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/segments/settings (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/segments/settings (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/subtitles/engine/secret (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/subtitles/engine/secret (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/subtitles/glossary/{scope}/{scopeId} (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/subtitles/glossary/{scope}/{scopeId} (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/subtitles/settings (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/subtitles/settings (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/transcode/lanes/mapping (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/transcode/lanes/mapping (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/watch/admin/settings (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/watch/admin/settings (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/watch/groups/{groupId}/meta (Content-Length)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "1 MiB + 1 byte op PUT /media/v1/watch/groups/{groupId}/meta (chunked)",
+   "geslaagd": true,
+   "detail": "HTTP 413"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar livetv naar False",
+   "geslaagd": true,
+   "detail": "{'devices': True, 'livetv': False, 'metadata': True, 'quality': True, 'recommendations': True, 'segments': True, 'subtitles': True, 'watch': True}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar metadata naar False",
+   "geslaagd": true,
+   "detail": "{'devices': True, 'livetv': False, 'metadata': False, 'quality': True, 'recommendations': True, 'segments': True, 'subtitles': True, 'watch': True}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar recommendations naar False",
+   "geslaagd": true,
+   "detail": "{'devices': True, 'livetv': False, 'metadata': False, 'quality': True, 'recommendations': False, 'segments': True, 'subtitles': True, 'watch': True}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar segments naar False",
+   "geslaagd": true,
+   "detail": "{'devices': True, 'livetv': False, 'metadata': False, 'quality': True, 'recommendations': False, 'segments': False, 'subtitles': True, 'watch': True}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar subtitles naar False",
+   "geslaagd": true,
+   "detail": "{'devices': True, 'livetv': False, 'metadata': False, 'quality': True, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': True}"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "controle vooraf: account-ID en pseudoniem staan in de plugindata",
+   "geslaagd": true,
+   "detail": "PUT → HTTP 200; gevonden vormen: {'pseudoniem': ['data/core/core.db', 'data/devices/devices.db'], 'N': ['data/devices/devices.db'], 'watch-eigenaar': ['data/watch/watch.db']}"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "discover volgt het schema",
+   "geslaagd": true,
+   "detail": "HTTP 200, 0 schema-afwijkingen"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "discover noemt de itemtypes van de actieve modules",
+   "geslaagd": true,
+   "detail": "['backups', 'device', 'gpu_lane', 'playback_stats', 'quality_finding', 'quality_summary', 'watch_together_stats']"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "health volgt het schema",
+   "geslaagd": true,
+   "detail": "HTTP 200, 0 schema-afwijkingen"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "health: database, modules en mediamount gemeten; werker eerlijk onbekend",
+   "geslaagd": true,
+   "detail": "totaal unknown (quality_worker_unknown); {'database': 'healthy', 'jobs': 'healthy', 'media_mount': 'healthy', 'module.devices': 'healthy', 'module.quality': 'healthy', 'module.watch': 'healthy', 'secrets': 'healthy', 'quality_worker': 'unknown', 'quality_media_mount': 'healthy', 'quality_mediaguard': 'unknown', 'watch_together': 'healthy', 'watch_together_mediaguard': 'unknown', 'mediaguard': 'unknown', 'worker': 'unknown', 'gpu.lanes': 'healthy', 'clientlog.reports': 'healthy'}"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "health: MediaGuard zonder weg via de Hub is eerlijk onbekend, alleen vaste woorden",
+   "geslaagd": true,
+   "detail": "{'name': 'mediaguard', 'status': 'unknown', 'observed_at': '2026-12-10T04:23:06Z', 'detail': {'nodig': True, 'koppeling': 'onbekend', 'reden': 'geen_route_via_hub'}}"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "items backups volgen het schema",
+   "geslaagd": true,
+   "detail": "HTTP 200, 0 schema-afwijkingen"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "items device volgen het schema",
+   "geslaagd": true,
+   "detail": "HTTP 200, 0 schema-afwijkingen"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "items gpu_lane volgen het schema",
+   "geslaagd": true,
+   "detail": "HTTP 200, 0 schema-afwijkingen"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "items playback_stats volgen het schema",
+   "geslaagd": true,
+   "detail": "HTTP 200, 0 schema-afwijkingen"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "items quality_finding volgen het schema",
+   "geslaagd": true,
+   "detail": "HTTP 200, 0 schema-afwijkingen"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "items quality_summary volgen het schema",
+   "geslaagd": true,
+   "detail": "HTTP 200, 0 schema-afwijkingen"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "items watch_together_stats volgen het schema",
+   "geslaagd": true,
+   "detail": "HTTP 200, 0 schema-afwijkingen"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "events volgen het schema",
+   "geslaagd": true,
+   "detail": "HTTP 200, 0 schema-afwijkingen"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "events: minstens één echt event en elk event_type heeft drie segmenten",
+   "geslaagd": true,
+   "detail": "5 events ['media.recommender.degraded', 'media.transcode.started', 'media.transcode.stopped', 'media.watchgroup.ended']; 9 items over 7 types"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "events: de cursor geeft daarna niets dubbel",
+   "geslaagd": true,
+   "detail": "HTTP 200, cursor 5"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "events: een verzonnen cursor wordt geweigerd",
+   "geslaagd": true,
+   "detail": "HTTP 422 (verwacht 422 validation_error)"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "connector-uitvoer zonder titels, namen, account-ID's, paden of IP-adressen",
+   "geslaagd": true,
+   "detail": "8549 tekens doorzocht op 20 waarden; gevonden: [], aantal adressen: 0"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "Kijkgegevens en voorkeuren van de blijvende kijker (plugin na)",
+   "geslaagd": true,
+   "detail": "{'hervatpunt': 15000000, 'gezien': False, 'favoriet': True, 'beoordeling': 8, 'vind-ik-leuk': True, 'audio': 2, 'ondertitel': 4, 'zijbalk': True, 'weergave': 'lijst'}"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "na UserDeleted 0 treffers op het account-ID (alle schrijfwijzen) en het pseudoniem",
+   "geslaagd": true,
+   "detail": "8 schrijfwijzen in plugindata en featurecache; treffers: {}"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "gegevens van de overige gebruikers blijven staan",
+   "geslaagd": true,
+   "detail": "{'pseudoniem beheerder': ['data/core/core.db']}"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "register van persoonsgegevens volgt het schema",
+   "geslaagd": true,
+   "detail": "HTTP 200, 0 schema-afwijkingen"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "Jellyfin-antwoorden gelijk aan stock (modules aan, na het scenario)",
+   "geslaagd": true,
+   "detail": "10 routes {'items': 200, 'users-items': 200, 'item': 200, 'userdata': 200, 'playbackinfo': 200, 'mediasegments': 200, 'syncplay': 200, 'similar': 200, 'virtualfolders': 200, 'users': 200}; 5 ruisvelden gemaskeerd; afwijkend: []"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "GET /Plugins/{id}/Configuration bevat alleen schakelaars",
+   "geslaagd": true,
+   "detail": "HTTP 200, 1170 bytes"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "bundel van devices na UserDeleted",
+   "geslaagd": true,
+   "detail": "HTTP 200, 184 bytes"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "archief van devices na UserDeleted",
+   "geslaagd": true,
+   "detail": "HTTP 200, 227 bytes"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "importvoorbeeld van devices",
+   "geslaagd": true,
+   "detail": ""
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "bevestiging devices verwacht HTTP 409",
+   "geslaagd": true,
+   "detail": "HTTP 409"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "bevestiging devices verwacht HTTP 200",
+   "geslaagd": true,
+   "detail": "HTTP 200"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar livetv naar True",
+   "geslaagd": true,
+   "detail": "{'devices': True, 'livetv': True, 'metadata': False, 'quality': True, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': True}"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "bundel van livetv na UserDeleted",
+   "geslaagd": true,
+   "detail": "HTTP 200, 160 bytes"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "importvoorbeeld van livetv",
+   "geslaagd": true,
+   "detail": ""
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "bevestiging livetv verwacht HTTP 409",
+   "geslaagd": true,
+   "detail": "HTTP 409"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "bevestiging livetv verwacht HTTP 200",
+   "geslaagd": true,
+   "detail": "HTTP 200"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar livetv naar False",
+   "geslaagd": true,
+   "detail": "{'devices': True, 'livetv': False, 'metadata': False, 'quality': True, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': True}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar metadata naar True",
+   "geslaagd": true,
+   "detail": "{'devices': True, 'livetv': False, 'metadata': True, 'quality': True, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': True}"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "bundel van metadata na UserDeleted",
+   "geslaagd": true,
+   "detail": "HTTP 200, 162 bytes"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "importvoorbeeld van metadata",
+   "geslaagd": true,
+   "detail": ""
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "bevestiging metadata verwacht HTTP 409",
+   "geslaagd": true,
+   "detail": "HTTP 409"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "bevestiging metadata verwacht HTTP 200",
+   "geslaagd": true,
+   "detail": "HTTP 200"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar metadata naar False",
+   "geslaagd": true,
+   "detail": "{'devices': True, 'livetv': False, 'metadata': False, 'quality': True, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': True}"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "bundel van quality na UserDeleted",
+   "geslaagd": true,
+   "detail": "HTTP 200, 203 bytes"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "archief van quality na UserDeleted",
+   "geslaagd": true,
+   "detail": "HTTP 200, 521 bytes"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "importvoorbeeld van quality",
+   "geslaagd": true,
+   "detail": ""
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "bevestiging quality verwacht HTTP 409",
+   "geslaagd": true,
+   "detail": "HTTP 409"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "bevestiging quality verwacht HTTP 200",
+   "geslaagd": true,
+   "detail": "HTTP 200"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar recommendations naar True",
+   "geslaagd": true,
+   "detail": "{'devices': True, 'livetv': False, 'metadata': False, 'quality': True, 'recommendations': True, 'segments': False, 'subtitles': False, 'watch': True}"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "bundel van recommendations na UserDeleted",
+   "geslaagd": true,
+   "detail": "HTTP 200, 168 bytes"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "archief van recommendations na UserDeleted",
+   "geslaagd": true,
+   "detail": "HTTP 200, 354 bytes"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "importvoorbeeld van recommendations",
+   "geslaagd": true,
+   "detail": ""
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "bevestiging recommendations verwacht HTTP 409",
+   "geslaagd": true,
+   "detail": "HTTP 409"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "bevestiging recommendations verwacht HTTP 200",
+   "geslaagd": true,
+   "detail": "HTTP 200"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "back-up van recommendations volgt het schema",
+   "geslaagd": true,
+   "detail": "HTTP 200, 0 schema-afwijkingen"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "back-up van recommendations na UserDeleted: bestand klopt met het manifest, zonder account-ID",
+   "geslaagd": true,
+   "detail": "['recommendations/backups/recommendations-export-20261210042308-eee2d5b1.db'], 77824 bytes"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar recommendations naar False",
+   "geslaagd": true,
+   "detail": "{'devices': True, 'livetv': False, 'metadata': False, 'quality': True, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': True}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar segments naar True",
+   "geslaagd": true,
+   "detail": "{'devices': True, 'livetv': False, 'metadata': False, 'quality': True, 'recommendations': False, 'segments': True, 'subtitles': False, 'watch': True}"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "bundel van segments na UserDeleted",
+   "geslaagd": true,
+   "detail": "HTTP 200, 162 bytes"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "importvoorbeeld van segments",
+   "geslaagd": true,
+   "detail": ""
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "bevestiging segments verwacht HTTP 409",
+   "geslaagd": true,
+   "detail": "HTTP 409"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "bevestiging segments verwacht HTTP 200",
+   "geslaagd": true,
+   "detail": "HTTP 200"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "segmentgegevens na UserDeleted",
+   "geslaagd": true,
+   "detail": "HTTP 200, 82 bytes"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar segments naar False",
+   "geslaagd": true,
+   "detail": "{'devices': True, 'livetv': False, 'metadata': False, 'quality': True, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': True}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar subtitles naar True",
+   "geslaagd": true,
+   "detail": "{'devices': True, 'livetv': False, 'metadata': False, 'quality': True, 'recommendations': False, 'segments': False, 'subtitles': True, 'watch': True}"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "bundel van subtitles na UserDeleted",
+   "geslaagd": true,
+   "detail": "HTTP 200, 162 bytes"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "importvoorbeeld van subtitles",
+   "geslaagd": true,
+   "detail": ""
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "bevestiging subtitles verwacht HTTP 409",
+   "geslaagd": true,
+   "detail": "HTTP 409"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "bevestiging subtitles verwacht HTTP 200",
+   "geslaagd": true,
+   "detail": "HTTP 200"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar subtitles naar False",
+   "geslaagd": true,
+   "detail": "{'devices': True, 'livetv': False, 'metadata': False, 'quality': True, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': True}"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "bundel van watch na UserDeleted",
+   "geslaagd": true,
+   "detail": "HTTP 200, 123 bytes"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "importvoorbeeld van watch",
+   "geslaagd": true,
+   "detail": ""
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "bevestiging watch verwacht HTTP 409",
+   "geslaagd": true,
+   "detail": "HTTP 409"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "bevestiging watch verwacht HTTP 200",
+   "geslaagd": true,
+   "detail": "HTTP 200"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar devices naar False",
+   "geslaagd": true,
+   "detail": "{'devices': False, 'livetv': False, 'metadata': False, 'quality': True, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': True}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar quality naar False",
+   "geslaagd": true,
+   "detail": "{'devices': False, 'livetv': False, 'metadata': False, 'quality': False, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': True}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar watch naar False",
+   "geslaagd": true,
+   "detail": "{'devices': False, 'livetv': False, 'metadata': False, 'quality': False, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': False}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "modules staan uit (na uitzetten)",
+   "geslaagd": true,
+   "detail": "{'devices': False, 'livetv': False, 'metadata': False, 'quality': False, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': False}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "Watch Together uit (na uitzetten)",
+   "geslaagd": true,
+   "detail": "HTTP 404 (verwacht 404 not_found)"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "module segments uit → GET /media/v1/segments/status is weg (na uitzetten)",
+   "geslaagd": true,
+   "detail": "HTTP 404 (verwacht 404 not_found)"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "module devices uit → GET /media/v1/devices/status is weg (na uitzetten)",
+   "geslaagd": true,
+   "detail": "HTTP 404 (verwacht 404 not_found)"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "module devices uit → GET /media/v1/devices/settings is weg (na uitzetten)",
+   "geslaagd": true,
+   "detail": "HTTP 404 (verwacht 404 not_found)"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "module quality uit → GET /media/v1/quality/status is weg (na uitzetten)",
+   "geslaagd": true,
+   "detail": "HTTP 404 (verwacht 404 not_found)"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "module quality uit → GET /media/v1/quality/settings is weg (na uitzetten)",
+   "geslaagd": true,
+   "detail": "HTTP 404 (verwacht 404 not_found)"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "module recommendations uit → GET /media/v1/recommendations/status is weg (na uitzetten)",
+   "geslaagd": true,
+   "detail": "HTTP 404 (verwacht 404 not_found)"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "module recommendations uit → GET /media/v1/recommendations/settings is weg (na uitzetten)",
+   "geslaagd": true,
+   "detail": "HTTP 404 (verwacht 404 not_found)"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "modules uit: de connector biedt alleen nog de kern aan",
+   "geslaagd": true,
+   "detail": "['backups']"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "Jellyfin-antwoorden gelijk aan stock (modules weer uit)",
+   "geslaagd": true,
+   "detail": "10 routes {'items': 200, 'users-items': 200, 'item': 200, 'userdata': 200, 'playbackinfo': 200, 'mediasegments': 200, 'syncplay': 200, 'similar': 200, 'virtualfolders': 200, 'users': 200}; 5 ruisvelden gemaskeerd; afwijkend: []"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "pin verwijderen → not_linked",
+   "geslaagd": true,
+   "detail": "HTTP 200"
+  },
+  {
+   "jlt": "JLT-68",
+   "test": "na het verwijderen van de pin weigert de connector weer",
+   "geslaagd": true,
+   "detail": "HTTP 401 (verwacht 401 unauthorized/not_linked)"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar recommendations naar True",
+   "geslaagd": true,
+   "detail": "{'devices': False, 'livetv': False, 'metadata': False, 'quality': False, 'recommendations': True, 'segments': False, 'subtitles': False, 'watch': False}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "klik 'Jelly Leon bovenaan' wijzigt de Similar-volgorde van de bibliotheek",
+   "geslaagd": true,
+   "detail": "HTTP 200"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar recommendations naar False",
+   "geslaagd": true,
+   "detail": "{'devices': False, 'livetv': False, 'metadata': False, 'quality': False, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': False}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "Verwijderen voorbereiden: pending leeg en de Similar-volgorde byte-gelijk terug",
+   "geslaagd": true,
+   "detail": "HTTP 200, hersteld 1, open []"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "werker: bestandspas over elk mediabestand gelezen",
+   "geslaagd": true,
+   "detail": "exit 0, 2 bestanden; [(True, False, 211380, None), (True, False, 415269, None)]"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "werker laat niets achter buiten /cache/jelly-leon en /config/data/jelly-leon",
+   "geslaagd": true,
+   "detail": "containerlaag erbij: []; cache buiten jelly-leon/: []; config buiten data/jelly-leon/: []"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "logs: de plugin schrijft geen wachtwoorden, sessietokens, Hub-tokens of sleutelmateriaal",
+   "geslaagd": true,
+   "detail": "758 logregels (18 van de plugin) doorzocht op 220 waarden; treffers van de plugin of alleen in deze run: []; regels die upstream zelf ook zonder plugin schrijft: [('sessietoken', 'Emby.Server.Implementations.Session.SessionManager', 'Logging out access token \"<geheim>\"'), ('sessietoken', 'Emby.Server.Implementations.Session.SessionManager', 'Logging out access token <geheim>')]"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "pluginconfiguratie (XML en GET /Plugins/{id}/Configuration) zonder geheimen",
+   "geslaagd": true,
+   "detail": "XML 2435 bytes; in XML: []; via de API: []"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "alle modulebundels, beheerarchieven, back-ups en segmentgegevens zonder een van de testgeheimen",
+   "geslaagd": true,
+   "detail": "13 exports, 222 waardevormen, 0 exports met een treffer"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "plugindata buiten de geheimenmap zonder geheimen",
+   "geslaagd": true,
+   "detail": "treffers: {}"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "geheimenmap en bestanden van 568 met 0700 en 0600",
+   "geslaagd": true,
+   "detail": "{'secrets': '0o700', 'lekproef': '0o600', 'opaque-id.salt': '0o600', 'wt-hmac.key': '0o600'}"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "data/jellyfin.db: geen tabel wijkt af van de controle-run",
+   "geslaagd": true,
+   "detail": "33 tabellen {'gelijk': 30, 'gelijk_na_masker': 3}; afwijkend: {}"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "data/jellyfin.db: beschermde tabellen zijn echt vergeleken",
+   "geslaagd": true,
+   "detail": "zonder uitspraak (ruis tussen de controle-runs): []; daarvan beschermd: []"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "alle beschermde servertabellen bevatten referentierijen",
+   "geslaagd": true,
+   "detail": "18 tabellen, leeg of ontbrekend: []"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "UserData (kijkgeschiedenis) exact gelijk, zonder masker",
+   "geslaagd": true,
+   "detail": "gelijk, rijen {'a1': 5, 'a2': 5, 'b': 5}, masker []"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "serverdatabase gevonden en vergeleken",
+   "geslaagd": true,
+   "detail": "['data/jellyfin.db']"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "nieuwe bestanden alleen op de toegestane plekken",
+   "geslaagd": true,
+   "detail": "41 nieuwe bestanden in B; buiten de lijst ('plugins/JellyLeon_', 'plugins/configurations/Jellyfin.Plugin.JellyLeon.xml', 'data/jelly-leon/', 'jelly-leon/datamap-versie', 'log/'): []"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "geen bestand van de server verdwenen",
+   "geslaagd": true,
+   "detail": "verdwenen: []"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "instellingen en overige bestanden van de server byte-gelijk",
+   "geslaagd": true,
+   "detail": "22 bestanden die tussen de controle-runs gelijk zijn (o.a. ['config/database.xml', 'config/encoding.xml', 'config/network.xml', 'config/system.xml', 'plugins/configurations/Jellyfin.Plugin.MusicBrainz.xml', 'plugins/configurations/Jellyfin.Plugin.Tmdb.xml']); gewijzigd in B: []"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "mediacorpus ongewijzigd (sha256, grootte, wijzigingstijd)",
+   "geslaagd": true,
+   "detail": "4 bestanden, 160335 bytes"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "Kijkgegevens en voorkeuren van de blijvende kijker (plugin verwijderd)",
+   "geslaagd": true,
+   "detail": "{'hervatpunt': 15000000, 'gezien': False, 'favoriet': True, 'beoordeling': 8, 'vind-ik-leuk': True, 'audio': 2, 'ondertitel': 4, 'zijbalk': True, 'weergave': 'lijst'}"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "WT-1a terug naar stock, plugin verwijderd",
+   "geslaagd": true,
+   "detail": "22 SyncPlay-operaties plus GET /GetUtcTime en hun schema's"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "WT-1c terug naar stock, plugin verwijderd",
+   "geslaagd": true,
+   "detail": "beide niet-lege antwoorden na ID- en tijdnormalisatie"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "Watch Together-route weg op stock zonder de DLL",
+   "geslaagd": true,
+   "detail": "HTTP 404"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "plugin verwijderd: de server start en de pluginroutes zijn weg",
+   "geslaagd": true,
+   "detail": "GET /connector/v1/discover → HTTP 404"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "Jellyfin-antwoorden gelijk aan stock (plugin verwijderd)",
+   "geslaagd": true,
+   "detail": "10 routes {'items': 200, 'users-items': 200, 'item': 200, 'userdata': 200, 'playbackinfo': 200, 'mediasegments': 200, 'syncplay': 200, 'similar': 200, 'virtualfolders': 200, 'users': 200}; 5 ruisvelden gemaskeerd; afwijkend: []"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "plugin verwijderd: de plugindata blijft onaangeroerd staan (nooit automatisch wissen)",
+   "geslaagd": true,
+   "detail": "36 bestanden"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "nieuwe bestanden alleen op de toegestane plekken (run D)",
+   "geslaagd": true,
+   "detail": "39 nieuwe bestanden in D; buiten de lijst ('plugins/configurations/Jellyfin.Plugin.JellyLeon.xml', 'data/jelly-leon/', 'jelly-leon/datamap-versie', 'log/'): []"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "geen bestand van de server verdwenen (run D)",
+   "geslaagd": true,
+   "detail": "verdwenen: []"
+  },
+  {
+   "jlt": "JLT-65",
+   "test": "instellingen en overige bestanden van de server byte-gelijk (run D)",
+   "geslaagd": true,
+   "detail": "22 bestanden die tussen de controle-runs gelijk zijn (o.a. ['config/database.xml', 'config/encoding.xml', 'config/network.xml', 'config/system.xml', 'plugins/configurations/Jellyfin.Plugin.MusicBrainz.xml', 'plugins/configurations/Jellyfin.Plugin.Tmdb.xml']); gewijzigd in D: []"
+  },
+  {
+   "jlt": "JLT-64",
+   "test": "schakelaar metadata naar True",
+   "geslaagd": true,
+   "detail": "{'devices': False, 'livetv': False, 'metadata': True, 'quality': False, 'recommendations': False, 'segments': False, 'subtitles': False, 'watch': False}"
+  },
+  {
+   "jlt": "B03-002",
+   "test": "sectie anime voor een kijker volgt het schema",
+   "geslaagd": true,
+   "detail": "HTTP 200, 0 schema-afwijkingen"
+  },
+  {
+   "jlt": "B03-002",
+   "test": "sectie movies voor een kijker volgt het schema",
+   "geslaagd": true,
+   "detail": "HTTP 200, 0 schema-afwijkingen"
+  },
+  {
+   "jlt": "B03-002",
+   "test": "sectie series voor een kijker volgt het schema",
+   "geslaagd": true,
+   "detail": "HTTP 200, 0 schema-afwijkingen"
+  },
+  {
+   "jlt": "B03-002",
+   "test": "film en anime met dezelfde titel: twee items, elk in de eigen sectie; film in de anime-bibliotheek in anime",
+   "geslaagd": true,
+   "detail": "{'anime': ['4d7509f48ac91b9ed08983481096b4a8', 'ba3f567d6f35b0aa1b4cd084b6cee67e'], 'movies': ['cc020836ea0167e3261bf37689c5f3df', '2ae3a570a27231464c54590e503eb213'], 'series': []}"
+  },
+  {
+   "jlt": "B03-002",
+   "test": "kijker met alleen bibliotheek Films: geen anime, alleen de films uit Films",
+   "geslaagd": true,
+   "detail": "{'anime': [], 'movies': ['cc020836ea0167e3261bf37689c5f3df', '2ae3a570a27231464c54590e503eb213'], 'series': []}"
+  },
+  {
+   "jlt": "B03-002",
+   "test": "kijker met leeftijdsgrens 13: de film met classificatie R ontbreekt",
+   "geslaagd": true,
+   "detail": "{'anime': ['4d7509f48ac91b9ed08983481096b4a8', 'ba3f567d6f35b0aa1b4cd084b6cee67e'], 'movies': ['cc020836ea0167e3261bf37689c5f3df'], 'series': []}"
+  },
+  {
+   "jlt": "B03-002",
+   "test": "beheerbeeld: soort blijft, sectie volgt de anime-regel (bibliotheek en genre Anime)",
+   "geslaagd": true,
+   "detail": "{'film': ('movie', 'movies'), 'bibliotheekfilm': ('movie', 'anime'), 'serie': ('series', 'anime'), 'aflevering': ('episode', 'anime')}"
+  },
+  {
+   "jlt": "B03-002",
+   "test": "UserData per item exact gelijk vóór het aanzetten van module metadata en na twee volledige bibliotheekscans",
+   "geslaagd": true,
+   "detail": "6 rijen voor, 6 na"
+  },
+  {
+   "jlt": "B03-002",
+   "test": "geen item samengevoegd of gesplitst (Id, soort en naam van films, series en afleveringen)",
+   "geslaagd": true,
+   "detail": "6 items voor, 6 na"
+  }
+ ],
+ "databases": {
+  "data/jellyfin.db": {
+   "AccessSchedules": {
+    "rijen": {
+     "a1": 0,
+     "a2": 0,
+     "b": 0
+    },
+    "masker": [],
+    "oordeel": "gelijk"
+   },
+   "ActivityLogs": {
+    "rijen": {
+     "a1": 81,
+     "a2": 81,
+     "b": 81
+    },
+    "masker": [
+     "UserId",
+     "DateCreated"
+    ],
+    "oordeel": "gelijk_na_masker"
+   },
+   "AncestorIds": {
+    "rijen": {
+     "a1": 20,
+     "a2": 20,
+     "b": 20
+    },
+    "masker": [],
+    "oordeel": "gelijk"
+   },
+   "ApiKeys": {
+    "rijen": {
+     "a1": 0,
+     "a2": 0,
+     "b": 0
+    },
+    "masker": [],
+    "oordeel": "gelijk"
+   },
+   "AttachmentStreamInfos": {
+    "rijen": {
+     "a1": 0,
+     "a2": 0,
+     "b": 0
+    },
+    "masker": [],
+    "oordeel": "gelijk"
+   },
+   "BaseItemImageInfos": {
+    "rijen": {
+     "a1": 3,
+     "a2": 3,
+     "b": 3
+    },
+    "masker": [],
+    "oordeel": "gelijk"
+   },
+   "BaseItemMetadataFields": {
+    "rijen": {
+     "a1": 0,
+     "a2": 0,
+     "b": 0
+    },
+    "masker": [],
+    "oordeel": "gelijk"
+   },
+   "BaseItemProviders": {
+    "rijen": {
+     "a1": 1,
+     "a2": 1,
+     "b": 1
+    },
+    "masker": [],
+    "oordeel": "gelijk"
+   },
+   "BaseItemTrailerTypes": {
+    "rijen": {
+     "a1": 0,
+     "a2": 0,
+     "b": 0
+    },
+    "masker": [],
+    "oordeel": "gelijk"
+   },
+   "BaseItems": {
+    "rijen": {
+     "a1": 14,
+     "a2": 14,
+     "b": 14
+    },
+    "masker": [],
+    "oordeel": "gelijk"
+   },
+   "Chapters": {
+    "rijen": {
+     "a1": 1,
+     "a2": 1,
+     "b": 1
+    },
+    "masker": [],
+    "oordeel": "gelijk"
+   },
+   "CustomItemDisplayPreferences": {
+    "rijen": {
+     "a1": 1,
+     "a2": 1,
+     "b": 1
+    },
+    "masker": [],
+    "oordeel": "gelijk"
+   },
+   "DeviceOptions": {
+    "rijen": {
+     "a1": 0,
+     "a2": 0,
+     "b": 0
+    },
+    "masker": [],
+    "oordeel": "gelijk"
+   },
+   "Devices": {
+    "rijen": {
+     "a1": 2,
+     "a2": 2,
+     "b": 2
+    },
+    "masker": [
+     "AccessToken",
+     "DateCreated",
+     "DateModified",
+     "DateLastActivity"
+    ],
+    "oordeel": "gelijk_na_masker"
+   },
+   "DisplayPreferences": {
+    "rijen": {
+     "a1": 1,
+     "a2": 1,
+     "b": 1
+    },
+    "masker": [],
+    "oordeel": "gelijk"
+   },
+   "HomeSection": {
+    "rijen": {
+     "a1": 0,
+     "a2": 0,
+     "b": 0
+    },
+    "masker": [],
+    "oordeel": "gelijk"
+   },
+   "ImageInfos": {
+    "rijen": {
+     "a1": 0,
+     "a2": 0,
+     "b": 0
+    },
+    "masker": [],
+    "oordeel": "gelijk"
+   },
+   "ItemDisplayPreferences": {
+    "rijen": {
+     "a1": 1,
+     "a2": 1,
+     "b": 1
+    },
+    "masker": [],
+    "oordeel": "gelijk"
+   },
+   "ItemValues": {
+    "rijen": {
+     "a1": 3,
+     "a2": 3,
+     "b": 3
+    },
+    "masker": [],
+    "oordeel": "gelijk"
+   },
+   "ItemValuesMap": {
+    "rijen": {
+     "a1": 2,
+     "a2": 2,
+     "b": 2
+    },
+    "masker": [],
+    "oordeel": "gelijk"
+   },
+   "KeyframeData": {
+    "rijen": {
+     "a1": 0,
+     "a2": 0,
+     "b": 0
+    },
+    "masker": [],
+    "oordeel": "gelijk"
+   },
+   "LinkedChildren": {
+    "rijen": {
+     "a1": 0,
+     "a2": 0,
+     "b": 0
+    },
+    "masker": [],
+    "oordeel": "gelijk"
+   },
+   "MediaSegments": {
+    "rijen": {
+     "a1": 1,
+     "a2": 1,
+     "b": 1
+    },
+    "masker": [],
+    "oordeel": "gelijk"
+   },
+   "MediaStreamInfos": {
+    "rijen": {
+     "a1": 6,
+     "a2": 6,
+     "b": 6
+    },
+    "masker": [],
+    "oordeel": "gelijk"
+   },
+   "PeopleBaseItemMap": {
+    "rijen": {
+     "a1": 1,
+     "a2": 1,
+     "b": 1
+    },
+    "masker": [],
+    "oordeel": "gelijk"
+   },
+   "Peoples": {
+    "rijen": {
+     "a1": 1,
+     "a2": 1,
+     "b": 1
+    },
+    "masker": [],
+    "oordeel": "gelijk"
+   },
+   "Permissions": {
+    "rijen": {
+     "a1": 48,
+     "a2": 48,
+     "b": 48
+    },
+    "masker": [],
+    "oordeel": "gelijk"
+   },
+   "Preferences": {
+    "rijen": {
+     "a1": 26,
+     "a2": 26,
+     "b": 26
+    },
+    "masker": [],
+    "oordeel": "gelijk"
+   },
+   "TrickplayInfos": {
+    "rijen": {
+     "a1": 0,
+     "a2": 0,
+     "b": 0
+    },
+    "masker": [],
+    "oordeel": "gelijk"
+   },
+   "UserData": {
+    "rijen": {
+     "a1": 5,
+     "a2": 5,
+     "b": 5
+    },
+    "masker": [],
+    "oordeel": "gelijk"
+   },
+   "Users": {
+    "rijen": {
+     "a1": 2,
+     "a2": 2,
+     "b": 2
+    },
+    "masker": [
+     "LastActivityDate",
+     "LastLoginDate"
+    ],
+    "oordeel": "gelijk_na_masker"
+   },
+   "__EFMigrationsHistory": {
+    "rijen": {
+     "a1": 105,
+     "a2": 105,
+     "b": 105
+    },
+    "masker": [],
+    "oordeel": "gelijk"
+   },
+   "__EFMigrationsLock": {
+    "rijen": {
+     "a1": 0,
+     "a2": 0,
+     "b": 0
+    },
+    "masker": [],
+    "oordeel": "gelijk"
+   }
+  }
+ },
+ "logs": {
+  "upstream_logt_zelf": [
+   {
+    "soort": "sessietoken",
+    "logcategorie": "Emby.Server.Implementations.Session.SessionManager",
+    "sjabloon": "Logging out access token \"<geheim>\"",
+    "aantal": 21
+   },
+   {
+    "soort": "sessietoken",
+    "logcategorie": "Emby.Server.Implementations.Session.SessionManager",
+    "sjabloon": "Logging out access token <geheim>",
+    "aantal": 21
+   }
+  ]
+ },
+ "werker": {
+  "uitgevoerd": true,
+  "bestanden": 2,
+  "gelezen_bytes": 626649
+ },
+ "mediaguard_simulator": {
+  "uitgevoerd": false,
+  "reden": "zonder --mediaguard-dll"
+ },
+ "soort": "Sim-getest (lokale wegwerpcontainers, Hub-simulator; geen echte Hub, NAS of clients)"
+}

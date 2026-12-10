@@ -1,0 +1,72 @@
+{
+  "soort": "Sim-getest (Docker op de bouwmachine; geen echte NAS, koude kopie i.p.v. ZFS-snapshot)",
+  "image": "jelly-leon:poort",
+  "upstream_image": "docker.io/jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771",
+  "opmerking": "",
+  "gestart": "2026-12-10T03:57:08Z",
+  "klaar": "2026-12-10T03:57:43Z",
+  "geslaagd": true,
+  "stappen": [
+    {
+      "stap": "healthy (upstream, lege opslag)",
+      "geslaagd": true,
+      "detail": "Docker-healthcheck van de image: running healthy",
+      "tijd": "2026-12-10T03:57:21Z"
+    },
+    {
+      "stap": "stock-client-smoketest (upstream-eerste-start, modus nieuw)",
+      "geslaagd": true,
+      "detail": "17/17 stappen",
+      "tijd": "2026-12-10T03:57:26Z"
+    },
+    {
+      "stap": "koude back-up van /config (model voor de ZFS-snapshot)",
+      "geslaagd": true,
+      "detail": "backup-config/data/jellyfin.db aanwezig=True",
+      "tijd": "2026-12-10T03:57:26Z"
+    },
+    {
+      "stap": "healthy (Jelly Leon na migratie)",
+      "geslaagd": true,
+      "detail": "Docker-healthcheck van de image: running healthy",
+      "tijd": "2026-12-10T03:57:32Z"
+    },
+    {
+      "stap": "stock-client-smoketest (jelly-leon-na-migratie, modus herstart)",
+      "geslaagd": true,
+      "detail": "27/27 stappen",
+      "tijd": "2026-12-10T03:57:34Z"
+    },
+    {
+      "stap": "migratie zichtbaar in /config",
+      "geslaagd": true,
+      "detail": "Jelly Leon-plugin door de entrypoint geïnstalleerd=True",
+      "tijd": "2026-12-10T03:57:34Z"
+    },
+    {
+      "stap": "back-up teruggezet in /config",
+      "geslaagd": true,
+      "detail": "toestand van vóór de migratie (geen Jelly Leon-plugin meer)=True",
+      "tijd": "2026-12-10T03:57:35Z"
+    },
+    {
+      "stap": "healthy (upstream na terugzetten)",
+      "geslaagd": true,
+      "detail": "Docker-healthcheck van de image: running healthy",
+      "tijd": "2026-12-10T03:57:41Z"
+    },
+    {
+      "stap": "stock-client-smoketest (upstream-na-terugzetten, modus herstart)",
+      "geslaagd": true,
+      "detail": "19/19 stappen",
+      "tijd": "2026-12-10T03:57:42Z"
+    },
+    {
+      "stap": "mediamap onaangeroerd",
+      "geslaagd": true,
+      "detail": "eigenaar/rechten ongewijzigd",
+      "tijd": "2026-12-10T03:57:42Z"
+    }
+  ],
+  "werkmap": "<WERK>/jl-lifecycle-h8pn2sw6 (opgeruimd)"
+}

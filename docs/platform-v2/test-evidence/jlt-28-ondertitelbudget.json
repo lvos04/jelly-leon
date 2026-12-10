@@ -1,0 +1,2802 @@
+{
+ "schema": "jelly-leon/jlt-28-ondertitelbudget/1",
+ "begin": "2026-12-10T06:00:45Z",
+ "eind": "2026-12-10T06:24:34Z",
+ "image": "jelly-leon:poort",
+ "stock_image": "docker.io/jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771",
+ "slot_wacht_s": 0.0,
+ "machine": {
+  "cpu_s": 22,
+  "cpu_model": "Intel(R) Core(TM) Ultra 9 185H",
+  "memtotal_gib": 14.5,
+  "swaptotal_gib": 16.0,
+  "kernel": "7.0.0-42-generic"
+ },
+ "lastgrens": 4.0,
+ "geheugen_container": "1200m",
+ "motor": "MOCK, GEEN ECHTE MOTOR: nagebootste mt-app (b03h/machinevertaling.py); de rekentijd van een echte mt-motor zit niet in deze meting (NIET GEVALIDEERD: echte mt-motor en echte NAS)",
+ "grenzen": {
+  "cpu_min_per_uur": 2.0,
+  "rss_bytes_per_taak": 1073741824,
+  "leesfactor": 2.1,
+  "pauze_s": 5.0,
+  "gpu": 0,
+  "zware_taken_tegelijk": 1
+ },
+ "items": {
+  "tos": {
+   "video": "bron/blender/tos/uitgepakt/tears_of_steel_1080p.mov",
+   "ondertitel": "bron/blender/tos/subs/TOS-en.srt",
+   "bytes": 583774083,
+   "pad": "/media/films/tos/tos.mov",
+   "duur_s": 734.2
+  },
+  "pioneer-e01": {
+   "video": "bron/pioneer-one/Pioneer.One.S01E01.720p.x264-VODO.mp4",
+   "ondertitel": "bron/pioneer-one/subs/S01E01.en.Pioneer_One_-_01x01_-_Episode_1.REDUX.English.updated.Addic7ed.com.srt",
+   "bytes": 180998866,
+   "pad": "/media/films/pioneer-e01/pioneer-e01.mp4",
+   "duur_s": 1896.4
+  },
+  "pioneer-e02": {
+   "video": "bron/pioneer-one/Pioneer.One.S01E02.720p.x264-VODO.mp4",
+   "ondertitel": "bron/pioneer-one/subs/S01E02.en.English.updated.Addic7ed.com.srt",
+   "bytes": 224326718,
+   "pad": "/media/films/pioneer-e02/pioneer-e02.mp4",
+   "duur_s": 2321.9
+  },
+  "pioneer-e03": {
+   "video": "bron/pioneer-one/Pioneer.One.S01E03.720p.x264-VODO.mp4",
+   "ondertitel": "bron/pioneer-one/subs/S01E03.en.English.updated.Addic7ed.com.srt",
+   "bytes": 183579869,
+   "pad": "/media/films/pioneer-e03/pioneer-e03.mp4",
+   "duur_s": 1906.4
+  },
+  "pioneer-e04": {
+   "video": "bron/pioneer-one/Pioneer.One.S01E04.720p.x264-VODO.mp4",
+   "ondertitel": "bron/pioneer-one/subs/S01E04.en.English.updated.Addic7ed.com.srt",
+   "bytes": 197431188,
+   "pad": "/media/films/pioneer-e04/pioneer-e04.mp4",
+   "duur_s": 2057.2
+  },
+  "pioneer-e05": {
+   "video": "bron/pioneer-one/Pioneer.One.S01E05.720p.x264-VODO.mp4",
+   "ondertitel": "bron/pioneer-one/subs/S01E05.en.English.updated.Addic7ed.com.srt",
+   "bytes": 232555099,
+   "pad": "/media/films/pioneer-e05/pioneer-e05.mp4",
+   "duur_s": 2416.1
+  },
+  "pioneer-e06": {
+   "video": "bron/pioneer-one/Pioneer.One.S01E06.720p.x264-VODO.mp4",
+   "ondertitel": "bron/pioneer-one/subs/S01E06.en.English.updated.Addic7ed.com.srt",
+   "bytes": 256467554,
+   "pad": "/media/films/pioneer-e06/pioneer-e06.mp4",
+   "duur_s": 2674.9
+  }
+ },
+ "runs": [
+  {
+   "run": 1,
+   "systeem": "stock",
+   "poging": 1,
+   "geldig": true,
+   "reden_ongeldig": "",
+   "meting": {
+    "image_id": "sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771",
+    "last": {
+     "systeem": "stock",
+     "run": 0,
+     "begin": "2026-12-10T06:01:12Z",
+     "eind": "2026-12-10T06:06:12Z",
+     "loadavg_voor": [
+      1.63,
+      1.31,
+      1.28
+     ],
+     "loadavg_na": [
+      1.05,
+      1.21,
+      1.24
+     ],
+     "cpu": {
+      "duur_s": 300.021,
+      "machine_kernen": 1.089,
+      "eigen_kernen": 0.017,
+      "container_kernen": 0.003,
+      "andere_kernen": 1.069
+     },
+     "zware_sloten_voor": [],
+     "zware_sloten_na": [],
+     "geldig": true,
+     "reden": ""
+    },
+    "cpu_s": 0.9000630000000001
+   }
+  },
+  {
+   "run": 1,
+   "systeem": "jelly-leon",
+   "poging": 1,
+   "geldig": true,
+   "reden_ongeldig": "",
+   "meting": {
+    "image_id": "sha256:6bf0393ff9203a05a1537f5e0fa7b9782138f6fa43d094773bc38d2d49932dfc",
+    "gpu_in_container": true,
+    "motorstand": "beschikbaar",
+    "negatief_f": {
+     "nu_tijdens_sessie": {
+      "status": 409,
+      "reden": "marge_te_klein"
+     },
+     "batches_tijdens_sessie": 0,
+     "lopende_tools_tijdens_sessie": 0,
+     "planner_redenen": [
+      "actieve_sessie"
+     ],
+     "hervat_na_s": 0.7,
+     "ok": true
+    },
+    "pauze_p": {
+     "stil_na_s": 0.09,
+     "batches_tijdens_pauze": 0,
+     "standen_tijdens": [
+      [
+       809,
+       "T"
+      ]
+     ],
+     "hervat_na_s": 1.45,
+     "ok": true
+    },
+    "f3_venster_s": 78.8,
+    "last": {
+     "systeem": "jelly-leon",
+     "run": 0,
+     "begin": "2026-12-10T06:07:16Z",
+     "eind": "2026-12-10T06:08:35Z",
+     "loadavg_voor": [
+      1.12,
+      1.21,
+      1.24
+     ],
+     "loadavg_na": [
+      1.48,
+      1.29,
+      1.27
+     ],
+     "cpu": {
+      "duur_s": 78.779,
+      "machine_kernen": 1.596,
+      "eigen_kernen": 0.028,
+      "container_kernen": 0.497,
+      "andere_kernen": 1.07
+     },
+     "zware_sloten_voor": [],
+     "zware_sloten_na": [],
+     "geldig": true,
+     "reden": ""
+    },
+    "cpu_s": 39.153163,
+    "vertaaltaken": {
+     "pioneer-e01": {
+      "status": "done",
+      "klaar_na_s": 38.5,
+      "vertaling": {
+       "status": "afgekeurd",
+       "reason": "onvertaald",
+       "quality_score": 0.8755
+      },
+      "fout": null
+     },
+     "pioneer-e02": {
+      "status": "done",
+      "klaar_na_s": 38.5,
+      "vertaling": {
+       "status": "afgekeurd",
+       "reason": "onvertaald",
+       "quality_score": 0.8907
+      },
+      "fout": null
+     },
+     "pioneer-e03": {
+      "status": "done",
+      "klaar_na_s": 38.5,
+      "vertaling": {
+       "status": "afgekeurd",
+       "reason": "onvertaald",
+       "quality_score": 0.8773
+      },
+      "fout": null
+     },
+     "pioneer-e04": {
+      "status": "done",
+      "klaar_na_s": 38.5,
+      "vertaling": {
+       "status": "afgekeurd",
+       "reason": "onvertaald",
+       "quality_score": 0.8949
+      },
+      "fout": null
+     },
+     "pioneer-e05": {
+      "status": "done",
+      "klaar_na_s": 38.5,
+      "vertaling": {
+       "status": "afgekeurd",
+       "reason": "onvertaald",
+       "quality_score": 0.8796
+      },
+      "fout": null
+     },
+     "pioneer-e06": {
+      "status": "done",
+      "klaar_na_s": 38.5,
+      "vertaling": {
+       "status": "afgekeurd",
+       "reason": "onvertaald",
+       "quality_score": 0.882
+      },
+      "fout": null
+     },
+     "tos": {
+      "status": "done",
+      "klaar_na_s": 38.5,
+      "vertaling": {
+       "status": "afgekeurd",
+       "reason": "onvertaald",
+       "quality_score": 0.8059
+      },
+      "fout": null
+     }
+    },
+    "volledig": true,
+    "planner_eind": {
+     "wachtrij": {
+      "wachtend": 0,
+      "beheerder_nu": true,
+      "lopend": null,
+      "meting": {
+       "processen": 1,
+       "threads": 4,
+       "rss_bytes": 154611712,
+       "kernen_bezig": 0.08,
+       "nice": 19,
+       "ionice": "idle",
+       "affiniteit": 2
+      },
+      "klaar": 21,
+      "mislukt": 0,
+      "afgebroken": 0,
+      "laatste_afbraak": null,
+      "laatste_fout": null
+     },
+     "achterstand": [
+      {
+       "module": "subtitles",
+       "wachtend": 0,
+       "seconden": 0,
+       "soort": "schatting"
+      }
+     ],
+     "leesfouten": {
+      "open": false,
+      "open_sinds": null,
+      "bestanden": 0,
+      "drempel": 3,
+      "venster_minuten": 60
+     },
+     "redenen": []
+    },
+    "motor_batches": 12,
+    "bemonstering": {
+     "processen": {
+      "472:317827714": {
+       "soort": "werker",
+       "arg": [
+        "/opt/jelly-leon/python/bin/python3",
+        "-IB",
+        "-m",
+        "jl_werker",
+        "stam"
+       ],
+       "eerst": 1796882796.0463505,
+       "standen": [
+        "R",
+        "S"
+       ],
+       "laatst": 1796882915.6335232,
+       "cpu_s": 0.17,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 27576,
+       "rchar": 1719291,
+       "read_bytes": 0,
+       "dri": false
+      },
+      "473:317827732": {
+       "soort": "werker",
+       "arg": [
+        "/opt/jelly-leon/python/bin/python3",
+        "-IB",
+        "-m",
+        "jl_werker",
+        "dienst"
+       ],
+       "eerst": 1796882796.2467928,
+       "standen": [
+        "R",
+        "S"
+       ],
+       "laatst": 1796882915.6335232,
+       "cpu_s": 3.97,
+       "kind_cpu_s": 27.35,
+       "hwm_kib": 217020,
+       "rchar": 2155981855,
+       "read_bytes": 1876525056,
+       "dri": false
+      },
+      "809:317833344": {
+       "soort": "tool",
+       "arg": [
+        "/usr/lib/jellyfin-ffmpeg/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-nostats",
+        "-loglevel",
+        "error",
+        "-protocol_whitelist",
+        "file,pipe",
+        "-probesize",
+        "65536",
+        "-analyzeduration",
+        "0",
+        "-skip_estimate_duration_from_pts",
+        "1",
+        "-i",
+        "/media/films/pioneer-e01/pioneer-e01.mp4",
+        "-filter_complex",
+        "[0:1]aresample=16000,aformat=sample_fmts=s16:channel_layouts=mono[a0]",
+        "-map",
+        "[a0]",
+        "-f",
+        "s16le",
+        "pipe:1"
+       ],
+       "eerst": 1796882852.3962882,
+       "standen": [
+        "S",
+        "T"
+       ],
+       "laatst": 1796882875.478975,
+       "cpu_s": 2.4,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 34500,
+       "rchar": 175187620,
+       "read_bytes": 176173056,
+       "dri": false
+      },
+      "899:317835686": {
+       "soort": "tool",
+       "arg": [
+        "/opt/jelly-leon/python/bin/python3",
+        "-IB",
+        "/opt/jelly-leon/python/bin/ffsubsync",
+        "--vad",
+        "webrtc",
+        "/cache/jelly-leon/speech/42844cb49a68865a708fc4f6d773f2f4b4ea739df76c9ba0a81aeb98577716ad/180998866-1794228872767081962-emb_1_aac_und_2_e3b0c44298fc.npz",
+        "-i",
+        "/cache/jelly-leon/sync/.werk/1eae37ba6fc6ee8ec5aa831755dff0716139f4035fb003d41a328fb76bede036.473.138916574787264.srt",
+        "--max-offset-seconds",
+        "60"
+       ],
+       "eerst": 1796882875.880202,
+       "standen": [
+        "R"
+       ],
+       "laatst": 1796882876.6827645,
+       "cpu_s": 0.95,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 118712,
+       "rchar": 6312111,
+       "read_bytes": 7114752,
+       "dri": false
+      },
+      "935:317836140": {
+       "soort": "tool",
+       "arg": [
+        "/usr/lib/jellyfin-ffmpeg/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-nostats",
+        "-loglevel",
+        "error",
+        "-protocol_whitelist",
+        "file,pipe",
+        "-probesize",
+        "65536",
+        "-analyzeduration",
+        "0",
+        "-skip_estimate_duration_from_pts",
+        "1",
+        "-i",
+        "/media/films/pioneer-e02/pioneer-e02.mp4",
+        "-filter_complex",
+        "[0:1]aresample=16000,aformat=sample_fmts=s16:channel_layouts=mono[a0]",
+        "-map",
+        "[a0]",
+        "-f",
+        "s16le",
+        "pipe:1"
+       ],
+       "eerst": 1796882880.2923374,
+       "standen": [
+        "S"
+       ],
+       "laatst": 1796882882.299577,
+       "cpu_s": 2.87,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 36200,
+       "rchar": 212076024,
+       "read_bytes": 213647360,
+       "dri": false
+      },
+      "948:317836381": {
+       "soort": "tool",
+       "arg": [
+        "/opt/jelly-leon/python/bin/python3",
+        "-IB",
+        "/opt/jelly-leon/python/bin/ffsubsync",
+        "--vad",
+        "webrtc",
+        "/cache/jelly-leon/speech/cdcb3a8424f81dfb2d5ecc3fbbd5bf3a5d8fe0842f86db9f74b79f518e2d849a/224326718-1794228900655722174-emb_1_aac_und_2_e3b0c44298fc.npz",
+        "-i",
+        "/cache/jelly-leon/sync/.werk/84724917eb331ab833300339ce47a7bf53d6fb477bf855bd3446de3723da9ea2.473.138916574787264.srt",
+        "--max-offset-seconds",
+        "60"
+       ],
+       "eerst": 1796882882.701227,
+       "standen": [
+        "R"
+       ],
+       "laatst": 1796882883.504779,
+       "cpu_s": 0.84,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 126708,
+       "rchar": 6326555,
+       "read_bytes": 0,
+       "dri": false
+      },
+      "982:317836741": {
+       "soort": "tool",
+       "arg": [
+        "/usr/lib/jellyfin-ffmpeg/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-nostats",
+        "-loglevel",
+        "error",
+        "-protocol_whitelist",
+        "file,pipe",
+        "-probesize",
+        "65536",
+        "-analyzeduration",
+        "0",
+        "-skip_estimate_duration_from_pts",
+        "1",
+        "-i",
+        "/media/films/pioneer-e03/pioneer-e03.mp4",
+        "-filter_complex",
+        "[0:1]aresample=16000,aformat=sample_fmts=s16:channel_layouts=mono[a0]",
+        "-map",
+        "[a0]",
+        "-f",
+        "s16le",
+        "pipe:1"
+       ],
+       "eerst": 1796882886.3138738,
+       "standen": [
+        "S"
+       ],
+       "laatst": 1796882887.9201841,
+       "cpu_s": 2.44,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 34576,
+       "rchar": 178179600,
+       "read_bytes": 179437568,
+       "dri": false
+      },
+      "996:317836921": {
+       "soort": "tool",
+       "arg": [
+        "/opt/jelly-leon/python/bin/python3",
+        "-IB",
+        "/opt/jelly-leon/python/bin/ffsubsync",
+        "--vad",
+        "webrtc",
+        "/cache/jelly-leon/speech/ac47b9fbdfaa214e9586073b86cf8b8e0e5bf15726a5edc5a7f74bc40914ec11/183579869-1794228917540109772-emb_1_aac_und_2_e3b0c44298fc.npz",
+        "-i",
+        "/cache/jelly-leon/sync/.werk/ea170a4ee2e708da82d5862ef19914b0d02813d7e3da2a74ebb4e629c4463f92.473.138916574787264.srt",
+        "--max-offset-seconds",
+        "60"
+       ],
+       "eerst": 1796882888.120847,
+       "standen": [
+        "R"
+       ],
+       "laatst": 1796882889.1242309,
+       "cpu_s": 1.05,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 118392,
+       "rchar": 6303255,
+       "read_bytes": 430080,
+       "dri": false
+      },
+      "1010:317837340": {
+       "soort": "tool",
+       "arg": [
+        "/usr/lib/jellyfin-ffmpeg/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-nostats",
+        "-loglevel",
+        "error",
+        "-protocol_whitelist",
+        "file,pipe",
+        "-probesize",
+        "65536",
+        "-analyzeduration",
+        "0",
+        "-skip_estimate_duration_from_pts",
+        "1",
+        "-i",
+        "/media/films/pioneer-e04/pioneer-e04.mp4",
+        "-filter_complex",
+        "[0:1]aresample=16000,aformat=sample_fmts=s16:channel_layouts=mono[a0]",
+        "-map",
+        "[a0]",
+        "-f",
+        "s16le",
+        "pipe:1"
+       ],
+       "eerst": 1796882892.333497,
+       "standen": [
+        "S"
+       ],
+       "laatst": 1796882893.9400342,
+       "cpu_s": 2.46,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 35016,
+       "rchar": 180685710,
+       "read_bytes": 182714368,
+       "dri": false
+      },
+      "1023:317837541": {
+       "soort": "tool",
+       "arg": [
+        "/opt/jelly-leon/python/bin/python3",
+        "-IB",
+        "/opt/jelly-leon/python/bin/ffsubsync",
+        "--vad",
+        "webrtc",
+        "/cache/jelly-leon/speech/c35d4e1f1880f7be369994571d1c749478337c0ff790e95a0ff398e2b14887ae/197431188-1794228935252516378-emb_1_aac_und_2_e3b0c44298fc.npz",
+        "-i",
+        "/cache/jelly-leon/sync/.werk/c8b28c7569d0838c3752be99728d2ed2380d825b54c69dcdbc742c69c19ae25b.473.138916574787264.srt",
+        "--max-offset-seconds",
+        "60"
+       ],
+       "eerst": 1796882894.3413813,
+       "standen": [
+        "R"
+       ],
+       "laatst": 1796882895.1448839,
+       "cpu_s": 0.88,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 120812,
+       "rchar": 6322010,
+       "read_bytes": 0,
+       "dri": false
+      },
+      "1041:317837670": {
+       "soort": "tool",
+       "arg": [
+        "/usr/lib/jelly-leon/lane/ffprobe",
+        "-analyzeduration",
+        "200M",
+        "-probesize",
+        "1G",
+        "-i",
+        "file:/media/films/pioneer-e04/pioneer-e04.en.srt",
+        "-threads",
+        "0",
+        "-v",
+        "warning",
+        "-print_format",
+        "json",
+        "-show_streams",
+        "-show_format",
+        "-show_frames",
+        "-only_first_vframe"
+       ],
+       "eerst": 1796882895.5462995,
+       "standen": [
+        "R"
+       ],
+       "laatst": 1796882895.5462995,
+       "cpu_s": 0.0,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 3484,
+       "rchar": 46580,
+       "read_bytes": 0,
+       "dri": false
+      },
+      "1057:317837940": {
+       "soort": "tool",
+       "arg": [
+        "/usr/lib/jellyfin-ffmpeg/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-nostats",
+        "-loglevel",
+        "error",
+        "-protocol_whitelist",
+        "file,pipe",
+        "-probesize",
+        "65536",
+        "-analyzeduration",
+        "0",
+        "-skip_estimate_duration_from_pts",
+        "1",
+        "-i",
+        "/media/films/pioneer-e05/pioneer-e05.mp4",
+        "-filter_complex",
+        "[0:1]aresample=16000,aformat=sample_fmts=s16:channel_layouts=mono[a0]",
+        "-map",
+        "[a0]",
+        "-f",
+        "s16le",
+        "pipe:1"
+       ],
+       "eerst": 1796882898.3539195,
+       "standen": [
+        "S"
+       ],
+       "laatst": 1796882900.3626115,
+       "cpu_s": 3.09,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 36780,
+       "rchar": 224302958,
+       "read_bytes": 227016704,
+       "dri": false
+      },
+      "1070:317838182": {
+       "soort": "tool",
+       "arg": [
+        "/opt/jelly-leon/python/bin/python3",
+        "-IB",
+        "/opt/jelly-leon/python/bin/ffsubsync",
+        "--vad",
+        "webrtc",
+        "/cache/jelly-leon/speech/7d86e204433aee8b1fbeb1469714daee7ce1d785a1ae78ef190366e8e5c806fa/232555099-1794228959109921947-emb_1_aac_und_2_e3b0c44298fc.npz",
+        "-i",
+        "/cache/jelly-leon/sync/.werk/435ca58ef1991eabd97ef4cdcf240c2d009dca73b0ae0c0754503610123e5819.473.138916574787264.srt",
+        "--max-offset-seconds",
+        "60"
+       ],
+       "eerst": 1796882900.763454,
+       "standen": [
+        "R"
+       ],
+       "laatst": 1796882901.5662348,
+       "cpu_s": 0.89,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 121596,
+       "rchar": 6316516,
+       "read_bytes": 0,
+       "dri": false
+      },
+      "1089:317838312": {
+       "soort": "tool",
+       "arg": [
+        "/usr/lib/jelly-leon/lane/ffprobe",
+        "-analyzeduration",
+        "200M",
+        "-probesize",
+        "1G",
+        "-i",
+        "file:/config/metadata/library/67/67c0394b4ea34482ebd289b4fbe5ae88/pioneer-e05.Gesynchroniseerd.en.srt",
+        "-threads",
+        "0",
+        "-v",
+        "warning",
+        "-print_format",
+        "json",
+        "-show_streams",
+        "-show_format",
+        "-show_frames",
+        "-only_first_vframe"
+       ],
+       "eerst": 1796882901.9678104,
+       "standen": [
+        "R"
+       ],
+       "laatst": 1796882901.9678104,
+       "cpu_s": 0.0,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 4988,
+       "rchar": 59892,
+       "read_bytes": 0,
+       "dri": false
+      },
+      "1110:317838540": {
+       "soort": "tool",
+       "arg": [
+        "/usr/lib/jellyfin-ffmpeg/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-nostats",
+        "-loglevel",
+        "error",
+        "-protocol_whitelist",
+        "file,pipe",
+        "-probesize",
+        "65536",
+        "-analyzeduration",
+        "0",
+        "-skip_estimate_duration_from_pts",
+        "1",
+        "-i",
+        "/media/films/pioneer-e06/pioneer-e06.mp4",
+        "-filter_complex",
+        "[0:1]aresample=16000,aformat=sample_fmts=s16:channel_layouts=mono[a0]",
+        "-map",
+        "[a0]",
+        "-f",
+        "s16le",
+        "pipe:1"
+       ],
+       "eerst": 1796882904.383779,
+       "standen": [
+        "S"
+       ],
+       "laatst": 1796882906.607575,
+       "cpu_s": 3.41,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 38108,
+       "rchar": 243474014,
+       "read_bytes": 248905728,
+       "dri": false
+      },
+      "1124:317838801": {
+       "soort": "tool",
+       "arg": [
+        "/opt/jelly-leon/python/bin/python3",
+        "-IB",
+        "/opt/jelly-leon/python/bin/ffsubsync",
+        "--vad",
+        "webrtc",
+        "/cache/jelly-leon/speech/d3b048c33c5e28fd0bf2d5b1aa14a2b6371a392119a16482269b1686dbbf55b8/256467554-1794228980554556333-emb_1_aac_und_2_e3b0c44298fc.npz",
+        "-i",
+        "/cache/jelly-leon/sync/.werk/b1dd86d9f41398b202153e2f4d2f052cc5193f37a050a745f84962ce5dfcedee.473.138916216694464.srt",
+        "--max-offset-seconds",
+        "60"
+       ],
+       "eerst": 1796882907.0086527,
+       "standen": [
+        "R"
+       ],
+       "laatst": 1796882907.811764,
+       "cpu_s": 0.94,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 122640,
+       "rchar": 6318520,
+       "read_bytes": 86016,
+       "dri": false
+      },
+      "1140:317839340": {
+       "soort": "tool",
+       "arg": [
+        "/usr/lib/jellyfin-ffmpeg/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-nostats",
+        "-loglevel",
+        "error",
+        "-protocol_whitelist",
+        "file,pipe",
+        "-probesize",
+        "65536",
+        "-analyzeduration",
+        "0",
+        "-skip_estimate_duration_from_pts",
+        "1",
+        "-i",
+        "/media/films/tos/tos.mov",
+        "-filter_complex",
+        "[0:1]aresample=16000,aformat=sample_fmts=s16:channel_layouts=mono[a0]",
+        "-map",
+        "[a0]",
+        "-f",
+        "s16le",
+        "pipe:1"
+       ],
+       "eerst": 1796882912.423736,
+       "standen": [
+        "S"
+       ],
+       "laatst": 1796882913.0259671,
+       "cpu_s": 1.11,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 32128,
+       "rchar": 365766050,
+       "read_bytes": 560017408,
+       "dri": false
+      },
+      "1151:317839441": {
+       "soort": "tool",
+       "arg": [
+        "/opt/jelly-leon/python/bin/python3",
+        "-IB",
+        "/opt/jelly-leon/python/bin/ffsubsync",
+        "--vad",
+        "webrtc",
+        "/cache/jelly-leon/speech/bc5b424d8f62329482f6cefd936b6420cc51afe9b085dec50f98a5f9cb5ea54a/583774083-1348594866000000000-emb_1_mp3_eng_2_e3b0c44298fc.npz",
+        "-i",
+        "/cache/jelly-leon/sync/.werk/9d15097d70a3978a9a9785a6093b21c9900175a08cd4f9546e93d29960c706a0.473.138916574787264.srt",
+        "--max-offset-seconds",
+        "60"
+       ],
+       "eerst": 1796882913.427287,
+       "standen": [
+        "R"
+       ],
+       "laatst": 1796882913.8289518,
+       "cpu_s": 0.56,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 66964,
+       "rchar": 6271465,
+       "read_bytes": 0,
+       "dri": false
+      }
+     },
+     "max_items_tegelijk": 1,
+     "max_lopende_tools": 1,
+     "monsters": 629,
+     "cgroup_memory_peak": 1258291200
+    }
+   }
+  },
+  {
+   "run": 2,
+   "systeem": "jelly-leon",
+   "poging": 1,
+   "geldig": true,
+   "reden_ongeldig": "",
+   "meting": {
+    "image_id": "sha256:6bf0393ff9203a05a1537f5e0fa7b9782138f6fa43d094773bc38d2d49932dfc",
+    "gpu_in_container": true,
+    "motorstand": "beschikbaar",
+    "negatief_f": {
+     "nu_tijdens_sessie": {
+      "status": 409,
+      "reden": "marge_te_klein"
+     },
+     "batches_tijdens_sessie": 0,
+     "lopende_tools_tijdens_sessie": 0,
+     "planner_redenen": [
+      "actieve_sessie"
+     ],
+     "hervat_na_s": 0.7,
+     "ok": true
+    },
+    "pauze_p": {
+     "stil_na_s": 0.1,
+     "batches_tijdens_pauze": 0,
+     "standen_tijdens": [
+      [
+       809,
+       "T"
+      ]
+     ],
+     "hervat_na_s": 1.49,
+     "ok": true
+    },
+    "f3_venster_s": 86.8,
+    "last": {
+     "systeem": "jelly-leon",
+     "run": 0,
+     "begin": "2026-12-10T06:09:41Z",
+     "eind": "2026-12-10T06:11:07Z",
+     "loadavg_voor": [
+      1.37,
+      1.32,
+      1.28
+     ],
+     "loadavg_na": [
+      2.19,
+      1.56,
+      1.36
+     ],
+     "cpu": {
+      "duur_s": 86.85,
+      "machine_kernen": 1.589,
+      "eigen_kernen": 0.026,
+      "container_kernen": 0.498,
+      "andere_kernen": 1.065
+     },
+     "zware_sloten_voor": [],
+     "zware_sloten_na": [],
+     "geldig": true,
+     "reden": ""
+    },
+    "cpu_s": 43.2513,
+    "vertaaltaken": {
+     "pioneer-e01": {
+      "status": "done",
+      "klaar_na_s": 38.5,
+      "vertaling": {
+       "status": "afgekeurd",
+       "reason": "onvertaald",
+       "quality_score": 0.8755
+      },
+      "fout": null
+     },
+     "pioneer-e02": {
+      "status": "done",
+      "klaar_na_s": 38.5,
+      "vertaling": {
+       "status": "afgekeurd",
+       "reason": "onvertaald",
+       "quality_score": 0.8907
+      },
+      "fout": null
+     },
+     "pioneer-e03": {
+      "status": "done",
+      "klaar_na_s": 38.5,
+      "vertaling": {
+       "status": "afgekeurd",
+       "reason": "onvertaald",
+       "quality_score": 0.8773
+      },
+      "fout": null
+     },
+     "pioneer-e04": {
+      "status": "done",
+      "klaar_na_s": 38.5,
+      "vertaling": {
+       "status": "afgekeurd",
+       "reason": "onvertaald",
+       "quality_score": 0.8949
+      },
+      "fout": null
+     },
+     "pioneer-e05": {
+      "status": "done",
+      "klaar_na_s": 38.6,
+      "vertaling": {
+       "status": "afgekeurd",
+       "reason": "onvertaald",
+       "quality_score": 0.8796
+      },
+      "fout": null
+     },
+     "pioneer-e06": {
+      "status": "done",
+      "klaar_na_s": 38.6,
+      "vertaling": {
+       "status": "afgekeurd",
+       "reason": "onvertaald",
+       "quality_score": 0.882
+      },
+      "fout": null
+     },
+     "tos": {
+      "status": "done",
+      "klaar_na_s": 38.6,
+      "vertaling": {
+       "status": "afgekeurd",
+       "reason": "onvertaald",
+       "quality_score": 0.8059
+      },
+      "fout": null
+     }
+    },
+    "volledig": true,
+    "planner_eind": {
+     "wachtrij": {
+      "wachtend": 0,
+      "beheerder_nu": true,
+      "lopend": null,
+      "meting": {
+       "processen": 3,
+       "threads": 9,
+       "rss_bytes": 254590976,
+       "kernen_bezig": 0.46,
+       "nice": 19,
+       "ionice": "idle",
+       "affiniteit": 2
+      },
+      "klaar": 21,
+      "mislukt": 0,
+      "afgebroken": 0,
+      "laatste_afbraak": null,
+      "laatste_fout": null
+     },
+     "achterstand": [
+      {
+       "module": "subtitles",
+       "wachtend": 0,
+       "seconden": 0,
+       "soort": "schatting"
+      }
+     ],
+     "leesfouten": {
+      "open": false,
+      "open_sinds": null,
+      "bestanden": 0,
+      "drempel": 3,
+      "venster_minuten": 60
+     },
+     "redenen": []
+    },
+    "motor_batches": 24,
+    "bemonstering": {
+     "processen": {
+      "471:317842133": {
+       "soort": "werker",
+       "arg": [
+        "/opt/jelly-leon/python/bin/python3",
+        "-IB",
+        "-m",
+        "jl_werker",
+        "stam"
+       ],
+       "eerst": 1796882940.3543477,
+       "standen": [
+        "R",
+        "S"
+       ],
+       "laatst": 1796883067.7503152,
+       "cpu_s": 0.17,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 27552,
+       "rchar": 1719291,
+       "read_bytes": 86016,
+       "dri": false
+      },
+      "472:317842151": {
+       "soort": "werker",
+       "arg": [
+        "/opt/jelly-leon/python/bin/python3",
+        "-IB",
+        "-m",
+        "jl_werker",
+        "dienst"
+       ],
+       "eerst": 1796882940.5548325,
+       "standen": [
+        "S"
+       ],
+       "laatst": 1796883067.7503152,
+       "cpu_s": 3.95,
+       "kind_cpu_s": 31.38,
+       "hwm_kib": 217364,
+       "rchar": 2156027179,
+       "read_bytes": 1855696896,
+       "dri": false
+      },
+      "809:317847763": {
+       "soort": "tool",
+       "arg": [
+        "/usr/lib/jellyfin-ffmpeg/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-nostats",
+        "-loglevel",
+        "error",
+        "-protocol_whitelist",
+        "file,pipe",
+        "-probesize",
+        "65536",
+        "-analyzeduration",
+        "0",
+        "-skip_estimate_duration_from_pts",
+        "1",
+        "-i",
+        "/media/films/pioneer-e01/pioneer-e01.mp4",
+        "-filter_complex",
+        "[0:1]aresample=16000,aformat=sample_fmts=s16:channel_layouts=mono[a0]",
+        "-map",
+        "[a0]",
+        "-f",
+        "s16le",
+        "pipe:1"
+       ],
+       "eerst": 1796882996.5155923,
+       "standen": [
+        "S",
+        "T"
+       ],
+       "laatst": 1796883019.5985637,
+       "cpu_s": 2.17,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 34516,
+       "rchar": 165193380,
+       "read_bytes": 163954688,
+       "dri": false
+      },
+      "901:317850105": {
+       "soort": "tool",
+       "arg": [
+        "/opt/jelly-leon/python/bin/python3",
+        "-IB",
+        "/opt/jelly-leon/python/bin/ffsubsync",
+        "--vad",
+        "webrtc",
+        "/cache/jelly-leon/speech/42844cb49a68865a708fc4f6d773f2f4b4ea739df76c9ba0a81aeb98577716ad/180998866-1794228872767081962-emb_1_aac_und_2_e3b0c44298fc.npz",
+        "-i",
+        "/cache/jelly-leon/sync/.werk/1eae37ba6fc6ee8ec5aa831755dff0716139f4035fb003d41a328fb76bede036.472.126990014658240.srt",
+        "--max-offset-seconds",
+        "60"
+       ],
+       "eerst": 1796883020.0000632,
+       "standen": [
+        "R"
+       ],
+       "laatst": 1796883021.2057805,
+       "cpu_s": 1.29,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 118784,
+       "rchar": 6312111,
+       "read_bytes": 0,
+       "dri": false
+      },
+      "937:317850559": {
+       "soort": "tool",
+       "arg": [
+        "/usr/lib/jellyfin-ffmpeg/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-nostats",
+        "-loglevel",
+        "error",
+        "-protocol_whitelist",
+        "file,pipe",
+        "-probesize",
+        "65536",
+        "-analyzeduration",
+        "0",
+        "-skip_estimate_duration_from_pts",
+        "1",
+        "-i",
+        "/media/films/pioneer-e02/pioneer-e02.mp4",
+        "-filter_complex",
+        "[0:1]aresample=16000,aformat=sample_fmts=s16:channel_layouts=mono[a0]",
+        "-map",
+        "[a0]",
+        "-f",
+        "s16le",
+        "pipe:1"
+       ],
+       "eerst": 1796883024.6177142,
+       "standen": [
+        "S"
+       ],
+       "laatst": 1796883026.4245894,
+       "cpu_s": 2.77,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 35968,
+       "rchar": 207619576,
+       "read_bytes": 209190912,
+       "dri": false
+      },
+      "950:317850801": {
+       "soort": "tool",
+       "arg": [
+        "/opt/jelly-leon/python/bin/python3",
+        "-IB",
+        "/opt/jelly-leon/python/bin/ffsubsync",
+        "--vad",
+        "webrtc",
+        "/cache/jelly-leon/speech/cdcb3a8424f81dfb2d5ecc3fbbd5bf3a5d8fe0842f86db9f74b79f518e2d849a/224326718-1794228900655722174-emb_1_aac_und_2_e3b0c44298fc.npz",
+        "-i",
+        "/cache/jelly-leon/sync/.werk/84724917eb331ab833300339ce47a7bf53d6fb477bf855bd3446de3723da9ea2.472.126989700691648.srt",
+        "--max-offset-seconds",
+        "60"
+       ],
+       "eerst": 1796883027.026525,
+       "standen": [
+        "R"
+       ],
+       "laatst": 1796883028.231028,
+       "cpu_s": 1.37,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 126744,
+       "rchar": 6326555,
+       "read_bytes": 0,
+       "dri": false
+      },
+      "983:317851339": {
+       "soort": "tool",
+       "arg": [
+        "/usr/lib/jellyfin-ffmpeg/ffprobe",
+        "-v",
+        "error",
+        "-protocol_whitelist",
+        "file",
+        "-probesize",
+        "65536",
+        "-analyzeduration",
+        "0",
+        "-skip_estimate_duration_from_pts",
+        "1",
+        "-blocksize",
+        "2048",
+        "-show_entries",
+        "stream=index,codec_type,codec_name,channels:stream_tags=language,title",
+        "-of",
+        "json",
+        "/media/films/pioneer-e03/pioneer-e03.mp4"
+       ],
+       "eerst": 1796883032.2404788,
+       "standen": [
+        "R"
+       ],
+       "laatst": 1796883032.2404788,
+       "cpu_s": 0.0,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 12988,
+       "rchar": 62045,
+       "read_bytes": 0,
+       "dri": false
+      },
+      "987:317851359": {
+       "soort": "tool",
+       "arg": [
+        "/usr/lib/jellyfin-ffmpeg/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-nostats",
+        "-loglevel",
+        "error",
+        "-protocol_whitelist",
+        "file,pipe",
+        "-probesize",
+        "65536",
+        "-analyzeduration",
+        "0",
+        "-skip_estimate_duration_from_pts",
+        "1",
+        "-i",
+        "/media/films/pioneer-e03/pioneer-e03.mp4",
+        "-filter_complex",
+        "[0:1]aresample=16000,aformat=sample_fmts=s16:channel_layouts=mono[a0]",
+        "-map",
+        "[a0]",
+        "-f",
+        "s16le",
+        "pipe:1"
+       ],
+       "eerst": 1796883032.4410644,
+       "standen": [
+        "R",
+        "S"
+       ],
+       "laatst": 1796883034.0464437,
+       "cpu_s": 2.27,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 34568,
+       "rchar": 167300624,
+       "read_bytes": 168427520,
+       "dri": false
+      },
+      "1000:317851559": {
+       "soort": "tool",
+       "arg": [
+        "/opt/jelly-leon/python/bin/python3",
+        "-IB",
+        "/opt/jelly-leon/python/bin/ffsubsync",
+        "--vad",
+        "webrtc",
+        "/cache/jelly-leon/speech/ac47b9fbdfaa214e9586073b86cf8b8e0e5bf15726a5edc5a7f74bc40914ec11/183579869-1794228917540109772-emb_1_aac_und_2_e3b0c44298fc.npz",
+        "-i",
+        "/cache/jelly-leon/sync/.werk/ea170a4ee2e708da82d5862ef19914b0d02813d7e3da2a74ebb4e629c4463f92.472.126989700691648.srt",
+        "--max-offset-seconds",
+        "60"
+       ],
+       "eerst": 1796883034.4476078,
+       "standen": [
+        "R"
+       ],
+       "laatst": 1796883036.053546,
+       "cpu_s": 1.6,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 119164,
+       "rchar": 6303255,
+       "read_bytes": 1142784,
+       "dri": false
+      },
+      "1016:317852159": {
+       "soort": "tool",
+       "arg": [
+        "/usr/lib/jellyfin-ffmpeg/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-nostats",
+        "-loglevel",
+        "error",
+        "-protocol_whitelist",
+        "file,pipe",
+        "-probesize",
+        "65536",
+        "-analyzeduration",
+        "0",
+        "-skip_estimate_duration_from_pts",
+        "1",
+        "-i",
+        "/media/films/pioneer-e04/pioneer-e04.mp4",
+        "-filter_complex",
+        "[0:1]aresample=16000,aformat=sample_fmts=s16:channel_layouts=mono[a0]",
+        "-map",
+        "[a0]",
+        "-f",
+        "s16le",
+        "pipe:1"
+       ],
+       "eerst": 1796883040.4664807,
+       "standen": [
+        "S"
+       ],
+       "laatst": 1796883042.27356,
+       "cpu_s": 2.63,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 34920,
+       "rchar": 191957902,
+       "read_bytes": 193986560,
+       "dri": false
+      },
+      "1030:317852360": {
+       "soort": "tool",
+       "arg": [
+        "/opt/jelly-leon/python/bin/python3",
+        "-IB",
+        "/opt/jelly-leon/python/bin/ffsubsync",
+        "--vad",
+        "webrtc",
+        "/cache/jelly-leon/speech/c35d4e1f1880f7be369994571d1c749478337c0ff790e95a0ff398e2b14887ae/197431188-1794228935252516378-emb_1_aac_und_2_e3b0c44298fc.npz",
+        "-i",
+        "/cache/jelly-leon/sync/.werk/c8b28c7569d0838c3752be99728d2ed2380d825b54c69dcdbc742c69c19ae25b.472.126989700691648.srt",
+        "--max-offset-seconds",
+        "60"
+       ],
+       "eerst": 1796883042.474299,
+       "standen": [
+        "R"
+       ],
+       "laatst": 1796883044.6823983,
+       "cpu_s": 2.23,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 120988,
+       "rchar": 6322010,
+       "read_bytes": 0,
+       "dri": false
+      },
+      "1071:317852959": {
+       "soort": "tool",
+       "arg": [
+        "/usr/lib/jellyfin-ffmpeg/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-nostats",
+        "-loglevel",
+        "error",
+        "-protocol_whitelist",
+        "file,pipe",
+        "-probesize",
+        "65536",
+        "-analyzeduration",
+        "0",
+        "-skip_estimate_duration_from_pts",
+        "1",
+        "-i",
+        "/media/films/pioneer-e05/pioneer-e05.mp4",
+        "-filter_complex",
+        "[0:1]aresample=16000,aformat=sample_fmts=s16:channel_layouts=mono[a0]",
+        "-map",
+        "[a0]",
+        "-f",
+        "s16le",
+        "pipe:1"
+       ],
+       "eerst": 1796883048.494302,
+       "standen": [
+        "S"
+       ],
+       "laatst": 1796883050.501566,
+       "cpu_s": 3.05,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 36112,
+       "rchar": 225023854,
+       "read_bytes": 227803136,
+       "dri": false
+      },
+      "1085:317853200": {
+       "soort": "tool",
+       "arg": [
+        "/opt/jelly-leon/python/bin/python3",
+        "-IB",
+        "/opt/jelly-leon/python/bin/ffsubsync",
+        "--vad",
+        "webrtc",
+        "/cache/jelly-leon/speech/7d86e204433aee8b1fbeb1469714daee7ce1d785a1ae78ef190366e8e5c806fa/232555099-1794228959109921947-emb_1_aac_und_2_e3b0c44298fc.npz",
+        "-i",
+        "/cache/jelly-leon/sync/.werk/435ca58ef1991eabd97ef4cdcf240c2d009dca73b0ae0c0754503610123e5819.472.126989692298944.srt",
+        "--max-offset-seconds",
+        "60"
+       ],
+       "eerst": 1796883050.90301,
+       "standen": [
+        "R"
+       ],
+       "laatst": 1796883052.7086453,
+       "cpu_s": 1.85,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 121648,
+       "rchar": 6316516,
+       "read_bytes": 0,
+       "dri": false
+      },
+      "1120:317853759": {
+       "soort": "tool",
+       "arg": [
+        "/usr/lib/jellyfin-ffmpeg/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-nostats",
+        "-loglevel",
+        "error",
+        "-protocol_whitelist",
+        "file,pipe",
+        "-probesize",
+        "65536",
+        "-analyzeduration",
+        "0",
+        "-skip_estimate_duration_from_pts",
+        "1",
+        "-i",
+        "/media/films/pioneer-e06/pioneer-e06.mp4",
+        "-filter_complex",
+        "[0:1]aresample=16000,aformat=sample_fmts=s16:channel_layouts=mono[a0]",
+        "-map",
+        "[a0]",
+        "-f",
+        "s16le",
+        "pipe:1"
+       ],
+       "eerst": 1796883056.5203388,
+       "standen": [
+        "S"
+       ],
+       "laatst": 1796883058.927974,
+       "cpu_s": 3.53,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 38344,
+       "rchar": 246619742,
+       "read_bytes": 252051456,
+       "dri": false
+      },
+      "1133:317854040": {
+       "soort": "tool",
+       "arg": [
+        "/opt/jelly-leon/python/bin/python3",
+        "-IB",
+        "/opt/jelly-leon/python/bin/ffsubsync",
+        "--vad",
+        "webrtc",
+        "/cache/jelly-leon/speech/d3b048c33c5e28fd0bf2d5b1aa14a2b6371a392119a16482269b1686dbbf55b8/256467554-1794228980554556333-emb_1_aac_und_2_e3b0c44298fc.npz",
+        "-i",
+        "/cache/jelly-leon/sync/.werk/b1dd86d9f41398b202153e2f4d2f052cc5193f37a050a745f84962ce5dfcedee.472.126989692298944.srt",
+        "--max-offset-seconds",
+        "60"
+       ],
+       "eerst": 1796883059.3288887,
+       "standen": [
+        "R"
+       ],
+       "laatst": 1796883060.7334118,
+       "cpu_s": 1.46,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 122628,
+       "rchar": 6318520,
+       "read_bytes": 1003520,
+       "dri": false
+      },
+      "1150:317854559": {
+       "soort": "tool",
+       "arg": [
+        "/usr/lib/jellyfin-ffmpeg/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-nostats",
+        "-loglevel",
+        "error",
+        "-protocol_whitelist",
+        "file,pipe",
+        "-probesize",
+        "65536",
+        "-analyzeduration",
+        "0",
+        "-skip_estimate_duration_from_pts",
+        "1",
+        "-i",
+        "/media/films/tos/tos.mov",
+        "-filter_complex",
+        "[0:1]aresample=16000,aformat=sample_fmts=s16:channel_layouts=mono[a0]",
+        "-map",
+        "[a0]",
+        "-f",
+        "s16le",
+        "pipe:1"
+       ],
+       "eerst": 1796883064.5412762,
+       "standen": [
+        "S"
+       ],
+       "laatst": 1796883065.1432576,
+       "cpu_s": 0.97,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 32312,
+       "rchar": 320316834,
+       "read_bytes": 497086464,
+       "dri": false
+      },
+      "1161:317854659": {
+       "soort": "tool",
+       "arg": [
+        "/opt/jelly-leon/python/bin/python3",
+        "-IB",
+        "/opt/jelly-leon/python/bin/ffsubsync",
+        "--vad",
+        "webrtc",
+        "/cache/jelly-leon/speech/bc5b424d8f62329482f6cefd936b6420cc51afe9b085dec50f98a5f9cb5ea54a/583774083-1348594866000000000-emb_1_mp3_eng_2_e3b0c44298fc.npz",
+        "-i",
+        "/cache/jelly-leon/sync/.werk/9d15097d70a3978a9a9785a6093b21c9900175a08cd4f9546e93d29960c706a0.472.126989845395136.srt",
+        "--max-offset-seconds",
+        "60"
+       ],
+       "eerst": 1796883065.544426,
+       "standen": [
+        "R"
+       ],
+       "laatst": 1796883066.1465974,
+       "cpu_s": 0.69,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 67028,
+       "rchar": 6271465,
+       "read_bytes": 921600,
+       "dri": false
+      }
+     },
+     "max_items_tegelijk": 1,
+     "max_lopende_tools": 1,
+     "monsters": 669,
+     "cgroup_memory_peak": 1258291200
+    }
+   }
+  },
+  {
+   "run": 2,
+   "systeem": "stock",
+   "poging": 1,
+   "geldig": true,
+   "reden_ongeldig": "",
+   "meting": {
+    "image_id": "sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771",
+    "last": {
+     "systeem": "stock",
+     "run": 0,
+     "begin": "2026-12-10T06:11:34Z",
+     "eind": "2026-12-10T06:16:34Z",
+     "loadavg_voor": [
+      1.78,
+      1.52,
+      1.36
+     ],
+     "loadavg_na": [
+      1.15,
+      1.27,
+      1.29
+     ],
+     "cpu": {
+      "duur_s": 300.018,
+      "machine_kernen": 1.075,
+      "eigen_kernen": 0.016,
+      "container_kernen": 0.003,
+      "andere_kernen": 1.056
+     },
+     "zware_sloten_voor": [],
+     "zware_sloten_na": [],
+     "geldig": true,
+     "reden": ""
+    },
+    "cpu_s": 0.9000539999999999
+   }
+  },
+  {
+   "run": 3,
+   "systeem": "stock",
+   "poging": 1,
+   "geldig": true,
+   "reden_ongeldig": "",
+   "meting": {
+    "image_id": "sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771",
+    "last": {
+     "systeem": "stock",
+     "run": 0,
+     "begin": "2026-12-10T06:17:01Z",
+     "eind": "2026-12-10T06:22:01Z",
+     "loadavg_voor": [
+      1.22,
+      1.28,
+      1.29
+     ],
+     "loadavg_na": [
+      1.05,
+      1.12,
+      1.21
+     ],
+     "cpu": {
+      "duur_s": 300.018,
+      "machine_kernen": 1.075,
+      "eigen_kernen": 0.017,
+      "container_kernen": 0.003,
+      "andere_kernen": 1.056
+     },
+     "zware_sloten_voor": [],
+     "zware_sloten_na": [],
+     "geldig": true,
+     "reden": ""
+    },
+    "cpu_s": 0.9000539999999999
+   }
+  },
+  {
+   "run": 3,
+   "systeem": "jelly-leon",
+   "poging": 1,
+   "geldig": true,
+   "reden_ongeldig": "",
+   "meting": {
+    "image_id": "sha256:6bf0393ff9203a05a1537f5e0fa7b9782138f6fa43d094773bc38d2d49932dfc",
+    "gpu_in_container": true,
+    "motorstand": "beschikbaar",
+    "negatief_f": {
+     "nu_tijdens_sessie": {
+      "status": 409,
+      "reden": "marge_te_klein"
+     },
+     "batches_tijdens_sessie": 0,
+     "lopende_tools_tijdens_sessie": 0,
+     "planner_redenen": [
+      "actieve_sessie"
+     ],
+     "hervat_na_s": 0.7,
+     "ok": true
+    },
+    "pauze_p": {
+     "stil_na_s": 0.09,
+     "batches_tijdens_pauze": 0,
+     "standen_tijdens": [
+      [
+       809,
+       "T"
+      ]
+     ],
+     "hervat_na_s": 1.48,
+     "ok": true
+    },
+    "f3_venster_s": 86.8,
+    "last": {
+     "systeem": "jelly-leon",
+     "run": 0,
+     "begin": "2026-12-10T06:23:06Z",
+     "eind": "2026-12-10T06:24:33Z",
+     "loadavg_voor": [
+      1.16,
+      1.15,
+      1.21
+     ],
+     "loadavg_na": [
+      2.24,
+      1.46,
+      1.31
+     ],
+     "cpu": {
+      "duur_s": 86.804,
+      "machine_kernen": 1.623,
+      "eigen_kernen": 0.027,
+      "container_kernen": 0.526,
+      "andere_kernen": 1.07
+     },
+     "zware_sloten_voor": [],
+     "zware_sloten_na": [],
+     "geldig": true,
+     "reden": ""
+    },
+    "cpu_s": 45.658904,
+    "vertaaltaken": {
+     "pioneer-e01": {
+      "status": "done",
+      "klaar_na_s": 38.5,
+      "vertaling": {
+       "status": "afgekeurd",
+       "reason": "onvertaald",
+       "quality_score": 0.8755
+      },
+      "fout": null
+     },
+     "pioneer-e02": {
+      "status": "done",
+      "klaar_na_s": 38.5,
+      "vertaling": {
+       "status": "afgekeurd",
+       "reason": "onvertaald",
+       "quality_score": 0.8907
+      },
+      "fout": null
+     },
+     "pioneer-e03": {
+      "status": "done",
+      "klaar_na_s": 38.5,
+      "vertaling": {
+       "status": "afgekeurd",
+       "reason": "onvertaald",
+       "quality_score": 0.8773
+      },
+      "fout": null
+     },
+     "pioneer-e04": {
+      "status": "done",
+      "klaar_na_s": 38.5,
+      "vertaling": {
+       "status": "afgekeurd",
+       "reason": "onvertaald",
+       "quality_score": 0.8949
+      },
+      "fout": null
+     },
+     "pioneer-e05": {
+      "status": "done",
+      "klaar_na_s": 38.5,
+      "vertaling": {
+       "status": "afgekeurd",
+       "reason": "onvertaald",
+       "quality_score": 0.8796
+      },
+      "fout": null
+     },
+     "pioneer-e06": {
+      "status": "done",
+      "klaar_na_s": 38.5,
+      "vertaling": {
+       "status": "afgekeurd",
+       "reason": "onvertaald",
+       "quality_score": 0.882
+      },
+      "fout": null
+     },
+     "tos": {
+      "status": "done",
+      "klaar_na_s": 38.5,
+      "vertaling": {
+       "status": "afgekeurd",
+       "reason": "onvertaald",
+       "quality_score": 0.8059
+      },
+      "fout": null
+     }
+    },
+    "volledig": true,
+    "planner_eind": {
+     "wachtrij": {
+      "wachtend": 0,
+      "beheerder_nu": true,
+      "lopend": null,
+      "meting": {
+       "processen": 3,
+       "threads": 9,
+       "rss_bytes": 230268928,
+       "kernen_bezig": 0.46,
+       "nice": 19,
+       "ionice": "idle",
+       "affiniteit": 2
+      },
+      "klaar": 21,
+      "mislukt": 0,
+      "afgebroken": 0,
+      "laatste_afbraak": null,
+      "laatste_fout": null
+     },
+     "achterstand": [
+      {
+       "module": "subtitles",
+       "wachtend": 0,
+       "seconden": 0,
+       "soort": "schatting"
+      }
+     ],
+     "leesfouten": {
+      "open": false,
+      "open_sinds": null,
+      "bestanden": 0,
+      "drempel": 3,
+      "venster_minuten": 60
+     },
+     "redenen": []
+    },
+    "motor_batches": 36,
+    "bemonstering": {
+     "processen": {
+      "472:317922626": {
+       "soort": "werker",
+       "arg": [
+        "/opt/jelly-leon/python/bin/python3",
+        "-IB",
+        "-m",
+        "jl_werker",
+        "stam"
+       ],
+       "eerst": 1796883745.2791648,
+       "standen": [
+        "R",
+        "S"
+       ],
+       "laatst": 1796883873.0601976,
+       "cpu_s": 0.16,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 27668,
+       "rchar": 1719291,
+       "read_bytes": 86016,
+       "dri": false
+      },
+      "473:317922644": {
+       "soort": "werker",
+       "arg": [
+        "/opt/jelly-leon/python/bin/python3",
+        "-IB",
+        "-m",
+        "jl_werker",
+        "dienst"
+       ],
+       "eerst": 1796883745.4796402,
+       "standen": [
+        "S",
+        "R"
+       ],
+       "laatst": 1796883873.0601976,
+       "cpu_s": 4.11,
+       "kind_cpu_s": 33.71,
+       "hwm_kib": 217244,
+       "rchar": 2156024820,
+       "read_bytes": 1860190208,
+       "dri": false
+      },
+      "809:317928255": {
+       "soort": "tool",
+       "arg": [
+        "/usr/lib/jellyfin-ffmpeg/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-nostats",
+        "-loglevel",
+        "error",
+        "-protocol_whitelist",
+        "file,pipe",
+        "-probesize",
+        "65536",
+        "-analyzeduration",
+        "0",
+        "-skip_estimate_duration_from_pts",
+        "1",
+        "-i",
+        "/media/films/pioneer-e01/pioneer-e01.mp4",
+        "-filter_complex",
+        "[0:1]aresample=16000,aformat=sample_fmts=s16:channel_layouts=mono[a0]",
+        "-map",
+        "[a0]",
+        "-f",
+        "s16le",
+        "pipe:1"
+       ],
+       "eerst": 1796883801.4340599,
+       "standen": [
+        "S",
+        "T"
+       ],
+       "laatst": 1796883824.5077686,
+       "cpu_s": 2.4,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 34696,
+       "rchar": 172861092,
+       "read_bytes": 173535232,
+       "dri": false
+      },
+      "901:317930597": {
+       "soort": "tool",
+       "arg": [
+        "/opt/jelly-leon/python/bin/python3",
+        "-IB",
+        "/opt/jelly-leon/python/bin/ffsubsync",
+        "--vad",
+        "webrtc",
+        "/cache/jelly-leon/speech/42844cb49a68865a708fc4f6d773f2f4b4ea739df76c9ba0a81aeb98577716ad/180998866-1794228872767081962-emb_1_aac_und_2_e3b0c44298fc.npz",
+        "-i",
+        "/cache/jelly-leon/sync/.werk/1eae37ba6fc6ee8ec5aa831755dff0716139f4035fb003d41a328fb76bede036.473.135674408937152.srt",
+        "--max-offset-seconds",
+        "60"
+       ],
+       "eerst": 1796883824.9091375,
+       "standen": [
+        "R"
+       ],
+       "laatst": 1796883825.9130468,
+       "cpu_s": 1.08,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 118960,
+       "rchar": 6312111,
+       "read_bytes": 102400,
+       "dri": false
+      },
+      "937:317931052": {
+       "soort": "tool",
+       "arg": [
+        "/usr/lib/jellyfin-ffmpeg/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-nostats",
+        "-loglevel",
+        "error",
+        "-protocol_whitelist",
+        "file,pipe",
+        "-probesize",
+        "65536",
+        "-analyzeduration",
+        "0",
+        "-skip_estimate_duration_from_pts",
+        "1",
+        "-i",
+        "/media/films/pioneer-e02/pioneer-e02.mp4",
+        "-filter_complex",
+        "[0:1]aresample=16000,aformat=sample_fmts=s16:channel_layouts=mono[a0]",
+        "-map",
+        "[a0]",
+        "-f",
+        "s16le",
+        "pipe:1"
+       ],
+       "eerst": 1796883829.5221384,
+       "standen": [
+        "S"
+       ],
+       "laatst": 1796883831.3285575,
+       "cpu_s": 2.77,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 36396,
+       "rchar": 203916792,
+       "read_bytes": 205381632,
+       "dri": false
+      },
+      "950:317931293": {
+       "soort": "tool",
+       "arg": [
+        "/opt/jelly-leon/python/bin/python3",
+        "-IB",
+        "/opt/jelly-leon/python/bin/ffsubsync",
+        "--vad",
+        "webrtc",
+        "/cache/jelly-leon/speech/cdcb3a8424f81dfb2d5ecc3fbbd5bf3a5d8fe0842f86db9f74b79f518e2d849a/224326718-1794228900655722174-emb_1_aac_und_2_e3b0c44298fc.npz",
+        "-i",
+        "/cache/jelly-leon/sync/.werk/84724917eb331ab833300339ce47a7bf53d6fb477bf855bd3446de3723da9ea2.473.135674268096192.srt",
+        "--max-offset-seconds",
+        "60"
+       ],
+       "eerst": 1796883831.9301007,
+       "standen": [
+        "R"
+       ],
+       "laatst": 1796883833.9367268,
+       "cpu_s": 2.14,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 126932,
+       "rchar": 6326555,
+       "read_bytes": 880640,
+       "dri": false
+      },
+      "987:317931851": {
+       "soort": "tool",
+       "arg": [
+        "/usr/lib/jellyfin-ffmpeg/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-nostats",
+        "-loglevel",
+        "error",
+        "-protocol_whitelist",
+        "file,pipe",
+        "-probesize",
+        "65536",
+        "-analyzeduration",
+        "0",
+        "-skip_estimate_duration_from_pts",
+        "1",
+        "-i",
+        "/media/films/pioneer-e03/pioneer-e03.mp4",
+        "-filter_complex",
+        "[0:1]aresample=16000,aformat=sample_fmts=s16:channel_layouts=mono[a0]",
+        "-map",
+        "[a0]",
+        "-f",
+        "s16le",
+        "pipe:1"
+       ],
+       "eerst": 1796883837.5471034,
+       "standen": [
+        "S"
+       ],
+       "laatst": 1796883838.953156,
+       "cpu_s": 2.24,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 34756,
+       "rchar": 167857680,
+       "read_bytes": 169082880,
+       "dri": false
+      },
+      "1000:317932053": {
+       "soort": "tool",
+       "arg": [
+        "/opt/jelly-leon/python/bin/python3",
+        "-IB",
+        "/opt/jelly-leon/python/bin/ffsubsync",
+        "--vad",
+        "webrtc",
+        "/cache/jelly-leon/speech/ac47b9fbdfaa214e9586073b86cf8b8e0e5bf15726a5edc5a7f74bc40914ec11/183579869-1794228917540109772-emb_1_aac_und_2_e3b0c44298fc.npz",
+        "-i",
+        "/cache/jelly-leon/sync/.werk/ea170a4ee2e708da82d5862ef19914b0d02813d7e3da2a74ebb4e629c4463f92.473.135674268096192.srt",
+        "--max-offset-seconds",
+        "60"
+       ],
+       "eerst": 1796883839.5550635,
+       "standen": [
+        "R"
+       ],
+       "laatst": 1796883841.3615053,
+       "cpu_s": 1.97,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 119000,
+       "rchar": 6303255,
+       "read_bytes": 147456,
+       "dri": false
+      },
+      "1012:317932631": {
+       "soort": "tool",
+       "arg": [
+        "/usr/lib/jellyfin-ffmpeg/ffprobe",
+        "-v",
+        "error",
+        "-protocol_whitelist",
+        "file",
+        "-probesize",
+        "65536",
+        "-analyzeduration",
+        "0",
+        "-skip_estimate_duration_from_pts",
+        "1",
+        "-blocksize",
+        "2048",
+        "-show_entries",
+        "stream=index,codec_type,codec_name,channels:stream_tags=language,title",
+        "-of",
+        "json",
+        "/media/films/pioneer-e04/pioneer-e04.mp4"
+       ],
+       "eerst": 1796883845.1718721,
+       "standen": [
+        "R"
+       ],
+       "laatst": 1796883845.1718721,
+       "cpu_s": 0.0,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 24712,
+       "rchar": 848491,
+       "read_bytes": 917504,
+       "dri": false
+      },
+      "1016:317932651": {
+       "soort": "tool",
+       "arg": [
+        "/usr/lib/jellyfin-ffmpeg/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-nostats",
+        "-loglevel",
+        "error",
+        "-protocol_whitelist",
+        "file,pipe",
+        "-probesize",
+        "65536",
+        "-analyzeduration",
+        "0",
+        "-skip_estimate_duration_from_pts",
+        "1",
+        "-i",
+        "/media/films/pioneer-e04/pioneer-e04.mp4",
+        "-filter_complex",
+        "[0:1]aresample=16000,aformat=sample_fmts=s16:channel_layouts=mono[a0]",
+        "-map",
+        "[a0]",
+        "-f",
+        "s16le",
+        "pipe:1"
+       ],
+       "eerst": 1796883845.3728037,
+       "standen": [
+        "R",
+        "S"
+       ],
+       "laatst": 1796883847.17899,
+       "cpu_s": 2.57,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 35460,
+       "rchar": 185928590,
+       "read_bytes": 187957248,
+       "dri": false
+      },
+      "1030:317932873": {
+       "soort": "tool",
+       "arg": [
+        "/opt/jelly-leon/python/bin/python3",
+        "-IB",
+        "/opt/jelly-leon/python/bin/ffsubsync",
+        "--vad",
+        "webrtc",
+        "/cache/jelly-leon/speech/c35d4e1f1880f7be369994571d1c749478337c0ff790e95a0ff398e2b14887ae/197431188-1794228935252516378-emb_1_aac_und_2_e3b0c44298fc.npz",
+        "-i",
+        "/cache/jelly-leon/sync/.werk/c8b28c7569d0838c3752be99728d2ed2380d825b54c69dcdbc742c69c19ae25b.473.135674053256896.srt",
+        "--max-offset-seconds",
+        "60"
+       ],
+       "eerst": 1796883847.5804377,
+       "standen": [
+        "R"
+       ],
+       "laatst": 1796883849.7870324,
+       "cpu_s": 2.19,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 121476,
+       "rchar": 6322010,
+       "read_bytes": 53248,
+       "dri": false
+      },
+      "1072:317933452": {
+       "soort": "tool",
+       "arg": [
+        "/usr/lib/jellyfin-ffmpeg/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-nostats",
+        "-loglevel",
+        "error",
+        "-protocol_whitelist",
+        "file,pipe",
+        "-probesize",
+        "65536",
+        "-analyzeduration",
+        "0",
+        "-skip_estimate_duration_from_pts",
+        "1",
+        "-i",
+        "/media/films/pioneer-e05/pioneer-e05.mp4",
+        "-filter_complex",
+        "[0:1]aresample=16000,aformat=sample_fmts=s16:channel_layouts=mono[a0]",
+        "-map",
+        "[a0]",
+        "-f",
+        "s16le",
+        "pipe:1"
+       ],
+       "eerst": 1796883853.3974495,
+       "standen": [
+        "S"
+       ],
+       "laatst": 1796883855.4034932,
+       "cpu_s": 2.95,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 36416,
+       "rchar": 221583214,
+       "read_bytes": 224264192,
+       "dri": false
+      },
+      "1086:317933693": {
+       "soort": "tool",
+       "arg": [
+        "/opt/jelly-leon/python/bin/python3",
+        "-IB",
+        "/opt/jelly-leon/python/bin/ffsubsync",
+        "--vad",
+        "webrtc",
+        "/cache/jelly-leon/speech/7d86e204433aee8b1fbeb1469714daee7ce1d785a1ae78ef190366e8e5c806fa/232555099-1794228959109921947-emb_1_aac_und_2_e3b0c44298fc.npz",
+        "-i",
+        "/cache/jelly-leon/sync/.werk/435ca58ef1991eabd97ef4cdcf240c2d009dca73b0ae0c0754503610123e5819.473.135674053256896.srt",
+        "--max-offset-seconds",
+        "60"
+       ],
+       "eerst": 1796883855.8046534,
+       "standen": [
+        "R"
+       ],
+       "laatst": 1796883858.0117116,
+       "cpu_s": 2.22,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 121716,
+       "rchar": 6316516,
+       "read_bytes": 20480,
+       "dri": false
+      },
+      "1121:317934252": {
+       "soort": "tool",
+       "arg": [
+        "/usr/lib/jellyfin-ffmpeg/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-nostats",
+        "-loglevel",
+        "error",
+        "-protocol_whitelist",
+        "file,pipe",
+        "-probesize",
+        "65536",
+        "-analyzeduration",
+        "0",
+        "-skip_estimate_duration_from_pts",
+        "1",
+        "-i",
+        "/media/films/pioneer-e06/pioneer-e06.mp4",
+        "-filter_complex",
+        "[0:1]aresample=16000,aformat=sample_fmts=s16:channel_layouts=mono[a0]",
+        "-map",
+        "[a0]",
+        "-f",
+        "s16le",
+        "pipe:1"
+       ],
+       "eerst": 1796883861.421847,
+       "standen": [
+        "S"
+       ],
+       "laatst": 1796883863.8298638,
+       "cpu_s": 3.51,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 38440,
+       "rchar": 247570014,
+       "read_bytes": 253100032,
+       "dri": false
+      },
+      "1134:317934513": {
+       "soort": "tool",
+       "arg": [
+        "/opt/jelly-leon/python/bin/python3",
+        "-IB",
+        "/opt/jelly-leon/python/bin/ffsubsync",
+        "--vad",
+        "webrtc",
+        "/cache/jelly-leon/speech/d3b048c33c5e28fd0bf2d5b1aa14a2b6371a392119a16482269b1686dbbf55b8/256467554-1794228980554556333-emb_1_aac_und_2_e3b0c44298fc.npz",
+        "-i",
+        "/cache/jelly-leon/sync/.werk/b1dd86d9f41398b202153e2f4d2f052cc5193f37a050a745f84962ce5dfcedee.473.135674276488896.srt",
+        "--max-offset-seconds",
+        "60"
+       ],
+       "eerst": 1796883864.0308635,
+       "standen": [
+        "R"
+       ],
+       "laatst": 1796883866.2390223,
+       "cpu_s": 2.24,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 122492,
+       "rchar": 6318520,
+       "read_bytes": 843776,
+       "dri": false
+      },
+      "1151:317935051": {
+       "soort": "tool",
+       "arg": [
+        "/usr/lib/jellyfin-ffmpeg/ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-nostats",
+        "-loglevel",
+        "error",
+        "-protocol_whitelist",
+        "file,pipe",
+        "-probesize",
+        "65536",
+        "-analyzeduration",
+        "0",
+        "-skip_estimate_duration_from_pts",
+        "1",
+        "-i",
+        "/media/films/tos/tos.mov",
+        "-filter_complex",
+        "[0:1]aresample=16000,aformat=sample_fmts=s16:channel_layouts=mono[a0]",
+        "-map",
+        "[a0]",
+        "-f",
+        "s16le",
+        "pipe:1"
+       ],
+       "eerst": 1796883869.4482217,
+       "standen": [
+        "S"
+       ],
+       "laatst": 1796883870.0508564,
+       "cpu_s": 0.96,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 31880,
+       "rchar": 314582434,
+       "read_bytes": 489512960,
+       "dri": false
+      },
+      "1162:317935152": {
+       "soort": "tool",
+       "arg": [
+        "/opt/jelly-leon/python/bin/python3",
+        "-IB",
+        "/opt/jelly-leon/python/bin/ffsubsync",
+        "--vad",
+        "webrtc",
+        "/cache/jelly-leon/speech/bc5b424d8f62329482f6cefd936b6420cc51afe9b085dec50f98a5f9cb5ea54a/583774083-1348594866000000000-emb_1_mp3_eng_2_e3b0c44298fc.npz",
+        "-i",
+        "/cache/jelly-leon/sync/.werk/9d15097d70a3978a9a9785a6093b21c9900175a08cd4f9546e93d29960c706a0.473.135674276488896.srt",
+        "--max-offset-seconds",
+        "60"
+       ],
+       "eerst": 1796883870.4527047,
+       "standen": [
+        "R"
+       ],
+       "laatst": 1796883871.0545988,
+       "cpu_s": 0.67,
+       "kind_cpu_s": 0.0,
+       "hwm_kib": 81232,
+       "rchar": 6271465,
+       "read_bytes": 221184,
+       "dri": false
+      }
+     },
+     "max_items_tegelijk": 1,
+     "max_lopende_tools": 1,
+     "monsters": 670,
+     "cgroup_memory_peak": 1258291200
+    }
+   }
+  }
+ ],
+ "oordeel": {
+  "speelduur_uren": 3.891,
+  "geldige_runs": {
+   "stock": 3,
+   "jelly-leon": 3
+  },
+  "stock_cpu_kernen_stil": 0.003,
+  "per_run": [
+   {
+    "run": 1,
+    "cpu_min_per_uur_bruto": 0.168,
+    "cpu_min_per_uur_netto": 0.167,
+    "werkertools_cpu_min_per_uur": 0.076,
+    "piek_rss_tool_mib": 123.7,
+    "piek_rss_werker_mib": 211.9,
+    "cgroup_memory_peak_mib": 1200.0,
+    "max_leesfactor": 0.971,
+    "leesfactor_bibliotheek_bovengrens": 2.034,
+    "gpu": false,
+    "max_items_tegelijk": 1,
+    "items": {
+     "tos": {
+      "tools": 1,
+      "cpu_s": 1.11,
+      "piek_rss_mib": 31.4,
+      "gelezen_bytes": 365766050,
+      "bestandsbytes": 583774083,
+      "leesfactor": 0.627,
+      "read_bytes_opslag": 560017408,
+      "wandtijd_s": 0.6,
+      "hwaccel_argument": false,
+      "dri_open": false
+     },
+     "pioneer-e01": {
+      "tools": 1,
+      "cpu_s": 2.4,
+      "piek_rss_mib": 33.7,
+      "gelezen_bytes": 175187620,
+      "bestandsbytes": 180998866,
+      "leesfactor": 0.968,
+      "read_bytes_opslag": 176173056,
+      "wandtijd_s": 23.1,
+      "hwaccel_argument": false,
+      "dri_open": false
+     },
+     "pioneer-e02": {
+      "tools": 1,
+      "cpu_s": 2.87,
+      "piek_rss_mib": 35.4,
+      "gelezen_bytes": 212076024,
+      "bestandsbytes": 224326718,
+      "leesfactor": 0.945,
+      "read_bytes_opslag": 213647360,
+      "wandtijd_s": 2.0,
+      "hwaccel_argument": false,
+      "dri_open": false
+     },
+     "pioneer-e03": {
+      "tools": 1,
+      "cpu_s": 2.44,
+      "piek_rss_mib": 33.8,
+      "gelezen_bytes": 178179600,
+      "bestandsbytes": 183579869,
+      "leesfactor": 0.971,
+      "read_bytes_opslag": 179437568,
+      "wandtijd_s": 1.6,
+      "hwaccel_argument": false,
+      "dri_open": false
+     },
+     "pioneer-e04": {
+      "tools": 1,
+      "cpu_s": 2.46,
+      "piek_rss_mib": 34.2,
+      "gelezen_bytes": 180685710,
+      "bestandsbytes": 197431188,
+      "leesfactor": 0.915,
+      "read_bytes_opslag": 182714368,
+      "wandtijd_s": 1.6,
+      "hwaccel_argument": false,
+      "dri_open": false
+     },
+     "pioneer-e05": {
+      "tools": 1,
+      "cpu_s": 3.09,
+      "piek_rss_mib": 35.9,
+      "gelezen_bytes": 224302958,
+      "bestandsbytes": 232555099,
+      "leesfactor": 0.965,
+      "read_bytes_opslag": 227016704,
+      "wandtijd_s": 2.0,
+      "hwaccel_argument": false,
+      "dri_open": false
+     },
+     "pioneer-e06": {
+      "tools": 1,
+      "cpu_s": 3.41,
+      "piek_rss_mib": 37.2,
+      "gelezen_bytes": 243474014,
+      "bestandsbytes": 256467554,
+      "leesfactor": 0.949,
+      "read_bytes_opslag": 248905728,
+      "wandtijd_s": 2.2,
+      "hwaccel_argument": false,
+      "dri_open": false
+     }
+    },
+    "negatief_f": {
+     "nu_tijdens_sessie": {
+      "status": 409,
+      "reden": "marge_te_klein"
+     },
+     "batches_tijdens_sessie": 0,
+     "lopende_tools_tijdens_sessie": 0,
+     "planner_redenen": [
+      "actieve_sessie"
+     ],
+     "hervat_na_s": 0.7,
+     "ok": true
+    },
+    "pauze_p": {
+     "stil_na_s": 0.09,
+     "batches_tijdens_pauze": 0,
+     "standen_tijdens": [
+      [
+       809,
+       "T"
+      ]
+     ],
+     "hervat_na_s": 1.45,
+     "ok": true
+    },
+    "volledig": true,
+    "eisen": {
+     "cpu_bruto_max_2_min_per_uur": true,
+     "rss_max_1_gib_per_taak": true,
+     "gelezen_max_2_1x": true,
+     "alle_items_gesynct_gemeten": true,
+     "geen_gpu": true,
+     "max_1_zware_taak": true,
+     "negatief_f_geen_start_tijdens_sessie_en_hervat": true,
+     "pauze_binnen_5_s_en_hervat": true,
+     "alle_vertaaltaken_afgerond": true
+    }
+   },
+   {
+    "run": 2,
+    "cpu_min_per_uur_bruto": 0.185,
+    "cpu_min_per_uur_netto": 0.184,
+    "werkertools_cpu_min_per_uur": 0.074,
+    "piek_rss_tool_mib": 123.8,
+    "piek_rss_werker_mib": 212.3,
+    "cgroup_memory_peak_mib": 1200.0,
+    "max_leesfactor": 0.972,
+    "leesfactor_bibliotheek_bovengrens": 2.004,
+    "gpu": false,
+    "max_items_tegelijk": 1,
+    "items": {
+     "tos": {
+      "tools": 1,
+      "cpu_s": 0.97,
+      "piek_rss_mib": 31.6,
+      "gelezen_bytes": 320316834,
+      "bestandsbytes": 583774083,
+      "leesfactor": 0.549,
+      "read_bytes_opslag": 497086464,
+      "wandtijd_s": 0.6,
+      "hwaccel_argument": false,
+      "dri_open": false
+     },
+     "pioneer-e01": {
+      "tools": 1,
+      "cpu_s": 2.17,
+      "piek_rss_mib": 33.7,
+      "gelezen_bytes": 165193380,
+      "bestandsbytes": 180998866,
+      "leesfactor": 0.913,
+      "read_bytes_opslag": 163954688,
+      "wandtijd_s": 23.1,
+      "hwaccel_argument": false,
+      "dri_open": false
+     },
+     "pioneer-e02": {
+      "tools": 1,
+      "cpu_s": 2.77,
+      "piek_rss_mib": 35.1,
+      "gelezen_bytes": 207619576,
+      "bestandsbytes": 224326718,
+      "leesfactor": 0.926,
+      "read_bytes_opslag": 209190912,
+      "wandtijd_s": 1.8,
+      "hwaccel_argument": false,
+      "dri_open": false
+     },
+     "pioneer-e03": {
+      "tools": 2,
+      "cpu_s": 2.27,
+      "piek_rss_mib": 33.8,
+      "gelezen_bytes": 167362669,
+      "bestandsbytes": 183579869,
+      "leesfactor": 0.912,
+      "read_bytes_opslag": 168427520,
+      "wandtijd_s": 1.8,
+      "hwaccel_argument": false,
+      "dri_open": false
+     },
+     "pioneer-e04": {
+      "tools": 1,
+      "cpu_s": 2.63,
+      "piek_rss_mib": 34.1,
+      "gelezen_bytes": 191957902,
+      "bestandsbytes": 197431188,
+      "leesfactor": 0.972,
+      "read_bytes_opslag": 193986560,
+      "wandtijd_s": 1.8,
+      "hwaccel_argument": false,
+      "dri_open": false
+     },
+     "pioneer-e05": {
+      "tools": 1,
+      "cpu_s": 3.05,
+      "piek_rss_mib": 35.3,
+      "gelezen_bytes": 225023854,
+      "bestandsbytes": 232555099,
+      "leesfactor": 0.968,
+      "read_bytes_opslag": 227803136,
+      "wandtijd_s": 2.0,
+      "hwaccel_argument": false,
+      "dri_open": false
+     },
+     "pioneer-e06": {
+      "tools": 1,
+      "cpu_s": 3.53,
+      "piek_rss_mib": 37.4,
+      "gelezen_bytes": 246619742,
+      "bestandsbytes": 256467554,
+      "leesfactor": 0.962,
+      "read_bytes_opslag": 252051456,
+      "wandtijd_s": 2.4,
+      "hwaccel_argument": false,
+      "dri_open": false
+     }
+    },
+    "negatief_f": {
+     "nu_tijdens_sessie": {
+      "status": 409,
+      "reden": "marge_te_klein"
+     },
+     "batches_tijdens_sessie": 0,
+     "lopende_tools_tijdens_sessie": 0,
+     "planner_redenen": [
+      "actieve_sessie"
+     ],
+     "hervat_na_s": 0.7,
+     "ok": true
+    },
+    "pauze_p": {
+     "stil_na_s": 0.1,
+     "batches_tijdens_pauze": 0,
+     "standen_tijdens": [
+      [
+       809,
+       "T"
+      ]
+     ],
+     "hervat_na_s": 1.49,
+     "ok": true
+    },
+    "volledig": true,
+    "eisen": {
+     "cpu_bruto_max_2_min_per_uur": true,
+     "rss_max_1_gib_per_taak": true,
+     "gelezen_max_2_1x": true,
+     "alle_items_gesynct_gemeten": true,
+     "geen_gpu": true,
+     "max_1_zware_taak": true,
+     "negatief_f_geen_start_tijdens_sessie_en_hervat": true,
+     "pauze_binnen_5_s_en_hervat": true,
+     "alle_vertaaltaken_afgerond": true
+    }
+   },
+   {
+    "run": 3,
+    "cpu_min_per_uur_bruto": 0.196,
+    "cpu_min_per_uur_netto": 0.194,
+    "werkertools_cpu_min_per_uur": 0.075,
+    "piek_rss_tool_mib": 124.0,
+    "piek_rss_werker_mib": 212.2,
+    "cgroup_memory_peak_mib": 1200.0,
+    "max_leesfactor": 0.965,
+    "leesfactor_bibliotheek_bovengrens": 1.999,
+    "gpu": false,
+    "max_items_tegelijk": 1,
+    "items": {
+     "tos": {
+      "tools": 1,
+      "cpu_s": 0.96,
+      "piek_rss_mib": 31.1,
+      "gelezen_bytes": 314582434,
+      "bestandsbytes": 583774083,
+      "leesfactor": 0.539,
+      "read_bytes_opslag": 489512960,
+      "wandtijd_s": 0.6,
+      "hwaccel_argument": false,
+      "dri_open": false
+     },
+     "pioneer-e01": {
+      "tools": 1,
+      "cpu_s": 2.4,
+      "piek_rss_mib": 33.9,
+      "gelezen_bytes": 172861092,
+      "bestandsbytes": 180998866,
+      "leesfactor": 0.955,
+      "read_bytes_opslag": 173535232,
+      "wandtijd_s": 23.1,
+      "hwaccel_argument": false,
+      "dri_open": false
+     },
+     "pioneer-e02": {
+      "tools": 1,
+      "cpu_s": 2.77,
+      "piek_rss_mib": 35.5,
+      "gelezen_bytes": 203916792,
+      "bestandsbytes": 224326718,
+      "leesfactor": 0.909,
+      "read_bytes_opslag": 205381632,
+      "wandtijd_s": 1.8,
+      "hwaccel_argument": false,
+      "dri_open": false
+     },
+     "pioneer-e03": {
+      "tools": 1,
+      "cpu_s": 2.24,
+      "piek_rss_mib": 33.9,
+      "gelezen_bytes": 167857680,
+      "bestandsbytes": 183579869,
+      "leesfactor": 0.914,
+      "read_bytes_opslag": 169082880,
+      "wandtijd_s": 1.4,
+      "hwaccel_argument": false,
+      "dri_open": false
+     },
+     "pioneer-e04": {
+      "tools": 2,
+      "cpu_s": 2.57,
+      "piek_rss_mib": 34.6,
+      "gelezen_bytes": 186777081,
+      "bestandsbytes": 197431188,
+      "leesfactor": 0.946,
+      "read_bytes_opslag": 188874752,
+      "wandtijd_s": 2.0,
+      "hwaccel_argument": false,
+      "dri_open": false
+     },
+     "pioneer-e05": {
+      "tools": 1,
+      "cpu_s": 2.95,
+      "piek_rss_mib": 35.6,
+      "gelezen_bytes": 221583214,
+      "bestandsbytes": 232555099,
+      "leesfactor": 0.953,
+      "read_bytes_opslag": 224264192,
+      "wandtijd_s": 2.0,
+      "hwaccel_argument": false,
+      "dri_open": false
+     },
+     "pioneer-e06": {
+      "tools": 1,
+      "cpu_s": 3.51,
+      "piek_rss_mib": 37.5,
+      "gelezen_bytes": 247570014,
+      "bestandsbytes": 256467554,
+      "leesfactor": 0.965,
+      "read_bytes_opslag": 253100032,
+      "wandtijd_s": 2.4,
+      "hwaccel_argument": false,
+      "dri_open": false
+     }
+    },
+    "negatief_f": {
+     "nu_tijdens_sessie": {
+      "status": 409,
+      "reden": "marge_te_klein"
+     },
+     "batches_tijdens_sessie": 0,
+     "lopende_tools_tijdens_sessie": 0,
+     "planner_redenen": [
+      "actieve_sessie"
+     ],
+     "hervat_na_s": 0.7,
+     "ok": true
+    },
+    "pauze_p": {
+     "stil_na_s": 0.09,
+     "batches_tijdens_pauze": 0,
+     "standen_tijdens": [
+      [
+       809,
+       "T"
+      ]
+     ],
+     "hervat_na_s": 1.48,
+     "ok": true
+    },
+    "volledig": true,
+    "eisen": {
+     "cpu_bruto_max_2_min_per_uur": true,
+     "rss_max_1_gib_per_taak": true,
+     "gelezen_max_2_1x": true,
+     "alle_items_gesynct_gemeten": true,
+     "geen_gpu": true,
+     "max_1_zware_taak": true,
+     "negatief_f_geen_start_tijdens_sessie_en_hervat": true,
+     "pauze_binnen_5_s_en_hervat": true,
+     "alle_vertaaltaken_afgerond": true
+    }
+   }
+  ],
+  "alle_eisen": true
+ }
+}

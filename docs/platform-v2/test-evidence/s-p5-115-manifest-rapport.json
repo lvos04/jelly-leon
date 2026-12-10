@@ -1,0 +1,17 @@
+{
+  "valid": true,
+  "app_id": "jelly-leon",
+  "version": "12.4.0-jl.2",
+  "install_method": "custom_app",
+  "manifest_sha256": "sha256:75a24dd63910edce148f1e13ce67f1585e19e8db62c7c203478086a019ab97c9",
+  "schema_sha256": "sha256:4a1d08dfda361c5f4302ddb78db47f70c9ee42d2d8912edb56ddd94b67497dd9",
+  "validator_version": "0.1.1",
+  "errors": 0,
+  "warnings": 0,
+  "accepted": 0,
+  "strict_valid": true,
+  "findings": [],
+  "file": "deploy/manifest/jelly-leon.manifest.yaml",
+  "strict": true,
+  "result": "geldig"
+}

@@ -1,0 +1,637 @@
+{
+  "schema": "jelly-leon/startupfilter-spike/1",
+  "image": "jelly-leon:poort",
+  "schakelaar": "JELLYLEON_SPIKE_STARTUPFILTER",
+  "soort": "Sim-getest (wegwerpcontainers op 127.0.0.1; geen echte NAS, Hub of clients)",
+  "uit": {
+    "server": {
+      "versie": "12.4.0",
+      "naam": "Jellyfin Server"
+    },
+    "antwoorden": {
+      "connector_te_groot": {
+        "status": 401,
+        "code": "unauthorized",
+        "reden": "not_linked",
+        "sleutels": [
+          "code",
+          "details",
+          "message",
+          "trace_id"
+        ],
+        "content_type": "application/json; charset=utf-8",
+        "cache_control": "no-store",
+        "grensantwoord": false
+      },
+      "connector_chunked_te_groot": {
+        "status": 401,
+        "code": "unauthorized",
+        "reden": "not_linked",
+        "sleutels": [
+          "code",
+          "details",
+          "message",
+          "trace_id"
+        ],
+        "content_type": "application/json; charset=utf-8",
+        "cache_control": "no-store",
+        "grensantwoord": false
+      },
+      "connector_precies_1mib": {
+        "status": 401,
+        "code": "unauthorized",
+        "reden": "not_linked",
+        "sleutels": [
+          "code",
+          "details",
+          "message",
+          "trace_id"
+        ],
+        "content_type": "application/json; charset=utf-8",
+        "cache_control": "no-store",
+        "grensantwoord": false
+      },
+      "connector_klein": {
+        "status": 401,
+        "code": "unauthorized",
+        "reden": "not_linked",
+        "sleutels": [
+          "code",
+          "details",
+          "message",
+          "trace_id"
+        ],
+        "content_type": "application/json; charset=utf-8",
+        "cache_control": "no-store",
+        "grensantwoord": false
+      },
+      "connector_zonder_body": {
+        "status": 401,
+        "code": "unauthorized",
+        "reden": "not_linked",
+        "sleutels": [
+          "code",
+          "details",
+          "message",
+          "trace_id"
+        ],
+        "content_type": "application/json; charset=utf-8",
+        "cache_control": "no-store",
+        "grensantwoord": false
+      },
+      "media_te_groot": {
+        "status": 401,
+        "code": "unauthorized",
+        "reden": "invalid_token",
+        "sleutels": [
+          "code",
+          "details",
+          "message",
+          "trace_id"
+        ],
+        "content_type": "application/json; charset=utf-8",
+        "cache_control": "no-store",
+        "grensantwoord": false
+      },
+      "media_hoofdletters_te_groot": {
+        "status": 401,
+        "code": "unauthorized",
+        "reden": "invalid_token",
+        "sleutels": [
+          "code",
+          "details",
+          "message",
+          "trace_id"
+        ],
+        "content_type": "application/json; charset=utf-8",
+        "cache_control": "no-store",
+        "grensantwoord": false
+      },
+      "media_klein": {
+        "status": 401,
+        "code": "unauthorized",
+        "reden": "invalid_token",
+        "sleutels": [
+          "code",
+          "details",
+          "message",
+          "trace_id"
+        ],
+        "content_type": "application/json; charset=utf-8",
+        "cache_control": "no-store",
+        "grensantwoord": false
+      },
+      "upstream_te_groot": {
+        "status": 401,
+        "code": null,
+        "reden": null,
+        "sleutels": null,
+        "content_type": "text/plain",
+        "cache_control": null,
+        "grensantwoord": false
+      },
+      "upstream_klein": {
+        "status": 401,
+        "code": null,
+        "reden": null,
+        "sleutels": null,
+        "content_type": "text/plain",
+        "cache_control": null,
+        "grensantwoord": false
+      },
+      "upstream_publiek": {
+        "status": 200,
+        "code": null,
+        "reden": null,
+        "sleutels": [
+          "Id",
+          "LocalAddress",
+          "OperatingSystem",
+          "ProductName",
+          "ServerName",
+          "StartupWizardCompleted",
+          "Version"
+        ],
+        "content_type": "application/json; charset=utf-8",
+        "cache_control": null,
+        "grensantwoord": false
+      }
+    },
+    "foutregels": []
+  },
+  "aan": {
+    "server": {
+      "versie": "12.4.0",
+      "naam": "Jellyfin Server"
+    },
+    "antwoorden": {
+      "connector_te_groot": {
+        "status": 413,
+        "code": "payload_too_large",
+        "reden": null,
+        "sleutels": [
+          "code",
+          "details",
+          "message",
+          "trace_id"
+        ],
+        "content_type": "application/json; charset=utf-8",
+        "cache_control": "no-store",
+        "grensantwoord": true
+      },
+      "connector_chunked_te_groot": {
+        "status": 401,
+        "code": "unauthorized",
+        "reden": "not_linked",
+        "sleutels": [
+          "code",
+          "details",
+          "message",
+          "trace_id"
+        ],
+        "content_type": "application/json; charset=utf-8",
+        "cache_control": "no-store",
+        "grensantwoord": false
+      },
+      "connector_precies_1mib": {
+        "status": 401,
+        "code": "unauthorized",
+        "reden": "not_linked",
+        "sleutels": [
+          "code",
+          "details",
+          "message",
+          "trace_id"
+        ],
+        "content_type": "application/json; charset=utf-8",
+        "cache_control": "no-store",
+        "grensantwoord": false
+      },
+      "connector_klein": {
+        "status": 401,
+        "code": "unauthorized",
+        "reden": "not_linked",
+        "sleutels": [
+          "code",
+          "details",
+          "message",
+          "trace_id"
+        ],
+        "content_type": "application/json; charset=utf-8",
+        "cache_control": "no-store",
+        "grensantwoord": false
+      },
+      "connector_zonder_body": {
+        "status": 401,
+        "code": "unauthorized",
+        "reden": "not_linked",
+        "sleutels": [
+          "code",
+          "details",
+          "message",
+          "trace_id"
+        ],
+        "content_type": "application/json; charset=utf-8",
+        "cache_control": "no-store",
+        "grensantwoord": false
+      },
+      "media_te_groot": {
+        "status": 413,
+        "code": "payload_too_large",
+        "reden": null,
+        "sleutels": [
+          "code",
+          "details",
+          "message",
+          "trace_id"
+        ],
+        "content_type": "application/json; charset=utf-8",
+        "cache_control": "no-store",
+        "grensantwoord": true
+      },
+      "media_hoofdletters_te_groot": {
+        "status": 413,
+        "code": "payload_too_large",
+        "reden": null,
+        "sleutels": [
+          "code",
+          "details",
+          "message",
+          "trace_id"
+        ],
+        "content_type": "application/json; charset=utf-8",
+        "cache_control": "no-store",
+        "grensantwoord": true
+      },
+      "media_klein": {
+        "status": 401,
+        "code": "unauthorized",
+        "reden": "invalid_token",
+        "sleutels": [
+          "code",
+          "details",
+          "message",
+          "trace_id"
+        ],
+        "content_type": "application/json; charset=utf-8",
+        "cache_control": "no-store",
+        "grensantwoord": false
+      },
+      "upstream_te_groot": {
+        "status": 401,
+        "code": null,
+        "reden": null,
+        "sleutels": null,
+        "content_type": "text/plain",
+        "cache_control": null,
+        "grensantwoord": false
+      },
+      "upstream_klein": {
+        "status": 401,
+        "code": null,
+        "reden": null,
+        "sleutels": null,
+        "content_type": "text/plain",
+        "cache_control": null,
+        "grensantwoord": false
+      },
+      "upstream_publiek": {
+        "status": 200,
+        "code": null,
+        "reden": null,
+        "sleutels": [
+          "Id",
+          "LocalAddress",
+          "OperatingSystem",
+          "ProductName",
+          "ServerName",
+          "StartupWizardCompleted",
+          "Version"
+        ],
+        "content_type": "application/json; charset=utf-8",
+        "cache_control": null,
+        "grensantwoord": false
+      }
+    },
+    "foutregels": []
+  },
+  "basis": {
+    "server": {
+      "versie": "12.4.0",
+      "naam": "Jellyfin Server"
+    },
+    "antwoorden": {
+      "connector_te_groot": {
+        "status": 401,
+        "code": "unauthorized",
+        "reden": "not_linked",
+        "sleutels": [
+          "code",
+          "details",
+          "message",
+          "trace_id"
+        ],
+        "content_type": "application/json; charset=utf-8",
+        "cache_control": "no-store",
+        "grensantwoord": false
+      },
+      "connector_chunked_te_groot": {
+        "status": 401,
+        "code": "unauthorized",
+        "reden": "not_linked",
+        "sleutels": [
+          "code",
+          "details",
+          "message",
+          "trace_id"
+        ],
+        "content_type": "application/json; charset=utf-8",
+        "cache_control": "no-store",
+        "grensantwoord": false
+      },
+      "connector_precies_1mib": {
+        "status": 401,
+        "code": "unauthorized",
+        "reden": "not_linked",
+        "sleutels": [
+          "code",
+          "details",
+          "message",
+          "trace_id"
+        ],
+        "content_type": "application/json; charset=utf-8",
+        "cache_control": "no-store",
+        "grensantwoord": false
+      },
+      "connector_klein": {
+        "status": 401,
+        "code": "unauthorized",
+        "reden": "not_linked",
+        "sleutels": [
+          "code",
+          "details",
+          "message",
+          "trace_id"
+        ],
+        "content_type": "application/json; charset=utf-8",
+        "cache_control": "no-store",
+        "grensantwoord": false
+      },
+      "connector_zonder_body": {
+        "status": 401,
+        "code": "unauthorized",
+        "reden": "not_linked",
+        "sleutels": [
+          "code",
+          "details",
+          "message",
+          "trace_id"
+        ],
+        "content_type": "application/json; charset=utf-8",
+        "cache_control": "no-store",
+        "grensantwoord": false
+      },
+      "media_te_groot": {
+        "status": 401,
+        "code": "unauthorized",
+        "reden": "invalid_token",
+        "sleutels": [
+          "code",
+          "details",
+          "message",
+          "trace_id"
+        ],
+        "content_type": "application/json; charset=utf-8",
+        "cache_control": "no-store",
+        "grensantwoord": false
+      },
+      "media_hoofdletters_te_groot": {
+        "status": 401,
+        "code": "unauthorized",
+        "reden": "invalid_token",
+        "sleutels": [
+          "code",
+          "details",
+          "message",
+          "trace_id"
+        ],
+        "content_type": "application/json; charset=utf-8",
+        "cache_control": "no-store",
+        "grensantwoord": false
+      },
+      "media_klein": {
+        "status": 401,
+        "code": "unauthorized",
+        "reden": "invalid_token",
+        "sleutels": [
+          "code",
+          "details",
+          "message",
+          "trace_id"
+        ],
+        "content_type": "application/json; charset=utf-8",
+        "cache_control": "no-store",
+        "grensantwoord": false
+      },
+      "upstream_te_groot": {
+        "status": 401,
+        "code": null,
+        "reden": null,
+        "sleutels": null,
+        "content_type": "text/plain",
+        "cache_control": null,
+        "grensantwoord": false
+      },
+      "upstream_klein": {
+        "status": 401,
+        "code": null,
+        "reden": null,
+        "sleutels": null,
+        "content_type": "text/plain",
+        "cache_control": null,
+        "grensantwoord": false
+      },
+      "upstream_publiek": {
+        "status": 200,
+        "code": null,
+        "reden": null,
+        "sleutels": [
+          "Id",
+          "LocalAddress",
+          "OperatingSystem",
+          "ProductName",
+          "ServerName",
+          "StartupWizardCompleted",
+          "Version"
+        ],
+        "content_type": "application/json; charset=utf-8",
+        "cache_control": null,
+        "grensantwoord": false
+      }
+    },
+    "foutregels": []
+  },
+  "uitspraken": [
+    {
+      "naam": "zonder schakelaar: connector_te_groot → 401 unauthorized (volgorde ADR-0030)",
+      "geslaagd": true,
+      "detail": "HTTP 401 unauthorized (not_linked)"
+    },
+    {
+      "naam": "met schakelaar: connector_te_groot → 413 payload_too_large vóór de authenticatie",
+      "geslaagd": true,
+      "detail": "HTTP 413 payload_too_large, velden ['code', 'details', 'message', 'trace_id'], application/json; charset=utf-8, no-store"
+    },
+    {
+      "naam": "zonder schakelaar: media_te_groot → 401 unauthorized (volgorde ADR-0030)",
+      "geslaagd": true,
+      "detail": "HTTP 401 unauthorized (invalid_token)"
+    },
+    {
+      "naam": "met schakelaar: media_te_groot → 413 payload_too_large vóór de authenticatie",
+      "geslaagd": true,
+      "detail": "HTTP 413 payload_too_large, velden ['code', 'details', 'message', 'trace_id'], application/json; charset=utf-8, no-store"
+    },
+    {
+      "naam": "zonder schakelaar: media_hoofdletters_te_groot → 401 unauthorized (volgorde ADR-0030)",
+      "geslaagd": true,
+      "detail": "HTTP 401 unauthorized (invalid_token)"
+    },
+    {
+      "naam": "met schakelaar: media_hoofdletters_te_groot → 413 payload_too_large vóór de authenticatie",
+      "geslaagd": true,
+      "detail": "HTTP 413 payload_too_large, velden ['code', 'details', 'message', 'trace_id'], application/json; charset=utf-8, no-store"
+    },
+    {
+      "naam": "connector_chunked_te_groot: zelfde antwoord met en zonder schakelaar",
+      "geslaagd": true,
+      "detail": "uit 401 unauthorized / aan 401 unauthorized"
+    },
+    {
+      "naam": "connector_precies_1mib: zelfde antwoord met en zonder schakelaar",
+      "geslaagd": true,
+      "detail": "uit 401 unauthorized / aan 401 unauthorized"
+    },
+    {
+      "naam": "connector_klein: zelfde antwoord met en zonder schakelaar",
+      "geslaagd": true,
+      "detail": "uit 401 unauthorized / aan 401 unauthorized"
+    },
+    {
+      "naam": "connector_zonder_body: zelfde antwoord met en zonder schakelaar",
+      "geslaagd": true,
+      "detail": "uit 401 unauthorized / aan 401 unauthorized"
+    },
+    {
+      "naam": "media_klein: zelfde antwoord met en zonder schakelaar",
+      "geslaagd": true,
+      "detail": "uit 401 unauthorized / aan 401 unauthorized"
+    },
+    {
+      "naam": "upstream_te_groot: zelfde antwoord met en zonder schakelaar",
+      "geslaagd": true,
+      "detail": "uit 401 None / aan 401 None"
+    },
+    {
+      "naam": "upstream_klein: zelfde antwoord met en zonder schakelaar",
+      "geslaagd": true,
+      "detail": "uit 401 None / aan 401 None"
+    },
+    {
+      "naam": "upstream_publiek: zelfde antwoord met en zonder schakelaar",
+      "geslaagd": true,
+      "detail": "uit 200 None / aan 200 None"
+    },
+    {
+      "naam": "met schakelaar: connector_precies_1mib → 401 unauthorized (de pluginroute zelf antwoordt)",
+      "geslaagd": true,
+      "detail": "HTTP 401 unauthorized (not_linked)"
+    },
+    {
+      "naam": "met schakelaar: connector_klein → 401 unauthorized (de pluginroute zelf antwoordt)",
+      "geslaagd": true,
+      "detail": "HTTP 401 unauthorized (not_linked)"
+    },
+    {
+      "naam": "met schakelaar: connector_zonder_body → 401 unauthorized (de pluginroute zelf antwoordt)",
+      "geslaagd": true,
+      "detail": "HTTP 401 unauthorized (not_linked)"
+    },
+    {
+      "naam": "met schakelaar: media_klein → 401 unauthorized (de pluginroute zelf antwoordt)",
+      "geslaagd": true,
+      "detail": "HTTP 401 unauthorized (invalid_token)"
+    },
+    {
+      "naam": "met schakelaar: connector_chunked_te_groot → 401 unauthorized (de pluginroute zelf antwoordt)",
+      "geslaagd": true,
+      "detail": "HTTP 401 unauthorized (not_linked)"
+    },
+    {
+      "naam": "upstream_publiek → 200 in beide runs",
+      "geslaagd": true,
+      "detail": ""
+    },
+    {
+      "naam": "upstream_te_groot krijgt geen 413 van de plugin",
+      "geslaagd": true,
+      "detail": "HTTP 401"
+    },
+    {
+      "naam": "met basis-URL en schakelaar: connector_te_groot bereikt authenticatie",
+      "geslaagd": true,
+      "detail": "HTTP 401"
+    },
+    {
+      "naam": "met basis-URL en schakelaar: media_te_groot bereikt authenticatie",
+      "geslaagd": true,
+      "detail": "HTTP 401"
+    },
+    {
+      "naam": "met basis-URL en schakelaar: media_hoofdletters_te_groot bereikt authenticatie",
+      "geslaagd": true,
+      "detail": "HTTP 401"
+    },
+    {
+      "naam": "met basis-URL en schakelaar: connector_chunked_te_groot bereikt authenticatie",
+      "geslaagd": true,
+      "detail": "HTTP 401"
+    },
+    {
+      "naam": "publieke serverroute via de basis-URL bereikbaar",
+      "geslaagd": true,
+      "detail": ""
+    },
+    {
+      "naam": "zonder schakelaar: elk verzoek kreeg een volledig HTTP-antwoord",
+      "geslaagd": true,
+      "detail": ""
+    },
+    {
+      "naam": "zonder schakelaar: geen foutregel over de plugin of het filter in de log",
+      "geslaagd": true,
+      "detail": ""
+    },
+    {
+      "naam": "met schakelaar: elk verzoek kreeg een volledig HTTP-antwoord",
+      "geslaagd": true,
+      "detail": ""
+    },
+    {
+      "naam": "met schakelaar: geen foutregel over de plugin of het filter in de log",
+      "geslaagd": true,
+      "detail": ""
+    },
+    {
+      "naam": "met basis-URL en schakelaar: elk verzoek kreeg een volledig HTTP-antwoord",
+      "geslaagd": true,
+      "detail": ""
+    },
+    {
+      "naam": "met basis-URL en schakelaar: geen foutregel over de plugin of het filter in de log",
+      "geslaagd": true,
+      "detail": ""
+    }
+  ],
+  "spike_geslaagd": true
+}

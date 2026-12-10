@@ -1,0 +1,66 @@
+{
+ "stap": "S-P5-115",
+ "proef": "JLT-27 (rest: netwerklog) bij de differentiële runs van JLT-65",
+ "image": "jelly-leon:poort",
+ "image_id": "sha256:6bf0393ff9203a05a1537f5e0fa7b9782138f6fa43d094773bc38d2d49932dfc",
+ "methode": "tcpdump op de Docker-bridge (docker0) tijdens de diffruns, zonder het verkeer van een vreemde container op dezelfde bridge; elk pakket van een proefcontainer naar een niet-private bestemming (niet RFC 1918, loopback, link-local of multicast) is toegewezen aan de container die op dat moment dat bridgeadres had (opeenvolgende proefcontainers krijgen hetzelfde adres: toewijzing op starttijd uit docker events). DNS-vragen per container. Geen adressen in dit bewijs.",
+ "runs": {
+  "p5_aan_en_negatief": {
+   "diffruns": [
+    "s-p5-115-diffrun-p5-aan.json",
+    "s-p5-115-diffrun-negatief.json"
+   ],
+   "ip_pakketten": 2913,
+   "dns_pakketten_van_containers": 24,
+   "naar_niet_private_bestemmingen": {
+    "b03016-diff-basis (docker.io/jellyfin/jellyfin:12.4)": 78,
+    "b03016-diff-a (docker.io/jellyfin/jellyfin:12.4)": 74,
+    "b03016-diff-b (jelly-leon:poort)": 79
+   },
+   "dns_vragen": {
+    "b03016-diff-basis (docker.io/jellyfin/jellyfin:12.4)": [
+     "ams1.mirror.jellyfin.org",
+     "repo.jellyfin.org"
+    ],
+    "b03016-diff-a (docker.io/jellyfin/jellyfin:12.4)": [
+     "ams1.mirror.jellyfin.org",
+     "ams2.mirror.jellyfin.org",
+     "repo.jellyfin.org"
+    ],
+    "b03016-diff-b (jelly-leon:poort)": [
+     "ams1.mirror.jellyfin.org",
+     "repo.jellyfin.org"
+    ]
+   }
+  },
+  "p5_uit": {
+   "diffruns": [
+    "s-p5-115-diffrun-p5-uit.json"
+   ],
+   "ip_pakketten": 1119,
+   "dns_pakketten_van_containers": 12,
+   "naar_niet_private_bestemmingen": {
+    "b03016-diff-basis (docker.io/jellyfin/jellyfin:12.4)": 40,
+    "b03016-diff-a (docker.io/jellyfin/jellyfin:12.4)": 37,
+    "b03016-diff-b (jelly-leon:poort)": 36
+   },
+   "dns_vragen": {
+    "b03016-diff-basis (docker.io/jellyfin/jellyfin:12.4)": [
+     "ams1.mirror.jellyfin.org",
+     "repo.jellyfin.org"
+    ],
+    "b03016-diff-a (docker.io/jellyfin/jellyfin:12.4)": [
+     "ams2.mirror.jellyfin.org",
+     "repo.jellyfin.org"
+    ],
+    "b03016-diff-b (jelly-leon:poort)": [
+     "ams1.mirror.jellyfin.org",
+     "repo.jellyfin.org"
+    ]
+   }
+  }
+ },
+ "uitkomst": "NIET 'geen verkeer naar buiten': elke server (stock 12.4 en jelly-leon:poort) haalt bij de start de upstream-plugincatalogus op (repo.jellyfin.org en een mirror van jellyfin.org); de fork precies zoals stock (zelfde DNS-namen, vergelijkbaar aantal pakketten). Geen enkele andere bestemming; P5 (alle modules aan, ondertitels gepubliceerd) voegt niets toe en de modules maken geen verbinding naar buiten.",
+ "open_punt": "De standaard pluginrepository van upstream staat in de fork nog aan. Aanbeveling: in een eigen stap (patchregistratie, UG-register) besluiten of de fork die standaard leeg laat; daarna deze netwerklog herhalen.",
+ "validatie": "Sim-getest (lokale testcontainers); NIET GEVALIDEERD (echte NAS)"
+}
