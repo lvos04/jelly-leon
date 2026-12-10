@@ -93,6 +93,7 @@ class StockServer:
         self.plugin = plugin
         # De Jelly Leon-image (fork) weigert opslag voor elke andere gebruiker dan 568, ook zonder losse plugin-DLL.
         self.uid568 = bool(plugin) or fork
+        self.fork = fork
         self.poort = 0
         self.container_id = ""
         self.jf: Jellyfin | None = None
@@ -128,6 +129,8 @@ class StockServer:
                "-v", f"{self.map / 'config'}:/config", "-v", f"{self.map / 'cache'}:/cache", "-e", "TZ=UTC"]
         if self.cpus:
             cmd += ["--cpus", self.cpus]
+        if self.fork:  # als 568 kan de entrypoint de socketmap van de analysewerker niet zelf in /run aanmaken
+            cmd += ["--tmpfs", f"/run/jelly-leon:uid={PLUGIN_UID},gid={PLUGIN_UID},mode=0700,size=1m"]
         for sleutel, waarde in sorted(self.omgeving.items()):
             cmd += ["-e", f"{sleutel}={waarde}"]
         if self.gpu:

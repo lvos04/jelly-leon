@@ -11,9 +11,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shutil
 import sqlite3
+import subprocess
 import tempfile
 import time
 import uuid
@@ -299,11 +301,16 @@ def publicatie_proef(server: StockServer, srt: str = "1\n00:00:01,000 --> 00:00:
     it = items[0]
     iid = it["Id"]
     voor = sum(1 for s in it.get("MediaStreams", []) if s.get("Type") == "Subtitle")
-    map_ = server.map / "config/metadata/library" / iid[:2] / iid
-    map_.mkdir(parents=True, exist_ok=True)
-    doel = map_ / (Path(it["Path"]).stem + ".Gesynchroniseerd.nl.srt")
-    with doel.open("x", encoding="utf-8") as f:  # nooit overschrijven
-        f.write(srt)
+    deel = Path("metadata/library") / iid[:2] / iid
+    naam = Path(it["Path"]).stem + ".Gesynchroniseerd.nl.srt"
+    if server.uid568:  # de datamap is van 568 (0700): als 568 in de container schrijven; set -C = nooit overschrijven
+        subprocess.run(["docker", "exec", "-i", "-u", "568:568", server.naam, "sh", "-c", 'mkdir -p "$1" && set -C && cat > "$1/$2"',
+                        "sh", f"/config/{deel}", naam], input=srt, text=True, check=True, timeout=60)
+    else:
+        map_ = server.map / "config" / deel
+        map_.mkdir(parents=True, exist_ok=True)
+        with (map_ / naam).open("x", encoding="utf-8") as f:  # nooit overschrijven
+            f.write(srt)
     jf.a.doe("POST", f"/Items/{iid}/Refresh", {"metadataRefreshMode": "ValidationOnly", "imageRefreshMode": "ValidationOnly",
                                                "replaceAllMetadata": "false", "replaceAllImages": "false"})
     for _ in range(60):
@@ -348,7 +355,8 @@ def main(argv: list[str] | None = None) -> int:
             basis.stop()
             uitkomst = {}
             for kant, image in (("a", a.image_a), ("b", a.image_b)):
-                srv = StockServer(f"diff-{kant}", image=image, gpu=False, koppelingen=koppelingen)
+                # De fork-image draait als 568 (anders weigert de plugin zijn opslag: 503 op /media/v1/modules).
+                srv = StockServer(f"diff-{kant}", image=image, gpu=False, koppelingen=koppelingen, fork=image != STOCK_IMAGE)
                 servers.append(srv)
                 shutil.rmtree(srv.map, ignore_errors=True)
                 srv.map.mkdir(parents=True)
@@ -359,6 +367,8 @@ def main(argv: list[str] | None = None) -> int:
                 if a.publicatie and kant == "b":
                     uitkomst[kant]["publicatie"] = publicatie_proef(srv)
                 srv.stop()
+                if srv.uid568:  # terug naar de eigen gebruiker: de vergelijking leest de database van buiten de container
+                    srv._eigenaar(f"{os.getuid()}:{os.getgid()}")
             beperking = ({"MediaStreamInfos": ("ItemId", {_id(uitkomst["b"]["publicatie"]["item_id"])})}
                          if a.publicatie and "*" in (toegestaan or {}).get("MediaStreamInfos", set()) else None)
             rapport = vergelijk(WERK / "servers/diff-a/config/data/jellyfin.db", WERK / "servers/diff-b/config/data/jellyfin.db",

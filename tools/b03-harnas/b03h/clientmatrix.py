@@ -19,13 +19,14 @@ import shutil
 import subprocess
 import time
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from . import legacy, meetslot
+from . import legacy, machinevertaling, meetslot
 from .android import APKS, AVDS, Emulator, haal_apks, maak_avd
+from .corpus import CORPUS
 from .diffrun import modulelijst, zet_alle_modules_aan
 from .jfapi import Jellyfin
 from .logproxy import LogProxy
@@ -62,7 +63,7 @@ def _via(server: StockServer, proxy: bool, client_id: str, metingen: dict[str, A
 
 
 def _web(server: StockServer, browser: str, label: str, ua: str | None = None, scherm: Path | None = None,
-         poort: int | None = None) -> dict[str, Any]:
+         poort: int | None = None, keuze: str | None = None) -> dict[str, Any]:
     assert server.jf
     hero = next(i for i in server.jf.items() if i["Path"] == HERO)
     url = f"http://127.0.0.1:{poort}" if poort else server.url
@@ -70,6 +71,8 @@ def _web(server: StockServer, browser: str, label: str, ua: str | None = None, s
                            "items": [{"id": hero["Id"], "naam": "hero"}], "orakelMs": 15000, "label": label}
     if ua:
         cfg["ua"] = ua
+    if keuze:
+        cfg["ondertitelKeuze"] = keuze
     if scherm:
         cfg["schermMap"] = str(scherm)
     try:
@@ -87,7 +90,9 @@ def _web(server: StockServer, browser: str, label: str, ua: str | None = None, s
             "orakel_ok": item.get("orakel_ok"), "eerste_frame_ms": item.get("eerste_frame_ms"),
             "tijd_tot_2s_ms": item.get("tijd_tot_2s_ms"), "audio_gedecodeerd": item.get("audio_gedecodeerd"),
             "laatste_stand": item.get("laatste"), "orakel_reden": item.get("orakel_reden"),
-            "fout": item.get("fout"), "profiel_directplay": [(p.get("Container"), p.get("VideoCodec"), p.get("AudioCodec"))
+            "fout": item.get("fout"), "redenen": item.get("redenen"), "ondertitels": item.get("ondertitels"),
+            "standaard_ondertitel": item.get("standaard_ondertitel"), "gekozen_ondertitel": item.get("gekozen_ondertitel"),
+            "ondertitelmenu": item.get("ondertitelmenu"), "profiel_directplay": [(p.get("Container"), p.get("VideoCodec"), p.get("AudioCodec"))
                                                              for p in profiel.get("DirectPlayProfiles", [])][:6] if ua else None}
 
 
@@ -297,6 +302,46 @@ def android_rooktest(server: StockServer, soort: str, uitmap: Path, poort: int |
 
 # --- hoofdprogramma -----------------------------------------------------------------------------------------------
 
+def jlt25(rij: dict[str, Any], gepubliceerd: bool) -> dict[str, Any]:
+    """JLT-25 per webrij: machinevertaling in PlaybackInfo, naam met de markering, nooit standaard, kiesbaar in het spelermenu."""
+    sporen = rij.get("ondertitels")
+    if sporen is None:
+        return {"ok": None, "reden": "geen PlaybackInfo gemeten"}
+    machine = [s for s in sporen if machinevertaling.is_machine(s)]
+    menu = rij.get("ondertitelmenu") or {}
+    uit: dict[str, Any] = {"machinesporen": len(machine), "standaard": rij.get("standaard_ondertitel"),
+                           "gekozen_bij_start": rij.get("gekozen_ondertitel"), "menu": menu}
+    if not gepubliceerd:  # stockreferentie: er hoort geen machinevertaling te zijn
+        uit["ok"] = not machine
+        return uit
+    m = machine[0] if len(machine) == 1 else {}
+    uit["spoor"] = m
+    uit["naam_met_markering"] = machinevertaling.MARKERING in (m.get("DisplayTitle") or "")
+    uit["nooit_standaard"] = bool(m) and not m.get("IsDefault") and rij.get("standaard_ondertitel") != m.get("Index") \
+        and rij.get("gekozen_ondertitel") != m.get("Index")
+    uit["menselijk_nl_standaard"] = next((machinevertaling.soort(s) for s in sporen if s["Index"] == rij.get("standaard_ondertitel")),
+                                         None) == "menselijk_nl"
+    uit["kiesbaar"] = bool(menu.get("geladen")) and menu.get("gekozen") == m.get("Index") \
+        and any(machinevertaling.MARKERING in n for n in menu.get("namen", []))
+    uit["ok"] = len(machine) == 1 and uit["naam_met_markering"] and uit["nooit_standaard"] and uit["kiesbaar"]
+    return uit
+
+
+def stockvergelijking(clients: list[dict[str, Any]], referentie: dict[str, Any]) -> dict[str, Any]:
+    """Afspeelmethode en transcoderedenen per client gelijk aan dezelfde client in de stockreferentie (zelfde bibliotheek)."""
+    stock = {c["id"]: c for c in referentie.get("clients", [])}
+    uit: dict[str, Any] = {}
+    for c in clients:
+        s = stock.get(c["id"])
+        if c["id"] == "legacy" or s is None or s.get("besluit") is None or c.get("besluit") is None:
+            uit[c["id"]] = {"gelijk": None, "reden": "geen besluit aan beide kanten"} if c["id"] != "legacy" else {"gelijk": None,
+                                                                                                                  "reden": "geen afspeelbesluit"}
+            continue
+        uit[c["id"]] = {"stock": [s["besluit"], s.get("redenen") or ""], "jelly_leon": [c["besluit"], c.get("redenen") or ""],
+                        "gelijk": (s["besluit"], s.get("redenen") or "") == (c["besluit"], c.get("redenen") or "")}
+    return uit
+
+
 def controleer_modules(server: StockServer, verwacht: list[str]) -> None:
     if verwacht:
         assert server.jf
@@ -317,6 +362,10 @@ def main(argv: list[str] | None = None) -> int:
                    help="elke client via een eigen loggende proxy: routeklassen en aanmelding per verzoek (S-G3-09)")
     p.add_argument("--streaminlog", action="store_true",
                    help="streaminlogfilter aan op de proefserver (JELLYLEON_STREAMINLOG=1, B03-010; alleen met de jelly-leon-image)")
+    p.add_argument("--machinevertaling", action="store_true",
+                   help="JLT-25: testbibliotheek met een gepubliceerde machinevertaling (opzet in machinevertaling.py); op stock "
+                        "dezelfde bibliotheek zonder vertaling (referentie)")
+    p.add_argument("--stockreferentie", type=Path, help="JLT-25: clientmatrix-JSON van stock met --machinevertaling om mee te vergelijken")
     a = p.parse_args(argv)
     a.uit = a.uit.resolve()  # het harnas (Playwright) draait in een andere map; een relatief pad kwam daar terecht
     jelly_leon = a.image != STOCK_IMAGE
@@ -342,9 +391,31 @@ def main(argv: list[str] | None = None) -> int:
     legacy_afwijkingen: list[str] = []
     begin = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     koppelingen = {"/media/movies/hero": "bron/blender/hero", "/media/movies/sintel": "bron/blender/sintel"}
-    with meetslot.exclusief_slot(bij_wachten=log):
-        server = StockServer("clientmatrix", image=a.image, koppelingen=koppelingen,
-                             omgeving={"JELLYLEON_STREAMINLOG": "1"} if a.streaminlog else None).start()
+    corpus = CORPUS
+    omgeving = {"JELLYLEON_STREAMINLOG": "1"} if a.streaminlog else {}
+    mt: dict[str, Any] = {}
+    keuze = machinevertaling.MARKERING if a.machinevertaling else None
+    if a.machinevertaling:
+        corpus = WERK / "machinevertaling-corpus"
+        koppelingen = machinevertaling.bereid_corpus(CORPUS / "bron/blender/hero/hero.mp4", corpus)
+        if jelly_leon:
+            omgeving["JELLY_LEON_ONTWIKKELMACHINE"] = "1"  # geen MediaGuard op de ontwikkelmachine: anders staat de planner stil
+    with meetslot.exclusief_slot(bij_wachten=log), ExitStack() as stapel:
+        motor = stapel.enter_context(machinevertaling.Motor(a.image)) if a.machinevertaling and jelly_leon else None
+
+        def mt_opzet(srv: StockServer, rol: str) -> None:
+            if not a.machinevertaling:
+                return
+            machinevertaling.zet_voorkeur(srv)
+            if motor:
+                mt[rol] = machinevertaling.publiceer(srv, motor)
+                titels = {k: v.get("spoor", {}).get("DisplayTitle") for k, v in mt[rol]["films"].items()}
+                log(f"machinevertaling gepubliceerd ({rol}): {json.dumps(titels, ensure_ascii=False)}")
+            mt[f"{rol}_modusproef"] = machinevertaling.modusproef(srv)
+            machinevertaling.zet_voorkeur(srv)
+
+        server = StockServer("clientmatrix", image=a.image, koppelingen=koppelingen, corpus=corpus, fork=jelly_leon,
+                             omgeving=omgeving or None).start()
         try:
             image_id = server.digest()
             if not image_id or (oud.get("image_id") and oud["image_id"] != image_id):
@@ -352,11 +423,12 @@ def main(argv: list[str] | None = None) -> int:
             server.inrichten([("Films", "movies", ["/media/movies"])])
             assert server.jf
             modules = zet_alle_modules_aan(server.jf.a) if a.alle_modules else []
+            mt_opzet(server, "server")
             server.jf.gebruiker(ANDROID_GEBRUIKER, ANDROID_WACHTWOORD)
             if "web" in delen:
                 for b in ("chromium", "firefox", "webkit"):
                     with _via(server, a.logproxy, f"web-{b}", proxymetingen) as poort:
-                        r = _web(server, b, f"web-{b}", scherm=uitmap, poort=poort)
+                        r = _web(server, b, f"web-{b}", scherm=uitmap, poort=poort, keuze=keuze)
                     clients.append({"id": f"web-{b}", "client": r["browser"] + " (Playwright 1.63, headless)", "rol": webrol,
                                     **r, "status": webstatus(r["orakel_ok"], "Sim-getest (rooktest speelt af)"),
                                     "opmerking": "WebKit op Linux is geen Safari" if b == "webkit" else ""})
@@ -364,7 +436,7 @@ def main(argv: list[str] | None = None) -> int:
             if "ua" in delen:
                 for naam, ua in UA.items():
                     with _via(server, a.logproxy, f"ua-{naam}", proxymetingen) as poort:
-                        r = _web(server, "chromium", f"ua-{naam}", ua=ua, scherm=uitmap, poort=poort)
+                        r = _web(server, "chromium", f"ua-{naam}", ua=ua, scherm=uitmap, poort=poort, keuze=keuze)
                     clients.append({"id": f"ua-{naam}", "client": f"{naam} via UA-simulatie (Chromium-engine)", "rol": "webclient (profielcode)",
                                     **r, "status": webstatus(r["orakel_ok"], "Sim-getest (UA-simulatie, geen echte decoder)"),
                                     "opmerking": "alleen de takken in browserDeviceProfile.js; echte tv NIET GEVALIDEERD (hardware)"})
@@ -408,7 +480,8 @@ def main(argv: list[str] | None = None) -> int:
         if "webdir" in delen:
             web = stockweb_uit_image(STOCK_IMAGE, WERK / "stockweb")
             # De jelly-leon-image weigert --webdir (padopties, fail-closed); daar gaat de stock-web over de ingebouwde heen.
-            server = StockServer("clientmatrix-webdir", image=a.image, koppelingen=koppelingen, gpu=False,
+            server = StockServer("clientmatrix-webdir", image=a.image, koppelingen=koppelingen, gpu=False, corpus=corpus,
+                                 fork=jelly_leon, omgeving=omgeving or None,
                                  webdir=None if jelly_leon else web, web_over=web if jelly_leon else None).start()
             try:
                 if server.digest() != image_id:
@@ -416,8 +489,9 @@ def main(argv: list[str] | None = None) -> int:
                 server.inrichten([("Films", "movies", ["/media/movies"])])
                 assert server.jf
                 modules = zet_alle_modules_aan(server.jf.a) if a.alle_modules else []
+                mt_opzet(server, "webdir")
                 with _via(server, a.logproxy, "webdir", proxymetingen) as poort:
-                    r = _web(server, "chromium", "webdir-chromium", scherm=uitmap, poort=poort)
+                    r = _web(server, "chromium", "webdir-chromium", scherm=uitmap, poort=poort, keuze=keuze)
                 controleer_modules(server, modules)
                 if modules:
                     modulemetingen["stock_webdir"] = modules
@@ -439,6 +513,24 @@ def main(argv: list[str] | None = None) -> int:
     for c in clients:
         if c["id"] in proxymetingen:
             c["logproxy"] = proxymetingen[c["id"]]
+    if a.machinevertaling:
+        for c in clients:
+            if c["id"] != "legacy":
+                c["jlt25"] = jlt25(c, gepubliceerd=jelly_leon)
+        document["machinevertaling"] = {"opzet": machinevertaling.__doc__, **mt}
+        if a.stockreferentie:
+            ref = json.loads(a.stockreferentie.read_text(encoding="utf-8"))
+            if ref.get("server") != STOCK_IMAGE or not ref.get("machinevertaling"):
+                p.error("--stockreferentie vereist een stockrun met --machinevertaling")
+            vergelijking = stockvergelijking(clients, ref)
+            modi = {rol: machinevertaling.beoordeel_modi(ref["machinevertaling"][f"{rol}_modusproef"], mt[f"{rol}_modusproef"])
+                    for rol in ("server", "webdir") if f"{rol}_modusproef" in mt and f"{rol}_modusproef" in ref["machinevertaling"]}
+            document["stockvergelijking"] = {"referentie": str(a.stockreferentie.name), "image_id_stock": ref.get("image_id"),
+                                             "clients": vergelijking, "modusproef_fouten": modi}
+        fouten_mt = [c["id"] for c in clients if c.get("jlt25", {}).get("ok") is False]
+        fouten_mt += [i for i, v in document.get("stockvergelijking", {}).get("clients", {}).items() if v.get("gelijk") is False]
+        fouten_mt += [f for v in document.get("stockvergelijking", {}).get("modusproef_fouten", {}).values() for f in v]
+        document["jlt25_afwijkingen"] = fouten_mt
     if oud:
         nieuw = {c["id"] for c in clients}
         namen = {c["client"] for c in clients}
@@ -447,4 +539,4 @@ def main(argv: list[str] | None = None) -> int:
         document["eerdere_sessies"] = oud.get("eerdere_sessies", []) + [{"begin": oud.get("begin"), "eind": oud.get("eind")}]
     a.uit.write_text(json.dumps(document, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     log(f"clientmatrix geschreven: {a.uit}")
-    return int(any(c["status"] in {"Sim-mislukt", "Geblokkeerd"} for c in document["clients"]))
+    return int(any(c["status"] in {"Sim-mislukt", "Geblokkeerd"} for c in document["clients"]) or bool(document.get("jlt25_afwijkingen")))

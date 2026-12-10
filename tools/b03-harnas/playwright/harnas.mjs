@@ -84,6 +84,35 @@ async function stopEncodering(page, playSessionId) {
   }, playSessionId);
 }
 
+// Opent het ondertitelmenu van de speler, leest de namen en kiest het spoor met `tekst`; geladen = de client vroeg dat spoor op.
+async function kiesOndertitel(page, tekst) {
+  const opgevraagd = [];
+  const opVerzoek = (r) => {
+    const u = r.url();
+    const m = u.match(/\/Subtitles\/(\d+)\//i) || u.match(/[?&]SubtitleStreamIndex=(\d+)/i);
+    if (m) opgevraagd.push(Number(m[1]));
+  };
+  page.on('request', opVerzoek);
+  try {
+    await page.mouse.move(700, 400);
+    await page.mouse.move(800, 700);
+    await page.locator('.btnSubtitles:not(.hide)').filter({ visible: true }).first().click({ timeout: 10000 });
+    const items = page.locator('.actionSheet .actionSheetMenuItem');
+    await items.first().waitFor({ state: 'visible', timeout: 10000 });
+    const namen = (await page.locator('.actionSheet .actionSheetItemText').allInnerTexts()).map((x) => x.trim());
+    const doel = items.filter({ hasText: tekst }).first();
+    if (!(await doel.count())) return { namen, gekozen: null, geladen: false };
+    const id = Number(await doel.getAttribute('data-id'));
+    await doel.click({ timeout: 10000 });
+    for (let i = 0; i < 40 && !opgevraagd.includes(id); i++) await page.waitForTimeout(250);
+    return { namen, gekozen: id, geladen: opgevraagd.includes(id) };
+  } catch (e) {
+    return { fout: String(e).split('\n')[0].slice(0, 200) };
+  } finally {
+    page.off('request', opVerzoek);
+  }
+}
+
 async function speelItem(page, item, opts) {
   const vang = { profiel: null, antwoord: null, hls: false, statisch: false, ingebrand: false };
   const isBesluit = (r) => r.method() === 'POST' && new URL(r.url()).pathname.toLowerCase() === `/items/${item.id}/playbackinfo`.toLowerCase();
@@ -249,6 +278,13 @@ async function speelItem(page, item, opts) {
     res.laatste = spoor[spoor.length - 1] ?? null;
     res.fouten = ev.filter((e) => e.ev === 'error');
     res.spoor = spoor.filter((_, i) => i % 5 === 0).map((s) => [Math.round(s.t), +s.ct.toFixed(3)]);
+    // JLT-25: de ondertitelsporen uit het echte PlaybackInfo-antwoord en, op verzoek, de keuze in het spelermenu.
+    res.ondertitels = (ms.MediaStreams || []).filter((x) => x.Type === 'Subtitle').map((x) => ({ Index: x.Index,
+      Language: x.Language ?? null, Title: x.Title ?? null, DisplayTitle: x.DisplayTitle ?? null, IsDefault: !!x.IsDefault,
+      IsForced: !!x.IsForced, IsExternal: !!x.IsExternal, DeliveryMethod: x.DeliveryMethod ?? null }));
+    res.standaard_ondertitel = ms.DefaultSubtitleStreamIndex ?? null;
+    res.gekozen_ondertitel = vang.subIndex ?? null;
+    if (opts.ondertitelKeuze && ok) res.ondertitelmenu = await kiesOndertitel(page, opts.ondertitelKeuze);
     if (opts.metProfiel) {
       res.deviceProfile = vang.profiel;
       res.media_queries = await page.evaluate(() => [...new Set(window.__b03.mq)]);
@@ -338,7 +374,8 @@ async function main() {
       return;
     }
     const opts = { orakelMs: cfg.orakelMs ?? 10000, duurMs: opdracht === 'speel' ? (cfg.duurMs ?? 0) : 0,
-      metProfiel: opdracht === 'profiel', schermMap: cfg.schermMap, apparaten: opdracht === 'apparaten' };
+      metProfiel: opdracht === 'profiel', schermMap: cfg.schermMap, apparaten: opdracht === 'apparaten',
+      ondertitelKeuze: cfg.ondertitelKeuze ?? null };
     let eerste = true;
     for (const item of cfg.items) {
       // WebKit/GStreamer: het webproces sterft na meerdere afspeelacties in één context. Verse context per item
