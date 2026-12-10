@@ -57,3 +57,5 @@ Oordeel over alle grenzen (minstens 3 geldige runs per systeem): **binnen alle g
 - De vertaaltaken lopen door de hele pijplijn (batches naar de mock-motor, QC), maar de QC keurt de mock-uitvoer af als onvertaald (vast woordenboek); de rekentijd van een echte mt-app zit niet in deze meting.
 
 Budget gemeten op de ontwikkelmachine in een exclusief meetslot. NIET GEVALIDEERD: rekentijd, geheugen en pauzegedrag op de NAS. NIET GEVALIDEERD: echte mt-motor.
+
+Niet uitgevoerd, dus niet gedekt door deze meting: een groot testbestand (≤ 20 GB), pauze en gelijktijdigheid bij CPU- en QSV-transcodesessies (alleen Direct Play getoetst), de meting met `/usr/bin/time` en Sintel (geen Engelse ondertitel in het corpus); de meting draaide met `JELLY_LEON_ONTWIKKELMACHINE=1` (ADR-0018, MediaGuard onbekend telt niet als stilstand).

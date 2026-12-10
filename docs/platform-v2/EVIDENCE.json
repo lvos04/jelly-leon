@@ -62,12 +62,12 @@
   {
     "id": "EX48",
     "status": "Bezig",
-    "validatie": "Sim-getest",
+    "validatie": "Sim-getest; NIET GEVALIDEERD (account)",
     "bewijs": "tools/jelly-leon/tests/test_upstream_sync.py::test_merge_incompatible_tag_fails_cleanly_ex48; tests/test_upstream_sync_herbasis.py::test_herbasis_fails_cleanly_when_patch_no_longer_applies; test-evidence/p0-upstream-syncproef-v12.4.json (echte upstream v12.4: exit 2, geen deploy); commit bfc39fd92; review: 39/39 forktool-tests opnieuw geslaagd; push alleen na volledig geslaagde leg (commit 4751e114c); P0-afronding: 84 forktool-tests lokaal geslaagd (incl. herbasis met SDK-sprong 9.0 → 10.0, tests/test_upstream_sync_herbasis.py::test_herbasis_follows_sdk_line_of_new_base); CI-forkregels groen in run 42619401596; tweede groene CI-run 42620955712 (commit 3256a645a, 5/5 jobs; image-levenscyclus 17/17 incl. web-bundels); QA-review P0-afronding (BOUWVERIFICATIE_P0.md §12): 89 forktool-tests lokaal geslaagd (84 eerdere + 5 voor de terugzetproef); GitHub Actions run 42626839277 (commit 7b764194e) groen, 5/5 jobs: forkregels 89, server 2548/7/0, plugins 16/16, image-levenscyclus 20/20 incl. de nieuwe weigeringen, terugzetproef 10/10, stock-client 18/18; contract 1.2-ronde: 145 forktool-tests lokaal en in GitHub Actions run 42653328502 (commit ce980c25d) (forkregels groen); upstream_sync.py ongewijzigd; onafhankelijke review contract 1.2: 164 forktool-tests (incl. de EX48-simulaties) lokaal en in GitHub Actions run 42658489633 (commit 08dc4be69) groen, 6/6 jobs: manifest conform (alleen digest_pending_release), forkregels 164 tool-tests + contractkopie online byte-gelijk, server 2548/7/0, plugins 16/16, image met echte web-build jelly-leon-web 2795f3365 (npm ci + webpack in CI): levenscyclus 29/29 en terugzetproef 10/10, stock-client 24/24",
     "blokkade": "Echte run van upstream-sync.yml op GitHub nog niet uitgevoerd.",
     "opmerking": "Incompatibele upstream-update laat sync falen (exit 2, branch opgeruimd, werkboom schoon); de workflow publiceert nooit een image of release. Validatie teruggezet naar Sim-getest (meetstap S-G2-90; de vorige waarde ging verder dan het bewijs): de echte run van upstream-sync.yml is niet uitgevoerd, dus alleen simulaties; zelfde correctie als jelly-leon-web a8d584cec8.",
     "repo": "jelly-leon",
-    "bijgewerkt": "2026-11-30"
+    "bijgewerkt": "2026-12-10"
   },
   {
     "id": "I24-24-01",
@@ -1686,6 +1686,36 @@
     "bewijs": "commit JL P5 chunk A (S-P5-100, S-P5-102, S-P5-104), ADR-0053; VertaalPijplijnTests: deel (b) leesregels en opmaak (≤ 2 regels van 42 tekens of gemarkeerd, cursief, ♪, dialoogstreepjes, positie, geen cueverlies, tijdcodes letterlijk). Deel M7 (chunk B): VertaalKwaliteitTests (score deterministisch, banden, kalibratie sha256 en weigering van AutoPublish zonder kalibratie die het toestaat).",
     "blokkade": "NIET GEVALIDEERD (echte NAS): alleen unit-tests met een deterministische mock-vertaling.",
     "opmerking": "Deels uitgevoerd: alleen (b) met unit-tests. NIET GEDRAAID: (a) kwaliteit op de testset, tekens per seconde en de kalibratie: niet getoetst tegen de echte mt-app uit S-P5-103.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-10"
+  },
+  {
+    "id": "JLT-18",
+    "status": "Bezig",
+    "validatie": "Unit-getest; NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "commit JL P5 chunk A (S-P5-100, S-P5-102, S-P5-104), ADR-0053; alleen het deel adresregels uit S-P5-100: Core/ModelApps/LokaalAdres.cs en ModelAppVervoer.cs (publieke en 100.64/10-adressen geweigerd, IP-controle per verbinding tegen DNS-rebinding, geen doorverwijzing); ModelAppsTests.",
+    "blokkade": "NIET GEVALIDEERD (echte NAS): alleen unit-tests op de adresregels; de embeddingbron is niet gebouwd. S-P5-101 (embeddings) is vervallen door besluit BG-06 (keuzemenu 2026-11-27: voorlopig geen embeddings).",
+    "opmerking": "Dekkingsregel uit S-P5-900. Deels uitgevoerd: alleen de adresregels (S-P5-100). Niet uitgevoerd: Embeddings.Mode uit/aan, een embedding-app op een RFC 1918-adres, onbereikbaar, wisselen van model of dimensie, twee items met dezelfde canonieke tekst en de proxylog op de embedding-verbinding.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-10"
+  },
+  {
+    "id": "B03-059",
+    "status": "Geblokkeerd",
+    "validatie": "NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "Niet gebouwd. S-P5-108 is vervallen door besluit BG-06 (keuzemenu 2026-11-27: geen spraakherkenning, geen tweede spraakproducent); vastgelegd in STATUS.md van ai-server-manager.",
+    "blokkade": "Besluit BG-06: STT uit, dus geen ASR-producent voor de audiotaal- en dialoogcontrole (S-P5-108 vervallen). NIET GEVALIDEERD (echte NAS).",
+    "opmerking": "Dekkingsregel uit S-P5-900. Niets gebouwd en niets getest; alleen een nieuw besluit over BG-06 heropent deze regel.",
+    "repo": "jelly-leon",
+    "bijgewerkt": "2026-12-10"
+  },
+  {
+    "id": "B03-079",
+    "status": "Geblokkeerd",
+    "validatie": "NIET GEVALIDEERD (echte NAS)",
+    "bewijs": "Niet gebouwd. S-P5-109 is vervallen door besluit BG-06 (keuzemenu 2026-11-27: voorlopig geen embeddings, geen spraakherkenning); vastgelegd in STATUS.md van ai-server-manager.",
+    "blokkade": "Besluit BG-06: embeddings en STT uit, dus geen transcripten en geen embeddingmodel voor de segmentdetectie (S-P5-109 vervallen). NIET GEVALIDEERD (echte NAS).",
+    "opmerking": "Dekkingsregel uit S-P5-900. Niets gebouwd en niets getest; alleen een nieuw besluit over BG-06 heropent deze regel.",
     "repo": "jelly-leon",
     "bijgewerkt": "2026-12-10"
   }
