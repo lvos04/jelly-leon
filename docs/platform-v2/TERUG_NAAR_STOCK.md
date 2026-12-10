@@ -105,3 +105,39 @@ van de server die tussen de twee stock-controleruns gelijk zijn, moeten in run D
 kijkgegevens van de proefgebruiker en de Jellyfin-antwoorden moeten gelijk zijn aan stock.
 Segmenten trekt zijn eigen publicaties in bij het uitzetten van de module (ADR-0037). Zet daarom elke module uit
 voordat je de plugin verwijdert.
+
+## Integrale proef op de eindimage (JLT-61 deel c, S-P6-30, 2026-12-10)
+
+`tools/jelly-leon/e2e/terug_naar_stock.py` doorloopt het hele pad in één run op lokale wegwerpcontainers met
+synthetische testmedia. De proef start `jelly-leon:p6` als 568 op een lege datamap, maakt vijf gebruikers met
+kijkgegevens en zet alle modules aan die de plugin zelf meldt. Elke module met een instellingenroute legt een instelling
+vast en Quality plant een scan. Daarna zet de proef alle modules uit en wist ze, waar de image dat aanbiedt, de
+modulegegevens na een verse export. Op een koude kopie zonder pluginbundel start de stock-image 12.4. Het commando:
+
+```
+python3 tools/jelly-leon/e2e/terug_naar_stock.py --image jelly-leon:p6 --stock-image "$JL_RUNTIME_IMAGE" \
+  --expected-version 12.4.0 --werkmap "$WERK" --report "$WERK/terug-naar-stock.json"
+```
+
+Gemeten op 2026-12-10: 37 van 37 controles, exitcode 0. De kijkgegevens van alle vijf gebruikers waren vóór en na
+gelijk (sha256 per gebruiker). Stock speelde de film met Direct Play en de wav via transcode af, en de mediamap bleef
+byte-gelijk. Met `--negatief hervatpunt` of `--negatief restant` geeft de proef exitcode 1, en dat is ook gemeten.
+[Meetrapport](test-evidence/s-p6-30-terug-naar-stock.json)
+
+| Module | Na "uit" | Na "gegevens verwijderen" | Restant op de kopie |
+| --- | --- | --- | --- |
+| Devices | instellingen 1 rij | exporttabellen leeg | lege `devices.db`, `beheerexport.json` |
+| Quality | instellingen 1, `qc_file` 1, `qc_aanvragen` 1 | exporttabellen leeg | `qc_schema` (9 schemarijen), `beheerexport.json` |
+| Aanbevelingen | instellingen 1 rij | exporttabellen leeg | `rec_model_meta` (4) en `rec_status` (1), `beheerexport.json` |
+| Live-tv, Metadata, Segmenten, Ondertitels, Watch Together | gegevens blijven | geen generieke wisactie in deze image | de eigen map onder `data/jelly-leon/` |
+
+De wisactie leegt alleen de tabellen die in de export staan. Schemabeheer, zoals `qc_schema`, `rec_model_meta` en
+`rec_status`, blijft staan. Voor de vijf modules zonder generieke wisactie haalt de beheerder de eigen map onder
+`data/jelly-leon/<slug>/` met de hand weg op een gestopte kopie, nadat hij die kopie heeft bewaard. De proef keurt elk
+bestand met een spoor van de plugin af dat niet onder `data/jelly-leon/`,
+`plugins/configurations/Jellyfin.Plugin.JellyLeon.xml`, `jelly-leon/datamap-versie`, `log/` of de cachemap
+`jelly-leon/` valt. Ook een tabel in `jellyfin.db` die een verse stockserver niet aanmaakt, telt als fout. Beide
+lijsten waren in deze run leeg.
+
+NIET GEVALIDEERD (echte NAS): echte bibliotheek en echte datamap (N-P6-09, N-P6-12). De terugzetproef met een
+ZFS-snapshot op de NAS staat nog open.

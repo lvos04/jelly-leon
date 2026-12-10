@@ -348,6 +348,15 @@ jobs:
             --stock-image "$JL_RUNTIME_IMAGE" --werkmap "$RUNNER_TEMP" --report "$RUNNER_TEMP/upgrade-proef.json" \
             --opmerking "CI; Jelly Leon-image met de echte web-build van jelly-leon-web"
 
+      # B03-013, JLT-61 c en JLT-65: alle modules aan, uit, gegevens verwijderen na verse export, plugin weg, stock op de
+      # koude kopie; VÓÓR = NA per gebruiker, afspelen (Direct Play en transcode), mediamap en restanten tegen TERUG_NAAR_STOCK.md.
+      - name: Terug naar stock met alle modules (JLT-61 c, JLT-65)
+        run: |
+          version=$(python3 -c "import json;print(json.load(open('tools/jelly-leon/baseline.json'))['upstream_version'])")
+          python3 tools/jelly-leon/e2e/terug_naar_stock.py --image jelly-leon:ci --expected-version "$version" \
+            --stock-image "$JL_RUNTIME_IMAGE" --werkmap "$RUNNER_TEMP" --report "$RUNNER_TEMP/terug-naar-stock.json" \
+            --opmerking "CI; Jelly Leon-image met de echte web-build van jelly-leon-web"
+
       # JLT-64 (met de bestaande plugin) en het PlaybackInfo-deel van JLT-63: Jellyfin-antwoorden en OpenAPI van deze
       # image = stock 12.x op dezelfde datamap, behalve paden onder /media/v1 en /connector/v1; plus de UG-runtimetests
       # op deze image (zelfde upstream-gedrag als stock).

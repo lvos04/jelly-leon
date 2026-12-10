@@ -1,0 +1,531 @@
+{
+ "stap": "S-P6-30",
+ "proef": "JLT-61 deel c en JLT-65: integrale terug naar stock met alle modules aan (terug_naar_stock.py)",
+ "datum": "2026-12-10",
+ "image": "jelly-leon:p6",
+ "image_id": "sha256:6bf0393ff9203a05a1537f5e0fa7b9782138f6fa43d094773bc38d2d49932dfc",
+ "image_bronrevisie": "787dde77dcdf2458b5aaf3f43f0baa2a9aee1da6",
+ "stock_image": "docker.io/jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771",
+ "commando": "python3 tools/jelly-leon/e2e/terug_naar_stock.py --image jelly-leon:p6 --stock-image \"$JL_RUNTIME_IMAGE\" --expected-version 12.4.0 --werkmap \"$WERK\" --report \"$WERK/terug-naar-stock.json\"",
+ "exitcode": 0,
+ "slotregel": "RESULTAAT: GESLAAGD (37/37)",
+ "negatieve_proeven": {
+  "optie": "--negatief hervatpunt | --negatief restant",
+  "verwacht": "exitcode 1",
+  "hervatpunt": {
+   "exitcode": 1,
+   "geslaagd_veld": false,
+   "mislukte_stappen": [
+    {
+     "stap": "g: VÓÓR = NA per gebruiker na terug naar stock",
+     "geslaagd": false,
+     "detail": "1 verschillen: gebruikers/jl-ouder/kijkgegevens//media/films/Jelly Leon Testfilm (2026)/Jelly Leon Testfilm (2026).mkv/PlaybackPositionTicks: 25000000 → 35000000",
+     "tijd": "2026-12-10T14:13:06Z"
+    }
+   ],
+   "stappen_totaal": 38
+  },
+  "restant": {
+   "exitcode": 1,
+   "geslaagd_veld": false,
+   "mislukte_stappen": [
+    {
+     "stap": "restanten: alleen gedocumenteerde plugin-bestanden en geen vreemde tabellen in jellyfin.db",
+     "geslaagd": false,
+     "detail": "ongedocumenteerd ['data/JellyLeon-onbekend.json']; vreemde tabellen []",
+     "tijd": "2026-12-10T14:13:48Z"
+    }
+   ],
+   "stappen_totaal": 38
+  }
+ },
+ "validatie": "Sim-getest; NIET GEVALIDEERD (echte NAS): echte bibliotheek en echte datamap (N-P6-09, N-P6-12)",
+ "rapport": {
+  "schema": "jelly-leon/terug-naar-stock/1",
+  "soort": "Sim-getest (Docker op de ontwikkelmachine; kopie van de datamap i.p.v. ZFS-snapshot; geen NAS)",
+  "images": {
+   "jelly_leon": "jelly-leon:p6",
+   "stock_12x": "docker.io/jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771"
+  },
+  "negatief": null,
+  "opmerking": "S-P6-30 lokaal",
+  "gestart": "2026-12-10T14:11:15Z",
+  "klaar": "2026-12-10T14:12:10Z",
+  "geslaagd": true,
+  "stappen": [
+   {
+    "stap": "a: Jelly Leon start op een lege werkmap",
+    "geslaagd": true,
+    "detail": "versie 12.4.0",
+    "tijd": "2026-12-10T14:11:34Z"
+   },
+   {
+    "stap": "oude server: bibliotheken gescand",
+    "geslaagd": true,
+    "detail": "2 items; muziek True, film True; bibliotheken ['Films', 'Muziek']",
+    "tijd": "2026-12-10T14:11:40Z"
+   },
+   {
+    "stap": "testfilm met 2 audio- en 2 ondertitelsporen",
+    "geslaagd": true,
+    "detail": "sporen {0: 'Video', 1: 'Audio', 2: 'Audio', 3: 'Subtitle', 4: 'Subtitle'}",
+    "tijd": "2026-12-10T14:11:40Z"
+   },
+   {
+    "stap": "kijkgegevens, rechten, apparaten, override en afspeellijst gezet (officiële API)",
+    "geslaagd": true,
+    "detail": "beheerder film 2× gezien + favoriet + beoordeling 8, wav 5× gezien; ouder wav favoriet + vind-ik-leuk, film hervatpunt 2,5 s; tiener wav gezien, grens 13 + tag horror; gast alleen Films, favoriet, hervatpunt 1,5 s en spoorkeuze eng/eng (voorkeur nld); kind geen bibliotheken; 5 apparaten; override titel/rating/tag/LockData; afspeellijst 2 items",
+    "tijd": "2026-12-10T14:11:44Z"
+   },
+   {
+    "stap": "b: alle modules die de plugin meldt staan aan",
+    "geslaagd": true,
+    "detail": "devices, livetv, metadata, quality, recommendations, segments, subtitles, watch",
+    "tijd": "2026-12-10T14:11:45Z"
+   },
+   {
+    "stap": "module devices: instelling vastgelegd",
+    "geslaagd": true,
+    "detail": "HTTP 200 b'{\"bewaar_dagen\":7}'",
+    "tijd": "2026-12-10T14:11:46Z"
+   },
+   {
+    "stap": "module livetv: instelling vastgelegd",
+    "geslaagd": true,
+    "detail": "HTTP 200 b'{\"recording_path\":null,\"quota_mb\":10240,\"min_free_mb\":1024,\"retention_days\":14,\"gpu_lane_slots\":0,\"tuners\":[],\"guide_url'",
+    "tijd": "2026-12-10T14:11:46Z"
+   },
+   {
+    "stap": "module quality: instelling vastgelegd",
+    "geslaagd": true,
+    "detail": "HTTP 200 b'{\"bewaar_dagen\":7}'",
+    "tijd": "2026-12-10T14:11:46Z"
+   },
+   {
+    "stap": "module recommendations: instelling vastgelegd",
+    "geslaagd": true,
+    "detail": "HTTP 200 b'{\"bewaar_dagen\":7}'",
+    "tijd": "2026-12-10T14:11:46Z"
+   },
+   {
+    "stap": "module segments: instelling vastgelegd",
+    "geslaagd": true,
+    "detail": "HTTP 200 b'{\"outro_eof_guard_seconds\":1}'",
+    "tijd": "2026-12-10T14:11:46Z"
+   },
+   {
+    "stap": "module subtitles: instelling vastgelegd",
+    "geslaagd": true,
+    "detail": "HTTP 200 b'{\"translation_enabled\":false,\"engine\":\"none\",\"engine_url\":\"http://127.0.0.1:9\",\"engine_model_sha256\":\"000000000000000000'",
+    "tijd": "2026-12-10T14:11:47Z"
+   },
+   {
+    "stap": "module watch: instelling vastgelegd",
+    "geslaagd": true,
+    "detail": "HTTP 200 b'{\"admission\":\"waarschuwen\",\"max_participants\":8,\"group_pause_lane_hold_minutes\":30,\"group_meta_retention_hours\":6,\"sync_'",
+    "tijd": "2026-12-10T14:11:47Z"
+   },
+   {
+    "stap": "module quality: scan gepland",
+    "geslaagd": true,
+    "detail": "HTTP 202 b'{\"job_id\":\"daf7a655-c64d-4fdc-a330-7a7e135da00e\",\"position\":0,\"eta_s\":0}'",
+    "tijd": "2026-12-10T14:11:47Z"
+   },
+   {
+    "stap": "VÓÓR (Jelly Leon, alle modules aan): gezette gegevens aanwezig (14/14)",
+    "geslaagd": true,
+    "detail": "alle controles aanwezig",
+    "tijd": "2026-12-10T14:11:56Z"
+   },
+   {
+    "stap": "module devices uit: beheerexport leesbaar",
+    "geslaagd": true,
+    "detail": "HTTP 200",
+    "tijd": "2026-12-10T14:11:57Z"
+   },
+   {
+    "stap": "module devices uit: eigen gegevens blijven staan",
+    "geslaagd": true,
+    "detail": "aantallen {'instellingen': 1, 'playback_sessions': 0}",
+    "tijd": "2026-12-10T14:11:57Z"
+   },
+   {
+    "stap": "module devices: gegevens verwijderen na verse export",
+    "geslaagd": true,
+    "detail": "voorbeeld {'counts': {'instellingen': 1, 'playback_sessions': 0}, 'applied': False}; gewist {'counts': {'instellingen': 1, 'playback_sessions': 0}, 'applied': True}; daarna {'instellingen': 0, 'playback_sessions': 0}",
+    "tijd": "2026-12-10T14:11:58Z"
+   },
+   {
+    "stap": "module quality uit: beheerexport leesbaar",
+    "geslaagd": true,
+    "detail": "HTTP 200",
+    "tijd": "2026-12-10T14:11:58Z"
+   },
+   {
+    "stap": "module quality uit: eigen gegevens blijven staan",
+    "geslaagd": true,
+    "detail": "aantallen {'instellingen': 1, 'findings': 0, 'suppressions': 0, 'scans': 0, 'qc_findings': 0, 'qc_file': 1, 'qc_aanvragen': 1, 'qc_checkpoint': 0, 'qc_regels': 0, 'qc_feedback': 0, 'qc_detector': 0, 'qc_herstel': 0}",
+    "tijd": "2026-12-10T14:11:58Z"
+   },
+   {
+    "stap": "module quality: gegevens verwijderen na verse export",
+    "geslaagd": true,
+    "detail": "voorbeeld {'counts': {'instellingen': 1, 'findings': 0, 'suppressions': 0, 'scans': 0, 'qc_findings': 0, 'qc_file': 1, 'qc_aanvragen': 1, 'qc_checkpoint': 0, 'qc_regels': 0, 'qc_feedback': 0, 'qc_detector': 0, 'qc_herstel': 0}, 'applied': False}; gewist {'counts': {'instellingen': 1, 'findings': 0, 'suppressions': 0, 'scans': 0, 'qc_findings': 0, 'qc_file': 1, 'qc_aanvragen': 1, 'qc_checkpoint': 0, 'qc_regels': 0, 'qc_feedback': 0, 'qc_detector': 0, 'qc_herstel': 0}, 'applied': True}; daarna {'instellingen': 0, 'findings': 0, 'suppressions': 0, 'scans': 0, 'qc_findings': 0, 'qc_file': 0, 'qc_aanvragen': 0, 'qc_checkpoint': 0, 'qc_regels': 0, 'qc_feedback': 0, 'qc_detector': 0, 'qc_herstel': 0}",
+    "tijd": "2026-12-10T14:11:58Z"
+   },
+   {
+    "stap": "module recommendations uit: beheerexport leesbaar",
+    "geslaagd": true,
+    "detail": "HTTP 200",
+    "tijd": "2026-12-10T14:11:58Z"
+   },
+   {
+    "stap": "module recommendations uit: eigen gegevens blijven staan",
+    "geslaagd": true,
+    "detail": "aantallen {'instellingen': 1, 'rec_user_settings': 0, 'rec_feedback': 0, 'rec_onboarding': 0, 'rec_config_backup': 0}",
+    "tijd": "2026-12-10T14:11:58Z"
+   },
+   {
+    "stap": "module recommendations: gegevens verwijderen na verse export",
+    "geslaagd": true,
+    "detail": "voorbeeld {'counts': {'instellingen': 1, 'rec_user_settings': 0, 'rec_feedback': 0, 'rec_onboarding': 0, 'rec_config_backup': 0}, 'applied': False}; gewist {'counts': {'instellingen': 1, 'rec_user_settings': 0, 'rec_feedback': 0, 'rec_onboarding': 0, 'rec_config_backup': 0}, 'applied': True}; daarna {'instellingen': 0, 'rec_user_settings': 0, 'rec_feedback': 0, 'rec_onboarding': 0, 'rec_config_backup': 0}",
+    "tijd": "2026-12-10T14:11:58Z"
+   },
+   {
+    "stap": "e: module devices koud na de wisactie: tabellen uit de export leeg",
+    "geslaagd": true,
+    "detail": "{'instellingen': 0, 'playback_sessions': 0}; buiten de export met rijen: {}",
+    "tijd": "2026-12-10T14:12:00Z"
+   },
+   {
+    "stap": "e: module quality koud na de wisactie: tabellen uit de export leeg",
+    "geslaagd": true,
+    "detail": "{'instellingen': 0, 'findings': 0, 'suppressions': 0, 'scans': 0, 'qc_findings': 0, 'qc_file': 0, 'qc_aanvragen': 0, 'qc_checkpoint': 0, 'qc_regels': 0, 'qc_feedback': 0, 'qc_detector': 0, 'qc_herstel': 0}; buiten de export met rijen: {'qc_schema': 9}",
+    "tijd": "2026-12-10T14:12:00Z"
+   },
+   {
+    "stap": "e: module recommendations koud na de wisactie: tabellen uit de export leeg",
+    "geslaagd": true,
+    "detail": "{'instellingen': 0, 'rec_user_settings': 0, 'rec_feedback': 0, 'rec_onboarding': 0, 'rec_config_backup': 0}; buiten de export met rijen: {'rec_model_meta': 4, 'rec_status': 1}",
+    "tijd": "2026-12-10T14:12:00Z"
+   },
+   {
+    "stap": "JLT-65: 0 GUID's van de verwijderde gebruiker in de module-opslag",
+    "geslaagd": true,
+    "detail": "treffers {}",
+    "tijd": "2026-12-10T14:12:00Z"
+   },
+   {
+    "stap": "JLT-65: geen wachtwoord of token in de serverlogs buiten het upstream-afmeldbericht",
+    "geslaagd": true,
+    "detail": "0 treffers in 2 logbestanden: []; upstream SessionManager 'Logging out access token' (stock-gedrag): 4",
+    "tijd": "2026-12-10T14:12:00Z"
+   },
+   {
+    "stap": "f: pluginbundel uit de koude kopie gehaald",
+    "geslaagd": true,
+    "detail": "JellyLeon_0.1.0.0",
+    "tijd": "2026-12-10T14:12:00Z"
+   },
+   {
+    "stap": "restanten: alleen gedocumenteerde plugin-bestanden en geen vreemde tabellen in jellyfin.db",
+    "geslaagd": true,
+    "detail": "ongedocumenteerd []; vreemde tabellen []",
+    "tijd": "2026-12-10T14:12:00Z"
+   },
+   {
+    "stap": "f: stock-image start op de kopie zonder plugin",
+    "geslaagd": true,
+    "detail": "versie 12.4.0",
+    "tijd": "2026-12-10T14:12:07Z"
+   },
+   {
+    "stap": "g: VÓÓR = NA per gebruiker na terug naar stock",
+    "geslaagd": true,
+    "detail": "0 verschillen",
+    "tijd": "2026-12-10T14:12:09Z"
+   },
+   {
+    "stap": "NA stock: gast hervat op het juiste punt met de onthouden sporen",
+    "geslaagd": true,
+    "detail": "hervatpunt 15000000 ticks; in 'Verder kijken' True; sporen 2/4; stream HTTP 206 (1024 bytes)",
+    "tijd": "2026-12-10T14:12:09Z"
+   },
+   {
+    "stap": "h: stock speelt de film af met Direct Play (statische stream)",
+    "geslaagd": true,
+    "detail": "HTTP 206, 4096 bytes",
+    "tijd": "2026-12-10T14:12:10Z"
+   },
+   {
+    "stap": "h: stock speelt de wav af via transcode naar mp3",
+    "geslaagd": true,
+    "detail": "HTTP 200, 16762 bytes, mp3-kop True",
+    "tijd": "2026-12-10T14:12:10Z"
+   },
+   {
+    "stap": "stock zonder plugin kent de pluginroutes niet",
+    "geslaagd": true,
+    "detail": "GET /media/v1/modules → HTTP 404",
+    "tijd": "2026-12-10T14:12:10Z"
+   },
+   {
+    "stap": "i: mediamap onaangeroerd (sha256 vóór = na)",
+    "geslaagd": true,
+    "detail": "2 bestanden",
+    "tijd": "2026-12-10T14:12:10Z"
+   }
+  ],
+  "modules": {
+   "devices": {
+    "handeling": "PUT /media/v1/devices/settings (bewaar_dagen=7) → HTTP 200",
+    "na_uit": {
+     "instellingen": 1,
+     "playback_sessions": 0
+    },
+    "voorbeeld": {
+     "counts": {
+      "instellingen": 1,
+      "playback_sessions": 0
+     },
+     "applied": false
+    },
+    "wis": {
+     "counts": {
+      "instellingen": 1,
+      "playback_sessions": 0
+     },
+     "applied": true
+    },
+    "na_wissen": {
+     "instellingen": 0,
+     "playback_sessions": 0
+    },
+    "koud_buiten_export": {}
+   },
+   "livetv": {
+    "handeling": "PUT /media/v1/livetv/settings (huidige stand) → HTTP 200",
+    "wisactie": "geen beheerexport in deze image; eigen opslag blijft als gedocumenteerd restant"
+   },
+   "metadata": {
+    "handeling": "geen instellingenroute",
+    "wisactie": "geen beheerexport in deze image; eigen opslag blijft als gedocumenteerd restant"
+   },
+   "quality": {
+    "handeling": "PUT /media/v1/quality/settings (bewaar_dagen=7) → HTTP 200",
+    "na_uit": {
+     "instellingen": 1,
+     "findings": 0,
+     "suppressions": 0,
+     "scans": 0,
+     "qc_findings": 0,
+     "qc_file": 1,
+     "qc_aanvragen": 1,
+     "qc_checkpoint": 0,
+     "qc_regels": 0,
+     "qc_feedback": 0,
+     "qc_detector": 0,
+     "qc_herstel": 0
+    },
+    "voorbeeld": {
+     "counts": {
+      "instellingen": 1,
+      "findings": 0,
+      "suppressions": 0,
+      "scans": 0,
+      "qc_findings": 0,
+      "qc_file": 1,
+      "qc_aanvragen": 1,
+      "qc_checkpoint": 0,
+      "qc_regels": 0,
+      "qc_feedback": 0,
+      "qc_detector": 0,
+      "qc_herstel": 0
+     },
+     "applied": false
+    },
+    "wis": {
+     "counts": {
+      "instellingen": 1,
+      "findings": 0,
+      "suppressions": 0,
+      "scans": 0,
+      "qc_findings": 0,
+      "qc_file": 1,
+      "qc_aanvragen": 1,
+      "qc_checkpoint": 0,
+      "qc_regels": 0,
+      "qc_feedback": 0,
+      "qc_detector": 0,
+      "qc_herstel": 0
+     },
+     "applied": true
+    },
+    "na_wissen": {
+     "instellingen": 0,
+     "findings": 0,
+     "suppressions": 0,
+     "scans": 0,
+     "qc_findings": 0,
+     "qc_file": 0,
+     "qc_aanvragen": 0,
+     "qc_checkpoint": 0,
+     "qc_regels": 0,
+     "qc_feedback": 0,
+     "qc_detector": 0,
+     "qc_herstel": 0
+    },
+    "koud_buiten_export": {
+     "qc_schema": 9
+    }
+   },
+   "recommendations": {
+    "handeling": "PUT /media/v1/recommendations/settings (bewaar_dagen=7) → HTTP 200",
+    "na_uit": {
+     "instellingen": 1,
+     "rec_user_settings": 0,
+     "rec_feedback": 0,
+     "rec_onboarding": 0,
+     "rec_config_backup": 0
+    },
+    "voorbeeld": {
+     "counts": {
+      "instellingen": 1,
+      "rec_user_settings": 0,
+      "rec_feedback": 0,
+      "rec_onboarding": 0,
+      "rec_config_backup": 0
+     },
+     "applied": false
+    },
+    "wis": {
+     "counts": {
+      "instellingen": 1,
+      "rec_user_settings": 0,
+      "rec_feedback": 0,
+      "rec_onboarding": 0,
+      "rec_config_backup": 0
+     },
+     "applied": true
+    },
+    "na_wissen": {
+     "instellingen": 0,
+     "rec_user_settings": 0,
+     "rec_feedback": 0,
+     "rec_onboarding": 0,
+     "rec_config_backup": 0
+    },
+    "koud_buiten_export": {
+     "rec_model_meta": 4,
+     "rec_status": 1
+    }
+   },
+   "segments": {
+    "handeling": "PUT /media/v1/segments/settings (huidige stand) → HTTP 200",
+    "wisactie": "geen beheerexport in deze image; eigen opslag blijft als gedocumenteerd restant"
+   },
+   "subtitles": {
+    "handeling": "PUT /media/v1/subtitles/settings (huidige stand) → HTTP 200",
+    "wisactie": "geen beheerexport in deze image; eigen opslag blijft als gedocumenteerd restant"
+   },
+   "watch": {
+    "handeling": "PUT /media/v1/watch/admin/settings (huidige stand) → HTTP 200",
+    "wisactie": "geen beheerexport in deze image; eigen opslag blijft als gedocumenteerd restant"
+   }
+  },
+  "gebruikers_sha256": {
+   "voor": {
+    "jl-beheer": "b2a331a14ba76ef4bbe68e4faa4f5c1af979c12db664b436715198e13067798d",
+    "jl-gast": "632fe390264e5174beb8b6f85a1382a9a94cc71e6fe707659dc6a3f122f60dbb",
+    "jl-kind": "ca1e2ad996977e65f623c06363d2b0c38205796c924a6ff46de295669b372ef2",
+    "jl-ouder": "34029b5d45a5bbe66cf1eda5e252a1793fbbd768f9b83634507108879aa182a2",
+    "jl-tiener": "f42f351ccabd0acdf30907f23f9a9a75b36d50c0ce3180c7e3f14d2eb3ed5dcb"
+   },
+   "na": {
+    "jl-beheer": "b2a331a14ba76ef4bbe68e4faa4f5c1af979c12db664b436715198e13067798d",
+    "jl-gast": "632fe390264e5174beb8b6f85a1382a9a94cc71e6fe707659dc6a3f122f60dbb",
+    "jl-kind": "ca1e2ad996977e65f623c06363d2b0c38205796c924a6ff46de295669b372ef2",
+    "jl-ouder": "34029b5d45a5bbe66cf1eda5e252a1793fbbd768f9b83634507108879aa182a2",
+    "jl-tiener": "f42f351ccabd0acdf30907f23f9a9a75b36d50c0ce3180c7e3f14d2eb3ed5dcb"
+   }
+  },
+  "verschillen_voor_na": [],
+  "media_sha256": {
+   "voor": "d5ca24cea7a230b4f0662e98519d099e8455d36e7ba73aada891ec995fde8373",
+   "bestanden_voor": 2,
+   "na": "d5ca24cea7a230b4f0662e98519d099e8455d36e7ba73aada891ec995fde8373",
+   "bestanden_na": 2
+  },
+  "restanten": {
+   "gedocumenteerd": [
+    "data/jelly-leon/core/core.db",
+    "data/jelly-leon/core/kinderprofielen.db",
+    "data/jelly-leon/devices/beheerexport.json",
+    "data/jelly-leon/devices/devices.db",
+    "data/jelly-leon/devices/devices.db-shm",
+    "data/jelly-leon/devices/devices.db-wal",
+    "data/jelly-leon/livetv/livetv.db",
+    "data/jelly-leon/metadata/metadata.db",
+    "data/jelly-leon/quality/beheerexport.json",
+    "data/jelly-leon/quality/quality.db",
+    "data/jelly-leon/quality/quality.db-shm",
+    "data/jelly-leon/quality/quality.db-wal",
+    "data/jelly-leon/recommendations/beheerexport.json",
+    "data/jelly-leon/recommendations/recommendations.db",
+    "data/jelly-leon/recommendations/recommendations.db-shm",
+    "data/jelly-leon/recommendations/recommendations.db-wal",
+    "data/jelly-leon/secrets/opaque-id.salt",
+    "data/jelly-leon/segments/segments.db",
+    "data/jelly-leon/subtitles/subtitles.db",
+    "jelly-leon/datamap-versie",
+    "plugins/configurations/Jellyfin.Plugin.JellyLeon.xml"
+   ],
+   "ongedocumenteerd": [],
+   "vreemde_tabellen": []
+  }
+ },
+ "upgradeproef": {
+  "commando": "python3 tools/jelly-leon/e2e/upgrade_proef.py --image jelly-leon:p6 --stock-image \"$JL_RUNTIME_IMAGE\" --expected-version 12.4.0 --werkmap \"$WERK\" --report \"$WERK/upgrade-proef.json\"",
+  "exitcode": 1,
+  "slotregel": "RESULTAAT: MISLUKT (5/6)",
+  "stappen": [
+   {
+    "stap": "oude server gestart",
+    "geslaagd": true,
+    "detail": "versie 10.11.11",
+    "tijd": "2026-12-10T14:17:17Z"
+   },
+   {
+    "stap": "oude server: bibliotheken gescand",
+    "geslaagd": true,
+    "detail": "2 items; muziek True, film True; bibliotheken ['Films', 'Muziek']",
+    "tijd": "2026-12-10T14:17:23Z"
+   },
+   {
+    "stap": "testfilm met 2 audio- en 2 ondertitelsporen",
+    "geslaagd": true,
+    "detail": "sporen {0: 'Video', 1: 'Audio', 2: 'Audio', 3: 'Subtitle', 4: 'Subtitle'}",
+    "tijd": "2026-12-10T14:17:23Z"
+   },
+   {
+    "stap": "kijkgegevens, rechten, apparaten, override en afspeellijst gezet (officiële API)",
+    "geslaagd": true,
+    "detail": "beheerder film 2× gezien + favoriet + beoordeling 8, wav 5× gezien; ouder wav favoriet + vind-ik-leuk, film hervatpunt 2,5 s; tiener wav gezien, grens 13 + tag horror; gast alleen Films, favoriet, hervatpunt 1,5 s en spoorkeuze eng/eng (voorkeur nld); kind geen bibliotheken; 5 apparaten; override titel/rating/tag/LockData; afspeellijst 2 items",
+    "tijd": "2026-12-10T14:17:26Z"
+   },
+   {
+    "stap": "VÓÓR (10.11.11): gezette gegevens aanwezig (14/14)",
+    "geslaagd": true,
+    "detail": "alle controles aanwezig",
+    "tijd": "2026-12-10T14:17:27Z"
+   },
+   {
+    "stap": "uitvoering",
+    "geslaagd": false,
+    "detail": "RuntimeError: http://127.0.0.1:41585 niet klaar binnen 300 s (<urlopen error [Errno 111] Connection refused>)",
+    "tijd": "2026-12-10T14:22:58Z"
+   }
+  ],
+  "duiding": "De zaai-run op stock 10.11.11 voldeed (VÓÓR 14/14). Daarna werd de Jelly Leon-eindimage op de gevulde datamap niet binnen 300 s klaar (verbinding geweigerd). upgrade_proef.py start die image als de aanroepende gebruiker, terwijl terug_naar_stock.py en b03h de eindimage als 568 starten. De oorzaak is niet verder vastgesteld. JLT-60 en JLT-61 (a, b) zijn op deze image daarom niet gemeten."
+ }
+}
