@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -341,9 +342,18 @@ public sealed class WatchConnectorTests : IDisposable
             Capabilities = new ClientCapabilities { SupportsMediaControl = true }, SessionControllers = [Mock.Of<ISessionController>(c => c.SupportsMediaControl == true)],
         };
         _rol["tv"] = tv;
-        await Bewaking.StartAsync(CancellationToken.None); // ExecuteAsync abonneert zich synchroon tot de eerste await
+        await Bewaking.StartAsync(CancellationToken.None);
         try
         {
+            // Sinds .NET 10 draait BackgroundService heel ExecuteAsync via Task.Run: wacht tot de bewaking zelf op VolgerVerloren is geabonneerd.
+            var abonnees = typeof(FollowController).GetField(nameof(FollowController.VolgerVerloren), BindingFlags.Instance | BindingFlags.NonPublic)!;
+            var uiterlijk = DateTime.UtcNow.AddSeconds(30);
+            while (abonnees.GetValue(volg) is null)
+            {
+                Assert.True(DateTime.UtcNow < uiterlijk, "De bewaking abonneerde zich niet op VolgerVerloren.");
+                await Task.Delay(10, TestContext.Current.CancellationToken);
+            }
+
             volg.Koppel(groep.GroupId, tv.Id, eigenaar, null);
             Assert.Equal(1, (await StatsItem())["followers"]!.GetValue<long>());
             volg.Ontkoppel(groep.GroupId, tv.Id, eigenaar, true);
