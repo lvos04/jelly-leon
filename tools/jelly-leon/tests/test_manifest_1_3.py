@@ -11,7 +11,7 @@ import check_fork_consistency
 
 REPO = Path(__file__).resolve().parents[3]
 MANIFEST = (REPO / "deploy/manifest/jelly-leon.manifest.yaml").read_text(encoding="utf-8")
-RELEASE_DIGEST = '  digest: "sha256:130894e4c99ac54cf1852bc1d9419ad640d90c6706d635671a65e8da0e6b6649"\n'
+RELEASE_DIGEST = '  digest: "sha256:15bc1fc32bbe668caa5e59a2547efb654eaa67bc9c89861d1974bd48016e6a36"\n'
 PENDING_FINDING = """accepted_findings:
   - code: digest_pending_release
     reden_nl: Eigen image vóór de eerste release.
@@ -53,7 +53,7 @@ def test_real_manifest_names_the_open_startup_wizard_as_manual_check():
 
 
 def test_real_manifest_pins_the_release_digest_without_accepted_findings():
-    assert RELEASE_DIGEST in MANIFEST  # release v12.4.0-jl.2 (ADR-0005)
+    assert RELEASE_DIGEST in MANIFEST  # release v12.4.0-jl.3 (ADR-0005)
     assert "accepted_findings: []\n" in MANIFEST
     assert check_fork_consistency.check_manifest_1_3(PENDING) == []
 
